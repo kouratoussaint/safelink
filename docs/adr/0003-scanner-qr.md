@@ -87,4 +87,11 @@ essais et retenu zxing-cpp.
   d'Android sert.
 - Licences du code natif affichées dans l'application : zxing-cpp
   (Apache-2.0), Zint (BSD-3-Clause), stb_image (MIT ou domaine public).
-- APK : environ +2,6 Mo (arm64-v8a).
+- APK : +3,6 Mo par architecture, mesurés sur les APK de la CI
+  (`dev-8bc5dfa` → `dev-d4cb202` : arm64-v8a 22,2 → 25,7 Mo, armeabi-v7a
+  20,3 → 23,9 Mo). Dont `libfzx.so` 1,7 Mo, code Dart 1,2 Mo (le scanner
+  prêt à l'emploi de flutter_zxing : modèles, commandes, textes ; le seul
+  lecteur de l'essai ne pesait que 46 Ko), CameraX et sélecteur de photos
+  0,6 Mo. Un scanner écrit par le projet sur le greffon `camera` gagnerait
+  environ 1 Mo, mais devrait refaire la lampe, le zoom, la mise au point
+  au toucher, la photo et le cas de la caméra refusée.
