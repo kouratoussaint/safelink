@@ -286,8 +286,40 @@ final class DeviceAnalysisService implements AnalysisService {
   /// Faux dans les tests de l'interface, qui n'ont pas de vrais isolats.
   final bool useIsolates;
 
-  Future<T> _run<T>(T Function() computation) =>
+  /// Lance [computation] hors du fil d'affichage.
+  ///
+  /// Le calcul part dans un autre isolat avec tout ce que sa fermeture
+  /// retient. Il doit donc être créé par une fonction statique
+  /// ([_localTask], [_onlineTask]) : une fermeture écrite dans [analyze]
+  /// emporterait aussi le suivi des étapes, qui tient l'écran et ne peut
+  /// pas être copié (l'analyse échouerait à chaque fois).
+  Future<AnalysisOutcome> _run(AnalysisOutcome Function() computation) =>
       useIsolates ? Isolate.run(computation) : Future.value(computation());
+
+  /// Analyse sur le téléphone seulement.
+  static AnalysisOutcome Function() _localTask(
+    AnalysisKind kind,
+    String text,
+  ) =>
+      () => analyzeNow(kind, text);
+
+  /// Analyse avec les éléments recueillis en ligne ([evidence]) et la
+  /// vraie destination de chaque lien raccourci ([resolved], par adresse
+  /// du lien).
+  static AnalysisOutcome Function() _onlineTask(
+    AnalysisKind kind,
+    String text,
+    Map<String, OnlineEvidence> evidence,
+    Map<String, String> resolved,
+  ) =>
+      () => analyzeNow(kind, text, evidence: evidence).withDestinations({
+        for (final MapEntry(key: link, value: destination) in resolved.entries)
+          link: (analyzeNow(
+            AnalysisKind.link,
+            destination,
+            evidence: evidence,
+          ) as LinkOutcome).result,
+      });
 
   @override
   Future<AnalysisOutcome> analyze(
@@ -300,7 +332,7 @@ final class DeviceAnalysisService implements AnalysisService {
     // L'avancement de départ est connu de l'écran : rien à signaler ici,
     // d'autant que ce code s'exécute pendant la construction du
     // fournisseur.
-    final local = await _run(() => analyzeNow(kind, text));
+    final local = await _run(_localTask(kind, text));
     if (!online) return local;
     final links = onlineUrls(local);
     bool isCheckable(ParsedUrl url) =>
@@ -384,17 +416,7 @@ final class DeviceAnalysisService implements AnalysisService {
           e.registration?.status != LookupStatus.unavailable,
     );
     final used = answered ? evidence : const <String, OnlineEvidence>{};
-    final outcome = await _run(() {
-      final analyzed = analyzeNow(kind, text, evidence: used);
-      return analyzed.withDestinations({
-        for (final MapEntry(key: link, value: destination) in resolved.entries)
-          link: (analyzeNow(
-            AnalysisKind.link,
-            destination,
-            evidence: used,
-          ) as LinkOutcome).result,
-      });
-    });
+    final outcome = await _run(_onlineTask(kind, text, used, resolved));
     return outcome.withOnline(
       answered ? OnlineStatus.done : OnlineStatus.unreachable,
     );

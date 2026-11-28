@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:safelink/features/online/transports.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 import '../helpers/fake_online.dart';
+import '../helpers/fake_short_links.dart';
 
 final now = DateTime.utc(2026, 11, 27, 9);
 
@@ -328,6 +330,67 @@ void main() {
         online: true,
       ) as LinkOutcome;
       expect(outcome.result.verdict, UrlVerdict.noKnownThreat);
+    });
+
+    // Régression de dev-31d27f4 (« L'analyse n'a pas abouti » à chaque
+    // analyse) : le suivi des étapes tient l'écran, qui ne peut pas passer
+    // d'un isolat à l'autre. Il ne doit jamais partir avec le calcul.
+    group('dans de vrais isolats, avec le suivi des étapes', () {
+      late ReceivePort screen;
+      late List<AnalysisProgress> steps;
+      setUp(() {
+        screen = ReceivePort();
+        steps = [];
+      });
+      tearDown(() => screen.close());
+
+      // Comme le contrôleur de l'écran : un objet impossible à copier.
+      void onProgress(AnalysisProgress progress) {
+        screen.sendPort;
+        steps.add(progress);
+      }
+
+      final real = DeviceAnalysisService(
+        checker: clean,
+        shortLinks: fakeShortLinks({
+          'https://bit.ly/essai': 'https://lefaso.net/',
+        }),
+      );
+
+      for (final online in [false, true]) {
+        final where = online ? 'avec internet' : 'sans internet';
+
+        test('lien, $where', () async {
+          final outcome = await real.analyze(
+            AnalysisRequest(AnalysisKind.link, 'https://lefaso.net/'),
+            online: online,
+            onProgress: onProgress,
+          ) as LinkOutcome;
+          expect(outcome.result.verdict, isNotNull);
+          expect(steps, online ? isNotEmpty : isEmpty);
+        });
+
+        test('message, $where', () async {
+          final outcome = await real.analyze(
+            AnalysisRequest(
+              AnalysisKind.message,
+              'Bonjour, voici le lien https://lefaso.net/ pour demain.',
+            ),
+            online: online,
+            onProgress: onProgress,
+          ) as MessageOutcome;
+          expect(outcome.result.links, hasLength(1));
+        });
+
+        test('lien raccourci, $where', () async {
+          final outcome = await real.analyze(
+            AnalysisRequest(AnalysisKind.link, 'https://bit.ly/essai'),
+            online: online,
+            onProgress: onProgress,
+          ) as LinkOutcome;
+          expect(outcome.destination?.url?.host, online ? 'lefaso.net' : null);
+        });
+      }
     });
   });
 }
