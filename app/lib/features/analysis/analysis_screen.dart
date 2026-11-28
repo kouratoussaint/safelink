@@ -57,7 +57,6 @@ class AnalysisScreen extends ConsumerWidget {
               result: result,
               destination: value.destinationOf(result),
               online: linkOnlineStatus(result, value.online),
-              checks: request.example ? OnlineStatus.notApplicable : null,
               onRetry: () => ref.invalidate(analysisProvider(request)),
               header: [if (request.example) const ExampleBanner()],
               footer: [
@@ -69,7 +68,6 @@ class AnalysisScreen extends ConsumerWidget {
               result: result,
               destinations: value.destinations,
               online: value.online,
-              checks: request.example ? OnlineStatus.notApplicable : null,
               onRetry: () => ref.invalidate(analysisProvider(request)),
               onOpenLink: (link) => context.push(
                 AppRoutes.linkResult,

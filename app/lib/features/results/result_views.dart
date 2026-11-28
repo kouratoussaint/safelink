@@ -32,7 +32,6 @@ class LinkResultView extends ConsumerWidget {
     required this.result,
     this.destination,
     this.online = OnlineStatus.notRequested,
-    this.checks,
     this.onRetry,
     this.header = const [],
     this.footer = const [],
@@ -40,10 +39,6 @@ class LinkResultView extends ConsumerWidget {
   });
 
   final UrlAnalysisResult result;
-
-  /// Pastilles des vérifications, si elles diffèrent de [online] (un
-  /// exemple n'est vérifié que sur le téléphone).
-  final OnlineStatus? checks;
 
   /// Éléments ajoutés en haut (bandeau « Exemple inventé »).
   final List<Widget> header;
@@ -286,7 +281,6 @@ class MessageResultView extends ConsumerWidget {
     required this.onOpenLink,
     this.destinations = const {},
     this.online = OnlineStatus.notRequested,
-    this.checks,
     this.onRetry,
     this.header = const [],
     this.footer = const [],
@@ -306,9 +300,6 @@ class MessageResultView extends ConsumerWidget {
 
   /// État de la vérification en ligne des liens du message.
   final OnlineStatus online;
-
-  /// Pastilles des vérifications, si elles diffèrent de [online].
-  final OnlineStatus? checks;
 
   /// Ouvre le résultat détaillé d'un lien.
   final void Function(LinkAssessment link) onOpenLink;
