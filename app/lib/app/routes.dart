@@ -26,4 +26,7 @@ abstract final class AppRoutes {
   static const privacy = '/parametres/confidentialite';
   static const settings = '/parametres';
   static const about = '/parametres/a-propos';
+
+  /// Version d'essai : comparaison des lecteurs de QR code (#27).
+  static const qrTrial = '/parametres/essai-qr';
 }

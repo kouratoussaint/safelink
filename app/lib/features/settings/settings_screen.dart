@@ -149,6 +149,23 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 20),
+            // Version d'essai (#27) : textes en dur, non fusionné.
+            const GroupLabel('Version d’essai'),
+            GroupedCard(
+              children: [
+                CardRow(
+                  leading: PictoBadge(
+                    icon: Icons.qr_code_scanner,
+                    color: colors.textSecondary,
+                    size: 40,
+                  ),
+                  title: 'Essai du scanner QR',
+                  subtitle: 'Comparer deux lecteurs sur ce téléphone',
+                  onTap: () => context.go(AppRoutes.qrTrial),
+                ),
+              ],
+            ),
           ],
         ),
       ),

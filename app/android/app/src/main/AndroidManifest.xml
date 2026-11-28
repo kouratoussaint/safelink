@@ -14,7 +14,8 @@
   Les sauvegardes cloud et les transferts d'appareil sont désactivés :
   l'historique local ne doit jamais quitter le téléphone.
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <!--
       Bulle flottante, en option et désactivée par défaut (ADR 0014) :
@@ -31,6 +32,15 @@
       quelques secondes et sa notification la remplace (ADR 0015).
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Version d'essai des lecteurs de QR code (#27). Caméra demandée
+         seulement à l'ouverture de l'essai caméra. Le greffon camera
+         déclare aussi le micro et l'écriture des fichiers : SafeLink n'en
+         a pas besoin, elles sont retirées. La caméra n'est pas exigée :
+         l'appli s'installe aussi sur un appareil sans caméra. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <application
         android:label="SafeLink"
         android:name="${applicationName}"

@@ -1,6 +1,7 @@
 package com.fasosoft.safelink
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
@@ -104,6 +105,26 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        }
+        // Version d'essai des lecteurs de QR code (#27) : décrit le
+        // téléphone pour interpréter les mesures. Rien n'est envoyé.
+        MethodChannel(messenger, "com.fasosoft.safelink/trial").setMethodCallHandler { call, result ->
+            if (call.method != "device") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val memory = ActivityManager.MemoryInfo()
+            (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
+            result.success(
+                mapOf(
+                    "model" to "${Build.MANUFACTURER} ${Build.MODEL}",
+                    "android" to Build.VERSION.RELEASE,
+                    "sdk" to Build.VERSION.SDK_INT,
+                    "cores" to Runtime.getRuntime().availableProcessors(),
+                    "ramMb" to memory.totalMem / 1_000_000,
+                    "abi" to Build.SUPPORTED_ABIS.firstOrNull(),
+                ),
+            )
         }
     }
 

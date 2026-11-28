@@ -1,0 +1,33 @@
+fichier	catégorie	texte attendu
+net-court.jpg	net	https://bit.ly/3xYz12A
+net-drive.jpg	net	https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456/view?usp=sharing
+net-wifi.jpg	net	WIFI:T:WPA;S:Maquis_Wifi;P:motdepasse2026;;
+loin-moyen.jpg	loin	https://wa.me/22670123456?text=Bonjour
+loin-drive.jpg	loin	https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456/view?usp=sharing
+loin-long.jpg	loin	https://boutique.example/commande?ref=CMD-2026-11-28-0042&montant=15000&devise=XOF&retour=https%3A%2F%2Fboutique.example%2Fmerci
+biais35-moyen.jpg	biais	https://wa.me/22670123456?text=Bonjour
+biais50-drive.jpg	biais	https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456/view?usp=sharing
+biais40-long.jpg	biais	https://boutique.example/commande?ref=CMD-2026-11-28-0042&montant=15000&devise=XOF&retour=https%3A%2F%2Fboutique.example%2Fmerci
+tourne25-court.jpg	tourne	https://bit.ly/3xYz12A
+tourne90-drive.jpg	tourne	https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456/view?usp=sharing
+tourne180-long.jpg	tourne	https://boutique.example/commande?ref=CMD-2026-11-28-0042&montant=15000&devise=XOF&retour=https%3A%2F%2Fboutique.example%2Fmerci
+flou22-court.jpg	flou	https://bit.ly/3xYz12A
+flou20-drive.jpg	flou	https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456/view?usp=sharing
+flou34-moyen.jpg	flou	https://wa.me/22670123456?text=Bonjour
+bouge9-court.jpg	bouge	https://bit.ly/3xYz12A
+bouge13-drive.jpg	bouge	https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456/view?usp=sharing
+pale-moyen.jpg	pale	https://wa.me/22670123456?text=Bonjour
+pale-drive.jpg	pale	https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456/view?usp=sharing
+ombre-court.jpg	ombre	https://bit.ly/3xYz12A
+ombre-long.jpg	ombre	https://boutique.example/commande?ref=CMD-2026-11-28-0042&montant=15000&devise=XOF&retour=https%3A%2F%2Fboutique.example%2Fmerci
+reflet-moyen.jpg	reflet	https://wa.me/22670123456?text=Bonjour
+reflet-drive.jpg	reflet	https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456/view?usp=sharing
+nuit-court.jpg	nuit	https://bit.ly/3xYz12A
+nuit-drive.jpg	nuit	https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456/view?usp=sharing
+inverse-court.jpg	inverse	https://bit.ly/3xYz12A
+inverse-moyen.jpg	inverse	https://wa.me/22670123456?text=Bonjour
+vide1.jpg	vide	
+vide2.jpg	vide	
+vide3.jpg	vide	
+galerie-drive.jpg	galerie	https://drive.google.com/file/d/1aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456/view?usp=sharing
+galerie-long.jpg	galerie	https://boutique.example/commande?ref=CMD-2026-11-28-0042&montant=15000&devise=XOF&retour=https%3A%2F%2Fboutique.example%2Fmerci

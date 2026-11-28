@@ -12,6 +12,7 @@ environment:
   flutter: 3.50.1
 
 dependencies:
+  camera: ^0.12.2
   crypto: ^3.0.8
   cryptography: ^2.9.0
   flutter:
@@ -22,8 +23,10 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   flutter_svg: ^2.5.1
   flutter_tts: ^4.2.5
+  flutter_zxing: ^4.0.0
   go_router: ^18.1.4
   http2: ^3.2.0
+  image_picker: ^1.2.4
   intl: any
   material_ui: ^1.11.1
   package_info_plus: ^10.2.2
@@ -32,10 +35,12 @@ dependencies:
     path: ../packages/safelink_engine
   shared_preferences: ^2.5.6
   sqflite: ^2.4.6
+  zxing2: ^0.2.4
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  image: ^4.1.0
   sqflite_common_ffi: ^2.4.7
   very_good_analysis: ^11.0.0
 
@@ -48,6 +53,8 @@ flutter:
     - assets/fonts/OFL-Inter.txt
     - assets/licenses/public_suffix_list.txt
     - assets/licenses/unicode.txt
+    # Version d'essai des lecteurs de QR code (#27) : corpus d'images.
+    - assets/qr_trial/
   # Polices embarquées (SIL Open Font License 1.1) : aucune police n'est
   # téléchargée au lancement.
   fonts:

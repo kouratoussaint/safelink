@@ -13,6 +13,7 @@ import 'package:safelink/features/history/history_screen.dart';
 import 'package:safelink/features/home/home_screen.dart';
 import 'package:safelink/features/onboarding/onboarding_controller.dart';
 import 'package:safelink/features/onboarding/onboarding_screen.dart';
+import 'package:safelink/features/qr_trial/qr_trial_screen.dart';
 import 'package:safelink/features/settings/about_screen.dart';
 import 'package:safelink/features/settings/settings_screen.dart';
 import 'package:safelink/features/share/share_handler.dart';
@@ -152,6 +153,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'confidentialite',
                     builder: (context, state) => const PrivacyScreen(),
+                  ),
+                  GoRoute(
+                    path: 'essai-qr',
+                    builder: (context, state) => const QrTrialScreen(),
                   ),
                 ],
               ),
