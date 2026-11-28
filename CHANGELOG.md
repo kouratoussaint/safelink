@@ -6,6 +6,16 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Corrigé — « L'analyse n'a pas abouti » à chaque analyse
+
+- Depuis l'affichage des étapes (`dev-31d27f4`), toute analyse échouait
+  sur le téléphone, dans l'application comme dans le panneau rapide : le
+  calcul, lancé hors du fil d'affichage, emportait avec lui le suivi des
+  étapes de l'écran, qu'Android ne peut pas copier. Le calcul n'emporte
+  plus que le texte à analyser et les réponses des services. Deux tests
+  lancent désormais l'analyse dans de vrais isolats, comme sur le
+  téléphone (les tests d'écran ne le faisaient pas).
+
 ### Ajouté — Ce qu'est le lien, ce que contient le message
 
 - Sous « Le vrai site », une carte dit ce qu'ouvrirait le lien : « Fichier
