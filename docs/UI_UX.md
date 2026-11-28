@@ -163,19 +163,22 @@ montrés qu'à qui le demande.
   « Coller », « Analyser ». Le presse-papiers n'est lu qu'à l'appui sur « Coller ».
   Quand `https://` est ajouté d'office, l'adresse réellement analysée est
   affichée sous le champ.
-- Pendant l'analyse : radar animé, sans pourcentage inventé, et « Analyse
-  en cours… ». Étapes en pastilles : « Sur le téléphone », puis
-  « En ligne », annoncée dès le début pour un lien quand la vérification
-  en ligne est activée. En cas d'erreur : aucun résultat affiché, bouton
-  « Réessayer ».
+- Pendant l'analyse : radar animé, sans pourcentage inventé, « Analyse en
+  cours… » et la liste des étapes réellement faites, chacune à venir
+  (cercle vide), en cours (petit indicateur) ou faite (coche verte) :
+  « Lecture de l'adresse » (ou « du message »), « Recherche d'imitations
+  et de pièges » (« des pièges dans le texte »), puis, si internet est
+  consulté, « Recherche de la vraie adresse » (lien raccourci), « Listes
+  de sites dangereux », « Âge du site ». Une étape n'est cochée que
+  lorsqu'elle est finie. Pas de « Sur le téléphone » ni d'« En ligne » à
+  l'écran (demande du porteur, 28/11/2026) ; en mode expert, une ligne dit
+  ce qui est envoyé et à qui. En cas d'erreur : aucun résultat affiché,
+  bouton « Réessayer ».
 - Verdict : libellé, icône et couleur disent la même chose ; un libellé
   rassurant est toujours accompagné de sa limite (« Cela ne garantit pas
   que le lien soit sûr. »). La confiance est lue par TalkBack et affichée
   en mode expert.
-- Sous le verdict, toujours visibles : pastilles « Sur le téléphone ✓ »
-  et « En ligne ✓ » (ou « En ligne : pas de réponse », « En ligne :
-  désactivée » ; rien pour un texte sans lien ni pour un exemple).
-- Ordre des sections : verdict, pastilles des vérifications, adresse avec
+- Ordre des sections : verdict, adresse avec
   le domaine enregistré en gras, **nature du lien** (pictogramme, titre
   court « Fichier Google Drive », phrase, mise en garde ; orange pour une
   imitation, une application à installer ou une adresse IP), aperçu de la

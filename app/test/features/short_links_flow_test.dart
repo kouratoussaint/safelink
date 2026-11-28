@@ -197,7 +197,7 @@ void main() {
       await history.analyzeLink(tester, 'https://lefaso.net/');
       expect(find.text('Pas de connexion'), findsOneWidget);
       expect(
-        find.textContaining('Vérifié seulement sur le téléphone'),
+        find.textContaining('Les listes de sites dangereux et la photo'),
         findsOneWidget,
       );
       await tester.tap(flow.button('Réessayer').first);

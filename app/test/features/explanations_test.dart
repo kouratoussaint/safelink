@@ -155,28 +155,20 @@ void main() {
   });
 
   group('écran de résultat', () {
-    testWidgets('lien : nature et vérifications, sous le verdict', (
-      tester,
-    ) async {
+    testWidgets('lien : nature, sous le vrai site', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpSafeLinkApp(tester);
       await flow.enterText(tester, 'http://orange-gain.xyz/retrait');
       await flow.analyze(tester, 'Analyser le lien');
 
-      expect(find.text('Sur le téléphone'), findsOneWidget);
-      // Vérification en ligne désactivée dans ces tests.
-      expect(find.text('En ligne : désactivée'), findsOneWidget);
       expect(find.text('Imitation de Orange'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(
-          'Vérifié sur le téléphone\u00a0; vérification en ligne désactivée.',
-        ),
-        findsOneWidget,
-      );
+      // Ni « Sur le téléphone » ni « En ligne » : à la demande du porteur.
+      expect(find.text('Sur le téléphone'), findsNothing);
+      expect(find.textContaining('En ligne'), findsNothing);
       handle.dispose();
     });
 
-    testWidgets('vérifié en ligne : « En ligne » coché', (tester) async {
+    testWidgets('vérifié en ligne : site ordinaire décrit', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpSafeLinkApp(
         tester,
@@ -186,11 +178,6 @@ void main() {
       await flow.enterText(tester, 'https://lefaso.net/');
       await flow.analyze(tester, 'Analyser le lien');
 
-      expect(find.text('En ligne'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel('Vérifié sur le téléphone et en ligne.'),
-        findsOneWidget,
-      );
       expect(find.text('Site web'), findsOneWidget);
       expect(find.text('Ce lien mène au site lefaso.net.'), findsOneWidget);
       handle.dispose();
@@ -223,27 +210,9 @@ void main() {
         contains('Ce lien vous fait entrer dans un groupe WhatsApp.'),
       );
     });
-
-    testWidgets('pendant l’analyse d’un lien, l’étape « En ligne » est '
-        'annoncée', (tester) async {
-      await pumpSafeLinkApp(
-        tester,
-        online: OnlineChoice.enabled,
-        onlineChecker: cleanChecker(),
-      );
-      await flow.enterText(tester, 'https://lefaso.net/');
-      await tester.tap(find.text('Analyser le lien'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('Sur le téléphone'), findsOneWidget);
-      expect(find.text('En ligne'), findsOneWidget);
-      await tester.pumpAndSettle();
-    });
   });
 
-  testWidgets('panneau rapide : nature du lien et vérifications', (
-    tester,
-  ) async {
+  testWidgets('panneau rapide : nature du lien', (tester) async {
     await pumpQuickPanel(
       tester,
       copied: const SharedText(
@@ -252,6 +221,6 @@ void main() {
       ),
     );
     expect(find.text('Fichier Google Drive'), findsOneWidget);
-    expect(find.text('Sur le téléphone'), findsOneWidget);
+    expect(find.text('Sur le téléphone'), findsNothing);
   });
 }

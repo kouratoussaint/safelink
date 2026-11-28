@@ -71,13 +71,90 @@ enum OnlineStatus {
   unreachable,
 }
 
-/// Étape en cours d'une analyse.
-enum AnalysisStage {
-  /// Analyse sur le téléphone.
-  local,
+/// Étape d'une analyse, montrée pendant l'attente.
+enum AnalysisStep {
+  /// Lecture du lien ou du message.
+  read,
 
-  /// Consultation des sources en ligne.
-  online,
+  /// Recherche des pièges : imitations, mots d'arnaque… Faite avec la
+  /// lecture, dans le même calcul.
+  traps,
+
+  /// Vraie adresse des liens raccourcis.
+  shortLinks,
+
+  /// Listes de sites dangereux.
+  blocklists,
+
+  /// Âge des sites (registre des noms de domaine).
+  siteAge,
+}
+
+/// État d'une étape.
+enum StepStatus {
+  /// Pas encore commencée.
+  pending,
+
+  /// En cours.
+  working,
+
+  /// Finie.
+  done,
+}
+
+/// Avancement d'une analyse : les étapes prévues, dans l'ordre, avec leur
+/// état. Seules les étapes réellement faites sont montrées, et chacune
+/// n'est cochée que lorsqu'elle est finie.
+@immutable
+final class AnalysisProgress {
+  /// Crée un avancement.
+  const new(this.steps);
+
+  /// Au début : lecture en cours, recherche des pièges ensuite.
+  static const start = AnalysisProgress({
+    AnalysisStep.read: StepStatus.working,
+    AnalysisStep.traps: StepStatus.pending,
+  });
+
+  /// État de chaque étape prévue, dans l'ordre.
+  final Map<AnalysisStep, StepStatus> steps;
+
+  /// Avancement où [step] passe à [state], si elle est prévue.
+  AnalysisProgress update(AnalysisStep step, StepStatus state) =>
+      steps.containsKey(step)
+      ? AnalysisProgress({...steps, step: state})
+      : this;
+
+  /// Une étape qui consulte internet est en cours.
+  bool get online => [
+    AnalysisStep.shortLinks,
+    AnalysisStep.blocklists,
+    AnalysisStep.siteAge,
+  ].any((step) => steps[step] == StepStatus.working);
+
+  @override
+  bool operator ==(Object other) =>
+      other is AnalysisProgress &&
+      other.steps.length == steps.length &&
+      other.steps.entries.indexed.every((e) {
+        final (i, entry) = e;
+        final mine = steps.entries.elementAt(i);
+        return mine.key == entry.key && mine.value == entry.value;
+      });
+
+  @override
+  int get hashCode => Object.hashAll([
+    for (final MapEntry(:key, :value) in steps.entries) (key, value),
+  ]);
+
+  @override
+  String toString() {
+    final parts = [
+      for (final MapEntry(:key, :value) in steps.entries)
+        '${key.name}:${value.name}',
+    ];
+    return 'AnalysisProgress(${parts.join(', ')})';
+  }
 }
 
 /// Résultat d'une analyse.
@@ -171,12 +248,13 @@ final class MessageOutcome extends AnalysisOutcome {
 /// Analyse un lien ou un message.
 abstract interface class AnalysisService {
   /// Analyse [request] ; avec [online], consulte aussi les sources en
-  /// ligne. [onStage] est appelé à chaque changement d'étape, jamais avant
-  /// la première attente.
+  /// ligne. [onProgress] est appelé à chaque étape commencée ou finie,
+  /// jamais avant la première attente (l'avancement de départ est
+  /// [AnalysisProgress.start]).
   Future<AnalysisOutcome> analyze(
     AnalysisRequest request, {
     bool online = false,
-    void Function(AnalysisStage stage)? onStage,
+    void Function(AnalysisProgress progress)? onProgress,
   });
 }
 
@@ -215,12 +293,13 @@ final class DeviceAnalysisService implements AnalysisService {
   Future<AnalysisOutcome> analyze(
     AnalysisRequest request, {
     bool online = false,
-    void Function(AnalysisStage stage)? onStage,
+    void Function(AnalysisProgress progress)? onProgress,
   }) async {
     final kind = request.kind;
     final text = request.text;
-    // L'étape « local » est l'étape initiale : rien à signaler ici, d'autant
-    // que ce code s'exécute pendant la construction du fournisseur.
+    // L'avancement de départ est connu de l'écran : rien à signaler ici,
+    // d'autant que ce code s'exécute pendant la construction du
+    // fournisseur.
     final local = await _run(() => analyzeNow(kind, text));
     if (!online) return local;
     final links = onlineUrls(local);
@@ -230,8 +309,27 @@ final class DeviceAnalysisService implements AnalysisService {
       return local.withOnline(OnlineStatus.notApplicable);
     }
 
-    onStage?.call(AnalysisStage.online);
-    return await _online(kind, text, links, isCheckable).timeout(
+    // Lecture et pièges finis ; les étapes en ligne réellement prévues.
+    final shortened =
+        shortLinks != null && links.any(ShortLinkResolver.isShortener);
+    final registry = links.any((url) => OnlineLookupTarget.of(url) != null);
+    final next = shortened ? StepStatus.pending : StepStatus.working;
+    var progress = AnalysisProgress({
+      AnalysisStep.read: StepStatus.done,
+      AnalysisStep.traps: StepStatus.done,
+      if (shortened) AnalysisStep.shortLinks: StepStatus.working,
+      AnalysisStep.blocklists: next,
+      if (registry) AnalysisStep.siteAge: next,
+    });
+    void report(AnalysisStep step, StepStatus state) {
+      final updated = progress.update(step, state);
+      if (updated == progress) return;
+      progress = updated;
+      onProgress?.call(progress);
+    }
+
+    onProgress?.call(progress);
+    return await _online(kind, text, links, isCheckable, report).timeout(
       onlineBudget,
       onTimeout: () => local.withOnline(OnlineStatus.unreachable),
     );
@@ -242,12 +340,13 @@ final class DeviceAnalysisService implements AnalysisService {
     String text,
     List<ParsedUrl> links,
     bool Function(ParsedUrl url) isCheckable,
+    void Function(AnalysisStep step, StepStatus state) report,
   ) async {
     // Vraie destination des liens raccourcis : seul le raccourcisseur est
     // contacté. Les destinations sont ensuite vérifiées comme les liens.
     final resolver = shortLinks;
     final resolved = <String, String>{};
-    if (resolver != null) {
+    if (resolver != null && links.any(ShortLinkResolver.isShortener)) {
       await Future.wait([
         for (final link in links)
           if (ShortLinkResolver.isShortener(link))
@@ -268,7 +367,16 @@ final class DeviceAnalysisService implements AnalysisService {
         if (isCheckable(url)) url.href: url,
     }.values.toList();
 
-    final evidence = await checker.checkAll(checkable);
+    report(AnalysisStep.shortLinks, StepStatus.done);
+    report(AnalysisStep.blocklists, StepStatus.working);
+    report(AnalysisStep.siteAge, StepStatus.working);
+    final evidence = await checker.checkAll(
+      checkable,
+      onDone: (part) => report(switch (part) {
+        OnlineCheckPart.registry => AnalysisStep.siteAge,
+        OnlineCheckPart.blocklists => AnalysisStep.blocklists,
+      }, StepStatus.done),
+    );
     final answered = evidence.values.any(
       (e) =>
           e.reputation.any((r) => r.status != ProviderStatus.unavailable) ||
@@ -344,13 +452,13 @@ final Provider<AnalysisService> analysisServiceProvider = Provider(
 /// Étape en cours de l'analyse d'une demande.
 // Le type de famille n'est pas exporté par Riverpod.
 // ignore: specify_nonobvious_property_types
-final analysisStageProvider = NotifierProvider.autoDispose
-    .family<AnalysisStageController, AnalysisStage, AnalysisRequest>(
-      AnalysisStageController.new,
+final analysisProgressProvider = NotifierProvider.autoDispose
+    .family<AnalysisProgressController, AnalysisProgress, AnalysisRequest>(
+      AnalysisProgressController.new,
     );
 
-/// Retient l'étape en cours.
-class AnalysisStageController extends Notifier<AnalysisStage> {
+/// Retient l'avancement de l'analyse d'une demande.
+class AnalysisProgressController extends Notifier<AnalysisProgress> {
   /// Crée le contrôleur pour [request].
   new(this.request);
 
@@ -358,11 +466,11 @@ class AnalysisStageController extends Notifier<AnalysisStage> {
   final AnalysisRequest request;
 
   @override
-  AnalysisStage build() => AnalysisStage.local;
+  AnalysisProgress build() => AnalysisProgress.start;
 
-  /// Passe à l'étape [stage].
-  void set(AnalysisStage stage) {
-    if (ref.mounted) state = stage;
+  /// Passe à l'avancement [progress].
+  void set(AnalysisProgress progress) {
+    if (ref.mounted) state = progress;
   }
 }
 
@@ -378,8 +486,8 @@ final analysisProvider = FutureProvider.autoDispose
       final online =
           !request.example &&
           ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
-      final stage = ref.read(analysisStageProvider(request).notifier);
+      final progress = ref.read(analysisProgressProvider(request).notifier);
       return ref
           .watch(analysisServiceProvider)
-          .analyze(request, online: online, onStage: stage.set);
+          .analyze(request, online: online, onProgress: progress.set);
     }, retry: (_, _) => null);

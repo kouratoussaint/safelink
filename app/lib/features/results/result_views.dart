@@ -10,7 +10,6 @@ import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/online/short_links.dart';
 import 'package:safelink/features/results/checklist.dart';
-import 'package:safelink/features/results/checks_strip.dart';
 import 'package:safelink/features/results/destination_card.dart';
 import 'package:safelink/features/results/link_identity_view.dart';
 import 'package:safelink/features/results/message_contents.dart';
@@ -33,7 +32,6 @@ class LinkResultView extends ConsumerWidget {
     required this.result,
     this.destination,
     this.online = OnlineStatus.notRequested,
-    this.checks,
     this.onRetry,
     this.header = const [],
     this.footer = const [],
@@ -41,10 +39,6 @@ class LinkResultView extends ConsumerWidget {
   });
 
   final UrlAnalysisResult result;
-
-  /// Pastilles des vérifications, si elles diffèrent de [online] (un
-  /// exemple n'est vérifié que sur le téléphone).
-  final OnlineStatus? checks;
 
   /// Éléments ajoutés en haut (bandeau « Exemple inventé »).
   final List<Widget> header;
@@ -121,7 +115,6 @@ class LinkResultView extends ConsumerWidget {
               : IdentityText.of(l10n, identity).spoken,
         ),
       ),
-      ChecksStrip(online: checks ?? online),
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
       if (details != null)
         AddressBar(
@@ -288,7 +281,6 @@ class MessageResultView extends ConsumerWidget {
     required this.onOpenLink,
     this.destinations = const {},
     this.online = OnlineStatus.notRequested,
-    this.checks,
     this.onRetry,
     this.header = const [],
     this.footer = const [],
@@ -308,9 +300,6 @@ class MessageResultView extends ConsumerWidget {
 
   /// État de la vérification en ligne des liens du message.
   final OnlineStatus online;
-
-  /// Pastilles des vérifications, si elles diffèrent de [online].
-  final OnlineStatus? checks;
 
   /// Ouvre le résultat détaillé d'un lien.
   final void Function(LinkAssessment link) onOpenLink;
@@ -366,7 +355,6 @@ class MessageResultView extends ConsumerWidget {
               : l10n.contentsSemantics(contents.map((c) => c.$2).join(', ')),
         ),
       ),
-      ChecksStrip(online: checks ?? online),
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
       if (extraction != null &&
           message.verdict != MessageVerdict.invalidMessage)
