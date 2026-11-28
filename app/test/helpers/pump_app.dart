@@ -14,11 +14,13 @@ import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/page_preview.dart';
 import 'package:safelink/features/online/short_links.dart';
+import 'package:safelink/features/scanner/scanner_screen.dart';
 import 'package:safelink/features/share/share_source.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_online.dart';
+import 'fake_qr_scanner.dart';
 import 'fake_share.dart';
 import 'fake_shortcuts.dart';
 import 'fake_speaker.dart';
@@ -59,6 +61,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   HistoryBackend? historyBackend,
   ShareSource? shareSource,
   ShortcutsPlatform? shortcuts,
+  FakeQrScanner? qrScanner,
 }) async {
   SharedPreferences.setMockInitialValues({
     if (onboarded) OnboardingController.storageKey: true,
@@ -101,6 +104,10 @@ Future<SharedPreferences> pumpSafeLinkApp(
         ),
         shareSourceProvider.overrideWithValue(shareSource ?? FakeShareSource()),
         shortcutsProvider.overrideWithValue(shortcuts ?? FakeShortcuts()),
+        // Jamais la vraie caméra dans les tests.
+        qrScannerViewProvider.overrideWithValue(
+          (qrScanner ?? FakeQrScanner()).build,
+        ),
       ],
       child: const SafeLinkApp(),
     ),

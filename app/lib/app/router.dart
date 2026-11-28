@@ -13,6 +13,7 @@ import 'package:safelink/features/history/history_screen.dart';
 import 'package:safelink/features/home/home_screen.dart';
 import 'package:safelink/features/onboarding/onboarding_controller.dart';
 import 'package:safelink/features/onboarding/onboarding_screen.dart';
+import 'package:safelink/features/scanner/scanner_screen.dart';
 import 'package:safelink/features/settings/about_screen.dart';
 import 'package:safelink/features/settings/settings_screen.dart';
 import 'package:safelink/features/share/share_handler.dart';
@@ -40,6 +41,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.scanner,
+        builder: (context, state) => const ScannerScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) =>

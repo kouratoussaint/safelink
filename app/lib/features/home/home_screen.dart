@@ -273,6 +273,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       CardRow(
                         leading: PictoBadge(
+                          icon: Icons.qr_code_scanner_rounded,
+                          color: theme.colorScheme.primary,
+                          size: 40,
+                        ),
+                        title: l10n.homeQrTitle,
+                        subtitle: l10n.homeQrSubtitle,
+                        onTap: () => context.push(AppRoutes.scanner),
+                      ),
+                      CardRow(
+                        leading: PictoBadge(
                           icon: Icons.share_rounded,
                           color: theme.colorScheme.primary,
                           size: 40,
@@ -290,15 +300,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         title: l10n.homeExamples,
                         subtitle: l10n.homeExamplesSubtitle,
                         onTap: () => context.go(AppRoutes.examples),
-                      ),
-                      CardRow(
-                        leading: PictoBadge(
-                          icon: Icons.qr_code_scanner_rounded,
-                          color: colors.textSecondary,
-                          size: 40,
-                        ),
-                        title: l10n.homeQrTitle,
-                        subtitle: l10n.homeComingSoon,
                       ),
                     ],
                   ),

@@ -34,6 +34,9 @@ class FakeShortcuts implements ShortcutsPlatform {
   /// Nombre d'ouvertures du réglage « par-dessus d'autres applis ».
   int overlaySettingsOpened = 0;
 
+  /// Nombre d'ouvertures de la fiche de l'application dans les réglages.
+  int appSettingsOpened = 0;
+
   @override
   Future<bool> canRequestTile() async => canRequest;
 
@@ -58,6 +61,12 @@ class FakeShortcuts implements ShortcutsPlatform {
   Future<bool> openOverlaySettings() async {
     overlaySettingsOpened++;
     return bubbleSupported;
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    appSettingsOpened++;
+    return true;
   }
 
   @override

@@ -44,6 +44,11 @@ class PrivacyScreen extends ConsumerWidget {
                   color: colors.success,
                   text: l10n.privacyPhone3,
                 ),
+                PictoRow(
+                  icon: Icons.qr_code_scanner_rounded,
+                  color: colors.success,
+                  text: l10n.privacyPhoneCamera,
+                ),
               ],
             ),
             HelpSection(

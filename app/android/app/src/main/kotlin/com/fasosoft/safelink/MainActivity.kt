@@ -90,6 +90,7 @@ class MainActivity : FlutterActivity() {
                         result.success(openOverlaySettings())
                     }
                     "requestNotifications" -> requestNotifications(result)
+                    "openAppSettings" -> result.success(openAppSettings())
                     "setBubble" -> {
                         val enabled = call.argument<Boolean>("enabled") == true
                         if (enabled && BubbleService.canDraw(this@MainActivity)) {
@@ -271,6 +272,20 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Ouvre le réglage « Afficher par-dessus d'autres applis » de SafeLink. */
+    /** Fiche de SafeLink dans les réglages (autorisation de la caméra refusée). */
+    private fun openAppSettings(): Boolean =
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null),
+                ),
+            )
+            true
+        } catch (e: RuntimeException) {
+            false
+        }
+
     private fun openOverlaySettings(): Boolean {
         if (!BubbleService.supported(this)) return false
         return try {

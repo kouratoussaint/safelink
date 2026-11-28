@@ -105,6 +105,10 @@ abstract interface class ShortcutsPlatform {
   /// Demande l'autorisation des notifications (Android 13 et suivants) ;
   /// `true` si elles sont permises.
   Future<bool> requestNotifications();
+
+  /// Ouvre la fiche de SafeLink dans les réglages Android, pour autoriser
+  /// la caméra après un refus ; `false` si elle n'a pas pu s'ouvrir.
+  Future<bool> openAppSettings();
 }
 
 /// Raccourcis servis par `MainActivity` sur le canal
@@ -146,6 +150,17 @@ final class PlatformShortcuts implements ShortcutsPlatform {
   Future<bool> openOverlaySettings() async {
     try {
       return await _channel.invokeMethod<bool>('openOverlaySettings') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    try {
+      return await _channel.invokeMethod<bool>('openAppSettings') ?? false;
     } on PlatformException {
       return false;
     } on MissingPluginException {
