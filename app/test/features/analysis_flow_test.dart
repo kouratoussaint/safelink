@@ -224,10 +224,13 @@ void main() {
       );
     });
 
-    testWidgets('annonce honnêtement les fonctions à venir', (tester) async {
+    testWidgets('propose le scanner de QR code, sans ouvrir le lien', (
+      tester,
+    ) async {
       await pumpSafeLinkApp(tester);
       await scrollTo(tester, find.text('Scanner un QR code'));
-      expect(find.text('Bientôt dans SafeLink'), findsOneWidget);
+      expect(find.text('Le lien est vérifié, jamais ouvert'), findsOneWidget);
+      expect(find.text('Bientôt dans SafeLink'), findsNothing);
     });
   });
 

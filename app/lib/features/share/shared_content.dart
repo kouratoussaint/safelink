@@ -12,7 +12,10 @@ enum ShareOrigin {
 
   /// Texte copié, vérifié depuis la tuile du volet ou la bulle (panneau
   /// rapide).
-  clipboard;
+  clipboard,
+
+  /// Texte lu dans un QR code par le scanner (ADR 0003).
+  qr;
 
   static ShareOrigin parse(Object? raw) => switch (raw) {
     'selection' => selection,

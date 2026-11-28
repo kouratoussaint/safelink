@@ -57,6 +57,7 @@ String shareTitle(AppLocalizations l10n, ShareOrigin origin) =>
       ShareOrigin.share => l10n.shareTitle,
       ShareOrigin.selection => l10n.shareTitleSelection,
       ShareOrigin.clipboard => l10n.shareTitleClipboard,
+      ShareOrigin.qr => l10n.shareTitleQr,
     };
 
 /// Lance l'analyse : l'écran de partage est remplacé, Retour ramène donc à

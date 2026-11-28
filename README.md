@@ -111,8 +111,10 @@ raccourci est envoyé à son service pour connaître sa vraie destination,
 sans l'ouvrir ([ADR 0012](docs/adr/0012-liens-raccourcis.md)). Détail
 complet : [docs/CONFIDENTIALITE.md](docs/CONFIDENTIALITE.md). Le texte
 d'un message n'est jamais envoyé ; un texte partagé vers SafeLink est
-traité comme un texte collé. La caméra ne
-sera demandée qu'au moment de scanner un QR code. Pas de compte, pas de
+traité comme un texte collé. La caméra n'est demandée qu'au moment de
+scanner un QR code ; le code est lu sur le téléphone par zxing-cpp, sans
+ML Kit ([ADR 0003](docs/adr/0003-scanner-qr.md)), et le lien lu est
+vérifié, jamais ouvert. Pas de compte, pas de
 publicité, pas de mesure d'audience. Les sauvegardes cloud de
 l'application sont désactivées et l'historique, facultatif, est chiffré.
 

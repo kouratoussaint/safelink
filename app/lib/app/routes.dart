@@ -2,6 +2,9 @@
 abstract final class AppRoutes {
   static const onboarding = '/bienvenue';
   static const home = '/accueil';
+
+  /// Scanner de QR code, en plein écran au-dessus des onglets.
+  static const scanner = '/scanner';
   static const analysis = '/accueil/analyse';
   static const linkResult = '/accueil/analyse/lien';
 

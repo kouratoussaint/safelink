@@ -6,6 +6,29 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Scanner de QR code
+
+- « Scanner un QR code », en tête de « Plus rapide » sur l'accueil :
+  caméra demandée seulement à ce moment, lampe, zoom, mise au point au
+  toucher, ou une photo de la galerie (sélecteur de photos d'Android,
+  sans autorisation de stockage). Lecture sur le téléphone par zxing-cpp
+  (`flutter_zxing`), sans ML Kit, après un essai comparatif avec zxing2 :
+  29 codes difficiles lus sur 29 contre 21, environ 6 fois plus vite
+  (ADR 0003 acceptée).
+- Le texte lu n'est jamais ouvert : un lien est analysé tout de suite, un
+  texte comme un message, plusieurs liens laissent choisir (« QR code
+  lu »). Un numéro à appeler, souvent un code USSD (`tel:*144*…%23`), un
+  SMS ou un e-mail sont analysés comme un message, où le code de
+  transfert est repéré. Un réseau Wi-Fi est seulement décrit, son mot de
+  passe jamais lu ; un code vide est expliqué.
+- Caméra refusée : la fiche de SafeLink dans les réglages, ou une photo à
+  la place. Seule la permission `CAMERA` est ajoutée : le micro, les
+  fichiers et l'état du réseau déclarés par les greffons de la caméra
+  sont retirés ; la caméra n'est pas exigée pour installer SafeLink.
+- Licences du code natif (zxing-cpp, Zint, stb_image) dans « Licences des
+  composants ». Confidentialité : les images de la caméra restent sur le
+  téléphone.
+
 ### Corrigé — « L'analyse n'a pas abouti » à chaque analyse
 
 - Depuis l'affichage des étapes (`dev-31d27f4`), toute analyse échouait

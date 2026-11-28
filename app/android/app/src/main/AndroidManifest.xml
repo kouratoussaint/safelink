@@ -14,7 +14,8 @@
   Les sauvegardes cloud et les transferts d'appareil sont désactivés :
   l'historique local ne doit jamais quitter le téléphone.
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <!--
       Bulle flottante, en option et désactivée par défaut (ADR 0014) :
@@ -31,6 +32,28 @@
       quelques secondes et sa notification la remplace (ADR 0015).
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+      Caméra : demandée seulement à l'ouverture du scanner de QR code
+      (ADR 0003). Les images restent sur le téléphone. La caméra n'est pas
+      exigée : SafeLink s'installe aussi sur un appareil sans caméra.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false"
+        tools:replace="android:required" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!--
+      Déclarées par les greffons de la caméra (micro, écriture des fichiers,
+      et, par le module vidéo d'androidx.media3, l'état du réseau) : SafeLink
+      n'en a pas besoin, elles sont retirées. La lecture des fichiers est
+      déduite par Android de l'écriture : retirée aussi. Une photo choisie
+      passe par le sélecteur de photos du système, sans permission.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <application
         android:label="SafeLink"
         android:name="${applicationName}"

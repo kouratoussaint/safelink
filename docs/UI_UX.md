@@ -76,7 +76,16 @@ clair, aéré, épuré.
   texte est grossi) ; **« Que faire ? »** en lignes d'une même carte.
 - **Accueil** : titre, phrase d'accroche, choix Lien / Message en segments,
   carte de saisie (champ, puis « Coller » dessous, puis « Analyser »), puis « Plus rapide » :
-  partager, exemples, QR code (bientôt).
+  scanner un QR code (en tête), partager, exemples.
+- **Scanner de QR code** (ADR 0003) : plein écran au-dessus des onglets,
+  scanner de `flutter_zxing` à l'accent turquoise, titre « Scanner un QR
+  code », consigne « Visez le QR code. Le lien sera vérifié, jamais
+  ouvert. », lampe, zoom, mise au point au toucher, « photo » de la
+  galerie, croix. Pas de fiche de résultat : le texte lu part vers
+  l'analyse (ou l'écran « QR code lu » s'il y a plusieurs liens). Réseau
+  Wi-Fi ou code vide : fiche d'explication (pictogramme, titre, phrase,
+  « Scanner un autre code », « Fermer »), qui défile si le texte est
+  grossi.
 - Barre de navigation blanche, filet en haut, onglet actif en turquoise.
 - **Onglets** Historique, Conseils, Paramètres : grand titre à gauche
   (`TabAppBar`) ; contenus en cartes groupées (`GroupedCard`, `CardRow`),

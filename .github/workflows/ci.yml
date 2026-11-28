@@ -117,6 +117,7 @@ jobs:
           android.permission.FOREGROUND_SERVICE
           android.permission.FOREGROUND_SERVICE_SPECIAL_USE
           android.permission.POST_NOTIFICATIONS
+          android.permission.CAMERA
 
       - name: Compatibilité avec les pages mémoire de 16 Ko
         run: python3 ../tools/check_16kb_alignment.py build/app/outputs/flutter-apk/app-release.apk

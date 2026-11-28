@@ -10,6 +10,10 @@ actuelle.
 - **L'historique**, s'il est activé : chiffré (AES-256-GCM, clé gardée par
   Android), effaçable à tout moment ([ADR 0006](adr/0006-chiffrement-historique.md)).
 - **Vos réglages**.
+- **Les images de la caméra** et la photo choisie pour lire un QR code :
+  le code est lu sur le téléphone (zxing-cpp, sans ML Kit,
+  [ADR 0003](adr/0003-scanner-qr.md)) ; rien n'est enregistré ni envoyé.
+  Le texte lu est vérifié comme un texte partagé, jamais ouvert.
 
 ## Ce qui est envoyé pour vérifier un lien
 
@@ -41,6 +45,10 @@ sont jamais enregistrés.
 ## Autorisations Android
 
 - Internet, pour la vérification en ligne.
+- La **caméra**, demandée seulement à l'ouverture du scanner de QR code.
+  Refusée, vous pouvez choisir une photo à la place : le sélecteur de
+  photos d'Android ne donne à SafeLink que la photo choisie, sans
+  autorisation de stockage.
 - Seulement si vous activez la **bulle flottante** (Paramètres ›
   Raccourcis, désactivée par défaut) : « Afficher par-dessus d'autres
   applis », que vous accordez vous-même dans les réglages d'Android, et un
