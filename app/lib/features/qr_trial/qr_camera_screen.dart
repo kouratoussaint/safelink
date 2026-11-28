@@ -9,40 +9,73 @@ import 'package:safelink/features/qr_trial/qr_bench.dart';
 import 'package:safelink/features/qr_trial/qr_engines.dart';
 import 'package:safelink/features/qr_trial/qr_image.dart';
 
-// Essai de la caméra avec un lecteur (issue #27). Le texte lu n'est jamais
-// ouvert ni envoyé.
+// Essai de la caméra (issue #27). Le texte lu n'est jamais ouvert ni
+// envoyé.
 
-/// Vise un QR code et mesure le lecteur choisi.
+/// Lecteurs essayés devant la caméra.
+enum QrCameraMode {
+  /// zxing-cpp seul.
+  zxingCpp,
+
+  /// zxing2 seul.
+  zxing2,
+
+  /// Les deux sur les mêmes images : seule comparaison juste, la distance,
+  /// la netteté et la lumière étant les mêmes pour les deux.
+  both,
+}
+
+/// Vise un QR code et mesure le ou les lecteurs choisis.
 class QrCameraTrialScreen extends StatefulWidget {
-  const new({required this.zxingCpp, super.key});
+  const new({required this.mode, super.key});
 
-  /// zxing-cpp si vrai, zxing2 sinon.
-  final bool zxingCpp;
+  /// Lecteurs essayés.
+  final QrCameraMode mode;
 
   @override
   State<QrCameraTrialScreen> createState() => _QrCameraTrialScreenState();
 }
 
+/// Un lecteur et ses mesures.
+class _Lane {
+  new(this.engine);
+
+  final QrEngine engine;
+  final times = <double>[];
+  bool busy = false;
+  double? foundAfterMs;
+
+  bool get found => foundAfterMs != null;
+
+  void reset() {
+    times.clear();
+    foundAfterMs = null;
+  }
+}
+
 class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
   CameraController? _controller;
-  QrEngine? _engine;
+  final _lanes = <_Lane>[];
   String? _problem;
   final _clock = Stopwatch();
-  final _times = <double>[];
   int _received = 0;
-  bool _busy = false;
   String? _text;
-  double? _foundAfterMs;
   String _size = '';
 
   // Diagnostic : ce que reçoit vraiment le lecteur.
   String _frameInfo = '';
   ui.Image? _thumb;
   final _thumbClock = Stopwatch()..start();
-  String? _photo;
+  final _photos = <String>[];
   bool _takingPhoto = false;
 
-  String get _name => widget.zxingCpp ? 'zxing-cpp' : 'zxing2';
+  bool get _allFound => _lanes.isNotEmpty && _lanes.every((l) => l.found);
+
+  String get _title => switch (widget.mode) {
+    QrCameraMode.zxingCpp => 'Caméra avec zxing-cpp',
+    QrCameraMode.zxing2 => 'Caméra avec zxing2',
+    QrCameraMode.both => 'Les deux lecteurs',
+  };
 
   @override
   void initState() {
@@ -68,9 +101,12 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
         imageFormatGroup: ImageFormatGroup.yuv420,
       );
       await controller.initialize();
-      _engine = widget.zxingCpp
-          ? ZxingCppEngine(camera: true)
-          : await Zxing2Engine.start(invert: false);
+      if (widget.mode != QrCameraMode.zxing2) {
+        _lanes.add(_Lane(ZxingCppEngine(camera: true)));
+      }
+      if (widget.mode != QrCameraMode.zxingCpp) {
+        _lanes.add(_Lane(await Zxing2Engine.start(invert: false)));
+      }
       if (!mounted) {
         await controller.dispose();
         return;
@@ -92,25 +128,31 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
     final controller = _controller;
     if (controller == null) return;
     setState(() {
-      _times.clear();
+      for (final lane in _lanes) {
+        lane.reset();
+      }
       _received = 0;
       _text = null;
-      _foundAfterMs = null;
     });
     _clock
       ..reset()
       ..start();
-    await controller.startImageStream(_onFrame);
+    if (!controller.value.isStreamingImages) {
+      await controller.startImageStream(_onFrame);
+    }
   }
 
   void _onFrame(CameraImage frame) {
     _received++;
-    final engine = _engine;
-    if (_busy || _text != null || engine == null) return;
-    _busy = true;
+    final idle = [
+      for (final lane in _lanes)
+        if (!lane.busy && !lane.found) lane,
+    ];
+    if (idle.isEmpty) return;
     final y = frame.planes.first;
     _size = '${frame.width}×${frame.height}';
-    // Copie : la caméra réutilise son tampon.
+    // Copie : la caméra réutilise son tampon. La même image va à chaque
+    // lecteur libre.
     final image = Luminance(
       Uint8List.fromList(y.bytes),
       frame.width,
@@ -120,8 +162,7 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
     final (mean, contrast) = lumaStats(image);
     _frameInfo =
         '${frame.format.group.name} (${frame.format.raw}), '
-        '${frame.planes.length} plans, ${y.bytes.length} octets, '
-        '${y.bytesPerRow} octets/ligne, pas ${y.bytesPerPixel}, '
+        '${y.bytes.length} octets, ${y.bytesPerRow} octets/ligne, '
         'luminosité ${mean.round()}, contraste ${contrast.round()}';
     if (_thumbClock.elapsedMilliseconds > 700) {
       _thumbClock.reset();
@@ -135,35 +176,36 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
         }),
       );
     }
-    final watch = Stopwatch()..start();
-    unawaited(
-      engine.read(image).then((text) async {
-        watch.stop();
-        _busy = false;
-        if (!mounted) return;
-        final found =
-            text != null && !text.startsWith(Zxing2Engine.errorPrefix);
-        setState(() {
-          _times.add(watch.elapsedMicroseconds / 1000);
-          if (found && _text == null) {
-            _text = text;
-            _foundAfterMs = _clock.elapsedMicroseconds / 1000;
+    for (final lane in idle) {
+      lane.busy = true;
+      final watch = Stopwatch()..start();
+      unawaited(
+        lane.engine.read(image).then((text) async {
+          watch.stop();
+          lane.busy = false;
+          if (!mounted) return;
+          final found =
+              text != null && !text.startsWith(Zxing2Engine.errorPrefix);
+          setState(() {
+            lane.times.add(watch.elapsedMicroseconds / 1000);
+            if (found && !lane.found) {
+              lane.foundAfterMs = _clock.elapsedMicroseconds / 1000;
+              _text ??= text;
+            }
+          });
+          if (_allFound && (_controller?.value.isStreamingImages ?? false)) {
+            _clock.stop();
+            await _controller?.stopImageStream();
           }
-        });
-        if (found) {
-          _clock.stop();
-          await _controller?.stopImageStream();
-        }
-      }),
-    );
+        }),
+      );
+    }
   }
 
-  /// Prend une vraie photo et la lit : si la photo est lue et pas les
-  /// images de la caméra, le problème vient du flux d'images.
+  /// Prend une vraie photo et la lit avec chaque lecteur.
   Future<void> _takePhoto() async {
     final controller = _controller;
-    final engine = _engine;
-    if (controller == null || engine == null || _takingPhoto) return;
+    if (controller == null || _takingPhoto) return;
     setState(() => _takingPhoto = true);
     try {
       if (controller.value.isStreamingImages) {
@@ -173,49 +215,60 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
       final bytes = await file.readAsBytes();
       await File(file.path).delete();
       final image = await decodeLuminance(bytes, maxSide: 1600);
-      final watch = Stopwatch()..start();
-      final text = await engine.read(image);
-      final read = text == null || text.startsWith(Zxing2Engine.errorPrefix)
-          ? 'rien lu'
-          : 'lu';
+      final parts = <String>[];
+      for (final lane in _lanes) {
+        final watch = Stopwatch()..start();
+        final text = await lane.engine.read(image);
+        final read = text == null || text.startsWith(Zxing2Engine.errorPrefix)
+            ? 'rien lu'
+            : 'lu';
+        parts.add(
+          '${lane.engine.name} $read en ${watch.elapsedMilliseconds} ms',
+        );
+      }
       if (!mounted) return;
       setState(
-        () => _photo =
-            'photo ${image.width}×${image.height} : $read en '
-            '${watch.elapsedMilliseconds} ms',
+        () => _photos.add(
+          'photo ${image.width}×${image.height} : ${parts.join(' ; ')}',
+        ),
       );
-      if (_text == null) await controller.startImageStream(_onFrame);
+      if (!_allFound) await controller.startImageStream(_onFrame);
     } on CameraException catch (e) {
-      if (mounted) setState(() => _photo = 'photo impossible (${e.code})');
+      if (mounted) setState(() => _photos.add('photo impossible (${e.code})'));
     } finally {
       if (mounted) setState(() => _takingPhoto = false);
     }
   }
 
-  String get _summary {
-    final found = _foundAfterMs;
-    final average = _times.isEmpty
+  String _laneSummary(_Lane lane) {
+    final found = lane.foundAfterMs;
+    final times = lane.times;
+    final average = times.isEmpty
         ? '–'
-        : (_times.reduce((a, b) => a + b) / _times.length).toStringAsFixed(0);
+        : (times.reduce((a, b) => a + b) / times.length).toStringAsFixed(0);
     final read = found == null
         ? 'rien lu'
         : 'lu en ${(found / 1000).toStringAsFixed(1)} s';
-    final middle = median(_times).toStringAsFixed(0);
-    final first =
-        '$_name, trame $_size : $read, ${_times.length} images analysées '
-        'sur $_received reçues, $average ms en moyenne, médiane $middle ms';
-    return [
-      first,
-      if (_frameInfo.isNotEmpty) '  image reçue : $_frameInfo',
-      if (_photo case final photo?) '  $photo',
-    ].join('\n');
+    final middle = median(times).toStringAsFixed(0);
+    return '${lane.engine.name}, trame $_size : $read, ${times.length} '
+        'images analysées sur $_received reçues, $average ms en moyenne, '
+        'médiane $middle ms';
   }
+
+  String get _summary => [
+    if (widget.mode == QrCameraMode.both) 'Mêmes images pour les deux :',
+    for (final lane in _lanes) _laneSummary(lane),
+    if (_frameInfo.isNotEmpty) '  image reçue : $_frameInfo',
+    for (final photo in _photos) '  $photo',
+  ].join('\n');
 
   @override
   void dispose() {
     _thumb?.dispose();
     unawaited(_controller?.dispose());
-    unawaited(_engine?.close());
+    for (final lane in _lanes) {
+      unawaited(lane.engine.close());
+    }
     super.dispose();
   }
 
@@ -225,7 +278,7 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
     final controller = _controller;
     final text = _text;
     return Scaffold(
-      appBar: AppBar(title: Text('Caméra avec $_name')),
+      appBar: AppBar(title: Text(_title)),
       body: SafeArea(
         child: Column(
           children: [
@@ -285,9 +338,9 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
                     const SizedBox(height: 8),
                     Text(
                       'Texte lu (jamais ouvert) : $text',
-                      maxLines: 3,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge,
+                      style: theme.textTheme.bodyMedium,
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -295,7 +348,7 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: text == null ? null : _scan,
+                          onPressed: controller == null ? null : _scan,
                           child: const Text('Recommencer'),
                         ),
                       ),
@@ -308,7 +361,7 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
                           child: const Text('Photo'),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: FilledButton(
                           onPressed: () => Navigator.of(context).pop(_summary),

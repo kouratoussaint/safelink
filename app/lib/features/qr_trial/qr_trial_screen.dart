@@ -99,11 +99,9 @@ class _QrTrialScreenState extends State<QrTrialScreen> {
     });
   }
 
-  Future<void> _openCamera(bool zxingCpp) async {
+  Future<void> _openCamera(QrCameraMode mode) async {
     final summary = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => QrCameraTrialScreen(zxingCpp: zxingCpp),
-      ),
+      MaterialPageRoute(builder: (_) => QrCameraTrialScreen(mode: mode)),
     );
     if (summary != null && mounted) setState(() => _camera.add(summary));
   }
@@ -214,21 +212,31 @@ class _QrTrialScreenState extends State<QrTrialScreen> {
             const SizedBox(height: 20),
             const GroupLabel('2. Caméra : visez un vrai QR code'),
             Text(
-              'Un QR code imprimé (affiche, ticket) ou sur un autre écran. '
-              'Faites l’essai avec chaque lecteur, sur le même code.',
+              'Un QR code imprimé (affiche, ticket) ou sur un autre écran, '
+              'à 20 ou 30 cm. « Les deux en même temps » donne les mêmes '
+              'images aux deux lecteurs : c’est la comparaison juste. '
+              'Recommencez plusieurs fois (distances, lumières, codes).',
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : () => _openCamera(true),
-              icon: const Icon(Icons.qr_code_scanner),
-              label: const Text('Caméra avec zxing-cpp'),
+            FilledButton.icon(
+              onPressed: _busy ? null : () => _openCamera(QrCameraMode.both),
+              icon: const Icon(Icons.compare_arrows),
+              label: const Text('Les deux en même temps'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: _busy ? null : () => _openCamera(false),
+              onPressed: _busy
+                  ? null
+                  : () => _openCamera(QrCameraMode.zxingCpp),
               icon: const Icon(Icons.qr_code_scanner),
-              label: const Text('Caméra avec zxing2'),
+              label: const Text('Caméra avec zxing-cpp seul'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () => _openCamera(QrCameraMode.zxing2),
+              icon: const Icon(Icons.qr_code_scanner),
+              label: const Text('Caméra avec zxing2 seul'),
             ),
             for (final line in _camera)
               Padding(
