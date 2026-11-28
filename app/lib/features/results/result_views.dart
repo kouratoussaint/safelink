@@ -10,7 +10,6 @@ import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/online/short_links.dart';
 import 'package:safelink/features/results/checklist.dart';
-import 'package:safelink/features/results/checks_strip.dart';
 import 'package:safelink/features/results/destination_card.dart';
 import 'package:safelink/features/results/link_identity_view.dart';
 import 'package:safelink/features/results/message_contents.dart';
@@ -121,7 +120,6 @@ class LinkResultView extends ConsumerWidget {
               : IdentityText.of(l10n, identity).spoken,
         ),
       ),
-      ChecksStrip(online: checks ?? online),
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
       if (details != null)
         AddressBar(
@@ -366,7 +364,6 @@ class MessageResultView extends ConsumerWidget {
               : l10n.contentsSemantics(contents.map((c) => c.$2).join(', ')),
         ),
       ),
-      ChecksStrip(online: checks ?? online),
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
       if (extraction != null &&
           message.verdict != MessageVerdict.invalidMessage)

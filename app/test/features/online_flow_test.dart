@@ -120,7 +120,46 @@ void main() {
       expect(find.text('Réessayer'), findsOneWidget);
     });
 
-    testWidgets('étape affichée pendant la vérification en ligne', (
+    testWidgets('étapes cochées au fur et à mesure, sans parler de '
+        '« en ligne »', (tester) async {
+      final handle = tester.ensureSemantics();
+      final dns = GatedDohTransport();
+      await pumpSafeLinkApp(
+        tester,
+        online: OnlineChoice.enabled,
+        onlineChecker: OnlineChecker(dns: dns, json: FakeJsonTransport()),
+      );
+      await flow.enterText(tester, 'https://lefaso.net/');
+      await tester.tap(flow.button('Analyser le lien'));
+      await tester.pump();
+      // Le temps que les étapes apparaissent l'une après l'autre.
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Analyse en cours…'), findsOneWidget);
+      expect(find.textContaining('Vérification en ligne'), findsNothing);
+      // Le registre a répondu ; les listes attendent le DNS.
+      expect(
+        find.bySemanticsLabel('Lecture de l’adresse, Terminé'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Recherche d’imitations et de pièges, Terminé'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Âge du site, Terminé'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Listes de sites dangereux, En cours'),
+        findsOneWidget,
+      );
+      // Ni lien raccourci, ni étape inventée.
+      expect(find.text('Recherche de la vraie adresse'), findsNothing);
+      dns.gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Aucun danger connu détecté'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('mode expert : ce qui est envoyé, étape par étape', (
       tester,
     ) async {
       final dns = GatedDohTransport();
@@ -133,14 +172,13 @@ void main() {
       await tester.tap(flow.button('Analyser le lien'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Vérification en ligne…'), findsOneWidget);
       expect(
-        find.text('Seul le nom du site est envoyé, de façon chiffrée.'),
+        find.text('Quad9 et Cloudflare\u00a0: seul le nom du site est envoyé.'),
         findsOneWidget,
       );
+      expect(find.text('Registre des noms de domaine (RDAP).'), findsOneWidget);
       dns.gate.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Aucun danger connu détecté'), findsOneWidget);
     });
   });
 

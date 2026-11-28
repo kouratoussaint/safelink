@@ -19,10 +19,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
   par « Écouter ». Reconnaissance dans le moteur (`LinkIdentity`).
 - Pour un message : « Dans ce message » (liens, numéros, codes à composer,
   sommes d'argent).
-- Pastilles « Sur le téléphone ✓ » et « En ligne ✓ » sous le verdict, pour
-  voir que la vérification en ligne a eu lieu (ou « pas de réponse »,
-  « désactivée ») ; pendant l'analyse d'un lien, l'étape « En ligne » est
-  annoncée dès le début.
+- Pendant l'analyse : « Analyse en cours… » et les étapes réellement
+  faites, cochées une à une quand elles sont finies (« Lecture de
+  l'adresse », « Recherche d'imitations et de pièges », « Recherche de la
+  vraie adresse », « Listes de sites dangereux », « Âge du site ») ; plus
+  de « Sur le téléphone » ni d'« En ligne » à l'écran. En mode expert, ce
+  qui est envoyé et à qui, étape par étape. Bandeau « Pas de connexion »
+  reformulé sans parler du téléphone.
 
 ### Modifié — Bulle : panneau rapide, et elle se range
 

@@ -5,12 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/motion/appear.dart';
-import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/analysis/analysis_steps.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_panel.dart';
 import 'package:safelink/features/online/online_controller.dart';
-import 'package:safelink/features/results/checks_strip.dart';
 import 'package:safelink/features/results/online_section.dart';
 import 'package:safelink/features/results/result_views.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -98,14 +97,9 @@ class AnalysisScreen extends ConsumerWidget {
             ),
           ),
           _ => _Running(
-            stage: ref.watch(analysisStageProvider(request)),
+            progress: ref.watch(analysisProgressProvider(request)),
+            kind: request.kind,
             google: ref.watch(googleEnabledProvider),
-            // Un lien est aussi vérifié en ligne, si c'est permis : l'étape
-            // est montrée dès le début.
-            onlinePlanned:
-                request.kind == AnalysisKind.link &&
-                !request.example &&
-                ref.watch(onlineChoiceProvider) == OnlineChoice.enabled,
           ),
         },
       ),
@@ -169,76 +163,38 @@ class LinkResultScreen extends StatelessWidget {
 }
 
 class _Running extends StatelessWidget {
-  const new({
-    required this.stage,
-    required this.google,
-    this.onlinePlanned = false,
-  });
+  const new({required this.progress, required this.kind, required this.google});
 
-  final AnalysisStage stage;
+  final AnalysisProgress progress;
+  final AnalysisKind kind;
 
   /// Vrai si Google reçoit aussi le lien.
   final bool google;
-
-  /// La vérification en ligne suivra celle du téléphone.
-  final bool onlinePlanned;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final online = stage == AnalysisStage.online;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
-        child: Semantics(
-          liveRegion: true,
-          label: online ? l10n.analysisOnlineRunning : l10n.analysisRunning,
-          child: ExcludeSemantics(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Scanner(online: online),
-                const SizedBox(height: 20),
-                Text(
-                  online ? l10n.analysisOnlineRunning : l10n.analysisRunning,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(child: Scanner(online: progress.online)),
+              const SizedBox(height: 20),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.analysisRunning,
                   style: theme.textTheme.titleLarge,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  online
-                      ? (google
-                            ? l10n.analysisOnlineGoogleRunningBody
-                            : l10n.analysisOnlineRunningBody)
-                      : l10n.analysisRunningBody,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: SafeLinkColors.of(context).textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    CheckChip(
-                      icon: Icons.phone_android_rounded,
-                      label: l10n.analysisStepPhone,
-                      done: online,
-                      working: !online,
-                    ),
-                    if (online || onlinePlanned)
-                      CheckChip(
-                        icon: Icons.public_rounded,
-                        label: l10n.analysisStepOnline,
-                        done: false,
-                        working: online,
-                      ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 20),
+              AnalysisSteps(progress: progress, kind: kind, google: google),
+            ],
           ),
         ),
       ),

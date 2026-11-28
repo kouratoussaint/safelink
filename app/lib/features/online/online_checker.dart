@@ -41,6 +41,16 @@ enum ReputationSource {
 /// Résolveur sans filtrage, pour savoir si un nom existe.
 const unfilteredResolver = 'https://cloudflare-dns.com/dns-query';
 
+/// Partie d'une vérification en ligne, signalée quand elle est finie.
+enum OnlineCheckPart {
+  /// Registre des noms de domaine : âge des sites.
+  registry,
+
+  /// Listes de sites dangereux : Quad9, Cloudflare, et Google s'il est
+  /// configuré.
+  blocklists,
+}
+
 /// Consulte en ligne ce qui peut éclairer l'analyse d'un lien, sans jamais
 /// transmettre le lien complet :
 /// - le nom du site (`www.exemple.com`) aux résolveurs filtrants Quad9 et
@@ -84,12 +94,27 @@ final class OnlineChecker {
   /// site pour le DNS et le registre, une fois par lien pour Google Safe
   /// Browsing (qui ne reçoit que des préfixes d'empreintes). Les éléments
   /// sont rangés par adresse normalisée (`ParsedUrl.href`).
-  Future<Map<String, OnlineEvidence>> checkAll(List<ParsedUrl> urls) async {
+  ///
+  /// [onDone] est appelé quand une partie est finie pour tous les liens :
+  /// registre (âge des sites), puis listes de sites dangereux. C'est ce
+  /// que montre l'écran d'attente, étape par étape.
+  Future<Map<String, OnlineEvidence>> checkAll(
+    List<ParsedUrl> urls, {
+    void Function(OnlineCheckPart part)? onDone,
+  }) async {
     final targetOf = {
       for (final url in urls) url.href: OnlineLookupTarget.of(url),
     };
     final targets = targetOf.values.nonNulls.toSet().toList();
-    final domainAnswers = await Future.wait(targets.map(check));
+    var registries = targets.length;
+    void registryDone() {
+      registries--;
+      if (registries == 0) onDone?.call(OnlineCheckPart.registry);
+    }
+
+    final domainAnswers = await Future.wait([
+      for (final target in targets) check(target, onRegistry: registryDone),
+    ]);
     final byTarget = {
       for (final (i, target) in targets.indexed) target: domainAnswers[i],
     };
@@ -110,6 +135,7 @@ final class OnlineChecker {
                 ),
             ],
           );
+    onDone?.call(OnlineCheckPart.blocklists);
     return {
       for (final (i, url) in urls.indexed)
         url.href: _merge(byTarget[targetOf[url.href]], googleAnswers?[i]),
@@ -125,10 +151,24 @@ final class OnlineChecker {
     resolution: domain?.resolution,
   );
 
-  /// Consulte le DNS et le registre pour [target].
-  Future<OnlineEvidence> check(OnlineLookupTarget target) async {
+  /// Consulte le DNS et le registre pour [target] ; [onRegistry] est
+  /// appelé une fois, dès que le registre a répondu (ou renoncé).
+  Future<OnlineEvidence> check(
+    OnlineLookupTarget target, {
+    void Function()? onRegistry,
+  }) async {
+    var registryReported = false;
+    void registryDone() {
+      if (registryReported) return;
+      registryReported = true;
+      onRegistry?.call();
+    }
+
     final cached = _cache[target];
-    if (cached != null) return cached;
+    if (cached != null) {
+      registryDone();
+      return cached;
+    }
     final checkedAt = _clock();
     final query = DnsMessage.query(target.host);
 
@@ -145,8 +185,9 @@ final class OnlineChecker {
     final results = await Future.wait<Object?>([
       resolve(unfilteredResolver),
       for (final source in ReputationSource.values) resolve(source.endpoint),
-      _registration(target.domain, checkedAt),
+      _registration(target.domain, checkedAt).whenComplete(registryDone),
     ]).timeout(budget, onTimeout: () => List.filled(4, null));
+    registryDone();
 
     final unfiltered = results[0] as DnsResponse?;
     final resolution = DomainResolution(

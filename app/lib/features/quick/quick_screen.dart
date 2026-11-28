@@ -11,11 +11,11 @@ import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart' show Scanner;
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/analysis/analysis_steps.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/short_links.dart';
 import 'package:safelink/features/quick/quick_platform.dart';
-import 'package:safelink/features/results/checks_strip.dart';
 import 'package:safelink/features/results/link_identity_view.dart';
 import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/message_contents.dart';
@@ -456,8 +456,8 @@ class _QuickAnalysis extends ConsumerWidget {
         ],
       ),
       _ => _QuickRunning(
-        online:
-            ref.watch(analysisStageProvider(request)) == AnalysisStage.online,
+        progress: ref.watch(analysisProgressProvider(request)),
+        kind: request.kind,
         google: ref.watch(googleEnabledProvider),
       ),
     };
@@ -465,9 +465,10 @@ class _QuickAnalysis extends ConsumerWidget {
 }
 
 class _QuickRunning extends StatelessWidget {
-  const new({required this.online, required this.google});
+  const new({required this.progress, required this.kind, required this.google});
 
-  final bool online;
+  final AnalysisProgress progress;
+  final AnalysisKind kind;
 
   /// Vrai si Google reçoit aussi le lien.
   final bool google;
@@ -476,37 +477,31 @@ class _QuickRunning extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final title = online ? l10n.analysisOnlineRunning : l10n.analysisRunning;
-    final body = online
-        ? (google
-              ? l10n.analysisOnlineGoogleRunningBody
-              : l10n.analysisOnlineRunningBody)
-        : l10n.analysisRunningBody;
-    return Semantics(
-      liveRegion: true,
-      label: title,
-      child: ExcludeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            children: [
-              SizedBox.square(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(
+            child: Center(
+              child: SizedBox.square(
                 dimension: 112,
-                child: FittedBox(child: Scanner(online: online)),
+                child: FittedBox(child: Scanner(online: progress.online)),
               ),
-              const SizedBox(height: 12),
-              Text(title, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 4),
-              Text(
-                body,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: SafeLinkColors.of(context).textSecondary,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 12),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l10n.analysisRunning,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+          const SizedBox(height: 12),
+          AnalysisSteps(progress: progress, kind: kind, google: google),
+        ],
       ),
     );
   }
@@ -573,7 +568,6 @@ class _QuickResult extends ConsumerWidget {
                   : IdentityText.of(l10n, identity).spoken,
             ),
           ),
-          ChecksStrip(online: online),
           if (online == OnlineStatus.unreachable)
             OfflineBanner(onRetry: onRetry),
           if (details != null)
@@ -623,7 +617,6 @@ class _QuickResult extends ConsumerWidget {
                     ),
             ),
           ),
-          ChecksStrip(online: outcome.online),
           if (outcome.online == OnlineStatus.unreachable)
             OfflineBanner(onRetry: onRetry),
           if (extraction != null &&

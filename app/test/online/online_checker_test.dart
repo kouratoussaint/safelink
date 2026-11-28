@@ -209,15 +209,67 @@ void main() {
     );
 
     test('site ancien non signalé : aucun danger connu', () async {
-      final stages = <AnalysisStage>[];
+      final steps = <AnalysisProgress>[];
       final outcome = await service(clean).analyze(
         AnalysisRequest(AnalysisKind.link, 'https://lefaso.net/'),
         online: true,
-        onStage: stages.add,
+        onProgress: steps.add,
       ) as LinkOutcome;
       expect(outcome.online, OnlineStatus.done);
       expect(outcome.result.verdict, UrlVerdict.noKnownThreat);
-      expect(stages, [AnalysisStage.online]);
+      // Chaque étape est cochée quand elle est vraiment finie : le
+      // registre, puis les listes de sites dangereux.
+      const done = StepStatus.done;
+      const working = StepStatus.working;
+      expect(steps, const [
+        AnalysisProgress({
+          AnalysisStep.read: done,
+          AnalysisStep.traps: done,
+          AnalysisStep.blocklists: working,
+          AnalysisStep.siteAge: working,
+        }),
+        AnalysisProgress({
+          AnalysisStep.read: done,
+          AnalysisStep.traps: done,
+          AnalysisStep.blocklists: working,
+          AnalysisStep.siteAge: done,
+        }),
+        AnalysisProgress({
+          AnalysisStep.read: done,
+          AnalysisStep.traps: done,
+          AnalysisStep.blocklists: done,
+          AnalysisStep.siteAge: done,
+        }),
+      ]);
+      expect(steps.first.online, isTrue);
+      expect(steps.last.online, isFalse);
+      expect('${steps.last}', contains('siteAge:done'));
+    });
+
+    test('adresse IP : pas d’âge du site à chercher', () async {
+      final steps = <AnalysisProgress>[];
+      await service(clean).analyze(
+        AnalysisRequest(AnalysisKind.link, 'http://8.8.8.8/'),
+        online: true,
+        onProgress: steps.add,
+      );
+      for (final progress in steps) {
+        expect(progress.steps.keys, isNot(contains(AnalysisStep.siteAge)));
+      }
+    });
+
+    test('sans vérification en ligne : aucune étape de plus', () async {
+      final steps = <AnalysisProgress>[];
+      await service(clean).analyze(
+        AnalysisRequest(AnalysisKind.link, 'https://lefaso.net/'),
+        onProgress: steps.add,
+      );
+      expect(steps, isEmpty);
+      expect(AnalysisProgress.start.online, isFalse);
+      expect(
+        AnalysisProgress.start.update(AnalysisStep.siteAge, StepStatus.done),
+        AnalysisProgress.start,
+      );
     });
 
     test('sans accord : rien n’est consulté', () async {

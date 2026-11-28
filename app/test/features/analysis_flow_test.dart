@@ -58,7 +58,7 @@ class ControlledService implements AnalysisService {
   Future<AnalysisOutcome> analyze(
     AnalysisRequest request, {
     bool online = false,
-    void Function(AnalysisStage stage)? onStage,
+    void Function(AnalysisProgress progress)? onProgress,
   }) async {
     calls++;
     final gate = this.gate;
@@ -405,10 +405,19 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Analyse en cours…'), findsOneWidget);
-      // Animation continue, sans pourcentage inventé.
+      // Animation continue, sans pourcentage inventé ; les étapes réelles.
       expect(find.byType(Scanner), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(find.textContaining('%'), findsNothing);
+      expect(find.text('Lecture de l’adresse'), findsOneWidget);
+      expect(find.text('Recherche d’imitations et de pièges'), findsOneWidget);
+      // Plus de mention du téléphone ni d'internet.
+      Finder onScreen(String text) => find.descendant(
+        of: find.byType(AnalysisScreen),
+        matching: find.textContaining(text),
+      );
+      expect(onScreen('téléphone'), findsNothing);
+      expect(onScreen('En ligne'), findsNothing);
 
       service.gate!.complete();
       await tester.pumpAndSettle();
