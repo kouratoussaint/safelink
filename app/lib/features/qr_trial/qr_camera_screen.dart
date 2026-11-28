@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/qr_trial/qr_bench.dart';
 import 'package:safelink/features/qr_trial/qr_engines.dart';
+import 'package:safelink/features/qr_trial/qr_image.dart';
 
 // Essai de la caméra avec un lecteur (issue #27). Le texte lu n'est jamais
 // ouvert ni envoyé.
@@ -31,6 +34,13 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
   String? _text;
   double? _foundAfterMs;
   String _size = '';
+
+  // Diagnostic : ce que reçoit vraiment le lecteur.
+  String _frameInfo = '';
+  ui.Image? _thumb;
+  final _thumbClock = Stopwatch()..start();
+  String? _photo;
+  bool _takingPhoto = false;
 
   String get _name => widget.zxingCpp ? 'zxing-cpp' : 'zxing2';
 
@@ -107,6 +117,24 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
       frame.height,
       rowStride: y.bytesPerRow,
     );
+    final (mean, contrast) = lumaStats(image);
+    _frameInfo =
+        '${frame.format.group.name} (${frame.format.raw}), '
+        '${frame.planes.length} plans, ${y.bytes.length} octets, '
+        '${y.bytesPerRow} octets/ligne, pas ${y.bytesPerPixel}, '
+        'luminosité ${mean.round()}, contraste ${contrast.round()}';
+    if (_thumbClock.elapsedMilliseconds > 700) {
+      _thumbClock.reset();
+      unawaited(
+        thumbnailOf(image).then((thumb) {
+          if (!mounted) return thumb.dispose();
+          setState(() {
+            _thumb?.dispose();
+            _thumb = thumb;
+          });
+        }),
+      );
+    }
     final watch = Stopwatch()..start();
     unawaited(
       engine.read(image).then((text) async {
@@ -130,6 +158,40 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
     );
   }
 
+  /// Prend une vraie photo et la lit : si la photo est lue et pas les
+  /// images de la caméra, le problème vient du flux d'images.
+  Future<void> _takePhoto() async {
+    final controller = _controller;
+    final engine = _engine;
+    if (controller == null || engine == null || _takingPhoto) return;
+    setState(() => _takingPhoto = true);
+    try {
+      if (controller.value.isStreamingImages) {
+        await controller.stopImageStream();
+      }
+      final file = await controller.takePicture();
+      final bytes = await file.readAsBytes();
+      await File(file.path).delete();
+      final image = await decodeLuminance(bytes, maxSide: 1600);
+      final watch = Stopwatch()..start();
+      final text = await engine.read(image);
+      final read = text == null || text.startsWith(Zxing2Engine.errorPrefix)
+          ? 'rien lu'
+          : 'lu';
+      if (!mounted) return;
+      setState(
+        () => _photo =
+            'photo ${image.width}×${image.height} : $read en '
+            '${watch.elapsedMilliseconds} ms',
+      );
+      if (_text == null) await controller.startImageStream(_onFrame);
+    } on CameraException catch (e) {
+      if (mounted) setState(() => _photo = 'photo impossible (${e.code})');
+    } finally {
+      if (mounted) setState(() => _takingPhoto = false);
+    }
+  }
+
   String get _summary {
     final found = _foundAfterMs;
     final average = _times.isEmpty
@@ -139,12 +201,19 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
         ? 'rien lu'
         : 'lu en ${(found / 1000).toStringAsFixed(1)} s';
     final middle = median(_times).toStringAsFixed(0);
-    return '$_name, trame $_size : $read, ${_times.length} images analysées '
+    final first =
+        '$_name, trame $_size : $read, ${_times.length} images analysées '
         'sur $_received reçues, $average ms en moyenne, médiane $middle ms';
+    return [
+      first,
+      if (_frameInfo.isNotEmpty) '  image reçue : $_frameInfo',
+      if (_photo case final photo?) '  $photo',
+    ].join('\n');
   }
 
   @override
   void dispose() {
+    _thumb?.dispose();
     unawaited(_controller?.dispose());
     unawaited(_engine?.close());
     super.dispose();
@@ -171,8 +240,38 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
                 (null, null) => const Center(
                   child: CircularProgressIndicator(),
                 ),
-                (null, final CameraController c) => Center(
-                  child: CameraPreview(c),
+                (null, final CameraController c) => Stack(
+                  children: [
+                    Center(child: CameraPreview(c)),
+                    if (_thumb case final thumb?)
+                      Positioned(
+                        left: 8,
+                        top: 8,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: Column(
+                            children: [
+                              RawImage(image: thumb),
+                              const ColoredBox(
+                                color: Colors.black54,
+                                child: Padding(
+                                  padding: EdgeInsets.all(2),
+                                  child: Text(
+                                    'Ce que reçoit le lecteur',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               },
             ),
@@ -181,7 +280,7 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(_summary, style: theme.textTheme.bodyMedium),
+                  Text(_summary, style: theme.textTheme.bodySmall),
                   if (text != null) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -198,6 +297,15 @@ class _QrCameraTrialScreenState extends State<QrCameraTrialScreen> {
                         child: OutlinedButton(
                           onPressed: text == null ? null : _scan,
                           child: const Text('Recommencer'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: controller == null || _takingPhoto
+                              ? null
+                              : _takePhoto,
+                          child: const Text('Photo'),
                         ),
                       ),
                       const SizedBox(width: 12),

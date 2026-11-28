@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,6 +7,7 @@ import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/qr_trial/qr_bench.dart';
 import 'package:safelink/features/qr_trial/qr_camera_screen.dart';
 import 'package:safelink/features/qr_trial/qr_engines.dart';
+import 'package:safelink/features/qr_trial/qr_image.dart';
 
 // Écran de la version d'essai des lecteurs de QR code (issue #27). Textes
 // en dur : cet écran ne sera pas fusionné.
@@ -70,7 +70,7 @@ class _QrTrialScreenState extends State<QrTrialScreen> {
           file,
           category,
           expected,
-          await _decode(data.buffer.asUint8List()),
+          await decodeLuminance(data.buffer.asUint8List()),
         ),
       );
     }
@@ -118,7 +118,7 @@ class _QrTrialScreenState extends State<QrTrialScreen> {
     try {
       for (final maxSide in [null, 1600]) {
         final watch = Stopwatch()..start();
-        final image = await _decode(bytes, maxSide: maxSide);
+        final image = await decodeLuminance(bytes, maxSide: maxSide);
         final prepare = watch.elapsedMilliseconds;
         final parts = <String>[];
         for (final engine in [ZxingCppEngine(), zxing2]) {
@@ -270,39 +270,4 @@ class _QrTrialScreenState extends State<QrTrialScreen> {
       ),
     );
   }
-}
-
-/// Image encodée (JPEG, PNG…) en niveaux de gris, réduite si besoin pour
-/// que son plus grand côté ne dépasse pas [maxSide].
-Future<Luminance> _decode(Uint8List encoded, {int? maxSide}) async {
-  final buffer = await ui.ImmutableBuffer.fromUint8List(encoded);
-  final descriptor = await ui.ImageDescriptor.encoded(buffer);
-  int? width;
-  int? height;
-  if (maxSide != null) {
-    final longest = descriptor.width > descriptor.height
-        ? descriptor.width
-        : descriptor.height;
-    if (longest > maxSide) {
-      width = (descriptor.width * maxSide / longest).round();
-      height = (descriptor.height * maxSide / longest).round();
-    }
-  }
-  final codec = await descriptor.instantiateCodec(
-    targetWidth: width,
-    targetHeight: height,
-  );
-  final frame = await codec.getNextFrame();
-  final image = frame.image;
-  final data = await image.toByteData();
-  final result = luminanceOfRgba(
-    data!.buffer.asUint8List(),
-    image.width,
-    image.height,
-  );
-  image.dispose();
-  codec.dispose();
-  descriptor.dispose();
-  buffer.dispose();
-  return result;
 }
