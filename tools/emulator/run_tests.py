@@ -296,10 +296,16 @@ def test_panneau_rapide(d: Device) -> None:
     sh(f'am force-stop {PKG}')
     if d.api >= 29:
         sh(f'cmd statusbar add-tile {TILE}', check=False)
+        # Comme un vrai toucher : réglages rapides ouverts, la tuile a le
+        # temps de se lier (démarrage de SafeLink). Volet fermé, SystemUI
+        # retire l'autorisation de lancer le panneau avant que la tuile
+        # reçoive le clic (« Launching activity before click », bogue
+        # 339290820 corrigé derrière qs_custom_tile_click_guaranteed_bug_fix).
+        sh('cmd statusbar expand-settings', check=False)
+        time.sleep(5)
         out = sh(f'cmd statusbar click-tile {TILE}', check=False)
         if 'rror' in out or 'xception' in out:
             raise Failure(f'tuile : {out.strip()[:200]}')
-        sh('cmd statusbar collapse', check=False)
     elif d.root:
         d.start(f'-n {QUICK}')
     else:
