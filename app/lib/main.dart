@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/app/app.dart';
@@ -6,8 +7,15 @@ import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/quick/quick_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// APK des tests sur émulateur seulement (`--dart-define=SAFELINK_E2E=true`,
+/// `.github/workflows/emulator.yml`) : arbre d'accessibilité toujours
+/// construit, pour que `uiautomator` lise les écrans. Constante : absente
+/// des APK distribués.
+const _e2e = bool.fromEnvironment('SAFELINK_E2E');
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (_e2e) SemanticsBinding.instance.ensureSemantics();
   registerAssetLicenses();
   final preferences = await SharedPreferences.getInstance();
   runApp(
@@ -24,6 +32,7 @@ Future<void> main() async {
 @pragma('vm:entry-point')
 Future<void> quickCheckMain() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (_e2e) SemanticsBinding.instance.ensureSemantics();
   final preferences = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
