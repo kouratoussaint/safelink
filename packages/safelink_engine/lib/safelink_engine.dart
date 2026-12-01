@@ -13,6 +13,7 @@ export 'src/common/notes.dart';
 export 'src/common/provider_result.dart';
 export 'src/common/signal.dart';
 export 'src/common/verdicts.dart';
+export 'src/data/data_bundle.dart';
 export 'src/message/message_analyzer.dart';
 export 'src/message/message_dictionary.dart';
 export 'src/message/message_extraction.dart';

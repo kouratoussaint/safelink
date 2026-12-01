@@ -24,3 +24,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0016](0016-verification-apk.md) | Vérification des fichiers APK reçus, sans les installer | Accepté (lot I) |
 | [0017](0017-lecture-captures.md) | Lire le texte des captures d'écran sur le téléphone (Tesseract) | Accepté (lot I) |
 | [0018](0018-signalement.md) | Signaler une arnaque (Google, Alerte-BCLCC) et un résultat faux | Accepté (lot J) |
+| [0019](0019-donnees-signees.md) | Données de référence par fichier signé | Accepté (lot K) |

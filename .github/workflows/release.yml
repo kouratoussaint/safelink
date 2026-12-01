@@ -47,6 +47,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Historique complet : la version des données embarquées est la
+          # date du dernier commit qui les a modifiées (ADR 0019).
+          fetch-depth: 0
 
       - name: Version du tag et de l'application
         run: |
@@ -137,7 +140,8 @@ jobs:
           flutter build apk --release --split-per-abi \
             --target-platform android-arm,android-arm64 \
             --dart-define=SAFELINK_GOOGLE_API_KEY="$SAFELINK_GOOGLE_API_KEY" \
-            --dart-define=SAFELINK_GIT_SHA="${GITHUB_SHA::7}"
+            --dart-define=SAFELINK_GIT_SHA="${GITHUB_SHA::7}" \
+            --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
 
       - name: Effacer la clé du runner
         if: always()

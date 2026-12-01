@@ -8,6 +8,7 @@ import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/apk/apk_screen.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/capture/capture_screen.dart';
+import 'package:safelink/features/data/data_updater.dart';
 import 'package:safelink/features/help/help_screen.dart';
 import 'package:safelink/features/help/not_found_screen.dart';
 import 'package:safelink/features/help/privacy_screen.dart';
@@ -87,8 +88,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ScannerScreen(),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) =>
-            ShareHandler(child: AppShell(shell: shell)),
+        builder: (context, state, shell) => ShareHandler(
+          child: DataUpdater(child: AppShell(shell: shell)),
+        ),
         branches: [
           StatefulShellBranch(
             routes: [
