@@ -6,6 +6,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Retiré — Exemples inventés
+
+- À la demande du porteur : plus de « Essayer avec un exemple » sur
+  l'accueil ni dans l'aide, plus d'écran « Exemples » ni de bandeau
+  « Exemple inventé ». Paramètres › Aide : « Comment faire, comprendre le
+  résultat, limites ».
+
 ### Ajouté — Numéros de téléphone décrits (lot I, issue #73)
 
 - Dans « Dans ce message », chaque numéro est décrit en mots : « Numéro

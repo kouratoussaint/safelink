@@ -65,7 +65,6 @@ Future<void> visitHelpScreens(WidgetTester tester) async {
   for (final location in [
     '/conseils',
     '/accueil/aide',
-    '/accueil/aide/exemples',
     '/parametres/confidentialite',
     '/nulle-part',
   ]) {

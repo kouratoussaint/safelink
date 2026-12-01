@@ -25,9 +25,6 @@ abstract final class AppRoutes {
   /// Aide : comment faire, comprendre le résultat, limites.
   static const help = '/accueil/aide';
 
-  /// Exemples fictifs à analyser, jamais enregistrés.
-  static const examples = '/accueil/aide/exemples';
-
   /// Confidentialité : ce qui reste sur le téléphone, ce qui est envoyé.
   static const privacy = '/parametres/confidentialite';
   static const settings = '/parametres';

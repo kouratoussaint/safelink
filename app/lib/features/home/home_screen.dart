@@ -301,16 +301,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         subtitle: l10n.homeShareRowSubtitle,
                         onTap: () => context.go(AppRoutes.help),
                       ),
-                      CardRow(
-                        leading: PictoBadge(
-                          icon: Icons.science_outlined,
-                          color: colors.info,
-                          size: 40,
-                        ),
-                        title: l10n.homeExamples,
-                        subtitle: l10n.homeExamplesSubtitle,
-                        onTap: () => context.go(AppRoutes.examples),
-                      ),
                     ],
                   ),
                 ],
