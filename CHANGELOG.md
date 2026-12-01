@@ -6,6 +6,21 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Signaler l'arnaque (lot J, issue #76)
+
+- « Signaler l'arnaque » sous « Que faire ? », quand SafeLink a relevé des
+  indices : « Signaler le lien à Google » (page officielle de Google Safe
+  Browsing, adresse sans paramètres ni fragment, aussi copiée) et
+  « Signaler à Alerte-BCLCC » (plateforme officielle du Burkina), pour un
+  lien, un message ou un fichier APK.
+- Une fenêtre de confirmation explique que c'est l'utilisateur qui envoie
+  le signalement ; seules ces deux pages peuvent être ouvertes (liste
+  vérifiée en Dart et en Kotlin). Le lien suspect n'est jamais ouvert
+  (ADR 0018).
+- « Ce résultat est faux ? » prépare un e-mail à relire (verdict, noms de
+  sites, codes des indices, versions ; ni lien complet, ni texte, ni
+  numéro). Caché tant que l'adresse de contact n'est pas choisie.
+
 ### Ajouté — Partager le résultat en image (lot J, issue #75)
 
 - « Partager le résultat en image » sous le résultat d'un lien, d'un

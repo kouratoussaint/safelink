@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:safelink/features/results/report.dart';
 import 'package:safelink/features/results/share_card.dart';
 
 /// Partage vers une autre appli simulé : garde les images partagées.
@@ -12,9 +13,29 @@ class FakeOutgoingShare implements OutgoingSharePlatform {
   /// Images partagées et titre du menu.
   final shared = <(Uint8List, String)>[];
 
+  /// Pages officielles ouvertes.
+  final opened = <Uri>[];
+
+  /// E-mails préparés.
+  final mails = <Uri>[];
+
   @override
   Future<bool> shareImage(Uint8List png, String title) async {
     shared.add((png, title));
+    return opens;
+  }
+
+  @override
+  Future<bool> openOfficial(Uri page) async {
+    if (!OfficialPages.allows(page)) return false;
+    opened.add(page);
+    return opens;
+  }
+
+  @override
+  Future<bool> openMail(Uri mail) async {
+    if (mail.scheme != 'mailto') return false;
+    mails.add(mail);
     return opens;
   }
 }

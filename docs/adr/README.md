@@ -23,3 +23,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0015](0015-panneau-rapide.md) | Panneau rapide et bulle qui se range | Accepté |
 | [0016](0016-verification-apk.md) | Vérification des fichiers APK reçus, sans les installer | Accepté (lot I) |
 | [0017](0017-lecture-captures.md) | Lire le texte des captures d'écran sur le téléphone (Tesseract) | Accepté (lot I) |
+| [0018](0018-signalement.md) | Signaler une arnaque (Google, Alerte-BCLCC) et un résultat faux | Accepté (lot J) |

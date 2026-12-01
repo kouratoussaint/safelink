@@ -145,6 +145,22 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                "openOfficial" -> {
+                    val url = call.argument<String>("url") ?: ""
+                    try {
+                        result.success(OutgoingShare.openOfficial(this, url))
+                    } catch (e: RuntimeException) {
+                        result.success(false)
+                    }
+                }
+                "openMail" -> {
+                    val url = call.argument<String>("url") ?: ""
+                    try {
+                        result.success(OutgoingShare.openMail(this, url))
+                    } catch (e: RuntimeException) {
+                        result.success(false)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }

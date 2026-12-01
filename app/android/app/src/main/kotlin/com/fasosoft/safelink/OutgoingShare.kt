@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
 
@@ -15,6 +16,10 @@ import java.io.File
  * (l'ancienne est effacée), puis prêtée à l'appli choisie par une adresse
  * `content://` du [FileProvider] `…partage`, lisible le temps du partage.
  * SafeLink lui-même est retiré de la liste.
+ *
+ * Ouvre aussi, à la demande de l'utilisateur, l'une des pages officielles
+ * de signalement (issue #76), et aucune autre : SafeLink n'ouvre jamais un
+ * lien analysé.
  */
 internal object OutgoingShare {
     private const val DIRECTORY = "partage"
@@ -36,5 +41,41 @@ internal object OutgoingShare {
                 arrayOf(ComponentName(activity, MainActivity::class.java)),
             )
         activity.startActivity(chooser)
+    }
+
+    /** Pages officielles autorisées : nom du site → chemin. */
+    private val OFFICIAL_PAGES = mapOf(
+        "www.google.com" to "/safebrowsing/report_phish/",
+        "alerte.bclcc.gov.bf" to "/",
+    )
+
+    /** Vrai si [url] est l'une des pages officielles de signalement. */
+    fun isOfficial(url: String): Boolean {
+        val uri = Uri.parse(url)
+        return uri.scheme == "https" &&
+            uri.userInfo == null &&
+            uri.port == -1 &&
+            OFFICIAL_PAGES[uri.host] == uri.path
+    }
+
+    /** Ouvre [url] dans le navigateur ; `false` si la page n'est pas autorisée. */
+    fun openOfficial(activity: Activity, url: String): Boolean {
+        if (!isOfficial(url)) return false
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+        activity.startActivity(view)
+        return true
+    }
+
+    /**
+     * Ouvre l'appli d'e-mail avec un message prêt (`mailto:`), que
+     * l'utilisateur relit et envoie lui-même ; `false` si [url] n'est pas
+     * une adresse `mailto:`.
+     */
+    fun openMail(activity: Activity, url: String): Boolean {
+        val uri = Uri.parse(url)
+        if (uri.scheme != "mailto") return false
+        activity.startActivity(Intent(Intent.ACTION_SENDTO, uri))
+        return true
     }
 }
