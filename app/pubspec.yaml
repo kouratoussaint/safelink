@@ -52,6 +52,10 @@ flutter:
     - assets/licenses/zxing-cpp.txt
     - assets/licenses/zint.txt
     - assets/licenses/stb_image.txt
+    - assets/licenses/apache-2.0.txt
+    - assets/licenses/leptonica.txt
+    - assets/licenses/ijg-libjpeg.txt
+    - assets/licenses/libpng.txt
   # Polices embarquées (SIL Open Font License 1.1) : aucune police n'est
   # téléchargée au lancement.
   fonts:

@@ -51,21 +51,8 @@ internal object ApkInspector {
         File(context.cacheDir, DIRECTORY).listFiles()?.forEach { it.delete() }
     }
 
-    /**
-     * Vrai si [uri] désigne un fichier fourni par une autre appli : seules
-     * les adresses `content://` d'un fournisseur étranger sont lues. Une
-     * adresse `file://` ou un fournisseur de SafeLink permettrait à une
-     * appli malveillante de faire lire les fichiers privés de SafeLink.
-     */
-    fun accepts(context: Context, uri: Uri): Boolean {
-        val authority = uri.authority ?: return false
-        return uri.scheme == "content" &&
-            authority != context.packageName &&
-            !authority.startsWith(context.packageName + ".")
-    }
-
     fun inspect(context: Context, uri: Uri): Map<String, Any?> {
-        if (!accepts(context, uri)) return mapOf("status" to "unreadable")
+        if (!ReceivedFiles.accepts(context, uri)) return mapOf("status" to "unreadable")
         val directory = File(context.cacheDir, DIRECTORY).apply { mkdirs() }
         val file = File.createTempFile("examen", ".apk", directory)
         val name = displayName(context, uri)
@@ -85,24 +72,8 @@ internal object ApkInspector {
     }
 
     /** Copie [uri] dans [file] ; `null` au-delà de [MAX_BYTES]. */
-    private fun copy(context: Context, uri: Uri, file: File): Long? {
-        val input = context.contentResolver.openInputStream(uri)
-            ?: throw IOException("flux absent")
-        input.use { source ->
-            file.outputStream().use { target ->
-                val buffer = ByteArray(64 * 1024)
-                var total = 0L
-                while (true) {
-                    val read = source.read(buffer)
-                    if (read < 0) break
-                    total += read
-                    if (total > MAX_BYTES) return null
-                    target.write(buffer, 0, read)
-                }
-                return total
-            }
-        }
-    }
+    private fun copy(context: Context, uri: Uri, file: File): Long? =
+        ReceivedFiles.copy(context, uri, file, MAX_BYTES)
 
     @Suppress("DEPRECATION")
     private fun archiveInfo(pm: PackageManager, file: File): PackageInfo? {

@@ -50,6 +50,26 @@ void main() {
       );
     });
 
+    test('image seule : lue, adresse jamais journalisée', () {
+      const uri = 'content://media/external/images/secret';
+      final shared = SharedContent.fromPlatform({
+        'type': 'image/png',
+        'files': true,
+        'image': uri,
+      });
+      expect(shared, const SharedImage(uri));
+      expect(shared.hashCode, const SharedImage(uri).hashCode);
+      expect(shared, isNot(const SharedImage('content://autre')));
+      expect(shared.toString(), isNot(contains('secret')));
+      // Plusieurs images : refus expliqué, comme avant.
+      expect(
+        SharedContent.fromPlatform({'type': 'image/*', 'files': true}),
+        const SharedFiles(SharedFileKind.image),
+      );
+      expect(planShare(const SharedImage(uri)), isA<ReadCapture>());
+      expect((planShare(const SharedImage(uri)) as ReadCapture).uri, uri);
+    });
+
     test('fichier APK : passe avant le texte, adresse jamais journalisée', () {
       const uri = 'content://com.whatsapp.provider/item/secret';
       final shared = SharedContent.fromPlatform({

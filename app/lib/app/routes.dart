@@ -11,6 +11,9 @@ abstract final class AppRoutes {
   /// Vérification d'un fichier APK reçu.
   static const apk = '/accueil/apk';
 
+  /// Lecture d'une capture d'écran.
+  static const capture = '/accueil/capture';
+
   /// Partage reçu d'une autre application : choix ou refus expliqué.
   static const share = '/accueil/partage';
   static const history = '/historique';

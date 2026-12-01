@@ -15,7 +15,10 @@ enum ShareOrigin {
   clipboard,
 
   /// Texte lu dans un QR code par le scanner (ADR 0003).
-  qr;
+  qr,
+
+  /// Texte lu dans une capture d'écran (issue #74).
+  capture;
 
   static ShareOrigin parse(Object? raw) => switch (raw) {
     'selection' => selection,
@@ -46,6 +49,9 @@ sealed class SharedContent {
     // qu'on demande de vérifier (issue #72).
     final apk = raw['apk'];
     if (apk is String && apk.isNotEmpty) return SharedApk(apk);
+    // Une image seule (capture d'écran) : son texte est lu (issue #74).
+    final image = raw['image'];
+    if (image is String && image.isNotEmpty) return SharedImage(image);
     final text = raw['text'];
     final files = raw['files'] == true;
     final hasText = text is String && text.trim().isNotEmpty;
@@ -210,6 +216,26 @@ final class SharedApk extends SharedContent {
   String toString() => 'SharedApk(…)';
 }
 
+/// Image partagée (capture d'écran) : son texte est lu sur le téléphone
+/// (issue #74).
+final class SharedImage extends SharedContent {
+  /// Crée un partage d'image.
+  const new(this.uri);
+
+  /// Adresse `content://` de l'image.
+  final String uri;
+
+  @override
+  bool operator ==(Object other) => other is SharedImage && other.uri == uri;
+
+  @override
+  int get hashCode => uri.hashCode;
+
+  // Jamais l'adresse dans les journaux.
+  @override
+  String toString() => 'SharedImage(…)';
+}
+
 /// Partage vide ou illisible, rien de copié, ou texte copié marqué secret.
 final class SharedNothing extends SharedContent {
   /// Crée un partage vide.
@@ -308,6 +334,15 @@ final class CheckApk extends SharePlan {
   final String uri;
 }
 
+/// Image : son texte est lu sur son propre écran.
+final class ReadCapture extends SharePlan {
+  /// Crée le plan.
+  const new(this.uri);
+
+  /// Adresse `content://` de l'image.
+  final String uri;
+}
+
 /// Rien d'analysable : l'écran de partage l'explique.
 final class RefuseShared extends SharePlan {
   /// Crée le plan.
@@ -327,6 +362,7 @@ final class RefuseShared extends SharePlan {
 /// - Un texte avec des liens, trop long, ou accompagné d'un fichier : écran
 ///   de choix (« Tout le message » ou « Le lien seulement »).
 /// - Un fichier APK : examiné sans être installé.
+/// - Une image seule : son texte est lu, montré, puis vérifié.
 /// - Autres fichiers seuls, partage vide ou illisible : refus expliqué.
 SharePlan planShare(
   SharedContent content, {
@@ -337,6 +373,7 @@ SharePlan planShare(
     return AnalyzeShared(request);
   }
   if (content case SharedApk(:final uri)) return CheckApk(uri);
+  if (content case SharedImage(:final uri)) return ReadCapture(uri);
   if (content is! SharedText) return RefuseShared(content);
   final text = content.text;
   final urlParser = parser ?? UrlParser();

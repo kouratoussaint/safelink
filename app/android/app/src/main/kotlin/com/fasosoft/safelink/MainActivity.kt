@@ -9,6 +9,8 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.net.Uri
 import android.os.Bundle
+import android.os.ext.SdkExtensions
+import android.provider.MediaStore
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -53,7 +55,10 @@ class MainActivity : FlutterActivity() {
         // l'analyse.
         if (savedInstanceState == null) receive(intent)
         super.onCreate(savedInstanceState)
-        apkWorker.execute { ApkInspector.cleanUp(this) }
+        fileWorker.execute {
+            ApkInspector.cleanUp(this)
+            CaptureReader.cleanUp(this)
+        }
         // Bulle choisie et toujours permise : la relancer (par exemple après
         // un redémarrage du téléphone).
         BubbleService.startIfEnabled(this)
@@ -91,11 +96,33 @@ class MainActivity : FlutterActivity() {
                     if (uri == null) {
                         result.success(mapOf("status" to "unreadable"))
                     } else {
-                        apkWorker.execute {
+                        fileWorker.execute {
                             val description = ApkInspector.inspect(this, uri)
                             mainThread.post { result.success(description) }
                         }
                     }
+                }
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(messenger, CAPTURE_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "pick" -> pickImage(result)
+                "read" -> {
+                    val uri = call.argument<String>("uri")?.let(Uri::parse)
+                    if (uri == null) {
+                        result.success(mapOf("status" to "unreadable"))
+                    } else {
+                        fileWorker.execute {
+                            val reading = CaptureReader.read(this, uri)
+                            mainThread.post { result.success(reading) }
+                        }
+                    }
+                }
+                "discard" -> {
+                    val path = call.argument<String>("path")
+                    if (path != null) fileWorker.execute { CaptureReader.discard(this, path) }
+                    result.success(null)
                 }
                 else -> result.notImplemented()
             }
@@ -209,7 +236,14 @@ class MainActivity : FlutterActivity() {
                     intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
                 else -> null
             }
-            SharedPayload.text(source, intent.type, text, files = hasFiles, apk = sharedApk(intent))
+            SharedPayload.text(
+                source,
+                intent.type,
+                text,
+                files = hasFiles,
+                apk = sharedApk(intent),
+                image = sharedImage(intent),
+            )
         } catch (e: RuntimeException) {
             // Extras mal formés (BadParcelableException…) envoyés par
             // l'application d'origine : refusés sans planter.
@@ -221,21 +255,35 @@ class MainActivity : FlutterActivity() {
      * Adresse de l'APK partagé (un seul fichier, annoncé comme APK ou nommé
      * `.apk`), ou `null`. Le fichier n'est pas ouvert ici.
      */
-    @Suppress("DEPRECATION")
     private fun sharedApk(intent: Intent): String? {
+        val uri = sharedStream(intent) ?: return null
+        val named = uri.lastPathSegment?.lowercase()?.endsWith(".apk") == true
+        return if (intent.type == ApkInspector.MIME || named) uri.toString() else null
+    }
+
+    /**
+     * Adresse de l'image partagée (une seule, capture d'écran ou photo), ou
+     * `null`. L'image n'est pas ouverte ici (issue #74).
+     */
+    private fun sharedImage(intent: Intent): String? {
+        val uri = sharedStream(intent) ?: return null
+        return if (intent.type?.startsWith("image/") == true) uri.toString() else null
+    }
+
+    /** Fichier unique d'un partage, s'il vient d'une autre appli. */
+    @Suppress("DEPRECATION")
+    private fun sharedStream(intent: Intent): Uri? {
         if (intent.action != Intent.ACTION_SEND) return null
         val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         } else {
             intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
         } ?: return null
-        if (!ApkInspector.accepts(this, uri)) return null
-        val named = uri.lastPathSegment?.lowercase()?.endsWith(".apk") == true
-        return if (intent.type == ApkInspector.MIME || named) uri.toString() else null
+        return if (ReceivedFiles.accepts(this, uri)) uri else null
     }
 
-    /** Fil d'examen des APK, hors du fil d'affichage. */
-    private val apkWorker = Executors.newSingleThreadExecutor()
+    /** Fil d'examen des fichiers reçus (APK, captures), hors du fil d'affichage. */
+    private val fileWorker = Executors.newSingleThreadExecutor()
     private val mainThread = Handler(Looper.getMainLooper())
 
     /** Réponse en attente du sélecteur de fichiers. */
@@ -264,18 +312,49 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /**
+     * Sélecteur de photos du système (Android 13 et suivants, ou Android 11
+     * et 12 mis à jour), sinon sélecteur de fichiers limité aux images :
+     * SafeLink ne reçoit que l'image choisie, sans permission de stockage.
+     * Répond l'adresse choisie, ou `null`.
+     */
+    private fun pickImage(result: MethodChannel.Result) {
+        if (pickResult != null) {
+            result.success(null)
+            return
+        }
+        val photoPicker = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2)
+        val intent = if (photoPicker) {
+            Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+        } else {
+            Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("image/*")
+        }
+        try {
+            pickResult = result
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_PICK_IMAGE)
+        } catch (e: RuntimeException) {
+            pickResult = null
+            result.success(null)
+        }
+    }
+
     @Deprecated("Toujours appelée par FlutterActivity")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_PICK_APK) return
+        if (requestCode != REQUEST_PICK_APK && requestCode != REQUEST_PICK_IMAGE) return
         val chosen = if (resultCode == RESULT_OK) data?.data?.toString() else null
         pickResult?.success(chosen)
         pickResult = null
     }
 
     override fun onDestroy() {
-        apkWorker.shutdown()
+        fileWorker.shutdown()
         super.onDestroy()
     }
 
@@ -397,5 +476,7 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_NOTIFICATIONS = 42
         private const val REQUEST_PICK_APK = 43
         private const val APK_CHANNEL = "com.fasosoft.safelink/apk"
+        private const val REQUEST_PICK_IMAGE = 44
+        private const val CAPTURE_CHANNEL = "com.fasosoft.safelink/capture"
     }
 }
