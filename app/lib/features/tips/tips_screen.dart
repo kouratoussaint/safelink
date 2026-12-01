@@ -71,7 +71,7 @@ class _SheetTile extends StatelessWidget {
       button: true,
       onTapHint: AppLocalizations.of(context).tipOpen,
       child: SoftCard(
-        onTap: () => context.go(AppRoutes.tip(sheet.id)),
+        onTap: () => context.goBelow(sheet.id),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -113,7 +113,7 @@ class _UrgentTile extends StatelessWidget {
       child: SoftCard(
         color: background,
 
-        onTap: () => context.go(AppRoutes.tip(sheet.id)),
+        onTap: () => context.goBelow(sheet.id),
         child: Row(
           children: [
             ExcludeSemantics(
@@ -181,7 +181,7 @@ class TipDetailScreen extends StatelessWidget {
                 Text(l10n.tipNotFound, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: () => context.go(AppRoutes.tips),
+                  onPressed: context.goUp,
                   child: Text(l10n.tipBackToTips),
                 ),
               ],

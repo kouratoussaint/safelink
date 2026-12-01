@@ -25,9 +25,46 @@ import 'package:safelink/features/share/shared_content.dart';
 import 'package:safelink/features/tips/tips_screen.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
+/// Fiches de prévention, sous la liste des conseils.
+List<RouteBase> _tipRoutes() => [
+  GoRoute(
+    path: ':id',
+    builder: (context, state) =>
+        TipDetailScreen(id: state.pathParameters['id']!),
+  ),
+];
+
+/// Confidentialité, avec « À propos » sous elle.
+GoRoute _privacyRoute() => GoRoute(
+  path: AppRoutes.privacySegment,
+  builder: (context, state) => const PrivacyScreen(),
+  routes: [
+    GoRoute(
+      path: AppRoutes.aboutSegment,
+      builder: (context, state) => const AboutScreen(),
+    ),
+  ],
+);
+
+/// Aide, avec les écrans vers lesquels elle mène, dans le même onglet :
+/// Retour revient à l'aide, puis à l'écran d'où elle a été ouverte.
+GoRoute _helpRoute() => GoRoute(
+  path: 'aide',
+  builder: (context, state) => const HelpScreen(),
+  routes: [
+    GoRoute(
+      path: AppRoutes.tipsSegment,
+      builder: (context, state) => const TipsScreen(),
+      routes: _tipRoutes(),
+    ),
+    _privacyRoute(),
+  ],
+);
+
 /// Routeur de l'application : quatre onglets (Accueil, Historique, Conseils,
 /// Paramètres), chacun avec sa propre pile de navigation, précédés à la
-/// première ouverture d'une courte présentation.
+/// première ouverture d'une courte présentation. Un écran ouvert depuis un
+/// autre s'ouvre dans le même onglet (voir [RelativeNavigation]).
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.home,
@@ -59,10 +96,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.home,
                 builder: (context, state) => const HomeScreen(),
                 routes: [
-                  GoRoute(
-                    path: 'aide',
-                    builder: (context, state) => const HelpScreen(),
-                  ),
+                  _helpRoute(),
                   GoRoute(
                     path: 'capture',
                     builder: (context, state) => CaptureScreen(
@@ -149,13 +183,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.tips,
                 builder: (context, state) => const TipsScreen(),
-                routes: [
-                  GoRoute(
-                    path: ':id',
-                    builder: (context, state) =>
-                        TipDetailScreen(id: state.pathParameters['id']!),
-                  ),
-                ],
+                routes: _tipRoutes(),
               ),
             ],
           ),
@@ -166,13 +194,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const SettingsScreen(),
                 routes: [
                   GoRoute(
-                    path: 'a-propos',
+                    path: AppRoutes.aboutSegment,
                     builder: (context, state) => const AboutScreen(),
                   ),
-                  GoRoute(
-                    path: 'confidentialite',
-                    builder: (context, state) => const PrivacyScreen(),
-                  ),
+                  _privacyRoute(),
+                  _helpRoute(),
                 ],
               ),
             ],
