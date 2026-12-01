@@ -59,7 +59,8 @@ HTTPS.
   navigateur, avec l'adresse du lien sans ses paramètres : c'est vous qui
   envoyez. « Ce résultat est faux ? » prépare un e-mail que vous relisez
   et envoyez vous-même ; il ne contient ni le lien complet, ni le texte du
-  message, ni un numéro ([ADR 0018](adr/0018-signalement.md)).
+  message, ni un numéro ; « Signaler un problème », seulement les versions
+  de SafeLink et d'Android ([ADR 0018](adr/0018-signalement.md)).
 
 ## Autorisations Android
 

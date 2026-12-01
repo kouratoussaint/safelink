@@ -1137,5 +1137,14 @@
   "falseResultSubject": "SafeLink : résultat à revoir",
   "falseResultBody": "Analyse : {kind}\nVerdict : {level}\nSites : {sites}\nIndices : {codes}\nRègles : {rules}\nVersion de SafeLink : {version}\n\nPourquoi ce résultat vous semble faux (facultatif) :\n",
   "@falseResultBody": {"placeholders": {"kind": {"type": "String"}, "level": {"type": "String"}, "sites": {"type": "String"}, "codes": {"type": "String"}, "rules": {"type": "String"}, "version": {"type": "String"}}},
-  "mailFailed": "Aucune appli d’e-mail n’a pu s’ouvrir."
+  "mailFailed": "Aucune appli d’e-mail n’a pu s’ouvrir.",
+  "problemTile": "Signaler un problème",
+  "problemTileSubtitle": "Un bug, un écran qui ne marche pas",
+  "problemTitle": "Signaler un problème",
+  "problemIntro": "SafeLink va préparer un e-mail à l’équipe. Décrivez le problème, puis envoyez-le vous-même. Il contient seulement ceci, jamais vos liens, vos messages ni votre historique :",
+  "problemSubject": "SafeLink : problème",
+  "problemBody": "Version de SafeLink : {version}\nAndroid : {android}\nDepuis : {place}\n\nCe qui s’est passé :\n",
+  "@problemBody": {"placeholders": {"version": {"type": "String"}, "android": {"type": "String"}, "place": {"type": "String"}}},
+  "problemPlaceSettings": "Paramètres",
+  "problemPlaceAnalysisError": "analyse qui n’a pas abouti"
 }

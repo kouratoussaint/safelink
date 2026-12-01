@@ -45,8 +45,13 @@ inquiétant). Les règles ne s'améliorent que si ces erreurs remontent.
   les codes des indices, les versions des règles et de SafeLink. Jamais
   l'adresse complète d'un lien, le texte d'un message ni un numéro. Ce
   contenu est montré avant d'ouvrir l'appli d'e-mail.
-- L'adresse de contact n'est pas encore choisie par le porteur : **le
-  bouton reste caché** tant qu'elle est vide (`contactAddressProvider`).
+- **« Signaler un problème »** (issue #77), dans les Paramètres et sous
+  « Réessayer » quand une analyse n'a pas abouti, prépare de même un
+  e-mail avec seulement la version de SafeLink, celle d'Android et
+  l'endroit d'où il part ; l'utilisateur décrit le problème. Jamais un
+  lien, un message ni l'historique.
+- L'adresse de contact n'est pas encore choisie par le porteur : **ces
+  boutons restent cachés** tant qu'elle est vide (`contactAddressProvider`).
 
 ## Conséquences
 
@@ -56,5 +61,5 @@ inquiétant). Les règles ne s'améliorent que si ces erreurs remontent.
   ci-dessus ; `openMail` n'accepte que `mailto:`.
 - Si le téléphone n'a pas de navigateur ou d'appli d'e-mail : « La page
   n'a pas pu s'ouvrir » ou « Aucune appli d'e-mail n'a pu s'ouvrir ».
-- À faire : renseigner l'adresse de contact (même adresse pour « Signaler
-  un problème », issue #77).
+- À faire : renseigner l'adresse de contact, une seule ligne
+  (`contactAddressProvider`), puis l'ajouter à l'écran « À propos ».

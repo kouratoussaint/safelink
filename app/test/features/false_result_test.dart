@@ -2,7 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:safelink/features/analysis/analysis_service.dart';
-import 'package:safelink/features/results/false_result.dart';
+import 'package:safelink/features/feedback/false_result.dart';
+import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -64,7 +65,7 @@ void main() {
     });
 
     test('mailto : espaces codés %20, retours à la ligne gardés', () {
-      final mail = FalseResultReport.mail(
+      final mail = feedbackMail(
         to: _contact,
         subject: 'SafeLink : à revoir',
         body: 'a b\nc&d',
@@ -93,11 +94,7 @@ void main() {
         return true;
       });
       final share = PlatformOutgoingShare();
-      final mail = FalseResultReport.mail(
-        to: _contact,
-        subject: 's',
-        body: 'b',
-      );
+      final mail = feedbackMail(to: _contact, subject: 's', body: 'b');
       expect(await share.openMail(mail), isTrue);
       expect(calls.single.method, 'openMail');
       expect(calls.single.arguments, {'url': mail.toString()});

@@ -153,6 +153,8 @@ class MainActivity : FlutterActivity() {
                         result.success(false)
                     }
                 }
+                "systemVersion" ->
+                    result.success("${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
                 "openMail" -> {
                     val url = call.argument<String>("url") ?: ""
                     try {

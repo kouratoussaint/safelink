@@ -33,6 +33,9 @@ class FakeOutgoingShare implements OutgoingSharePlatform {
   }
 
   @override
+  Future<String?> systemVersion() async => '16 (API 36)';
+
+  @override
   Future<bool> openMail(Uri mail) async {
     if (mail.scheme != 'mailto') return false;
     mails.add(mail);
