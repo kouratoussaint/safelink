@@ -336,6 +336,9 @@ def test_capture_ecran(d: Device) -> None:
     d.wait_for('orange-money-bonus.xyz', timeout=10)
     d.wait_for('*144*2*1*', timeout=10)
     d.tap('Vérifier ce texte')
+    # Un texte avec un lien : choix, comme un partage (« Capture d'écran lue »).
+    d.wait_for('Que voulez-vous', timeout=30)
+    d.tap('Tout le message')
     d.wait_for(CONTENTS, timeout=120)
     d.home()
 
