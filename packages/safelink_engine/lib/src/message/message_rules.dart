@@ -3,6 +3,7 @@ import 'package:safelink_engine/src/common/signal.dart';
 import 'package:safelink_engine/src/message/message_dictionary.dart';
 import 'package:safelink_engine/src/message/message_extraction.dart';
 import 'package:safelink_engine/src/message/message_text.dart';
+import 'package:safelink_engine/src/phone/phone_numbers.dart';
 import 'package:safelink_engine/src/url/brands.dart';
 import 'package:safelink_engine/src/url/parsed_url.dart';
 import 'package:safelink_engine/src/url/url_parser.dart';
@@ -36,6 +37,10 @@ abstract final class MessageSignalCodes {
   /// Lien qui ne correspond pas à la marque citée.
   static const linkBrandMismatch = 'MSG_LINK_BRAND_MISMATCH';
 
+  /// Numéro à contacter d'un autre opérateur ou d'un autre pays que
+  /// l'opérateur dont le message se réclame.
+  static const phoneBrandMismatch = 'MSG_PHONE_BRAND_MISMATCH';
+
   /// Sélection ou offre d'emploi inespérée.
   static const selection = 'MSG_SELECTION';
 
@@ -58,7 +63,8 @@ abstract final class MessageSignalCodes {
   static const List<String> all = [
     credentialsRequest, secretEntry, mistakenTransfer, ussdTransfer, //
     paymentRequest, prize, accountThreat, offChannel, linkBrandMismatch,
-    selection, impersonation, callNumber, linkAction, urgency, defangedLink,
+    phoneBrandMismatch, selection, impersonation, callNumber, linkAction,
+    urgency, defangedLink,
   ];
 
   /// Catégorie du cahier des charges de chaque code.
@@ -77,6 +83,7 @@ abstract final class MessageSignalCodes {
     linkAction: MessageSignalCategory.deceptiveLink,
     defangedLink: MessageSignalCategory.deceptiveLink,
     impersonation: MessageSignalCategory.impersonation,
+    phoneBrandMismatch: MessageSignalCategory.impersonation,
     urgency: MessageSignalCategory.urgency,
   };
 }
@@ -293,6 +300,7 @@ final class MessageRules {
       'sérieuse ne demande jamais de payer pour en bénéficier.',
     );
     _impersonation(context);
+    _phoneRules(context);
     _patterns(
       context,
       dictionary.urgencies,
@@ -618,6 +626,99 @@ final class MessageRules {
       first ?? _firstBrandSpan(c, names),
     );
   }
+
+  /// Numéro à contacter ou à payer qui n'est pas de l'opérateur dont le
+  /// message se réclame : « numéro Moov ordinaire, pas un service
+  /// d'Orange », ou numéro étranger.
+  void _phoneRules(_Context c) {
+    final claimed = {
+      for (final MapEntry(key: operator, value: claim)
+          in _operatorClaims.entries)
+        if (claim.hasMatch(c.text)) operator,
+    };
+    if (claimed.isEmpty) return;
+    final names = [
+      for (final operator in PhoneOperator.values)
+        if (claimed.contains(operator)) _of(operator.name),
+    ].join(' et ');
+    for (final phone in c.extraction.phoneNumbers) {
+      final info = _phones.describe(phone.digits);
+      final String reason;
+      switch (info) {
+        case PhoneNumberInfo(kind: PhoneNumberKind.mobile, :final operator?)
+            when !claimed.contains(operator):
+          reason =
+              'Le message se réclame $names, mais donne un numéro '
+              '${operator.shortName} ordinaire (${info.masked}) : ce n’est '
+              'pas un service $names.';
+        case PhoneNumberInfo(kind: PhoneNumberKind.foreign, :final country):
+          final where = country == null ? '' : ', $country';
+          reason =
+              'Le message se réclame $names, mais donne un numéro étranger '
+              '(${info.masked}$where) : ce n’est pas un service $names au '
+              'Burkina Faso.';
+        default:
+          continue;
+      }
+      final foldedStart = c.message.folded.toFolded(phone.span.start);
+      final sentence = c.message.sentenceAt(foldedStart);
+      final before = c.text.substring(sentence.start, foldedStart);
+      // Seulement un numéro à contacter ou à qui payer : un numéro cité
+      // (« reçu du … ») ne dit rien du service.
+      final verbs = [
+        ?_contact.allMatches(before).lastOrNull,
+        ?_paymentVerb.allMatches(before).lastOrNull,
+      ];
+      if (verbs.isEmpty) continue;
+      final verb = verbs.reduce((a, b) => a.start > b.start ? a : b);
+      final span = MessageSpan(
+        sentence.start + verb.start,
+        c.message.folded.toFolded(phone.span.end),
+      );
+      if (c.message.isNegated(span)) continue;
+      c.add(
+        MessageSignalCodes.phoneBrandMismatch,
+        Severity.medium,
+        Confidence.medium,
+        reason,
+        span,
+      );
+    }
+  }
+
+  /// Le message se réclame de l'opérateur : son nom en en-tête (« Orange : »,
+  /// « ORANGE PROMO : », « Moov Money : ») ou après « service », « agent »,
+  /// « conseiller », « de la part de »… Un nom cité comme moyen de paiement
+  /// (« par Orange Money », « sur ton Orange Money ») ne compte pas.
+  late final Map<PhoneOperator, RegExp> _operatorClaims = {
+    for (final operator in PhoneOperator.values)
+      if (_operatorWords(operator) case final words?)
+        operator: RegExp(
+          r'(?:^|\n)[^:\n]{0,30}(?<![a-z])(?:'
+          '$words'
+          r')(?![a-z])[^:\n]{0,30}:'
+          r'|(?<![a-z])(?:service|agent|agence|equipe|conseill\w*|direction|'
+          "de la part d(?:e |'))(?:[ '][a-z]+){0,2}[ ']+(?:"
+          '$words'
+          ')(?![a-z])',
+        ),
+  };
+
+  /// Mots qui désignent l'opérateur (`tokens` de sa marque de référence).
+  String? _operatorWords(PhoneOperator operator) {
+    for (final brand in brandMatcher.registry.brands) {
+      if (brand.id == operator.brandId && brand.tokens.isNotEmpty) {
+        return brand.tokens.map(RegExp.escape).join('|');
+      }
+    }
+    return null;
+  }
+
+  /// « d’Orange », « de Moov Africa ».
+  static String _of(String name) =>
+      RegExp('^[AEIOUYÉÈaeiouy]').hasMatch(name) ? 'd’$name' : 'de $name';
+
+  static const _phones = PhoneNumberDescriber();
 
   MessageSpan _firstBrandSpan(_Context c, Set<String> names) {
     for (final sentence in c.message.sentences) {

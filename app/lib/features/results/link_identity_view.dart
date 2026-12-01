@@ -192,15 +192,9 @@ IdentityText _fileText(AppLocalizations l10n, LinkIdentity identity) {
 /// Numéro international lisible et masqué au milieu, comme partout dans
 /// SafeLink : `+22670123456` → `+226 70 •• •• 56`. Assez pour reconnaître
 /// un contact, pas pour lire le numéro par-dessus l'épaule.
-String formatPhone(String number) {
-  final digits = number.replaceAll(RegExp(r'\D'), '');
-  if (digits.startsWith('226') && digits.length == 11) {
-    final local = digits.substring(3);
-    return '+226 ${local.substring(0, 2)} •• •• ${local.substring(6)}';
-  }
-  if (digits.length <= 6) return '+$digits';
-  return '+${digits.substring(0, 4)}•••${digits.substring(digits.length - 2)}';
-}
+String formatPhone(String number) => const PhoneNumberDescriber()
+    .describe('+${number.replaceAll(RegExp(r'\D'), '')}')
+    .masked;
 
 /// Pictogramme d'une nature de lien.
 IconData identityIcon(LinkKind kind) => switch (kind) {

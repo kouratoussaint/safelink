@@ -77,6 +77,8 @@ la structure d'un lien, sur l'appareil.
 | [Public Suffix List](https://publicsuffix.org/list/) | Trouver le domaine réellement enregistré d'un lien | MPL-2.0, notice dans l'application (Paramètres › À propos › Licences) | `tools/update_psl.py`, par pull request |
 | [Unicode](https://www.unicode.org/) `confusables.txt` (UTS #39) et `Scripts.txt` | Caractères qui imitent des lettres latines ; mélange d'écritures | Licence Unicode v3, notice dans l'application | `tools/update_unicode_data.py`, par pull request |
 | Marques de référence (`packages/safelink_engine/data/brands.json`) | Repérer les imitations de marques souvent visées | Données du projet ; chaque domaine renvoie à sa source | `tools/generate_brands.py`, par pull request |
+| [Plan national de numérotation du Burkina Faso](https://www.itu.int/oth/T0202000021/fr) (ARCEP, notifié à l'UIT ; mise à jour du 4 mai 2023, consulté le 01/12/2026) | Opérateur qui a reçu une série de numéros mobiles ; préfixes du fixe | Document public de l'UIT ; seuls les préfixes sont repris (`lib/src/phone/phone_numbers.dart`, version `bf-2023-05-04`) | À la main, par pull request, à chaque nouvelle communication de l'ARCEP à l'UIT |
+| [Indicatifs de pays UIT-T E.164](https://www.itu.int/dms_pub/itu-t/opb/sp/T-SP-E.164D-2016-PDF-F.pdf) (situation au 15 décembre 2016, consultée le 01/12/2026) | Lire l'indicatif d'un numéro étranger et nommer les pays les plus proches | Document public de l'UIT ; indicatifs à un et deux chiffres repris, noms courts écrits par le projet | À la main, par pull request |
 
 ## Marques de référence
 

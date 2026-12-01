@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -14,9 +15,29 @@ String formatAmount(int value) {
   return '${groups.join(' ')} FCFA';
 }
 
-/// Ce que contient un message, ligne par ligne : liens, numéros, codes à
-/// composer, sommes d'argent. Vide si le message n'en contient aucun.
-List<(IconData, String)> messageContents(
+/// Ligne de la carte « Dans ce message ».
+@immutable
+final class ContentLine {
+  /// Crée une ligne.
+  const new(this.icon, this.text, {this.detail});
+
+  /// Pictogramme.
+  final IconData icon;
+
+  /// Ce qui est écrit et lu à voix haute.
+  final String text;
+
+  /// Numéro masqué, montré sous le texte mais jamais lu.
+  final String? detail;
+}
+
+/// Numéros décrits un par un au-delà desquels on compte seulement.
+const maxDescribedPhones = 3;
+
+/// Ce que contient un message, ligne par ligne : liens, numéros (décrits
+/// un par un), codes à composer, sommes d'argent. Vide si le message n'en
+/// contient aucun.
+List<ContentLine> messageContents(
   AppLocalizations l10n,
   MessageExtraction extraction,
 ) {
@@ -24,18 +45,27 @@ List<(IconData, String)> messageContents(
   final largest = amounts.isEmpty
       ? null
       : amounts.reduce((a, b) => a > b ? a : b);
+  final phones = extraction.phoneNumbers;
   return [
     if (extraction.links.isNotEmpty)
-      (Icons.link_rounded, l10n.contentsLinks(extraction.links.length)),
-    if (extraction.phoneNumbers.isNotEmpty)
-      (
+      ContentLine(
+        Icons.link_rounded,
+        l10n.contentsLinks(extraction.links.length),
+      ),
+    for (final phone in phones.take(maxDescribedPhones))
+      phoneLine(l10n, const PhoneNumberDescriber().describe(phone.digits)),
+    if (phones.length > maxDescribedPhones)
+      ContentLine(
         Icons.call_outlined,
-        l10n.contentsPhones(extraction.phoneNumbers.length),
+        l10n.phoneMore(phones.length - maxDescribedPhones),
       ),
     if (extraction.ussdCodes.isNotEmpty)
-      (Icons.dialpad_rounded, l10n.contentsCodes(extraction.ussdCodes.length)),
+      ContentLine(
+        Icons.dialpad_rounded,
+        l10n.contentsCodes(extraction.ussdCodes.length),
+      ),
     if (largest != null)
-      (
+      ContentLine(
         Icons.payments_outlined,
         amounts.length == 1
             ? l10n.contentsAmount(formatAmount(largest))
@@ -43,6 +73,47 @@ List<(IconData, String)> messageContents(
       ),
   ];
 }
+
+/// Ligne d'un numéro : sa nature (opérateur, fixe, pays) et le numéro
+/// masqué au milieu.
+ContentLine phoneLine(AppLocalizations l10n, PhoneNumberInfo info) =>
+    switch (info) {
+      PhoneNumberInfo(kind: PhoneNumberKind.mobile, :final operator?) =>
+        ContentLine(
+          Icons.smartphone_outlined,
+          l10n.phoneMobile(operator.shortName),
+          detail: info.masked,
+        ),
+      PhoneNumberInfo(kind: PhoneNumberKind.fixed) => ContentLine(
+        Icons.call_outlined,
+        l10n.phoneFixed,
+        detail: info.masked,
+      ),
+      PhoneNumberInfo(kind: PhoneNumberKind.foreign, :final country?) =>
+        ContentLine(
+          Icons.public,
+          l10n.phoneForeign(country),
+          detail: info.masked,
+        ),
+      PhoneNumberInfo(kind: PhoneNumberKind.foreign) => ContentLine(
+        Icons.public,
+        l10n.phoneForeignUnnamed,
+        detail: info.masked,
+      ),
+      PhoneNumberInfo() => ContentLine(
+        Icons.help_outline,
+        l10n.phoneUnassigned,
+        detail: info.masked,
+      ),
+    };
+
+/// Texte lu de la carte « Dans ce message » : jamais les numéros.
+String contentsSpeech(AppLocalizations l10n, List<ContentLine> lines) =>
+    l10n.contentsSemantics(
+      lines.isEmpty
+          ? l10n.contentsNothing
+          : lines.map((l) => l.text).join(', '),
+    );
 
 /// Carte « Dans ce message » : liens, numéros, codes à composer, sommes
 /// d'argent repérés, chacun avec son pictogramme.
@@ -55,16 +126,21 @@ class MessageContentsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
     final items = messageContents(l10n, extraction);
     final primary = theme.colorScheme.primary;
+    final mobile = extraction.phoneNumbers.any(
+      (p) =>
+          const PhoneNumberDescriber().describe(p.digits).kind ==
+          PhoneNumberKind.mobile,
+    );
     return SoftCard(
       child: Semantics(
         container: true,
-        label: l10n.contentsSemantics(
-          items.isEmpty
-              ? l10n.contentsNothing
-              : items.map((i) => i.$2).join(', '),
-        ),
+        label: [
+          contentsSpeech(l10n, items),
+          if (mobile) l10n.phoneOperatorNote,
+        ].join(' '),
         child: ExcludeSemantics(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,19 +154,43 @@ class MessageContentsCard extends StatelessWidget {
               const SizedBox(height: 8),
               if (items.isEmpty)
                 Text(l10n.contentsNothing, style: theme.textTheme.bodyLarge),
-              for (final (icon, text) in items)
+              for (final line in items)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Row(
                     children: [
-                      PictoBadge(icon: icon, color: primary, size: 36),
+                      PictoBadge(icon: line.icon, color: primary, size: 36),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(text, style: theme.textTheme.bodyLarge),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(line.text, style: theme.textTheme.bodyLarge),
+                            if (line.detail case final detail?)
+                              Text(
+                                detail,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colors.textSecondary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
+              if (mobile) ...[
+                const SizedBox(height: 10),
+                Text(
+                  l10n.phoneOperatorNote,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

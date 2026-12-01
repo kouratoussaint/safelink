@@ -209,7 +209,13 @@ montrés qu'à qui le demande.
   (repliées en mode simple) et, en mode expert, les « Détails
   techniques ». « Écouter » lit aussi la nature du lien.
 - Message : carte « Dans ce message » (liens, numéros, codes à composer,
-  sommes d'argent, chacun avec son pictogramme), sous le verdict.
+  sommes d'argent, chacun avec son pictogramme), sous le verdict. Chaque
+  numéro (trois au plus, puis « Et 2 autres numéros ») a sa ligne : sa
+  nature en mots (« Numéro mobile Moov », « Numéro fixe du Burkina »,
+  « Numéro étranger (Côte d'Ivoire) », « Numéro inconnu au Burkina ») et,
+  dessous, le numéro masqué au milieu (`70 •• •• 56`), jamais lu par
+  « Écouter ». Avec un mobile, une ligne grise rappelle que l'opérateur
+  indique qui a fourni la puce, pas qui s'en sert.
 - Message : bandeau « Synthèse : <niveau> » au niveau le plus sévère entre
   le texte et ses liens, puis le verdict du texte, ses indices et chaque
   lien repéré avec son propre résultat, ouvrable en détail.

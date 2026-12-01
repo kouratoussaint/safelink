@@ -163,7 +163,7 @@ final class MessageAnalyzer
   static const defaultMaxLength = 10000;
 
   /// Version des règles d'analyse des messages.
-  static const rulesVersion = 'message-1.0.0';
+  static const rulesVersion = 'message-1.1.0';
 
   /// Taille maximale acceptée, en caractères.
   final int maxLength;

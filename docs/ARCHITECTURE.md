@@ -64,6 +64,7 @@ Briques d'analyse des messages (`lib/src/message/`) :
 | `MessageRules`, `MessageFinding` | Indices des huit catégories du cahier des charges et des variantes locales, avec passages à surligner et extraits expurgés ; liste dans [MESSAGE_RULES.md](MESSAGE_RULES.md) |
 | `MessageAnalyzer`, `MessageVerdictPolicy` | Verdict du texte (cinq verdicts), confiance, limites, gestes adaptés aux indices ; règles dans [MESSAGE_RULES.md](MESSAGE_RULES.md) et ADR 0009 |
 | `CombinedAnalyzer`, `CombinedResult` (`lib/src/combined/`) | Texte et liens analysés séparément, niveau de synthèse le plus sévère, limites et gestes fusionnés |
+| `PhoneNumberDescriber`, `BurkinaNumberingPlan`, `CountryCodes` (`lib/src/phone/`) | Nature d'un numéro repéré, sans jamais le rendre en clair : mobile et opérateur selon le plan national de numérotation (`bf-2023-05-04`), fixe, étranger (indicatif UIT-T E.164 et pays), hors plan ; numéro masqué au milieu (`70 •• •• 56`) |
 | `MessageExtractor` | Liens (protocole, `www.`, domaines nus validés par la Public Suffix List, formes déguisées `hxxp`, `[.]`, `(dot)`…), numéros de téléphone, codes USSD (avec repérage des codes de transfert), montants en francs CFA |
 
 Règles de conception :

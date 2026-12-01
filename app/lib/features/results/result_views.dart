@@ -334,7 +334,7 @@ class MessageResultView extends ConsumerWidget {
     ];
     final extraction = message.extraction;
     final contents = extraction == null
-        ? const <(IconData, String)>[]
+        ? const <ContentLine>[]
         : messageContents(l10n, extraction);
     final children = <Widget>[
       ...header,
@@ -350,9 +350,7 @@ class MessageResultView extends ConsumerWidget {
             for (final d in destinations.values) ...d.signals,
           ],
           actions: result.recommendedActions,
-          about: contents.isEmpty
-              ? null
-              : l10n.contentsSemantics(contents.map((c) => c.$2).join(', ')),
+          about: contents.isEmpty ? null : contentsSpeech(l10n, contents),
         ),
       ),
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),

@@ -179,7 +179,7 @@ void main() {
       expect(result.analyzedAt, now);
       expect(result.confidence, Confidence.low);
       expect(result.rulesVersion, analyzer.fullRulesVersion);
-      expect(analyzer.fullRulesVersion, 'message-1.0.0+dico.fr-1.0.0');
+      expect(analyzer.fullRulesVersion, 'message-1.1.0+dico.fr-1.0.0');
       expect(analyzer.contentType, ContentType.message);
       expect(
         result.limitations.map((l) => l.code),

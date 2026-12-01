@@ -236,6 +236,69 @@ void main() {
       );
     });
 
+    test('numéro d’un autre opérateur que la marque citée', () {
+      List<MessageFinding> mismatches(String text) => [
+        for (final f in findings(text))
+          if (f.signal.code == MessageSignalCodes.phoneBrandMismatch) f,
+      ];
+
+      // Orange, numéro Moov à appeler.
+      final moov = mismatches(
+        'Service client Orange : appelez le 70 12 34 56 pour garder votre '
+        'compte.',
+      );
+      expect(moov, hasLength(1));
+      expect(moov.single.signal.severity, Severity.medium);
+      expect(
+        moov.single.signal.reason,
+        'Le message se réclame d’Orange, mais donne un numéro Moov ordinaire '
+        '(70 •• •• 56) : ce n’est pas un service d’Orange.',
+      );
+      expect(moov.single.signal.evidence, isNot(contains('12 34')));
+      expect(moov.single.category, MessageSignalCategory.impersonation);
+
+      // Moov Africa, paiement vers un numéro Orange.
+      expect(
+        mismatches('Moov Money : envoyez 5000 F au 76 00 00 01 pour débloquer.')
+            .single
+            .signal
+            .reason,
+        contains(
+          'numéro Orange ordinaire (76 •• •• 01) : ce n’est pas un '
+          'service de Moov Africa.',
+        ),
+      );
+
+      // Numéro étranger.
+      expect(
+        mismatches('Telecel : contactez notre agent au +225 07 01 02 03 04.')
+            .single
+            .signal
+            .reason,
+        'Le message se réclame de Telecel Faso, mais donne un numéro '
+        'étranger (+225 •• •• 04, Côte d’Ivoire) : ce n’est pas un service '
+        'de Telecel Faso au Burkina Faso.',
+      );
+
+      for (final text in [
+        // Même opérateur : rien à dire sur le service.
+        'Orange : appelez le 76 12 34 56.',
+        // Plusieurs opérateurs cités, dont celui du numéro.
+        'Orange et Moov : appelez le 70 12 34 56.',
+        // Numéro seulement cité, pas à contacter.
+        'Orange Money : vous avez reçu 5000 F du 70 12 34 56.',
+        // Fixe ou hors plan : pas d'opérateur à comparer.
+        'Orange : appelez le 25 30 12 34.',
+        'Orange : appelez le 90 12 34 56.',
+        // Aucune marque d'opérateur.
+        'Coris Bank : appelez le 70 12 34 56.',
+        // Tournure niée.
+        'Orange ne vous demandera jamais d’appeler le 70 12 34 56.',
+      ]) {
+        expect(mismatches(text), isEmpty, reason: text);
+      }
+    });
+
     test('lien déguisé : information', () {
       expect(
         codes(

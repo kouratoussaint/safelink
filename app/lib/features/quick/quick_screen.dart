@@ -598,7 +598,7 @@ class _QuickResult extends ConsumerWidget {
         actions = result.recommendedActions;
         final extraction = result.message.extraction;
         final contents = extraction == null
-            ? const <(IconData, String)>[]
+            ? const <ContentLine>[]
             : messageContents(l10n, extraction);
         top = [
           VerdictHero(
@@ -610,11 +610,7 @@ class _QuickResult extends ConsumerWidget {
               presentation,
               signals: signals,
               actions: actions,
-              about: contents.isEmpty
-                  ? null
-                  : l10n.contentsSemantics(
-                      contents.map((c) => c.$2).join(', '),
-                    ),
+              about: contents.isEmpty ? null : contentsSpeech(l10n, contents),
             ),
           ),
           if (outcome.online == OnlineStatus.unreachable)

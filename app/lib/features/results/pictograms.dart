@@ -85,6 +85,10 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
     'MSG_ACCOUNT_THREAT' => p(Icons.lock_clock_outlined, l10n.sigAccountThreat),
     'MSG_OFF_CHANNEL' => p(Icons.forum_outlined, l10n.sigOffChannel),
     'MSG_LINK_BRAND_MISMATCH' => p(Icons.link_off, l10n.sigLinkMismatch),
+    'MSG_PHONE_BRAND_MISMATCH' => p(
+      Icons.phone_disabled_outlined,
+      l10n.sigPhoneMismatch,
+    ),
     'MSG_SELECTION' => p(Icons.work_outline, l10n.sigSelection),
     'MSG_IMPERSONATION' => p(Icons.badge_outlined, l10n.sigImpersonation),
     'MSG_CALL_NUMBER' => p(Icons.phone_forwarded_outlined, l10n.sigCallNumber),

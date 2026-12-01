@@ -1,7 +1,7 @@
 # Règles d'analyse des messages
 
-Dictionnaire : `fr-1.0.0` (`MessageDictionary.french`, moteur
-`safelink_engine`). Tout se passe sur l'appareil : SafeLink ne lit jamais
+Règles `message-1.1.0`, dictionnaire `fr-1.0.0` (`MessageDictionary.french`,
+moteur `safelink_engine`), plan de numérotation `bf-2023-05-04`. Tout se passe sur l'appareil : SafeLink ne lit jamais
 les SMS, notifications ou conversations ; il n'analyse que le texte collé,
 saisi ou partagé volontairement.
 
@@ -37,6 +37,7 @@ Un indice relevé seulement dans un passage cité descend au niveau faible.
 | `MSG_ACCOUNT_THREAT` | moyenne | Menace de blocage | Compte, carte, ligne ou SIM qui « sera suspendu », « bloqué »… |
 | `MSG_OFF_CHANNEL` | moyenne | Sortie du canal officiel | Inviter à écrire ou appeler sur WhatsApp, Telegram, en privé… |
 | `MSG_LINK_BRAND_MISMATCH` | moyenne | Lien trompeur | Le message cite une marque de référence, le lien mène ailleurs que sur ses domaines officiels (un lien déguisé, qui ne se clique pas, est écarté) |
+| `MSG_PHONE_BRAND_MISMATCH` | moyenne | Usurpation déclarée | Le message se réclame d'un opérateur (Orange, Moov Africa, Telecel) et invite à contacter ou à payer un numéro mobile d'un autre opérateur (« numéro Moov ordinaire, pas un service d'Orange ») ou un numéro étranger. Un numéro seulement cité (« reçu du … ») n'est pas un indice |
 | `MSG_SELECTION` | faible | Gain ou cadeau | « vous avez été sélectionné », prêt ou subvention « accordé », offre d'emploi, recrutement |
 | `MSG_IMPERSONATION` | faible | Usurpation déclarée | Service client, « votre banque », agent, administration, marque citée. Le nom cité n'est jamais tenu pour authentifié |
 | `MSG_CALL_NUMBER` | faible | Sortie du canal officiel | Inviter à appeler ou contacter un numéro écrit dans le message |
@@ -46,6 +47,37 @@ Un indice relevé seulement dans un passage cité descend au niveau faible.
 
 Les liens repérés sont aussi analysés un par un selon
 [URL_RULES.md](URL_RULES.md).
+
+## Numéros de téléphone
+
+Chaque numéro repéré est décrit, sans jamais être montré ni lu en entier
+(`70 •• •• 56`, `+225 •• •• 04`) :
+
+- **Mobile du Burkina Faso** : opérateur qui a reçu la série, selon le plan
+  national de numérotation notifié par l'ARCEP à l'UIT (dernière mise à
+  jour du 4 mai 2023, [page de l'UIT](https://www.itu.int/oth/T0202000021/fr),
+  consultée le 01/12/2026). Le plan garde les noms d'origine : ONATEL et
+  Telemob sont Moov Africa (depuis le 1er janvier 2021), Airtel est Orange
+  (rachat conclu le 22 juin 2016).
+
+  | Opérateur | Préfixes |
+  | --- | --- |
+  | Moov Africa | 01, 02, 03, 50, 51, 52, 60 à 63, 70 à 73 |
+  | Orange | 05, 06, 07, 54 à 57, 64 à 67, 74 à 77 |
+  | Telecel | 58, 68, 69, 78, 79 |
+
+- **Fixe** : 20 (zone occidentale), 24 (zone septentrionale et orientale),
+  25 (zone centrale).
+- **Étranger** : indicatif lu selon la liste UIT-T E.164 (situation au
+  15 décembre 2016) ; pays nommé pour les indicatifs les plus proches ou les
+  plus cités, sinon l'indicatif seul.
+- **Hors plan** : huit chiffres qui ne commencent par aucun préfixe
+  attribué, ou numéro du Burkina de mauvaise longueur.
+
+Le préfixe dit quel opérateur a reçu la série, pas qui utilise le numéro :
+n'importe qui peut avoir une puce Orange. Un numéro ordinaire n'est donc
+jamais présenté comme un service officiel. Les numéros courts de service
+ne figurent pas dans le plan publié et ne sont pas décrits.
 
 ## Verdict du message
 
