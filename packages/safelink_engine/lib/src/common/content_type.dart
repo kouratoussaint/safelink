@@ -9,7 +9,10 @@ enum ContentType {
   url('url'),
 
   /// Message textuel collé, saisi ou partagé volontairement.
-  message('message');
+  message('message'),
+
+  /// Fichier d'application Android (APK) reçu, examiné sans être installé.
+  apk('apk');
 
   new(this.code);
 

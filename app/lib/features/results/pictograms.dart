@@ -91,6 +91,29 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
     'MSG_URGENCY' => p(Icons.timer_outlined, l10n.sigUrgency),
     'MSG_LINK_ACTION' => p(Icons.touch_app_outlined, l10n.sigLinkAction),
     'MSG_DEFANGED_LINK' => p(Icons.link, l10n.sigDefanged),
+    'APK_NOT_FROM_STORE' => p(Icons.shop_two_outlined, l10n.sigApkNotFromStore),
+    'APK_BRAND_NAME' => p(Icons.badge_outlined, l10n.sigApkBrand),
+    'APK_READS_SMS' => p(Icons.sms_outlined, l10n.sigApkReadsSms),
+    'APK_SENDS_SMS' => p(Icons.outgoing_mail, l10n.sigApkSendsSms),
+    'APK_ACCESSIBILITY' => p(Icons.accessibility_new, l10n.sigApkAccessibility),
+    'APK_NOTIFICATIONS' => p(
+      Icons.notifications_active_outlined,
+      l10n.sigApkNotifications,
+    ),
+    'APK_OVERLAY' => p(Icons.layers_outlined, l10n.sigApkOverlay),
+    'APK_DEVICE_ADMIN' => p(Icons.phonelink_lock, l10n.sigApkDeviceAdmin),
+    'APK_INSTALLS_APPS' => p(
+      Icons.install_mobile_outlined,
+      l10n.sigApkInstallsApps,
+    ),
+    'APK_CALLS' => p(Icons.dialpad, l10n.sigApkCalls),
+    'APK_CONTACTS' => p(Icons.contacts_outlined, l10n.sigApkContacts),
+    'APK_DEBUG_SIGNED' => p(Icons.key_off_outlined, l10n.sigApkDebug),
+    'APK_OLD_TARGET' => p(Icons.history_toggle_off, l10n.sigApkOldTarget),
+    'APK_STEALER_PATTERN' => p(
+      Icons.account_balance_wallet_outlined,
+      l10n.sigApkStealer,
+    ),
     _ => null,
   };
 }
@@ -141,6 +164,15 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
       l10n.actStayOfficial,
     ),
     'PASTE_MESSAGE' => p(Icons.content_paste, l10n.actPasteMessage),
+    'APK_DO_NOT_INSTALL' => p(
+      Icons.do_not_disturb_on_outlined,
+      l10n.actApkDoNotInstall,
+      forbid: true,
+    ),
+    'APK_DELETE_FILE' => p(Icons.delete_outline, l10n.actApkDeleteFile),
+    'APK_USE_STORE' => p(Icons.shop_outlined, l10n.actApkUseStore),
+    'APK_IF_INSTALLED' => p(Icons.lock_reset, l10n.actApkIfInstalled),
+    'APK_WARN_SENDER' => p(Icons.campaign_outlined, l10n.actApkWarnSender),
     _ => null,
   };
 }

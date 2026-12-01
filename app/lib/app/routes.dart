@@ -8,6 +8,9 @@ abstract final class AppRoutes {
   static const analysis = '/accueil/analyse';
   static const linkResult = '/accueil/analyse/lien';
 
+  /// Vérification d'un fichier APK reçu.
+  static const apk = '/accueil/apk';
+
   /// Partage reçu d'une autre application : choix ou refus expliqué.
   static const share = '/accueil/partage';
   static const history = '/historique';

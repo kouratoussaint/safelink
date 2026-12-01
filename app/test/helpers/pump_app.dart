@@ -7,6 +7,7 @@ import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_store.dart';
 import 'package:safelink/features/onboarding/onboarding_controller.dart';
@@ -19,6 +20,7 @@ import 'package:safelink/features/share/share_source.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_apk.dart';
 import 'fake_online.dart';
 import 'fake_qr_scanner.dart';
 import 'fake_share.dart';
@@ -43,7 +45,7 @@ const referenceSize = Size(393, 852);
 /// toutes les explications ; la lecture à voix haute est simulée
 /// ([speaker]). L'historique est gardé en mémoire ([historyBackend]). Les
 /// partages venus d'autres applications sont simulés ([shareSource], aucun
-/// par défaut).
+/// par défaut). Les fichiers APK sont simulés ([apkPlatform]).
 Future<SharedPreferences> pumpSafeLinkApp(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
@@ -62,6 +64,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   ShareSource? shareSource,
   ShortcutsPlatform? shortcuts,
   FakeQrScanner? qrScanner,
+  ApkPlatform? apkPlatform,
 }) async {
   SharedPreferences.setMockInitialValues({
     if (onboarded) OnboardingController.storageKey: true,
@@ -108,6 +111,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
         qrScannerViewProvider.overrideWithValue(
           (qrScanner ?? FakeQrScanner()).build,
         ),
+        apkPlatformProvider.overrideWithValue(apkPlatform ?? FakeApkPlatform()),
       ],
       child: const SafeLinkApp(),
     ),

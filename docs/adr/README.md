@@ -21,3 +21,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0013](0013-en-ligne-par-defaut.md) | Vérification en ligne activée par défaut | Accepté |
 | [0014](0014-raccourcis-systeme.md) | Raccourcis du système : sélection de texte, tuile, bulle | Accepté, précisé par 0015 |
 | [0015](0015-panneau-rapide.md) | Panneau rapide et bulle qui se range | Accepté |
+| [0016](0016-verification-apk.md) | Vérification des fichiers APK reçus, sans les installer | Accepté (lot I) |

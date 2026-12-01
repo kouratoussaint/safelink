@@ -91,6 +91,16 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
             <!--
+              « Partager → SafeLink » d'un fichier d'appli Android (APK) reçu,
+              par exemple dans WhatsApp (issue #72) : examiné sans être
+              installé ni exécuté (ApkInspector).
+            -->
+            <intent-filter android:label="@string/share_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+            </intent-filter>
+            <!--
               « Vérifier avec SafeLink » dans le menu de sélection de texte
               des autres applications (ADR 0014). Le texte sélectionné n'est
               jamais modifié en retour.

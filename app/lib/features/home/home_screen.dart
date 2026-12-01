@@ -283,6 +283,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       CardRow(
                         leading: PictoBadge(
+                          icon: Icons.android_outlined,
+                          color: theme.colorScheme.primary,
+                          size: 40,
+                        ),
+                        title: l10n.homeApkTitle,
+                        subtitle: l10n.homeApkSubtitle,
+                        onTap: () => context.go(AppRoutes.apk),
+                      ),
+                      CardRow(
+                        leading: PictoBadge(
                           icon: Icons.share_rounded,
                           color: theme.colorScheme.primary,
                           size: 40,

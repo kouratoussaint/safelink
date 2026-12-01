@@ -101,7 +101,29 @@ void main() {
     });
   });
 
-  test('ContentType limite le MVP aux liens et messages', () {
-    expect(ContentType.values.map((c) => c.code), ['url', 'message']);
+  test('ContentType : liens, messages, fichiers APK', () {
+    expect(ContentType.values.map((c) => c.code), ['url', 'message', 'apk']);
+  });
+
+  group('ApkVerdict', () {
+    test('codes stables', () {
+      expect(ApkVerdict.values.map((v) => v.code), [
+        'HIGH_RISK_APK',
+        'SUSPICIOUS_APK',
+        'CAUTION_APK',
+        'INVALID_APK',
+      ]);
+    });
+
+    test('un APK n’est jamais « rien de suspect »', () {
+      expect(ApkVerdict.highRiskApk.level, RiskLevel.danger);
+      expect(ApkVerdict.suspiciousApk.level, RiskLevel.attention);
+      expect(ApkVerdict.cautionApk.level, RiskLevel.uncertain);
+      expect(ApkVerdict.invalidApk.level, RiskLevel.notAnalyzable);
+      expect(
+        ApkVerdict.values.map((v) => v.level),
+        isNot(contains(RiskLevel.nothingObvious)),
+      );
+    });
   });
 }

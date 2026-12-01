@@ -106,3 +106,31 @@ enum MessageVerdict {
   /// Niveau de synthèse correspondant.
   final RiskLevel level;
 }
+
+/// Verdict de l'examen d'un fichier d'application Android (APK).
+///
+/// Un APK reçu hors du Play Store n'est jamais déclaré sûr : sans indice,
+/// le verdict reste « Prudence ».
+enum ApkVerdict {
+  /// « Appli dangereuse probable » : pouvoir capable de voler de l'argent
+  /// ou des codes, ou marque imitée avec un pouvoir dangereux.
+  highRiskApk('HIGH_RISK_APK', RiskLevel.danger),
+
+  /// « Appli suspecte » : au moins un pouvoir sensible ou un nom de marque.
+  suspiciousApk('SUSPICIOUS_APK', RiskLevel.attention),
+
+  /// « Aucun pouvoir dangereux relevé » : l'appli reste un fichier venu
+  /// d'ailleurs que le Play Store.
+  cautionApk('CAUTION_APK', RiskLevel.uncertain),
+
+  /// « Fichier illisible » : pas une appli Android, ou fichier abîmé.
+  invalidApk('INVALID_APK', RiskLevel.notAnalyzable);
+
+  new(this.code, this.level);
+
+  /// Code stable.
+  final String code;
+
+  /// Niveau de synthèse correspondant.
+  final RiskLevel level;
+}

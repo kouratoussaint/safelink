@@ -50,6 +50,30 @@ void main() {
       );
     });
 
+    test('fichier APK : passe avant le texte, adresse jamais journalisée', () {
+      const uri = 'content://com.whatsapp.provider/item/secret';
+      final shared = SharedContent.fromPlatform({
+        'type': 'application/vnd.android.package-archive',
+        'text': 'Installe la mise à jour',
+        'files': true,
+        'apk': uri,
+      });
+      expect(shared, const SharedApk(uri));
+      expect(shared.hashCode, const SharedApk(uri).hashCode);
+      expect(shared, isNot(const SharedApk('content://autre')));
+      expect(shared.toString(), isNot(contains('secret')));
+      // Adresse vide : un simple fichier.
+      expect(
+        SharedContent.fromPlatform({'files': true, 'apk': ''}),
+        const SharedFiles(SharedFileKind.other),
+      );
+      // Partage illisible ou secret : jamais lu comme un APK.
+      expect(
+        SharedContent.fromPlatform({'unreadable': true, 'apk': uri}),
+        isA<SharedNothing>(),
+      );
+    });
+
     test('origine : partage, sélection, texte copié', () {
       expect(
         SharedContent.fromPlatform({'source': 'selection', 'text': 'Bonjour'}),
@@ -256,6 +280,13 @@ void main() {
         isA<RefuseShared>(),
       );
       expect(planShare(const SharedNothing()), isA<RefuseShared>());
+    });
+
+    test('fichier APK : examiné sur son écran', () {
+      expect(
+        planShare(const SharedApk('content://a')),
+        isA<CheckApk>().having((p) => p.uri, 'uri', 'content://a'),
+      );
     });
   });
 
