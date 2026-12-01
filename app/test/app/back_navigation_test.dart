@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/shell.dart';
+import 'package:safelink/features/help/help_screen.dart';
 
 import '../helpers/pump_app.dart';
 
@@ -28,6 +30,32 @@ String currentTitle(WidgetTester tester) {
     matching: find.byType(Text),
   );
   return tester.widgetList<Text>(titles.hitTestable()).first.data ?? '';
+}
+
+/// Adresse de l'écran affiché.
+String location(WidgetTester tester) =>
+    GoRouter.of(tester.element(find.byType(NavigationBar))).state.uri.path;
+
+/// Onglet sélectionné dans la barre de navigation.
+int selectedTab(WidgetTester tester) =>
+    tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+
+/// Touche un lien de l'aide, en faisant défiler l'aide.
+Future<void> tapHelpLink(WidgetTester tester, String label) async {
+  await tester.scrollUntilVisible(
+    find.text(label),
+    200,
+    scrollable: find
+        .descendant(
+          of: find.byType(HelpScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.ensureVisible(find.text(label));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -91,6 +119,57 @@ void main() {
 
     await pressBack(tester);
     expect(find.text('Vérifiez avant de cliquer.'), findsOneWidget);
+  });
+
+  testWidgets('« Vérifier sans ouvrir SafeLink » › Conseils : Retour revient '
+      'à l’aide, puis à l’Accueil', (tester) async {
+    await pump(tester);
+    await tester.ensureVisible(find.text('Vérifier sans ouvrir SafeLink'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vérifier sans ouvrir SafeLink'));
+    await tester.pumpAndSettle();
+    expect(location(tester), '/accueil/aide');
+
+    await tapHelpLink(tester, 'Conseils contre les arnaques');
+    expect(location(tester), '/accueil/aide/conseils');
+    expect(selectedTab(tester), 0, reason: 'on reste dans l’Accueil');
+    await tester.tap(find.text('Déjà piégé\u00a0? Que faire'));
+    await tester.pumpAndSettle();
+    expect(location(tester), '/accueil/aide/conseils/victime');
+
+    await pressBack(tester);
+    expect(location(tester), '/accueil/aide/conseils');
+    await pressBack(tester);
+    expect(location(tester), '/accueil/aide');
+    expect(currentTitle(tester), 'Aide');
+    await pressBack(tester);
+    expect(location(tester), '/accueil');
+    expect(find.text(exitMessage), findsNothing);
+    await pressBack(tester);
+    expect(find.text(exitMessage), findsOneWidget);
+    expect(exits, isEmpty);
+    await tester.pump(AppShell.exitConfirmationDelay);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('l’aide ouverte depuis les Paramètres y revient', (tester) async {
+    await pump(tester);
+    await tapDestination(tester, 'Paramètres');
+    await tester.scrollUntilVisible(find.text('Aide'), 200);
+    await tester.tap(find.text('Aide'));
+    await tester.pumpAndSettle();
+    expect(location(tester), '/parametres/aide');
+    expect(selectedTab(tester), 3, reason: 'on reste dans les Paramètres');
+
+    await tapHelpLink(tester, 'Confidentialité\u00a0: ce qui est envoyé');
+    expect(location(tester), '/parametres/aide/confidentialite');
+    await pressBack(tester);
+    expect(currentTitle(tester), 'Aide');
+    await pressBack(tester);
+    expect(currentTitle(tester), 'Paramètres');
+    await pressBack(tester);
+    expect(find.text('Vérifiez avant de cliquer.'), findsOneWidget);
+    expect(exits, isEmpty);
   });
 
   testWidgets('un écran ouvert puis un autre onglet : retours successifs', (

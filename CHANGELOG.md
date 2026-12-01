@@ -6,6 +6,14 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Corrigé — Bouton Retour depuis l'aide
+
+- « Vérifier sans ouvrir SafeLink » › Conseils changeait d'onglet : la
+  liste des conseils (et la confidentialité) s'ouvre maintenant sous
+  l'aide, dans le même onglet ; Retour revient à l'aide, puis à l'écran
+  d'où elle a été ouverte. L'aide ouverte depuis les Paramètres reste dans
+  les Paramètres et y revient.
+
 ### Ajouté — Signaler un problème (lot J, issue #77)
 
 - « Signaler un problème » dans les Paramètres et sous « Réessayer »

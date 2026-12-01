@@ -117,7 +117,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   title: l10n.settingsHelpTile,
                   subtitle: l10n.settingsHelpSubtitle,
-                  onTap: () => context.go(AppRoutes.help),
+                  onTap: () => context.go(AppRoutes.settingsHelp),
                 ),
                 CardRow(
                   leading: PictoBadge(

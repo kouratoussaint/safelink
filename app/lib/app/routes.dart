@@ -1,3 +1,6 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
 /// Chemins de navigation de l'application.
 abstract final class AppRoutes {
   static const onboarding = '/bienvenue';
@@ -25,11 +28,36 @@ abstract final class AppRoutes {
   /// Fiche de prévention.
   static String tip(String id) => '$tips/$id';
 
-  /// Aide : comment faire, comprendre le résultat, limites.
+  /// Aide : comment faire, comprendre le résultat, limites. Elle existe
+  /// dans l'Accueil et dans les Paramètres, pour que Retour ramène là
+  /// d'où l'on vient ; ses liens (conseils, confidentialité) s'ouvrent
+  /// dans le même onglet, sous elle.
   static const help = '/accueil/aide';
+
+  /// Aide ouverte depuis les Paramètres.
+  static const settingsHelp = '/parametres/aide';
+
+  /// Segments ouverts sous l'écran courant (voir [RelativeNavigation]).
+  static const tipsSegment = 'conseils';
+  static const privacySegment = 'confidentialite';
+  static const aboutSegment = 'a-propos';
 
   /// Confidentialité : ce qui reste sur le téléphone, ce qui est envoyé.
   static const privacy = '/parametres/confidentialite';
   static const settings = '/parametres';
   static const about = '/parametres/a-propos';
+}
+
+/// Navigation dans l'onglet courant : un écran ouvert depuis un autre
+/// s'empile sous lui, sans changer d'onglet, et Retour y ramène.
+extension RelativeNavigation on BuildContext {
+  /// Ouvre [segment] sous l'écran courant.
+  void goBelow(String segment) =>
+      go('${GoRouterState.of(this).matchedLocation}/$segment');
+
+  /// Revient à l'écran parent de l'écran courant.
+  void goUp() {
+    final path = GoRouterState.of(this).matchedLocation;
+    go(path.substring(0, path.lastIndexOf('/')));
+  }
 }

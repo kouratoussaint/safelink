@@ -155,6 +155,15 @@ compte).
    pour quitter SafeLink » ; un second appui dans les 2 secondes ferme
    l'application. Changer d'onglet entre-temps annule la demande.
 
+Un écran ouvert depuis un autre s'ouvre **dans le même onglet**, sous lui
+(`context.goBelow`, `app/lib/app/routes.dart`) : on ne change d'onglet
+qu'en touchant la barre de navigation. L'aide existe donc sous l'Accueil
+(`/accueil/aide`, ouverte par « ? » et « Vérifier sans ouvrir SafeLink »)
+et sous les Paramètres (`/parametres/aide`) ; ses liens « Conseils » et
+« Confidentialité » s'ouvrent sous elle. Exemple : Accueil › « Vérifier
+sans ouvrir SafeLink » › Conseils › une fiche, puis Retour : la liste des
+conseils, l'aide, l'Accueil.
+
 Logique : `app/lib/app/tab_history.dart` et `app/lib/app/shell.dart` ;
 tests : `app/test/app/back_navigation_test.dart`, qui simulent le bouton
 Retour exactement comme Android l'envoie à Flutter.

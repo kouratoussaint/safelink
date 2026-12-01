@@ -1,4 +1,3 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/speech/speaker.dart';
@@ -117,12 +116,12 @@ class HelpScreen extends StatelessWidget {
                 _LinkTile(
                   icon: Icons.lightbulb_outline,
                   label: l10n.helpTipsLink,
-                  onTap: () => context.go(AppRoutes.tips),
+                  onTap: () => context.goBelow(AppRoutes.tipsSegment),
                 ),
                 _LinkTile(
                   icon: Icons.lock_outline,
                   label: l10n.helpPrivacyLink,
-                  onTap: () => context.go(AppRoutes.privacy),
+                  onTap: () => context.goBelow(AppRoutes.privacySegment),
                 ),
               ],
             ),
