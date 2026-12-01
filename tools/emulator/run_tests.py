@@ -321,10 +321,15 @@ def test_capture_ecran(d: Device) -> None:
     started = time.monotonic()
     # L'autorisation de lecture accordée par le shell porte sur l'adresse
     # des données (-d) : `am start` ne recopie pas EXTRA_STREAM dans le
-    # ClipData comme le fait une vraie appli qui partage.
-    d.start(f'-a android.intent.action.SEND -t image/png -d {uri} '
-            f'--eu android.intent.extra.STREAM {uri} --grant-read-uri-permission '
-            f'-n {MAIN}')
+    # ClipData comme le fait une vraie appli qui partage. Android refuse
+    # qu'un processus root accorde une adresse : avec adb root, le partage
+    # part de l'utilisateur shell (2000).
+    shell = 'su 2000 ' if d.root else ''
+    out = sh(f'{shell}am start -W -a android.intent.action.SEND -t image/png '
+             f'-d {uri} --eu android.intent.extra.STREAM {uri} '
+             f'--grant-read-uri-permission -n {MAIN}', check=False)
+    if 'Error' in out or 'Exception' in out:
+        raise Failure(f'am start : {out.strip()[:300]}')
     d.wait_for('Vérifier ce texte', timeout=120)
     print(f'  lecture de la capture : {time.monotonic() - started:.1f} s')
     # Le texte lu (champ modifiable) : lien recollé, code USSD.
