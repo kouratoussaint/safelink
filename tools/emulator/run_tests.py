@@ -272,12 +272,74 @@ def test_partage_message(d: Device) -> None:
 
 
 def test_partage_photo(d: Device) -> None:
-    """Photo partagée : refusée, jamais ouverte."""
+    """Image partagée inaccessible : « Image illisible », rien d'inventé."""
     d.start(f'-a android.intent.action.SEND -t image/png '
-            f'--eu android.intent.extra.STREAM content://media/external/images/media/1 '
+            f'--eu android.intent.extra.STREAM content://media/external/images/media/999999 '
             f'-n {MAIN}')
-    d.wait_for('Pas encore possible')
-    d.wait_for('ne vérifie pas encore les photos')
+    d.wait_for('Image illisible')
+    d.home()
+
+
+CAPTURE = pathlib.Path(__file__).with_name('capture-sms.png')
+CAPTURE_NAME = 'safelink-capture.png'
+
+
+def media_uri(name: str) -> str | None:
+    out = sh('content query --uri content://media/external/images/media '
+             f'--projection _id --where "_display_name=\'{name}\'"', check=False)
+    found = re.findall(r'_id=(\d+)', out)
+    return f'content://media/external/images/media/{found[-1]}' if found else None
+
+
+def add_capture(d: Device) -> str:
+    """Ajoute la capture d'un faux SMS à la galerie ; renvoie son adresse."""
+    if d.api >= 29:
+        sh('content insert --uri content://media/external/images/media '
+           f'--bind _display_name:s:{CAPTURE_NAME} --bind mime_type:s:image/png '
+           '--bind relative_path:s:Pictures/')
+        uri = media_uri(CAPTURE_NAME)
+        if uri is None:
+            raise Failure('capture non ajoutée à la galerie')
+        with CAPTURE.open('rb') as image:
+            subprocess.run(['adb', 'shell', f'content write --uri {uri}'],
+                           stdin=image, check=True, timeout=60)
+        return uri
+    adb('push', str(CAPTURE), f'/sdcard/Pictures/{CAPTURE_NAME}')
+    sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE '
+       f'-d file:///sdcard/Pictures/{CAPTURE_NAME}')
+    for _ in range(20):
+        uri = media_uri(CAPTURE_NAME)
+        if uri:
+            return uri
+        time.sleep(1)
+    raise Failure('capture non indexée par la galerie')
+
+
+def test_capture_ecran(d: Device) -> None:
+    """Capture d'écran partagée : texte lu sur le téléphone (Tesseract), montré, puis vérifié."""
+    uri = add_capture(d)
+    started = time.monotonic()
+    # L'autorisation de lecture accordée par le shell porte sur l'adresse
+    # des données (-d) : `am start` ne recopie pas EXTRA_STREAM dans le
+    # ClipData comme le fait une vraie appli qui partage. Android refuse
+    # qu'un processus root accorde une adresse : avec adb root, le partage
+    # part de l'utilisateur shell (2000).
+    shell = 'su 2000 ' if d.root else ''
+    out = sh(f'{shell}am start -W -a android.intent.action.SEND -t image/png '
+             f'-d {uri} --eu android.intent.extra.STREAM {uri} '
+             f'--grant-read-uri-permission -n {MAIN}', check=False)
+    if 'Error' in out or 'Exception' in out:
+        raise Failure(f'am start : {out.strip()[:300]}')
+    d.wait_for('Vérifier ce texte', timeout=120)
+    print(f'  lecture de la capture : {time.monotonic() - started:.1f} s')
+    # Le texte lu (champ modifiable) : lien recollé, code USSD.
+    d.wait_for('orange-money-bonus.xyz', timeout=10)
+    d.wait_for('*144*2*1*', timeout=10)
+    d.tap('Vérifier ce texte')
+    # Un texte avec un lien : choix, comme un partage (« Capture d'écran lue »).
+    d.wait_for('Que voulez-vous', timeout=30)
+    d.tap('Tout le message')
+    d.wait_for(CONTENTS, timeout=120)
     d.home()
 
 
@@ -374,6 +436,7 @@ TESTS = [
     test_partage_plusieurs_liens,
     test_partage_message,
     test_partage_photo,
+    test_capture_ecran,
     test_selection_de_texte,
     test_panneau_rapide,
     test_bulle,

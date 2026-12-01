@@ -76,8 +76,21 @@ clair, aéré, épuré.
   texte est grossi) ; **« Que faire ? »** en lignes d'une même carte.
 - **Accueil** : titre, phrase d'accroche, choix Lien / Message en segments,
   carte de saisie (champ, puis « Coller » dessous, puis « Analyser »), puis « Plus rapide » :
-  scanner un QR code (en tête), vérifier un fichier APK, partager. Plus
-  d'exemples inventés (retirés à la demande du porteur, 01/12/2026).
+  scanner un QR code (en tête), vérifier une capture d'écran, vérifier un
+  fichier APK, partager. Plus d'exemples inventés (retirés à la demande du
+  porteur, 01/12/2026).
+- **Vérifier une capture d'écran** (ADR 0017) : écran « Capture d'écran »
+  dans l'onglet Accueil. Sans image : pictogramme, phrase, bouton
+  « Choisir une capture » (sélecteur de photos d'Android), rappel du
+  partage depuis la galerie ou WhatsApp. Pendant la lecture, le radar et
+  « Lecture de l'image… ». Ensuite, **avant tout verdict** : l'image en
+  petit, « QR code dans l'image » et « Vérifier le QR code » s'il y en a
+  un, puis « Texte lu dans l'image » dans un champ modifiable, « Corrigez
+  une lettre mal lue avant de vérifier » (en orange « Lecture difficile »
+  si la lecture est peu sûre) et le grand bouton « Vérifier ce texte »,
+  fixé en bas de l'écran (le champ capte les gestes de défilement).
+  Aucun texte, image trop lourde ou illisible : message plein écran et
+  « Choisir une autre image ».
 - **Scanner de QR code** (ADR 0003) : plein écran au-dessus des onglets,
   scanner de `flutter_zxing` à l'accent turquoise, titre « Scanner un QR
   code », consigne « Visez le QR code. Le lien sera vérifié, jamais
@@ -279,6 +292,8 @@ on copie puis on colle.
   vérifié), fichier joint (pas ouvert).
 - **Fichier APK** partagé : examiné tout de suite sur l'écran « Fichier
   APK », sans écran intermédiaire.
+- **Image** partagée (une seule) : lue tout de suite sur l'écran
+  « Capture d'écran » ; plusieurs images : « Une image à la fois ».
 - **Refus** : pictogramme barré (photo, vidéo, fichier, boîte vide),
   « Pas encore possible » ou « Rien à vérifier », ce que SafeLink sait
   faire, que faire à la place, « Aller à l'accueil ».

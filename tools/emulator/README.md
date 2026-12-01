@@ -13,7 +13,8 @@ Il couvre ce que les tests d'écran (`flutter test`) ne voient pas :
 | partage à froid | lien partagé à SafeLink fermé : démarrage par le partage |
 | plusieurs liens | écran « Partage reçu », analyse du message entier |
 | message | message sans lien partagé à froid : analysé comme un message |
-| photo | photo partagée : refusée, jamais ouverte |
+| photo | image partagée inaccessible : « Image illisible », rien d'inventé |
+| capture | capture d'un faux SMS (`capture-sms.png`, inventée) ajoutée à la galerie puis partagée : texte lu par Tesseract sur l'émulateur (lien recollé, code USSD), montré, puis vérifié ; durée de lecture affichée |
 | sélection de texte | « Vérifier avec SafeLink » (`PROCESS_TEXT`), titre « Texte sélectionné » |
 | panneau rapide | tuile du volet (Android 10 et suivants) ou ouverture directe ; presse-papiers vide expliqué ; « Fermer » |
 | bulle | indisponible avant Android 8 ; sinon activée, service et notification présents, puis désactivée |

@@ -15,7 +15,8 @@ import android.os.Build
  * partage : ils ne sont jamais ouverts), `unreadable` (contenu illisible),
  * `sensitive` (texte copié marqué secret : non lu), `apk` (adresse
  * `content://` d'un fichier APK partagé, examiné sans être installé :
- * [ApkInspector]).
+ * [ApkInspector]), `image` (adresse `content://` d'une image partagée,
+ * capture d'écran dont le texte est lu sur le téléphone : [CaptureReader]).
  *
  * Le texte n'est jamais écrit dans les journaux.
  */
@@ -34,6 +35,7 @@ internal object SharedPayload {
         files: Boolean = false,
         sensitive: Boolean = false,
         apk: String? = null,
+        image: String? = null,
     ): Map<String, Any?> = mapOf(
         "source" to source,
         "type" to type,
@@ -43,6 +45,7 @@ internal object SharedPayload {
         "unreadable" to false,
         "sensitive" to sensitive,
         "apk" to apk,
+        "image" to image,
     )
 
     fun unreadable(source: String): Map<String, Any?> = mapOf(

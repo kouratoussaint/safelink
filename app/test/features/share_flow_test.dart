@@ -339,16 +339,19 @@ void main() {
   });
 
   group('refus expliqués', () {
-    testWidgets('photo : pas encore, avec quoi faire à la place', (
+    testWidgets('plusieurs images : une à la fois, quoi faire à la place', (
       tester,
     ) async {
       await pumpSafeLinkApp(
         tester,
         shareSource: FakeShareSource([const SharedFiles(SharedFileKind.image)]),
       );
-      expect(find.text('Pas encore possible'), findsOneWidget);
+      expect(find.text('Une image à la fois'), findsOneWidget);
       expect(
-        find.text('SafeLink ne vérifie pas encore les photos.'),
+        find.text(
+          'Partagez une seule image à la fois\u00a0: SafeLink en lira le '
+          'texte.',
+        ),
         findsOneWidget,
       );
       await flow.scrollTo(tester, find.text('Aller à l’accueil'));

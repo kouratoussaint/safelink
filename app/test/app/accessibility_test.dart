@@ -24,6 +24,8 @@ final screens = <String, Navigate>{
   'Fiche de prévention': (tester) => help.goTo(tester, '/conseils/codes'),
   'Fiche d’urgence': (tester) => help.goTo(tester, '/conseils/victime'),
   'Aide': (tester) => help.goTo(tester, '/accueil/aide'),
+  'Capture d’écran': (tester) => help.goTo(tester, '/accueil/capture'),
+  'Fichier APK': (tester) => help.goTo(tester, '/accueil/apk'),
   'Confidentialité': (tester) =>
       help.goTo(tester, '/parametres/confidentialite'),
   'Page introuvable': (tester) => help.goTo(tester, '/nulle-part'),

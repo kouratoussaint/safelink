@@ -45,6 +45,7 @@ class ShareScreen extends StatelessWidget {
           RefuseShared(:final content) => _RefuseView(content: content),
           AnalyzeShared() ||
           CheckApk() ||
+          ReadCapture() ||
           null => const _RefuseView(content: SharedNothing()),
         },
       ),
@@ -59,6 +60,7 @@ String shareTitle(AppLocalizations l10n, ShareOrigin origin) =>
       ShareOrigin.selection => l10n.shareTitleSelection,
       ShareOrigin.clipboard => l10n.shareTitleClipboard,
       ShareOrigin.qr => l10n.shareTitleQr,
+      ShareOrigin.capture => l10n.shareTitleCapture,
     };
 
 /// Lance l'analyse : l'écran de partage est remplacé, Retour ramène donc à
@@ -206,8 +208,8 @@ class _RefuseView extends StatelessWidget {
     final colors = SafeLinkColors.of(context);
     final (icon, title, body) = switch (content) {
       SharedFiles(kind: SharedFileKind.image) => (
-        Icons.image_outlined,
-        l10n.shareNotYetTitle,
+        Icons.photo_library_outlined,
+        l10n.shareOneImageTitle,
         l10n.shareFilesImage,
       ),
       SharedFiles(kind: SharedFileKind.video) => (
@@ -230,7 +232,11 @@ class _RefuseView extends StatelessWidget {
         l10n.shareEmptyTitle,
         l10n.shareClipboardEmpty,
       ),
-      SharedText() || SharedRequest() || SharedApk() || SharedNothing() => (
+      SharedText() ||
+      SharedRequest() ||
+      SharedApk() ||
+      SharedImage() ||
+      SharedNothing() => (
         Icons.inbox_outlined,
         l10n.shareEmptyTitle,
         l10n.shareEmpty,

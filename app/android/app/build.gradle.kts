@@ -66,6 +66,9 @@ android {
 
     buildTypes {
         release {
+            // Tesseract4Android n'embarque pas de règles R8 : ses classes
+            // appelées par le code natif doivent garder leur nom.
+            proguardFiles("proguard-rules.pro")
             // Versions publiques (release.yml) : clé de distribution. Partout
             // ailleurs (contrôles, pré-versions de développement, builds
             // locaux) : clé de développement, ou clé de débogage de la
@@ -87,4 +90,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Tesseract 5 et Leptonica (Apache-2.0, BSD), modèle français embarqué
+    // dans src/main/assets/tessdata : lecture des captures sur le téléphone.
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 }
