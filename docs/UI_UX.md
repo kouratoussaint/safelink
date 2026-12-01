@@ -244,6 +244,17 @@ montrés qu'à qui le demande.
   nom ; trois raisons et trois gestes au plus en pictogrammes ; « SafeLink,
   gratuit et sans publicité. Vérifiez avant de cliquer. » Ni texte du
   message, ni chemin de lien, ni numéro complet.
+- **« Signaler l'arnaque »** (issue #76, ADR 0018), sous « Que faire ? »,
+  seulement si des indices ont été relevés : « Signaler le lien à Google »
+  (lien le plus grave, sans paramètres) et « Signaler à Alerte-BCLCC »
+  (lien, message, APK ; plateforme officielle du Burkina). Une fenêtre
+  explique d'abord que c'est l'utilisateur qui envoie le signalement et que
+  l'adresse est copiée ; « Ouvrir la page » ouvre la page officielle dans
+  le navigateur, jamais le lien suspect.
+- **« Ce résultat est faux ? »** (bouton texte, en bas) : montre le
+  contenu exact d'un e-mail (type d'analyse, verdict, noms de sites, codes
+  des indices, versions), puis « Écrire l'e-mail » ouvre l'appli d'e-mail.
+  Caché tant que l'adresse de contact n'est pas choisie.
 - Textes : apostrophe typographique (’) et espaces avant « : ; ? ! ».
 
 ## Vérification en ligne

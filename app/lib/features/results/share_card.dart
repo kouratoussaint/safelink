@@ -10,6 +10,7 @@ import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/results/message_contents.dart';
 import 'package:safelink/features/results/pictograms.dart';
+import 'package:safelink/features/results/report.dart';
 import 'package:safelink/features/results/result_widgets.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -337,6 +338,14 @@ abstract interface class OutgoingSharePlatform {
   /// Ouvre le menu de partage d'Android avec l'image [png] ; `false` si le
   /// menu n'a pas pu s'ouvrir.
   Future<bool> shareImage(Uint8List png, String title);
+
+  /// Ouvre dans le navigateur l'une des pages officielles de signalement ;
+  /// `false` si la page n'est pas autorisée ou n'a pas pu s'ouvrir.
+  Future<bool> openOfficial(Uri page);
+
+  /// Ouvre l'appli d'e-mail avec le message [mail] (`mailto:`) prêt à
+  /// relire et envoyer ; `false` si aucune appli d'e-mail n'a pu s'ouvrir.
+  Future<bool> openMail(Uri mail);
 }
 
 /// Partage par le canal `com.fasosoft.safelink/outgoing` de `MainActivity`.
@@ -356,6 +365,36 @@ final class PlatformOutgoingShare implements OutgoingSharePlatform {
       return await _channel.invokeMethod<bool>('shareImage', {
             'png': png,
             'title': title,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> openOfficial(Uri page) async {
+    if (!OfficialPages.allows(page)) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openOfficial', {
+            'url': page.toString(),
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> openMail(Uri mail) async {
+    if (mail.scheme != 'mailto') return false;
+    try {
+      return await _channel.invokeMethod<bool>('openMail', {
+            'url': mail.toString(),
           }) ??
           false;
     } on PlatformException {

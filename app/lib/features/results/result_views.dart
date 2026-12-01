@@ -11,11 +11,13 @@ import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/online/short_links.dart';
 import 'package:safelink/features/results/checklist.dart';
 import 'package:safelink/features/results/destination_card.dart';
+import 'package:safelink/features/results/false_result.dart';
 import 'package:safelink/features/results/link_identity_view.dart';
 import 'package:safelink/features/results/message_contents.dart';
 import 'package:safelink/features/results/online_section.dart';
 import 'package:safelink/features/results/page_preview_card.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
+import 'package:safelink/features/results/report.dart';
 import 'package:safelink/features/results/result_summary.dart';
 import 'package:safelink/features/results/result_widgets.dart';
 import 'package:safelink/features/results/share_card.dart';
@@ -150,6 +152,8 @@ class LinkResultView extends ConsumerWidget {
         title: l10n.sectionWhatToDo,
         children: [ActionGrid(actions: actions, expert: expert)],
       ),
+      if (worthReporting(presentation.level, signals))
+        ReportSection(link: mostSevereLink([?destination, result])),
       if (expert) ...[
         ...explanations,
         TechnicalDetailsSection(rows: urlDetailRows(result, l10n)),
@@ -427,6 +431,19 @@ class MessageResultView extends ConsumerWidget {
           ActionGrid(actions: result.recommendedActions, expert: expert),
         ],
       ),
+      if (worthReporting(presentation.level, [
+        ...message.signals,
+        for (final link in result.links) ...link.result.signals,
+        for (final d in destinations.values) ...d.signals,
+      ]))
+        ReportSection(
+          link: mostSevereLink([
+            for (final link in result.links) ...[
+              ?destinations[link.result.url?.href],
+              link.result,
+            ],
+          ]),
+        ),
       if (expert) ...[
         ...explanations,
         TechnicalDetailsSection(
@@ -537,6 +554,7 @@ class ResultActions extends StatelessWidget {
             label: Text(l10n.newAnalysis),
             onPressed: () => context.go(AppRoutes.home),
           ),
+          FalseResultButton(report: FalseResultReport.ofOutcome(outcome)),
         ],
       ),
     );

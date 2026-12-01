@@ -6,7 +6,9 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart';
 import 'package:safelink/features/apk/apk_check.dart';
+import 'package:safelink/features/results/false_result.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
+import 'package:safelink/features/results/report.dart';
 import 'package:safelink/features/results/result_views.dart';
 import 'package:safelink/features/results/result_widgets.dart';
 import 'package:safelink/features/results/share_card.dart';
@@ -307,6 +309,8 @@ class ApkResultView extends ConsumerWidget {
           title: l10n.sectionWhatToDo,
           children: [ActionGrid(actions: actions, expert: expert)],
         ),
+        if (facts != null && worthReporting(presentation.level, signals))
+          const ReportSection(),
         if (expert) ...[
           limits,
           if (facts != null)
@@ -328,6 +332,8 @@ class ApkResultView extends ConsumerWidget {
               onPressed: pick,
             ),
           ),
+        if (facts != null)
+          FalseResultButton(report: FalseResultReport.ofApk(result)),
       ],
     );
   }

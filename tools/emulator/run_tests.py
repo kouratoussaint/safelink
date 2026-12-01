@@ -376,6 +376,32 @@ def test_partage_image(d: Device) -> None:
     d.home()
 
 
+def test_signalement(d: Device) -> None:
+    """« Signaler l'arnaque » : confirmation, puis la page officielle Alerte-BCLCC hors de SafeLink."""
+    d.share('https://orange-verif.top/login', cold=False)
+    d.wait_for(REAL_SITE, timeout=90)
+    d.scroll_to('Signaler à Alerte-BCLCC')
+    d.tap('Signaler à Alerte-BCLCC')
+    d.wait_for('alerte.bclcc.gov.bf')
+    d.tap('Ouvrir la page')
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        # Page demandée au système : ligne « START … dat=https://alerte… ».
+        log = adb('logcat', '-d', check=False, timeout=120)
+        if any('START' in line and 'alerte.bclcc.gov.bf' in line
+               for line in log.splitlines()):
+            break
+        screen = d.dump()
+        if screen.find('La page n’a pas pu s’ouvrir.'):
+            # Image sans navigateur : refus expliqué, rien d'autre ouvert.
+            print('    (aucun navigateur sur cette image : refus expliqué)')
+            break
+        time.sleep(1)
+    else:
+        raise Failure('page officielle non demandée au système')
+    d.home()
+
+
 def test_selection_de_texte(d: Device) -> None:
     """« Vérifier avec SafeLink » sur un texte sélectionné à deux liens."""
     d.select('Votre colis : https://colis-bf.top/suivi ou https://lefaso.net/')
@@ -475,6 +501,9 @@ TESTS = [
     test_panneau_rapide,
     test_bulle,
     test_scanner,
+    # En dernier : l'adresse signalée reste dans le presse-papiers, que le
+    # panneau rapide lirait.
+    test_signalement,
 ]
 
 

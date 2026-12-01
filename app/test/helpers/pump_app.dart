@@ -16,6 +16,7 @@ import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/page_preview.dart';
 import 'package:safelink/features/online/short_links.dart';
+import 'package:safelink/features/results/false_result.dart';
 import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/scanner/scanner_screen.dart';
 import 'package:safelink/features/share/share_source.dart';
@@ -51,7 +52,8 @@ const referenceSize = Size(393, 852);
 /// partages venus d'autres applications sont simulés ([shareSource], aucun
 /// par défaut). Les fichiers APK sont simulés ([apkPlatform]), comme la
 /// lecture des captures ([capturePlatform], [captureQrReader]) et le
-/// partage d'une image vers une autre appli ([outgoingShare]).
+/// partage d'une image vers une autre appli ([outgoingShare]). Sans
+/// [contactAddress], les boutons qui écrivent un e-mail restent cachés.
 Future<SharedPreferences> pumpSafeLinkApp(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
@@ -74,6 +76,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   CapturePlatform? capturePlatform,
   QrImageReader? captureQrReader,
   OutgoingSharePlatform? outgoingShare,
+  String? contactAddress,
 }) async {
   SharedPreferences.setMockInitialValues({
     if (onboarded) OnboardingController.storageKey: true,
@@ -130,6 +133,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
         outgoingShareProvider.overrideWithValue(
           outgoingShare ?? FakeOutgoingShare(),
         ),
+        contactAddressProvider.overrideWithValue(contactAddress),
       ],
       child: const SafeLinkApp(),
     ),

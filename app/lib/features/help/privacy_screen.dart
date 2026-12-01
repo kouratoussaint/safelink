@@ -128,6 +128,12 @@ class PrivacyScreen extends ConsumerWidget {
                   forbid: true,
                   text: l10n.privacyNever3,
                 ),
+                PictoRow(
+                  icon: Icons.flag_outlined,
+                  color: colors.danger,
+                  forbid: true,
+                  text: l10n.privacyNever4,
+                ),
               ],
             ),
             HelpSection(
