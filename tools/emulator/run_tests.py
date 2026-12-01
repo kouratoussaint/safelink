@@ -319,7 +319,10 @@ def test_capture_ecran(d: Device) -> None:
     """Capture d'écran partagée : texte lu sur le téléphone (Tesseract), montré, puis vérifié."""
     uri = add_capture(d)
     started = time.monotonic()
-    d.start(f'-a android.intent.action.SEND -t image/png '
+    # L'autorisation de lecture accordée par le shell porte sur l'adresse
+    # des données (-d) : `am start` ne recopie pas EXTRA_STREAM dans le
+    # ClipData comme le fait une vraie appli qui partage.
+    d.start(f'-a android.intent.action.SEND -t image/png -d {uri} '
             f'--eu android.intent.extra.STREAM {uri} --grant-read-uri-permission '
             f'-n {MAIN}')
     d.wait_for('Vérifier ce texte', timeout=120)
