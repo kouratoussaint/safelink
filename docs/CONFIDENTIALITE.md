@@ -50,7 +50,10 @@ HTTPS.
   passe, code) n'est jamais lu. Un fichier partagé n'est jamais ouvert,
   sauf un APK, lu sans être installé ni exécuté, et une image, dont le
   texte est lu sur le téléphone.
-- Aucune vente ni aucun partage de vos données.
+- Aucune vente ni aucun partage de vos données. Quand vous partagez
+  vous-même l'image d'un résultat, elle ne contient ni le texte du message,
+  ni le chemin d'un lien, ni un numéro complet : seulement le verdict, le
+  nom du site ou de l'appli, les raisons et les gestes.
 
 ## Autorisations Android
 

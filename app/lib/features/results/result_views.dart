@@ -18,6 +18,7 @@ import 'package:safelink/features/results/page_preview_card.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/result_summary.dart';
 import 'package:safelink/features/results/result_widgets.dart';
+import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/results/verdict_hero.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -505,6 +506,15 @@ class ResultActions extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          OutlinedButton.icon(
+            icon: const Icon(Icons.share_outlined),
+            label: Text(l10n.shareImageButton),
+            onPressed: () => showShareCardSheet(
+              context,
+              ShareCardData.ofOutcome(outcome, l10n),
+            ),
+          ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             icon: const Icon(Icons.copy_outlined),
             label: Text(l10n.copySummary),

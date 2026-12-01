@@ -343,6 +343,38 @@ def test_capture_ecran(d: Device) -> None:
     d.home()
 
 
+CHOOSERS = ('android', 'com.android.intentresolver')
+
+
+def test_partage_image(d: Device) -> None:
+    """Résultat partagé en image : aperçu, puis menu de partage d'Android (FileProvider)."""
+    d.share('https://orange-verif.top/login', cold=False)
+    d.wait_for(REAL_SITE, timeout=90)
+    d.scroll_to('Partager le résultat en image')
+    d.tap('Partager le résultat en image')
+    d.wait_for('Image à partager')
+    # Le bouton « Partager » lui-même, pas un texte qui le contient.
+    for _ in range(10):
+        node = next((n for n in d.dump().nodes
+                     if n['area'] > 0 and n['text'] == 'Partager'), None)
+        if node:
+            break
+        time.sleep(1)
+    else:
+        raise Failure('bouton « Partager » introuvable')
+    x, y = node['center']
+    sh(f'input tap {x} {y}')
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        if any(n['package'] in CHOOSERS for n in d.dump().nodes):
+            break
+        time.sleep(1)
+    else:
+        raise Failure("menu de partage d'Android non ouvert")
+    d.back()
+    d.home()
+
+
 def test_selection_de_texte(d: Device) -> None:
     """« Vérifier avec SafeLink » sur un texte sélectionné à deux liens."""
     d.select('Votre colis : https://colis-bf.top/suivi ou https://lefaso.net/')
@@ -437,6 +469,7 @@ TESTS = [
     test_partage_message,
     test_partage_photo,
     test_capture_ecran,
+    test_partage_image,
     test_selection_de_texte,
     test_panneau_rapide,
     test_bulle,
