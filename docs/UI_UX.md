@@ -87,7 +87,8 @@ clair, aéré, épuré.
   petit, « QR code dans l'image » et « Vérifier le QR code » s'il y en a
   un, puis « Texte lu dans l'image » dans un champ modifiable, « Corrigez
   une lettre mal lue avant de vérifier » (en orange « Lecture difficile »
-  si la lecture est peu sûre) et le grand bouton « Vérifier ce texte ».
+  si la lecture est peu sûre) et le grand bouton « Vérifier ce texte »,
+  fixé en bas de l'écran (le champ capte les gestes de défilement).
   Aucun texte, image trop lourde ou illisible : message plein écran et
   « Choisir une autre image ».
 - **Scanner de QR code** (ADR 0003) : plein écran au-dessus des onglets,

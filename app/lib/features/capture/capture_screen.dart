@@ -161,9 +161,9 @@ class _CaptureTextViewState extends State<CaptureTextView> {
     final qr = widget.outcome.qr;
     final payload = qr == null ? null : QrPayload.of(qr);
     final hasText = widget.outcome.text.trim().isNotEmpty;
-    // Tout est construit d'emblée : le champ de texte capte les gestes de
-    // défilement, les boutons du bas doivent rester atteignables.
-    return SingleChildScrollView(
+    // Tout est construit d'emblée, et « Vérifier ce texte » reste en bas de
+    // l'écran : le champ de texte capte les gestes de défilement.
+    final content = SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -272,24 +272,6 @@ class _CaptureTextViewState extends State<CaptureTextView> {
               keyboardType: TextInputType.multiline,
               decoration: InputDecoration(labelText: l10n.captureTextTitle),
             ),
-            const SizedBox(height: 16),
-            ListenableBuilder(
-              listenable: _text,
-              builder: (context, _) => FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                icon: const Icon(Icons.shield_outlined),
-                label: Text(l10n.captureAnalyze),
-                onPressed: _text.text.trim().isEmpty
-                    ? null
-                    : () => checkReadText(
-                        context,
-                        _text.text,
-                        ShareOrigin.capture,
-                      ),
-              ),
-            ),
           ],
           if (widget.onPickAnother case final pick?) ...[
             const SizedBox(height: 12),
@@ -303,6 +285,29 @@ class _CaptureTextViewState extends State<CaptureTextView> {
           ],
         ],
       ),
+    );
+    if (!hasText) return content;
+    return Column(
+      children: [
+        Expanded(child: content),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: ListenableBuilder(
+            listenable: _text,
+            builder: (context, _) => FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              icon: const Icon(Icons.shield_outlined),
+              label: Text(l10n.captureAnalyze),
+              onPressed: _text.text.trim().isEmpty
+                  ? null
+                  : () =>
+                        checkReadText(context, _text.text, ShareOrigin.capture),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
