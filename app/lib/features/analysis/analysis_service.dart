@@ -2,6 +2,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/short_links.dart';
@@ -266,7 +267,11 @@ final class DeviceAnalysisService implements AnalysisService {
     this.shortLinks,
     this.useIsolates = true,
     this.onlineBudget = const Duration(seconds: 45),
+    this.brands,
   }) : checker = checker ?? OnlineChecker();
+
+  /// Marques de référence reçues (issue #78) ; `null` : marques embarquées.
+  final List<Brand>? brands;
 
   /// Durée maximale de l'étape en ligne : au-delà, le résultat du
   /// téléphone est affiché avec « Pas de connexion » (aucune attente sans
@@ -296,8 +301,9 @@ final class DeviceAnalysisService implements AnalysisService {
   static AnalysisOutcome Function() _localTask(
     AnalysisKind kind,
     String text,
+    List<Brand>? brands,
   ) =>
-      () => analyzeNow(kind, text);
+      () => analyzeNow(kind, text, brands: brands);
 
   /// Analyse avec les éléments recueillis en ligne ([evidence]) et la
   /// vraie destination de chaque lien raccourci ([resolved], par adresse
@@ -307,15 +313,19 @@ final class DeviceAnalysisService implements AnalysisService {
     String text,
     Map<String, OnlineEvidence> evidence,
     Map<String, String> resolved,
+    List<Brand>? brands,
   ) =>
-      () => analyzeNow(kind, text, evidence: evidence).withDestinations({
-        for (final MapEntry(key: link, value: destination) in resolved.entries)
-          link: (analyzeNow(
-            AnalysisKind.link,
-            destination,
-            evidence: evidence,
-          ) as LinkOutcome).result,
-      });
+      () => analyzeNow(kind, text, evidence: evidence, brands: brands)
+          .withDestinations({
+            for (final MapEntry(key: link, value: destination)
+                in resolved.entries)
+              link: (analyzeNow(
+                AnalysisKind.link,
+                destination,
+                evidence: evidence,
+                brands: brands,
+              ) as LinkOutcome).result,
+          });
 
   @override
   Future<AnalysisOutcome> analyze(
@@ -328,7 +338,7 @@ final class DeviceAnalysisService implements AnalysisService {
     // L'avancement de départ est connu de l'écran : rien à signaler ici,
     // d'autant que ce code s'exécute pendant la construction du
     // fournisseur.
-    final local = await _run(_localTask(kind, text));
+    final local = await _run(_localTask(kind, text, brands));
     if (!online) return local;
     final links = onlineUrls(local);
     bool isCheckable(ParsedUrl url) =>
@@ -412,20 +422,29 @@ final class DeviceAnalysisService implements AnalysisService {
           e.registration?.status != LookupStatus.unavailable,
     );
     final used = answered ? evidence : const <String, OnlineEvidence>{};
-    final outcome = await _run(_onlineTask(kind, text, used, resolved));
+    final outcome = await _run(_onlineTask(kind, text, used, resolved, brands));
     return outcome.withOnline(
       answered ? OnlineStatus.done : OnlineStatus.unreachable,
     );
   }
 
   /// Analyse immédiate, dans le fil courant, avec les éléments recueillis
-  /// en ligne pour chaque nom de site ([evidence]).
+  /// en ligne pour chaque nom de site ([evidence]) et les marques de
+  /// référence reçues ([brands], sinon celles embarquées).
   static AnalysisOutcome analyzeNow(
     AnalysisKind kind,
     String text, {
     Map<String, OnlineEvidence> evidence = const {},
+    List<Brand>? brands,
   }) {
     const context = AnalysisContext();
+    final urlAnalyzer = brands == null
+        ? UrlAnalyzer()
+        : UrlAnalyzer(
+            rules: UrlRules(
+              brandMatcher: BrandMatcher(registry: BrandRegistry(brands)),
+            ),
+          );
     final parser = UrlParser();
     OnlineEvidence evidenceFor(String url) {
       final parsed = parser.parse(url);
@@ -435,14 +454,11 @@ final class DeviceAnalysisService implements AnalysisService {
 
     return switch (kind) {
       AnalysisKind.link => LinkOutcome(
-        UrlAnalyzer().analyzeOnline(text, context, evidenceFor(text)),
+        urlAnalyzer.analyzeOnline(text, context, evidenceFor(text)),
       ),
       AnalysisKind.message => MessageOutcome(
-        CombinedAnalyzer().analyze(
-          text,
-          context,
-          online: (link) => evidenceFor(link.url),
-        ),
+        CombinedAnalyzer(urlAnalyzer: urlAnalyzer)
+            .analyze(text, context, online: (link) => evidenceFor(link.url)),
       ),
     };
   }
@@ -464,6 +480,7 @@ final Provider<AnalysisService> analysisServiceProvider = Provider(
   (ref) => DeviceAnalysisService(
     checker: ref.watch(onlineCheckerProvider),
     shortLinks: ref.watch(shortLinkResolverProvider),
+    brands: ref.watch(referenceBrandsProvider),
   ),
 );
 

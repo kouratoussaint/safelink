@@ -5,7 +5,9 @@ import 'package:safelink/core/build_info.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
+import 'package:safelink_engine/safelink_engine.dart' show DataBundle;
 
 /// « À propos » : version, révision, licence et code source.
 ///
@@ -55,6 +57,15 @@ class AboutScreen extends ConsumerWidget {
               children: [
                 _InfoTile(label: l10n.aboutVersionLabel, value: version),
                 _InfoTile(label: l10n.aboutRevisionLabel, value: revision),
+                _InfoTile(
+                  label: l10n.aboutDataLabel,
+                  value: switch (ref.watch(referenceDataProvider).value) {
+                    final DataBundle bundle => l10n.aboutDataUpdated(
+                      bundle.publishedAt.toLocal(),
+                    ),
+                    null => l10n.aboutDataEmbedded,
+                  },
+                ),
                 _InfoTile(
                   label: l10n.aboutLicenseLabel,
                   value: l10n.aboutLicenseValue,

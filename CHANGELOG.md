@@ -6,6 +6,19 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Données de référence signées (lot K, issue #78)
+
+- Les marques et domaines officiels (puis les arnaques du moment) peuvent
+  arriver sans nouvelle version : fichier `safelink-donnees.json` publié
+  sur GitHub, signé Ed25519 par le projet, vérifié par l'appli (signature
+  puis contenu) avant usage ; sinon, données embarquées (ADR 0019).
+- Téléchargé une fois par jour au plus, seulement si la vérification en
+  ligne est activée ; jamais un fichier plus ancien que les données
+  présentes. « À propos » indique la date des listes utilisées.
+- Workflow « Données de référence », outil `tools/build_data_bundle.py`,
+  procédure de la clé dans `docs/DONNEES.md`. En attente de la clé du
+  porteur : rien n'est encore téléchargé.
+
 ### Modifié — APK deux fois plus léger
 
 - Bibliothèques natives compressées dans l'APK (décision du porteur) :

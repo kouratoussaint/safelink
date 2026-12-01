@@ -44,6 +44,11 @@ jobs:
       - name: Marques de référence à jour
         run: python3 ../../tools/generate_brands.py --check
 
+      - name: Fichier de données de référence constructible
+        run: >-
+          python3 ../../tools/build_data_bundle.py --unsigned --version 1
+          --out "$RUNNER_TEMP/safelink-donnees.json"
+
       - name: Tests et couverture
         run: dart test --coverage-path=coverage/lcov.info
 

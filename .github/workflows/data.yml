@@ -1,0 +1,69 @@
+name: Données de référence
+
+# Publie le fichier de données signé (marques, arnaques du moment) lu par
+# l'application sans nouvelle version (issue #78, ADR 0019, docs/DONNEES.md).
+#
+# La clé privée Ed25519 est créée et gardée par le mainteneur ; elle n'est
+# lue ici que depuis le secret SAFELINK_DATA_SIGNING_KEY (fichier PEM en
+# base64). Sans ce secret, le fichier est construit et contrôlé, mais pas
+# publié : l'application garde ses données embarquées.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - packages/safelink_engine/data/brands.json
+      - packages/safelink_engine/data/scams.json
+      - tools/build_data_bundle.py
+      - .github/workflows/data.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publier les données de référence
+    if: github.repository == 'kouratoussaint/safelink'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      # Nécessaire pour mettre à jour la publication « donnees ».
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Construire, signer et publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAFELINK_DATA_SIGNING_KEY: ${{ secrets.SAFELINK_DATA_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SAFELINK_DATA_SIGNING_KEY" ]; then
+            python3 tools/build_data_bundle.py --out dist/essai.json --unsigned
+            echo "::notice::Secret SAFELINK_DATA_SIGNING_KEY absent : données contrôlées, non publiées."
+            exit 0
+          fi
+          key="$RUNNER_TEMP/donnees.pem"
+          umask 077
+          trap 'shred -u "$key" 2>/dev/null || true' EXIT
+          printf '%s' "$SAFELINK_DATA_SIGNING_KEY" | base64 --decode > "$key"
+          python3 tools/build_data_bundle.py --out dist/safelink-donnees.json --key "$key"
+          tag=donnees
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/safelink-donnees.json \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" dist/safelink-donnees.json \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --prerelease --latest=false \
+              --title "Données de référence de SafeLink" \
+              --notes "Fichier signé lu par l'application (ADR 0019). Mis à jour automatiquement ; ne pas supprimer."
+          fi

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
+import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_store.dart';
@@ -17,6 +20,7 @@ import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/page_preview.dart';
 import 'package:safelink/features/online/short_links.dart';
+import 'package:safelink/features/online/transports.dart';
 import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/scanner/scanner_screen.dart';
 import 'package:safelink/features/share/share_source.dart';
@@ -25,6 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_apk.dart';
 import 'fake_capture.dart';
+import 'fake_google.dart';
 import 'fake_online.dart';
 import 'fake_outgoing.dart';
 import 'fake_qr_scanner.dart';
@@ -134,6 +139,10 @@ Future<SharedPreferences> pumpSafeLinkApp(
           outgoingShare ?? FakeOutgoingShare(),
         ),
         contactAddressProvider.overrideWithValue(contactAddress),
+        // Jamais de vrai téléchargement des données de référence.
+        dataTransportProvider.overrideWithValue(
+          FakeHttpTransport((_) => HttpReply(404, 'text/html', Uint8List(0))),
+        ),
       ],
       child: const SafeLinkApp(),
     ),

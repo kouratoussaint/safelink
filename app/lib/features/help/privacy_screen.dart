@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/help/help_widgets.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -90,6 +91,12 @@ class PrivacyScreen extends ConsumerWidget {
                   color: primary,
                   text: l10n.privacySentShort,
                 ),
+                if (ref.watch(dataPublicKeyProvider).isNotEmpty)
+                  PictoRow(
+                    icon: Icons.system_update_alt,
+                    color: primary,
+                    text: l10n.privacySentData,
+                  ),
                 Text(
                   l10n.privacySentSecure,
                   style: theme.textTheme.bodyMedium?.copyWith(
