@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/build_info.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -11,10 +12,6 @@ import 'package:safelink_engine/safelink_engine.dart';
 // type d'analyse, le verdict, les noms de sites, les codes des indices et
 // les versions : jamais l'adresse complète d'un lien, le texte d'un message
 // ni un numéro.
-
-/// Adresse e-mail de contact de SafeLink ; `null` tant qu'elle n'est pas
-/// choisie : le bouton reste alors caché.
-final contactAddressProvider = Provider<String?>((ref) => null);
 
 /// Contenu d'un signalement de résultat faux.
 final class FalseResultReport {
@@ -75,19 +72,6 @@ final class FalseResultReport {
     rules.join(', '),
     appVersion,
   );
-
-  /// Adresse `mailto:` de l'e-mail (espaces codés `%20`, pas `+`).
-  static Uri mail({
-    required String to,
-    required String subject,
-    required String body,
-  }) => Uri(
-    scheme: 'mailto',
-    path: to,
-    query:
-        'subject=${Uri.encodeComponent(subject)}'
-        '&body=${Uri.encodeComponent(body)}',
-  );
 }
 
 /// Bouton « Ce résultat est faux ? », caché sans adresse de contact.
@@ -110,39 +94,21 @@ class FalseResultButton extends ConsumerWidget {
 
   Future<void> _confirm(BuildContext context, WidgetRef ref, String to) async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final platform = ref.read(outgoingShareProvider);
-    final version = ref.read(packageInfoProvider).value?.version ?? '?';
-    final body = report.body(l10n, version);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.falseResultTitle),
-        content: SingleChildScrollView(
-          child: Text('${l10n.falseResultIntro}\n\n$body'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.reportCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.falseResultWrite),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final mail = FalseResultReport.mail(
-      to: to,
-      subject: l10n.falseResultSubject,
-      body: body,
-    );
-    if (!await platform.openMail(mail)) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.mailFailed)));
+    String version;
+    try {
+      version = (await ref.read(packageInfoProvider.future)).version;
+    } on Exception {
+      version = '?';
     }
+    if (!context.mounted) return;
+    await writeFeedbackMail(
+      context,
+      ref,
+      to: to,
+      title: l10n.falseResultTitle,
+      intro: l10n.falseResultIntro,
+      subject: l10n.falseResultSubject,
+      body: report.body(l10n, version),
+    );
   }
 }

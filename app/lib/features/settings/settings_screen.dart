@@ -6,6 +6,8 @@ import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/feedback/feedback_mail.dart';
+import 'package:safelink/features/feedback/problem_report.dart';
 import 'package:safelink/features/help/help_widgets.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_dialogs.dart';
@@ -137,6 +139,9 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: l10n.settingsAboutSubtitle,
                   onTap: () => context.go(AppRoutes.about),
                 ),
+                // Caché tant que l'adresse de contact n'est pas choisie.
+                if (ref.watch(contactAddressProvider) != null)
+                  const ReportProblemRow(),
               ],
             ),
             Padding(

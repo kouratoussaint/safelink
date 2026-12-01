@@ -346,6 +346,9 @@ abstract interface class OutgoingSharePlatform {
   /// Ouvre l'appli d'e-mail avec le message [mail] (`mailto:`) prêt à
   /// relire et envoyer ; `false` si aucune appli d'e-mail n'a pu s'ouvrir.
   Future<bool> openMail(Uri mail);
+
+  /// Version d'Android, par exemple « 16 (API 36) » ; `null` si inconnue.
+  Future<String?> systemVersion();
 }
 
 /// Partage par le canal `com.fasosoft.safelink/outgoing` de `MainActivity`.
@@ -386,6 +389,17 @@ final class PlatformOutgoingShare implements OutgoingSharePlatform {
       return false;
     } on MissingPluginException {
       return false;
+    }
+  }
+
+  @override
+  Future<String?> systemVersion() async {
+    try {
+      return await _channel.invokeMethod<String>('systemVersion');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
     }
   }
 

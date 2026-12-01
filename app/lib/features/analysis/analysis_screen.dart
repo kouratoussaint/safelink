@@ -7,6 +7,7 @@ import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/analysis/analysis_steps.dart';
+import 'package:safelink/features/feedback/problem_report.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_panel.dart';
 import 'package:safelink/features/online/online_controller.dart';
@@ -91,6 +92,7 @@ class AnalysisScreen extends ConsumerWidget {
               label: Text(l10n.analysisRetry),
               onPressed: () => ref.invalidate(analysisProvider(request)),
             ),
+            extra: const ReportProblemButton(place: ProblemPlace.analysisError),
           ),
           _ => _Running(
             progress: ref.watch(analysisProgressProvider(request)),
@@ -335,12 +337,16 @@ class _Message extends StatelessWidget {
     required this.title,
     required this.action,
     this.body,
+    this.extra,
   });
 
   final IconData icon;
   final String title;
   final String? body;
   final Widget action;
+
+  /// Bouton secondaire, sous [action].
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -370,6 +376,10 @@ class _Message extends StatelessWidget {
         ],
         const SizedBox(height: 24),
         Center(child: action),
+        if (extra case final extra?) ...[
+          const SizedBox(height: 8),
+          Center(child: extra),
+        ],
       ],
     );
   }

@@ -6,6 +6,14 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Signaler un problème (lot J, issue #77)
+
+- « Signaler un problème » dans les Paramètres et sous « Réessayer »
+  quand une analyse n'a pas abouti : e-mail prêt, montré avant d'ouvrir
+  l'appli d'e-mail, avec seulement les versions de SafeLink et d'Android
+  et l'endroit d'où il part. Caché tant que l'adresse de contact n'est pas
+  choisie, comme « Ce résultat est faux ? » (ADR 0018).
+
 ### Ajouté — Signaler l'arnaque (lot J, issue #76)
 
 - « Signaler l'arnaque » sous « Que faire ? », quand SafeLink a relevé des

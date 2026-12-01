@@ -255,6 +255,10 @@ montrés qu'à qui le demande.
   contenu exact d'un e-mail (type d'analyse, verdict, noms de sites, codes
   des indices, versions), puis « Écrire l'e-mail » ouvre l'appli d'e-mail.
   Caché tant que l'adresse de contact n'est pas choisie.
+- **« Signaler un problème »** (issue #77) : ligne des Paramètres
+  (« Informations ») et bouton texte sous « Réessayer » quand l'analyse
+  n'a pas abouti ; même fenêtre, e-mail avec seulement les versions de
+  SafeLink et d'Android et l'endroit. Caché comme le précédent.
 - Textes : apostrophe typographique (’) et espaces avant « : ; ? ! ».
 
 ## Vérification en ligne
