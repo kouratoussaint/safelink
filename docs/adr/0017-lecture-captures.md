@@ -49,8 +49,14 @@ Sur une capture de SMS inventée (1080 × 2400, mode clair et mode sombre),
 Tesseract 5.3 et le modèle `tessdata_fast` français ont tout lu sans
 erreur sur l'ordinateur, en 0,4 à 0,6 s : code USSD, montant, lien et
 numéro. Le texte est coupé au milieu d'un lien et d'un numéro ; la remise
-en forme les recolle. Cette sortie réelle sert de donnée de test. Le temps
-sur un téléphone d'entrée de gamme reste à mesurer.
+en forme les recolle. Cette sortie réelle sert de donnée de test.
+
+Sur les émulateurs de la CI (APK release x86_64, règles R8 comprises), la
+même capture, partagée depuis la galerie, est lue en **1,6 s (Android 7)**
+et **2,8 s (Android 16)** ; le texte et le lien recollé s'affichent, puis
+« Tout le message » est vérifié (test `capture` de
+`tools/emulator/run_tests.py`). Le temps sur un téléphone d'entrée de gamme
+reste à mesurer.
 
 ## Poids (APK de la CI, build release)
 
