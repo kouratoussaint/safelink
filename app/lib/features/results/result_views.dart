@@ -40,7 +40,7 @@ class LinkResultView extends ConsumerWidget {
 
   final UrlAnalysisResult result;
 
-  /// Éléments ajoutés en haut (bandeau « Exemple inventé »).
+  /// Éléments ajoutés en haut.
   final List<Widget> header;
 
   /// Vraie destination analysée, si le lien est raccourci.
@@ -290,7 +290,7 @@ class MessageResultView extends ConsumerWidget {
   /// Relance l'analyse si les services en ligne n'ont pas répondu.
   final VoidCallback? onRetry;
 
-  /// Éléments ajoutés en haut (bandeau « Exemple inventé »).
+  /// Éléments ajoutés en haut.
   final List<Widget> header;
 
   final CombinedResult result;
@@ -589,40 +589,6 @@ class OfflineBanner extends StatelessWidget {
                 ),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Bandeau d'un exemple inventé de l'aide.
-class ExampleBanner extends StatelessWidget {
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.colorScheme.primary),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            PictoBadge(
-              icon: Icons.science_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                AppLocalizations.of(context).exampleBanner,
-                style: theme.textTheme.bodyLarge,
-              ),
-            ),
           ],
         ),
       ),

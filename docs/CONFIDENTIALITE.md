@@ -34,9 +34,6 @@ HTTPS.
 | Google (PageSpeed Insights) | Le lien, sauf s'il contient un code personnel | Photographier la page sans que le téléphone l'ouvre |
 | Service d'un lien raccourci (bit.ly…) | Ce lien | Connaître sa vraie destination, sans l'ouvrir ([ADR 0012](adr/0012-liens-raccourcis.md)) |
 
-Les exemples de l'aide sont analysés sur le téléphone seulement et ne
-sont jamais enregistrés.
-
 ## Jamais
 
 - Ni compte, ni publicité, ni pistage.

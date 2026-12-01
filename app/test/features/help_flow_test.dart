@@ -6,16 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/router.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
-import 'package:safelink/features/history/history_store.dart';
 import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/transports.dart';
 
-import '../helpers/fake_online.dart';
 import '../helpers/fake_speaker.dart';
 import '../helpers/pump_app.dart';
 import 'analysis_flow_test.dart' as flow;
-import 'history_flow_test.dart' as history;
 
 /// Service qui ne répond jamais.
 final class _SilentDoh implements DohTransport {
@@ -123,7 +120,7 @@ void main() {
     expect(find.text('Lien à vérifier'), findsOneWidget);
   });
 
-  group('aide et exemples', () {
+  group('aide', () {
     testWidgets('aide : gestes, couleurs, limites', (tester) async {
       await pumpSafeLinkApp(tester, expert: false);
       await tester.tap(find.byTooltip('Aide'));
@@ -142,51 +139,11 @@ void main() {
         tester,
         find.text('Ce que SafeLink ne peut pas faire'),
       );
-    });
-
-    testWidgets('exemple : analysé, signalé, jamais enregistré ni envoyé', (
-      tester,
-    ) async {
-      final backend = MemoryHistoryBackend();
-      final dns = FakeDohTransport();
-      await pumpSafeLinkApp(
-        tester,
-        expert: false,
-        online: OnlineChoice.enabled,
-        onlineChecker: fakeChecker(dns: dns),
-        preferences: history.enabled,
-        historyBackend: backend,
-      );
-      await flow.scrollTo(tester, find.text('Essayer avec un exemple'));
-      await tester.tap(find.text('Essayer avec un exemple'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Exemples inventés'), findsOneWidget);
-      await flow.scrollTo(
-        tester,
-        find.text('SMS : argent envoyé « par erreur »'),
-      );
-      await tester.tap(find.text('SMS : argent envoyé « par erreur »'));
-      await tester.pumpAndSettle();
-      expect(find.text('Danger !'), findsOneWidget);
-      expect(find.textContaining('Exemple inventé'), findsOneWidget);
-      expect(find.text('Garder vos vérifications ?'), findsNothing);
-      expect(await backend.entries(), isEmpty);
-      expect(dns.sentNames, isEmpty);
-      // Retour : la liste des exemples.
+      // Plus d'exemples inventés, ni dans l'aide ni sur l'accueil.
+      expect(find.textContaining('xemple'), findsNothing);
       await flow.pressBack(tester);
-      expect(appBarTitle('Exemples'), findsOneWidget);
-    });
-
-    testWidgets('exemple de lien : faux site repéré', (tester) async {
-      await pumpSafeLinkApp(tester, expert: false);
-      await goTo(tester, '/accueil/aide/exemples');
-      await tester.tap(find.text('Lien vers un faux site'));
-      await tester.pumpAndSettle();
-      expect(find.text('Attention !'), findsOneWidget);
-      expect(
-        find.text('Ce lien ressemble à un piège. Ne l’ouvrez pas.'),
-        findsOneWidget,
-      );
+      await flow.scrollTo(tester, find.text('Vérifier un fichier APK'));
+      expect(find.textContaining('xemple'), findsNothing);
     });
   });
 

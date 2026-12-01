@@ -23,15 +23,11 @@ enum AnalysisKind {
 @immutable
 final class AnalysisRequest {
   /// Crée une demande.
-  new(this.kind, this.text, {int? id, this.example = false, this.historyId})
+  new(this.kind, this.text, {int? id, this.historyId})
     : id = id ?? DateTime.now().microsecondsSinceEpoch;
 
   /// Nature du contenu.
   final AnalysisKind kind;
-
-  /// Exemple fictif de l'aide : analysé sur le téléphone seulement, jamais
-  /// enregistré dans l'historique.
-  final bool example;
 
   /// Texte saisi ou collé.
   final String text;
@@ -503,11 +499,7 @@ class AnalysisProgressController extends Notifier<AnalysisProgress> {
 // ignore: specify_nonobvious_property_types
 final analysisProvider = FutureProvider.autoDispose
     .family<AnalysisOutcome, AnalysisRequest>((ref, request) {
-      // Un exemple fictif reste sur le téléphone : ses adresses inventées
-      // n'ont rien à faire chez les services en ligne.
-      final online =
-          !request.example &&
-          ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
+      final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
       final progress = ref.read(analysisProgressProvider(request).notifier);
       return ref
           .watch(analysisServiceProvider)

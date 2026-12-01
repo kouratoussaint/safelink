@@ -9,7 +9,7 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 /// Aide : comment faire en trois gestes, ce que veut dire chaque couleur,
-/// ce que SafeLink ne peut pas faire, et des exemples à essayer.
+/// ce que SafeLink ne peut pas faire.
 class HelpScreen extends StatelessWidget {
   const new({super.key});
 
@@ -98,22 +98,6 @@ class HelpScreen extends StatelessWidget {
                     title: VerdictPresentation.heroWord(l10n, level),
                     text: _meaning(l10n, level),
                   ),
-              ],
-            ),
-            HelpSection(
-              title: l10n.helpExamplesTitle,
-              children: [
-                Text(l10n.helpExamplesBody, style: theme.textTheme.bodyLarge),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                  icon: const Icon(Icons.science_outlined),
-                  label: Text(l10n.helpExamplesTitle),
-                  onPressed: () => context.go(AppRoutes.examples),
-                ),
-                const SizedBox(height: 8),
               ],
             ),
             HelpSection(

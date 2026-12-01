@@ -76,8 +76,8 @@ clair, aéré, épuré.
   texte est grossi) ; **« Que faire ? »** en lignes d'une même carte.
 - **Accueil** : titre, phrase d'accroche, choix Lien / Message en segments,
   carte de saisie (champ, puis « Coller » dessous, puis « Analyser »), puis « Plus rapide » :
-  scanner un QR code (en tête), vérifier un fichier APK, partager,
-  exemples.
+  scanner un QR code (en tête), vérifier un fichier APK, partager. Plus
+  d'exemples inventés (retirés à la demande du porteur, 01/12/2026).
 - **Scanner de QR code** (ADR 0003) : plein écran au-dessus des onglets,
   scanner de `flutter_zxing` à l'accent turquoise, titre « Scanner un QR
   code », consigne « Visez le QR code. Le lien sera vérifié, jamais
@@ -294,12 +294,7 @@ on copie puis on colle.
   un lien ou un message ». Signalement : plateforme officielle
   Alerte-BCLCC (`alerte.bclcc.gov.bf`).
 - **Aide** (bouton « ? » de l'accueil, Paramètres) : les trois gestes, ce
-  que veut dire chaque couleur, ce que SafeLink ne peut pas faire, et
-  « Essayer avec un exemple ».
-- **Exemples** : six exemples inventés (faux site, lien raccourci, faux
-  transfert, code à composer, tombola, SMS ordinaire), analysés sur le
-  téléphone seulement, jamais enregistrés, avec le bandeau « Exemple
-  inventé ».
+  que veut dire chaque couleur, ce que SafeLink ne peut pas faire.
 - **Confidentialité** (Paramètres) : ce qui reste sur le téléphone, ce qui
   est envoyé et à qui (texte dans `docs/CONFIDENTIALITE.md`), ce qui
   n'arrive jamais, interrupteur de la vérification en ligne.
