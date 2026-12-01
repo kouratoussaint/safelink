@@ -6,6 +6,12 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — APK deux fois plus léger
+
+- Bibliothèques natives compressées dans l'APK (décision du porteur) :
+  APK arm64-v8a d'environ 34 à 17 Mo à télécharger ; Android les extrait
+  à l'installation (un peu plus de place occupée). Compatibilité 16 Ko
+  inchangée.
 ### Corrigé — Bouton Retour depuis l'aide
 
 - « Vérifier sans ouvrir SafeLink » › Conseils changeait d'onglet : la

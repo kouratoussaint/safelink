@@ -16,6 +16,17 @@ android {
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
+    // Bibliothèques natives compressées dans l'APK (décision du porteur du
+    // 01/12/2026) : le fichier à télécharger est environ deux fois plus
+    // léger (Tesseract, zxing-cpp, Flutter), au prix d'une copie extraite
+    // à l'installation, donc de plus de place une fois installé. Le
+    // contrôle des 16 Ko porte alors sur les segments ELF seulement.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
