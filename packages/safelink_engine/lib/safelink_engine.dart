@@ -18,6 +18,7 @@ export 'src/message/message_dictionary.dart';
 export 'src/message/message_extraction.dart';
 export 'src/message/message_rules.dart';
 export 'src/message/message_text.dart';
+export 'src/phone/phone_numbers.dart';
 export 'src/url/brands.dart';
 export 'src/url/idna.dart';
 export 'src/url/ip_address.dart';

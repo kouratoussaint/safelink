@@ -1084,5 +1084,16 @@
   "apkDetailNone": "aucune",
   "apkIntroBody": "SafeLink lit la description de l’appli sans l’installer : ses pouvoirs, son nom et sa signature.",
   "apkIntroShare": "Vous pouvez aussi partager un fichier APK vers SafeLink depuis WhatsApp ou le gestionnaire de fichiers.",
-  "apkPickButton": "Choisir le fichier APK"
+  "apkPickButton": "Choisir le fichier APK",
+  "phoneMobile": "Numéro mobile {operator}",
+  "@phoneMobile": {"placeholders": {"operator": {"type": "String"}}},
+  "phoneFixed": "Numéro fixe du Burkina",
+  "phoneForeign": "Numéro étranger ({country})",
+  "@phoneForeign": {"placeholders": {"country": {"type": "String"}}},
+  "phoneForeignUnnamed": "Numéro étranger",
+  "phoneUnassigned": "Numéro inconnu au Burkina",
+  "phoneOperatorNote": "L’opérateur indique qui a fourni la puce, pas qui s’en sert.",
+  "sigPhoneMismatch": "Pas le numéro de la marque",
+  "phoneMore": "{count, plural, =1{Et 1 autre numéro} other{Et {count} autres numéros}}",
+  "@phoneMore": {"placeholders": {"count": {"type": "int"}}}
 }

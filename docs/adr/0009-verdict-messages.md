@@ -38,7 +38,7 @@ opérateur ou une banque.
 
 ## Conséquences
 
-Sur le corpus de 184 messages inventés (CC0), dont 32 rédigés après la mise
+Sur le corpus de 184 messages inventés (CC0) de l'époque, dont 32 rédigés après la mise
 au point des règles : 100 % des arnaques signalées, aucun message légitime
 en « Forts indices », 2,5 % des messages légitimes signalés. Sur les 32
 messages de validation, avant correction : 93,8 % des arnaques signalées,

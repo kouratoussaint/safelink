@@ -6,6 +6,30 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Numéros de téléphone décrits (lot I, issue #73)
+
+- Dans « Dans ce message », chaque numéro est décrit en mots : « Numéro
+  mobile Moov », « Numéro mobile Orange », « Numéro fixe du Burkina »,
+  « Numéro étranger (Côte d'Ivoire) », « Numéro inconnu au Burkina ».
+  L'opérateur vient du plan national de numérotation publié par l'ARCEP à
+  l'UIT (mise à jour du 4 mai 2023) ; les noms d'origine (ONATEL, Telemob,
+  Airtel) sont traduits en Moov Africa et Orange. Les pays viennent de la
+  liste des indicatifs UIT-T E.164.
+- Numéros toujours masqués au milieu (`70 •• •• 56`, `+225 •• •• 04`) et
+  jamais lus par « Écouter ». Les numéros WhatsApp d'un lien sont masqués
+  de la même façon.
+- Nouvel indice moyen `MSG_PHONE_BRAND_MISMATCH` (« Pas le numéro de la
+  marque ») : un message qui se réclame d'Orange, de Moov Africa ou de
+  Telecel et fait appeler ou payer un numéro d'un autre opérateur
+  (« numéro Moov ordinaire, pas un service d'Orange ») ou un numéro
+  étranger. Un numéro seulement cité (« reçu du … ») ou un opérateur cité
+  comme moyen de paiement (« par Orange Money ») ne comptent pas. Règles
+  `message-1.1.0` ; 4 messages ajoutés au corpus (188), toujours 100 %
+  d'accord avec l'annotation et aucun message légitime en « Forts
+  indices ».
+- Limite dite à l'écran : l'opérateur indique qui a fourni la puce, pas
+  qui s'en sert. Les numéros courts de service ne sont pas décrits.
+
 ### Ajouté — Vérifier un fichier APK reçu (lot I, issue #72)
 
 - « Vérifier un fichier APK » dans « Plus rapide » sur l'accueil, ou

@@ -125,8 +125,9 @@ void main() {
 
     test('numéros : début et fin seulement', () {
       expect(formatPhone('+22670123456'), '+226 70 •• •• 56');
-      expect(formatPhone('+2250701020304'), '+2250•••04');
-      expect(formatPhone('+123456'), '+123456');
+      expect(formatPhone('+2250701020304'), '+225 •• •• 04');
+      // Trop court : rien de montré après l'indicatif.
+      expect(formatPhone('+123456'), '+1 •• •• ••');
     });
   });
 
@@ -139,11 +140,48 @@ void main() {
             context,
           )
           .extraction!;
-      expect(messageContents(l10n, extraction).map((c) => c.$2), [
+      final lines = messageContents(l10n, extraction);
+      expect(lines.map((c) => c.text), [
         '1 lien',
-        '1 numéro de téléphone',
+        'Numéro mobile Moov',
         '1 code à composer',
         '2 sommes d’argent, jusqu’à 500 000 FCFA',
+      ]);
+      // Le numéro est montré masqué, jamais lu.
+      expect(lines[1].detail, '70 •• •• 00');
+      expect(contentsSpeech(l10n, lines), isNot(contains('70')));
+      expect(contentsSpeech(l10n, lines), contains('Numéro mobile Moov'));
+    });
+
+    test('numéros : opérateur, fixe, pays, hors plan, au-delà de trois', () {
+      String describe(String digits) =>
+          phoneLine(l10n, const PhoneNumberDescriber().describe(digits)).text;
+      expect(describe('76123456'), 'Numéro mobile Orange');
+      expect(describe('+22679123456'), 'Numéro mobile Telecel');
+      expect(describe('25301234'), 'Numéro fixe du Burkina');
+      expect(describe('+2250701020304'), 'Numéro étranger (Côte d’Ivoire)');
+      expect(describe('+3545551234'), 'Numéro étranger');
+      expect(describe('90123456'), 'Numéro inconnu au Burkina');
+      expect(
+        phoneLine(
+          l10n,
+          const PhoneNumberDescriber().describe('+33612345678'),
+        ).detail,
+        '+33 •• •• 78',
+      );
+
+      final extraction = MessageAnalyzer()
+          .analyze(
+            'Appelez le 70 11 11 11, le 76 22 22 22, le 78 33 33 33, '
+            'le 25 44 44 44 ou le 60 55 55 55.',
+            context,
+          )
+          .extraction!;
+      expect(messageContents(l10n, extraction).map((c) => c.text), [
+        'Numéro mobile Moov',
+        'Numéro mobile Orange',
+        'Numéro mobile Telecel',
+        'Et 2 autres numéros',
       ]);
     });
 
@@ -196,6 +234,46 @@ void main() {
         findsOneWidget,
       );
       handle.dispose();
+    });
+
+    testWidgets('message : numéro d’un autre opérateur, jamais lu', (
+      tester,
+    ) async {
+      final speaker = FakeSpeaker();
+      await pumpSafeLinkApp(tester, speaker: speaker);
+      await flow.selectMessageMode(tester);
+      await flow.enterText(
+        tester,
+        'Service client Orange : votre ligne sera coupée. Appelez vite le '
+        '70 21 43 65.',
+      );
+      await flow.analyze(tester, 'Analyser le message');
+
+      await tester.tap(find.text('Écouter'));
+      await tester.pumpAndSettle();
+      final spoken = speaker.spoken.single;
+      expect(spoken, contains('Numéro mobile Moov'));
+      expect(spoken, contains('Pas le numéro de la marque'));
+      expect(spoken, isNot(contains('65')));
+
+      await flow.scrollTo(tester, find.text('Numéro mobile Moov'));
+      expect(find.text('70 •• •• 65'), findsOneWidget);
+      expect(find.textContaining('21 43'), findsNothing);
+      await flow.scrollTo(
+        tester,
+        find.text(
+          'L’opérateur indique qui a fourni la puce, pas qui s’en sert.',
+        ),
+      );
+      await flow.scrollTo(tester, find.text('Pas le numéro de la marque'));
+      // Mode expert : la phrase complète.
+      await flow.scrollTo(
+        tester,
+        find.text(
+          'Le message se réclame d’Orange, mais donne un numéro Moov '
+          'ordinaire (70 •• •• 65) : ce n’est pas un service d’Orange.',
+        ),
+      );
     });
 
     testWidgets('« Écouter » dit aussi ce qu’est le lien', (tester) async {
