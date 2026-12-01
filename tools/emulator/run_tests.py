@@ -356,7 +356,8 @@ def test_partage_image(d: Device) -> None:
     # Le bouton « Partager » lui-même, pas un texte qui le contient.
     for _ in range(10):
         node = next((n for n in d.dump().nodes
-                     if n['area'] > 0 and n['text'] == 'Partager'), None)
+                     if n['area'] > 0 and 'Partager' in (n['text'], n['desc'])),
+                    None)
         if node:
             break
         time.sleep(1)

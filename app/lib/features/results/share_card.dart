@@ -424,9 +424,11 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+    // L'aperçu défile ; « Partager » reste visible en bas de la feuille.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
@@ -439,18 +441,22 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
           const SizedBox(height: 4),
           Text(l10n.shareImageIntro, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 12),
-          Semantics(
-            label: l10n.cardImageSemantics,
-            child: Center(
-              child: FittedBox(
-                child: RepaintBoundary(
-                  key: _boundary,
-                  child: VerdictShareCard(data: widget.data),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Semantics(
+                label: l10n.cardImageSemantics,
+                child: Center(
+                  child: FittedBox(
+                    child: RepaintBoundary(
+                      key: _boundary,
+                      child: VerdictShareCard(data: widget.data),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           FilledButton.icon(
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),

@@ -236,8 +236,8 @@ montrés qu'à qui le demande.
   le texte du message ni les extraits ; les liens y sont masqués.
 - **« Partager le résultat en image »** (lien, message, fichier APK ;
   issue #75) : feuille « Image à partager » avec l'aperçu exact de l'image,
-  puis « Partager » (menu de partage d'Android, SafeLink retiré de la
-  liste). L'image, 1 080 px de large, toujours en thème clair et à taille
+  qui défile, puis « Partager » toujours visible en bas (menu de partage
+  d'Android, SafeLink retiré de la liste). L'image, 1 080 px de large, toujours en thème clair et à taille
   de texte fixe : logo et date, verdict en grand sur fond teinté, « Le vrai
   site » en gras (domaine seul, sans lien cliquable), ou « Message reçu »
   avec les domaines des liens et les numéros masqués, ou « L'appli » et son
