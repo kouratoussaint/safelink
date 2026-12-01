@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/share/share_source.dart';
 import 'package:safelink/features/share/shared_content.dart';
 
@@ -53,6 +54,8 @@ class _ShareHandlerState extends ConsumerState<ShareHandler> {
     switch (planShare(content)) {
       case AnalyzeShared(:final request):
         router.go(AppRoutes.analysis, extra: request);
+      case CheckApk(:final uri):
+        router.go(AppRoutes.apk, extra: ApkCheckRequest(uri));
       case final plan:
         router.go(AppRoutes.share, extra: plan);
     }

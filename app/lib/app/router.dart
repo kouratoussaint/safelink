@@ -4,6 +4,8 @@ import 'package:safelink/app/routes.dart';
 import 'package:safelink/app/shell.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/apk/apk_check.dart';
+import 'package:safelink/features/apk/apk_screen.dart';
 import 'package:safelink/features/help/examples_screen.dart';
 import 'package:safelink/features/help/help_screen.dart';
 import 'package:safelink/features/help/not_found_screen.dart';
@@ -65,6 +67,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                         builder: (context, state) => const ExamplesScreen(),
                       ),
                     ],
+                  ),
+                  GoRoute(
+                    path: 'apk',
+                    builder: (context, state) => ApkScreen(
+                      request: switch (state.extra) {
+                        final ApkCheckRequest request => request,
+                        _ => null,
+                      },
+                    ),
                   ),
                   GoRoute(
                     path: 'partage',

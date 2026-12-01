@@ -6,6 +6,30 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Vérifier un fichier APK reçu (lot I, issue #72)
+
+- « Vérifier un fichier APK » dans « Plus rapide » sur l'accueil, ou
+  « Partager → Vérifier avec SafeLink » sur un APK reçu par WhatsApp,
+  Telegram ou le gestionnaire de fichiers. Android lit la description de
+  l'appli **sans l'installer** : nom, icône, version, permissions,
+  services d'accessibilité et de notifications, administrateur de
+  l'appareil, certificat (ADR 0016).
+- Nouveau module du moteur, `ApkAnalyzer` (règles `apk-1.0.0`) :
+  « Appli dangereuse probable » pour un pouvoir fort (contrôle de l'écran,
+  lecture des SMS, blocage du téléphone, combinaison des voleurs d'argent
+  mobile) ou un nom de marque avec un pouvoir moyen ; « Appli suspecte » ;
+  sinon « Aucun pouvoir dangereux relevé », jamais « sûr », avec « Passez
+  par le Play Store ». Pictogrammes pour chaque pouvoir et chaque geste
+  (« N'installez pas », « Supprimez le fichier », « Déjà installée ?
+  Désinstallez »…).
+- Aucune autorisation ajoutée (sélecteur de fichiers d'Android). Le
+  fichier est copié dans un dossier privé, lu puis effacé ; seules les
+  adresses `content://` d'autres applis sont lues ; au-delà de 300 Mo,
+  « Fichier trop gros ». Rien n'est envoyé, rien n'est enregistré dans
+  l'historique. Confidentialité mise à jour.
+- Limites dites à l'écran : permissions déclarées seulement ; signature
+  pas encore comparée à celle de l'appli officielle.
+
 ### Ajouté — Scanner de QR code
 
 - « Scanner un QR code », en tête de « Plus rapide » sur l'accueil :

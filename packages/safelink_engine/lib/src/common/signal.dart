@@ -50,6 +50,10 @@ enum SignalSource {
 
   /// Donnée publique consultée en ligne (enregistrement, DNS).
   onlineLookup,
+
+  /// Règle locale appliquée à la description d'un fichier APK (identité,
+  /// permissions, composants, signature).
+  apkInspection,
 }
 
 /// Indice relevé pendant une analyse, avec son explication.

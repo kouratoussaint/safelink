@@ -125,6 +125,39 @@ final class VerdictPresentation {
     ),
   };
 
+  /// Présentation de l'examen d'un fichier APK.
+  factory forApk(ApkAnalysisResult result, AppLocalizations l10n) =>
+      switch (result.verdict) {
+        ApkVerdict.highRiskApk => VerdictPresentation(
+          label: l10n.verdictHighRiskApk,
+          subtitle: l10n.subtitleHighRiskApk,
+          icon: Icons.gpp_bad_outlined,
+          level: result.level,
+          simple: l10n.simpleHighRiskApk,
+        ),
+        ApkVerdict.suspiciousApk => VerdictPresentation(
+          label: l10n.verdictSuspiciousApk,
+          subtitle: l10n.subtitleSuspiciousApk,
+          icon: Icons.warning_amber_rounded,
+          level: result.level,
+          simple: l10n.simpleSuspiciousApk,
+        ),
+        ApkVerdict.cautionApk => VerdictPresentation(
+          label: l10n.verdictCautionApk,
+          subtitle: l10n.subtitleCautionApk,
+          icon: Icons.help_outline,
+          level: result.level,
+          simple: l10n.simpleCautionApk,
+        ),
+        ApkVerdict.invalidApk => VerdictPresentation(
+          label: l10n.verdictInvalidApk,
+          subtitle: result.limitations.first.description,
+          icon: Icons.block_outlined,
+          level: result.level,
+          simple: l10n.simpleInvalidApk,
+        ),
+      };
+
   /// Présentation d'un lien, aggravée par sa vraie [destination] si le lien
   /// est raccourci et que la destination est plus grave.
   factory forLinkWithDestination(

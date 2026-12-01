@@ -754,6 +754,7 @@
   "privacyPhone2": "L’historique, chiffré, si vous l’activez",
   "privacyPhone3": "Vos réglages",
   "privacyPhoneCamera": "Les images de la caméra et la photo choisie pour lire un QR code",
+  "privacyPhoneApk": "Les fichiers APK que vous faites vérifier : lus sans être installés, puis effacés",
   "privacySentTitle": "Envoyé pour vérifier un lien",
   "privacySentDns": "Quad9 et Cloudflare : le nom du site (exemple.com), pour savoir s’il est signalé",
   "privacySentRegistry": "Le registre du domaine : le nom du site, pour savoir depuis quand il existe",
@@ -1016,5 +1017,72 @@
   "scannerEmptyTitle": "QR code vide",
   "scannerEmptyBody": "Ce QR code ne contient rien à vérifier.",
   "scannerAgain": "Scanner un autre code",
-  "scannerClose": "Fermer"
+  "scannerClose": "Fermer",
+  "homeApkTitle": "Vérifier un fichier APK",
+  "homeApkSubtitle": "Une appli reçue, examinée sans l’installer",
+  "apkTitle": "Fichier APK",
+  "apkRunning": "Examen du fichier…",
+  "apkTooLargeTitle": "Fichier trop gros",
+  "apkTooLargeBody": "Les fichiers de plus de 300 Mo ne sont pas examinés. Ne l’installez pas sans savoir d’où il vient.",
+  "apkPickAnother": "Choisir un autre fichier",
+  "apkIdentityTitle": "L’appli",
+  "apkUnnamed": "Appli sans nom",
+  "apkVersion": "Version {version}",
+  "@apkVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "apkSizeMb": "{size} Mo",
+  "@apkSizeMb": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "apkNeverInstalled": "Examinée sans être installée",
+  "verdictHighRiskApk": "Appli dangereuse probable",
+  "subtitleHighRiskApk": "Elle demande des pouvoirs qui servent à voler de l’argent ou des codes.",
+  "simpleHighRiskApk": "N’installez surtout pas cette appli.",
+  "verdictSuspiciousApk": "Appli suspecte",
+  "subtitleSuspiciousApk": "Elle présente des indices qui appellent la prudence.",
+  "simpleSuspiciousApk": "Cette appli cache peut-être un piège.",
+  "verdictCautionApk": "Aucun pouvoir dangereux relevé",
+  "subtitleCautionApk": "Un fichier reçu reste moins fiable qu’une appli du Play Store.",
+  "simpleCautionApk": "Rien de grave vu, mais restez prudent.",
+  "verdictInvalidApk": "Fichier illisible",
+  "simpleInvalidApk": "Ce fichier ne peut pas être examiné.",
+  "sigApkNotFromStore": "Hors du Play Store",
+  "sigApkBrand": "Se fait passer pour une marque",
+  "sigApkReadsSms": "Lit vos SMS",
+  "sigApkSendsSms": "Envoie des SMS",
+  "sigApkAccessibility": "Contrôle l’écran",
+  "sigApkNotifications": "Lit vos notifications",
+  "sigApkOverlay": "Fausses fenêtres",
+  "sigApkDeviceAdmin": "Bloque le téléphone",
+  "sigApkInstallsApps": "Installe d’autres applis",
+  "sigApkCalls": "Compose des codes",
+  "sigApkContacts": "Lit vos contacts",
+  "sigApkDebug": "Clé d’essai",
+  "sigApkOldTarget": "Évite les autorisations",
+  "sigApkStealer": "Vole l’argent mobile",
+  "actApkDoNotInstall": "N’installez pas",
+  "actApkDeleteFile": "Supprimez le fichier",
+  "actApkUseStore": "Passez par le Play Store",
+  "actApkIfInstalled": "Déjà installée ? Désinstallez",
+  "actApkWarnSender": "Prévenez l’expéditeur",
+  "apkDetailPackage": "Identifiant",
+  "apkDetailVersion": "Version",
+  "apkDetailTarget": "Android visé (API)",
+  "apkDetailSize": "Taille",
+  "apkDetailCertificate": "Certificat (SHA-256)",
+  "apkDetailUnknown": "illisible",
+  "apkDetailPermissions": "Permissions demandées",
+  "apkDetailNone": "aucune",
+  "apkIntroBody": "SafeLink lit la description de l’appli sans l’installer : ses pouvoirs, son nom et sa signature.",
+  "apkIntroShare": "Vous pouvez aussi partager un fichier APK vers SafeLink depuis WhatsApp ou le gestionnaire de fichiers.",
+  "apkPickButton": "Choisir le fichier APK"
 }

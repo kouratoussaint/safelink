@@ -36,6 +36,7 @@ Marché initial : Burkina Faso, puis Afrique francophone.
 | Expliquer chaque indice relevé et les limites de l'analyse | Affirmer qu'un lien est « 100 % sûr » ou qu'un message est authentique |
 | Fonctionner hors connexion pour l'analyse locale, et vérifier en ligne le seul nom des sites si vous l'acceptez | Envoyer vos messages ou vos liens complets à un serveur ou à une IA distante |
 | Conserver un historique local facultatif, supprimable | Afficher de la publicité ou vendre des données |
+| Examiner un fichier APK reçu sans l'installer : pouvoirs demandés, nom de marque, signature | Installer ou lancer l'appli examinée |
 
 Les images, vidéos et documents seront étudiés dans des versions ultérieures.
 
@@ -114,7 +115,9 @@ d'un message n'est jamais envoyé ; un texte partagé vers SafeLink est
 traité comme un texte collé. La caméra n'est demandée qu'au moment de
 scanner un QR code ; le code est lu sur le téléphone par zxing-cpp, sans
 ML Kit ([ADR 0003](docs/adr/0003-scanner-qr.md)), et le lien lu est
-vérifié, jamais ouvert. Pas de compte, pas de
+vérifié, jamais ouvert. Un fichier APK à vérifier est lu par Android sans
+être installé, puis effacé ; rien n'en est envoyé
+([ADR 0016](docs/adr/0016-verification-apk.md)). Pas de compte, pas de
 publicité, pas de mesure d'audience. Les sauvegardes cloud de
 l'application sont désactivées et l'historique, facultatif, est chiffré.
 

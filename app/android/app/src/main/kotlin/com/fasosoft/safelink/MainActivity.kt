@@ -9,10 +9,13 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 /**
  * Activité principale de SafeLink ; l'interface est entièrement en Flutter.
@@ -50,6 +53,7 @@ class MainActivity : FlutterActivity() {
         // l'analyse.
         if (savedInstanceState == null) receive(intent)
         super.onCreate(savedInstanceState)
+        apkWorker.execute { ApkInspector.cleanUp(this) }
         // Bulle choisie et toujours permise : la relancer (par exemple après
         // un redémarrage du téléphone).
         BubbleService.startIfEnabled(this)
@@ -77,6 +81,23 @@ class MainActivity : FlutterActivity() {
                     }
                     else -> result.notImplemented()
                 }
+            }
+        }
+        MethodChannel(messenger, APK_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "pick" -> pickApk(result)
+                "inspect" -> {
+                    val uri = call.argument<String>("uri")?.let(Uri::parse)
+                    if (uri == null) {
+                        result.success(mapOf("status" to "unreadable"))
+                    } else {
+                        apkWorker.execute {
+                            val description = ApkInspector.inspect(this, uri)
+                            mainThread.post { result.success(description) }
+                        }
+                    }
+                }
+                else -> result.notImplemented()
             }
         }
         shortcuts = MethodChannel(messenger, SHORTCUTS_CHANNEL).apply {
@@ -188,12 +209,74 @@ class MainActivity : FlutterActivity() {
                     intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
                 else -> null
             }
-            SharedPayload.text(source, intent.type, text, files = hasFiles)
+            SharedPayload.text(source, intent.type, text, files = hasFiles, apk = sharedApk(intent))
         } catch (e: RuntimeException) {
             // Extras mal formés (BadParcelableException…) envoyés par
             // l'application d'origine : refusés sans planter.
             SharedPayload.unreadable(source)
         }
+    }
+
+    /**
+     * Adresse de l'APK partagé (un seul fichier, annoncé comme APK ou nommé
+     * `.apk`), ou `null`. Le fichier n'est pas ouvert ici.
+     */
+    @Suppress("DEPRECATION")
+    private fun sharedApk(intent: Intent): String? {
+        if (intent.action != Intent.ACTION_SEND) return null
+        val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        } ?: return null
+        if (!ApkInspector.accepts(this, uri)) return null
+        val named = uri.lastPathSegment?.lowercase()?.endsWith(".apk") == true
+        return if (intent.type == ApkInspector.MIME || named) uri.toString() else null
+    }
+
+    /** Fil d'examen des APK, hors du fil d'affichage. */
+    private val apkWorker = Executors.newSingleThreadExecutor()
+    private val mainThread = Handler(Looper.getMainLooper())
+
+    /** Réponse en attente du sélecteur de fichiers. */
+    private var pickResult: MethodChannel.Result? = null
+
+    /**
+     * Sélecteur de fichiers du système, limité aux APK : SafeLink ne reçoit
+     * que le fichier choisi, sans permission de stockage. Répond l'adresse
+     * choisie, ou `null`.
+     */
+    private fun pickApk(result: MethodChannel.Result) {
+        if (pickResult != null) {
+            result.success(null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(ApkInspector.MIME)
+        try {
+            pickResult = result
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_PICK_APK)
+        } catch (e: RuntimeException) {
+            pickResult = null
+            result.success(null)
+        }
+    }
+
+    @Deprecated("Toujours appelée par FlutterActivity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_PICK_APK) return
+        val chosen = if (resultCode == RESULT_OK) data?.data?.toString() else null
+        pickResult?.success(chosen)
+        pickResult = null
+    }
+
+    override fun onDestroy() {
+        apkWorker.shutdown()
+        super.onDestroy()
     }
 
     /** Réponse en attente d'une demande d'autorisation des notifications. */
@@ -312,5 +395,7 @@ class MainActivity : FlutterActivity() {
         const val OPEN_CHECK_ALIAS = "com.fasosoft.safelink.OpenCheck"
 
         private const val REQUEST_NOTIFICATIONS = 42
+        private const val REQUEST_PICK_APK = 43
+        private const val APK_CHANNEL = "com.fasosoft.safelink/apk"
     }
 }

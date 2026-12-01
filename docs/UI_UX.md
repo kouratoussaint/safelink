@@ -76,7 +76,8 @@ clair, aéré, épuré.
   texte est grossi) ; **« Que faire ? »** en lignes d'une même carte.
 - **Accueil** : titre, phrase d'accroche, choix Lien / Message en segments,
   carte de saisie (champ, puis « Coller » dessous, puis « Analyser »), puis « Plus rapide » :
-  scanner un QR code (en tête), partager, exemples.
+  scanner un QR code (en tête), vérifier un fichier APK, partager,
+  exemples.
 - **Scanner de QR code** (ADR 0003) : plein écran au-dessus des onglets,
   scanner de `flutter_zxing` à l'accent turquoise, titre « Scanner un QR
   code », consigne « Visez le QR code. Le lien sera vérifié, jamais
@@ -86,6 +87,19 @@ clair, aéré, épuré.
   Wi-Fi ou code vide : fiche d'explication (pictogramme, titre, phrase,
   « Scanner un autre code », « Fermer »), qui défile si le texte est
   grossi.
+- **Vérifier un fichier APK** (ADR 0016) : écran « Fichier APK » dans
+  l'onglet Accueil. Sans fichier : pictogramme Android, phrase « lue sans
+  l'installer », bouton « Choisir le fichier APK » (sélecteur de fichiers
+  d'Android), rappel du partage depuis WhatsApp. Pendant l'examen, le
+  radar de l'analyse. Résultat comme celui d'un lien : verdict en grand,
+  carte de l'appli (icône lue dans le fichier, nom, version, taille,
+  « Examinée sans être installée »), « Pourquoi ? » avec les pouvoirs
+  d'abord (« Vole l'argent mobile », « Contrôle l'écran », « Lit vos
+  SMS »…), puis l'origine (« Hors du Play Store »), « Que faire ? »
+  (« N'installez pas », interdit en rouge), limites repliées ; en mode
+  expert, détails techniques (identifiant, version d'Android visée,
+  certificat, permissions). « Choisir un autre fichier » en bas. Fichier
+  trop gros ou erreur : message plein écran, sans verdict.
 - Barre de navigation blanche, filet en haut, onglet actif en turquoise.
 - **Onglets** Historique, Conseils, Paramètres : grand titre à gauche
   (`TabAppBar`) ; contenus en cartes groupées (`GroupedCard`, `CardRow`),
@@ -257,6 +271,8 @@ on copie puis on colle.
   gras. « Écouter » lit la question et les choix.
 - **Avertissements** en carte : message trop long (seul le début est
   vérifié), fichier joint (pas ouvert).
+- **Fichier APK** partagé : examiné tout de suite sur l'écran « Fichier
+  APK », sans écran intermédiaire.
 - **Refus** : pictogramme barré (photo, vidéo, fichier, boîte vide),
   « Pas encore possible » ou « Rien à vérifier », ce que SafeLink sait
   faire, que faire à la place, « Aller à l'accueil ».

@@ -14,6 +14,11 @@ actuelle.
   le code est lu sur le téléphone (zxing-cpp, sans ML Kit,
   [ADR 0003](adr/0003-scanner-qr.md)) ; rien n'est enregistré ni envoyé.
   Le texte lu est vérifié comme un texte partagé, jamais ouvert.
+- **Les fichiers APK** que vous faites vérifier (choisis dans « Vérifier un
+  fichier APK » ou partagés vers SafeLink) : copiés dans un dossier privé
+  de SafeLink, lus par Android sans être installés, puis effacés aussitôt.
+  Ni le fichier, ni son nom, ni son empreinte ne sont envoyés
+  ([ADR 0016](adr/0016-verification-apk.md)).
 
 ## Ce qui est envoyé pour vérifier un lien
 
@@ -39,7 +44,8 @@ sont jamais enregistrés.
   que vous lui donnez (coller, partager, sélectionner, ou toucher la tuile
   « SafeLink » ou la bulle pour vérifier le texte copié, lu à ce moment
   seulement, dans le panneau rapide). Un texte copié marqué secret (mot de
-  passe, code) n'est jamais lu. Un fichier partagé n'est jamais ouvert.
+  passe, code) n'est jamais lu. Un fichier partagé n'est jamais ouvert,
+  sauf un APK, lu sans être installé ni exécuté.
 - Aucune vente ni aucun partage de vos données.
 
 ## Autorisations Android
@@ -63,8 +69,10 @@ sont jamais enregistrés.
   et sur Android 13 et suivants SafeLink demande l'autorisation des
   notifications pour qu'elle soit visible (refus possible : la tuile du
   volet fait la même chose). Indisponible sur Android Go.
-- Recevoir un texte partagé ou sélectionné, et la tuile du volet, ne
-  demandent aucune autorisation.
+- Recevoir un texte partagé ou sélectionné, la tuile du volet et la
+  vérification d'un fichier APK ne demandent aucune autorisation : le
+  sélecteur de fichiers d'Android ne donne à SafeLink que le fichier
+  choisi.
 
 ## Code source
 

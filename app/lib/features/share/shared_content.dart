@@ -42,6 +42,10 @@ sealed class SharedContent {
     if (raw['sensitive'] == true) {
       return SharedNothing(origin: origin, sensitive: true);
     }
+    // Un fichier APK passe avant le texte qui l'accompagne : c'est lui
+    // qu'on demande de vérifier (issue #72).
+    final apk = raw['apk'];
+    if (apk is String && apk.isNotEmpty) return SharedApk(apk);
     final text = raw['text'];
     final files = raw['files'] == true;
     final hasText = text is String && text.trim().isNotEmpty;
@@ -186,6 +190,26 @@ final class SharedFiles extends SharedContent {
   String toString() => 'SharedFiles(${kind.name})';
 }
 
+/// Fichier APK partagé : examiné sans être installé (issue #72).
+final class SharedApk extends SharedContent {
+  /// Crée un partage d'APK.
+  const new(this.uri);
+
+  /// Adresse `content://` du fichier, lisible par SafeLink tant que
+  /// l'activité qui l'a reçue est ouverte.
+  final String uri;
+
+  @override
+  bool operator ==(Object other) => other is SharedApk && other.uri == uri;
+
+  @override
+  int get hashCode => uri.hashCode;
+
+  // Jamais l'adresse dans les journaux.
+  @override
+  String toString() => 'SharedApk(…)';
+}
+
 /// Partage vide ou illisible, rien de copié, ou texte copié marqué secret.
 final class SharedNothing extends SharedContent {
   /// Crée un partage vide.
@@ -275,6 +299,15 @@ final class ChooseShared extends SharePlan {
   final bool long;
 }
 
+/// Fichier APK : examiné sur son propre écran.
+final class CheckApk extends SharePlan {
+  /// Crée le plan.
+  const new(this.uri);
+
+  /// Adresse `content://` du fichier.
+  final String uri;
+}
+
 /// Rien d'analysable : l'écran de partage l'explique.
 final class RefuseShared extends SharePlan {
   /// Crée le plan.
@@ -293,7 +326,8 @@ final class RefuseShared extends SharePlan {
 /// - Un texte sans lien : analysé tout de suite comme un message.
 /// - Un texte avec des liens, trop long, ou accompagné d'un fichier : écran
 ///   de choix (« Tout le message » ou « Le lien seulement »).
-/// - Fichiers seuls, partage vide ou illisible : refus expliqué.
+/// - Un fichier APK : examiné sans être installé.
+/// - Autres fichiers seuls, partage vide ou illisible : refus expliqué.
 SharePlan planShare(
   SharedContent content, {
   UrlParser? parser,
@@ -302,6 +336,7 @@ SharePlan planShare(
   if (content case SharedRequest(:final request)) {
     return AnalyzeShared(request);
   }
+  if (content case SharedApk(:final uri)) return CheckApk(uri);
   if (content is! SharedText) return RefuseShared(content);
   final text = content.text;
   final urlParser = parser ?? UrlParser();

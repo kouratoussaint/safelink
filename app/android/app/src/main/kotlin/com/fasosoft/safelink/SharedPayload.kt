@@ -13,7 +13,9 @@ import android.os.Build
  * MIME annoncé), `text` (texte, borné à [MAX_TEXT] caractères),
  * `truncated` (texte coupé), `files` (des fichiers accompagnaient le
  * partage : ils ne sont jamais ouverts), `unreadable` (contenu illisible),
- * `sensitive` (texte copié marqué secret : non lu).
+ * `sensitive` (texte copié marqué secret : non lu), `apk` (adresse
+ * `content://` d'un fichier APK partagé, examiné sans être installé :
+ * [ApkInspector]).
  *
  * Le texte n'est jamais écrit dans les journaux.
  */
@@ -31,6 +33,7 @@ internal object SharedPayload {
         text: String?,
         files: Boolean = false,
         sensitive: Boolean = false,
+        apk: String? = null,
     ): Map<String, Any?> = mapOf(
         "source" to source,
         "type" to type,
@@ -39,6 +42,7 @@ internal object SharedPayload {
         "files" to files,
         "unreadable" to false,
         "sensitive" to sensitive,
+        "apk" to apk,
     )
 
     fun unreadable(source: String): Map<String, Any?> = mapOf(
