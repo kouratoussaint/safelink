@@ -71,7 +71,13 @@ bibliothèques natives sont stockées **sans compression** dans l'APK
 (réglage par défaut d'Android, recommandé par Google Play) : compressées,
 celles de Tesseract ne pèseraient que 3,2 Mo, et l'APK entier passerait
 d'environ 34 à 17 Mo, au prix de plus de place une fois installé. Ce
-choix concerne toute l'application et reste à décider par le porteur.
+choix concerne toute l'application.
+
+**Décision du porteur (01/12/2026) : compresser.** `useLegacyPackaging =
+true` (`app/android/app/build.gradle.kts`) : Android extrait les
+bibliothèques à l'installation (`extractNativeLibs=true`). APK arm64-v8a
+mesuré : **17,2 Mo** au lieu de 34,0 Mo. Le téléchargement compte plus que
+la place occupée pour le public visé (forfaits de données limités).
 
 Alignement 16 Ko : les bibliothèques 64 bits de Tesseract4Android sont
 alignées (segments LOAD à 0x4000), contrôle de la CI inchangé.
