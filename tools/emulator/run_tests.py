@@ -497,11 +497,13 @@ TESTS = [
     test_partage_photo,
     test_capture_ecran,
     test_partage_image,
-    test_signalement,
     test_selection_de_texte,
     test_panneau_rapide,
     test_bulle,
     test_scanner,
+    # En dernier : l'adresse signalée reste dans le presse-papiers, que le
+    # panneau rapide lirait.
+    test_signalement,
 ]
 
 
