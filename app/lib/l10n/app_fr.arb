@@ -1100,5 +1100,19 @@
   "captureUnreadableBody": "Ce fichier n’est pas une image que SafeLink sait lire.",
   "captureImageSemantics": "Image choisie",
   "shareTitleCapture": "Capture d’écran lue",
-  "privacyPhoneCapture": "Les captures d’écran : leur texte est lu sur le téléphone, puis l’image est effacée"
+  "privacyPhoneCapture": "Les captures d’écran : leur texte est lu sur le téléphone, puis l’image est effacée",
+  "shareImageButton": "Partager le résultat en image",
+  "shareImageTitle": "Image à partager",
+  "shareImageIntro": "Pour prévenir vos proches : seulement le verdict et ses raisons. Ni lien cliquable, ni texte du message, ni numéro complet.",
+  "shareImageAction": "Partager",
+  "shareImageChooser": "Partager le résultat",
+  "shareImageFailed": "Le partage n’a pas pu s’ouvrir.",
+  "cardCheckedOn": "Vérifié le {date}",
+  "@cardCheckedOn": {"placeholders": {"date": {"type": "String"}}},
+  "cardTagline": "SafeLink, gratuit et sans publicité. Vérifiez avant de cliquer.",
+  "cardApp": "L’appli",
+  "cardLinkTo": "Lien vers {domain}",
+  "@cardLinkTo": {"placeholders": {"domain": {"type": "String"}}},
+  "cardMessage": "Message reçu",
+  "cardImageSemantics": "Aperçu de l’image partagée"
 }

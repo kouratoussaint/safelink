@@ -16,6 +16,7 @@ import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/page_preview.dart';
 import 'package:safelink/features/online/short_links.dart';
+import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/scanner/scanner_screen.dart';
 import 'package:safelink/features/share/share_source.dart';
 import 'package:safelink/features/share/shortcuts.dart';
@@ -24,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_apk.dart';
 import 'fake_capture.dart';
 import 'fake_online.dart';
+import 'fake_outgoing.dart';
 import 'fake_qr_scanner.dart';
 import 'fake_share.dart';
 import 'fake_shortcuts.dart';
@@ -48,7 +50,8 @@ const referenceSize = Size(393, 852);
 /// ([speaker]). L'historique est gardé en mémoire ([historyBackend]). Les
 /// partages venus d'autres applications sont simulés ([shareSource], aucun
 /// par défaut). Les fichiers APK sont simulés ([apkPlatform]), comme la
-/// lecture des captures ([capturePlatform], [captureQrReader]).
+/// lecture des captures ([capturePlatform], [captureQrReader]) et le
+/// partage d'une image vers une autre appli ([outgoingShare]).
 Future<SharedPreferences> pumpSafeLinkApp(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
@@ -70,6 +73,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   ApkPlatform? apkPlatform,
   CapturePlatform? capturePlatform,
   QrImageReader? captureQrReader,
+  OutgoingSharePlatform? outgoingShare,
 }) async {
   SharedPreferences.setMockInitialValues({
     if (onboarded) OnboardingController.storageKey: true,
@@ -122,6 +126,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
         ),
         captureQrReaderProvider.overrideWithValue(
           captureQrReader ?? fakeQrReader(),
+        ),
+        outgoingShareProvider.overrideWithValue(
+          outgoingShare ?? FakeOutgoingShare(),
         ),
       ],
       child: const SafeLinkApp(),

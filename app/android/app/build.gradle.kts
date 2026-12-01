@@ -96,4 +96,6 @@ dependencies {
     // Tesseract 5 et Leptonica (Apache-2.0, BSD), modèle français embarqué
     // dans src/main/assets/tessdata : lecture des captures sur le téléphone.
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+    // FileProvider : image du résultat partagée par l'utilisateur (issue #75).
+    implementation("androidx.core:core:1.18.0")
 }

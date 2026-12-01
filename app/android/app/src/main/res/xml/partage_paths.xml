@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Seul fichier que SafeLink rend lisible par une autre appli : l'image du
+  résultat que l'utilisateur partage lui-même (issue #75), dans le cache.
+-->
+<paths>
+    <cache-path name="partage" path="partage/" />
+</paths>

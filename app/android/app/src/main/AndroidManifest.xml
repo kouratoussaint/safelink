@@ -175,6 +175,19 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+            <!--
+          Image du résultat partagée par l'utilisateur (issue #75) : seul
+          `cache/partage/` est prêté, le temps du partage. Non exporté.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.partage"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/partage_paths" />
+        </provider>
     </application>
     <!--
       Visibilité limitée aux applications qui traitent du texte sélectionné

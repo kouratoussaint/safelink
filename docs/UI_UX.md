@@ -234,6 +234,16 @@ montrés qu'à qui le demande.
   lien repéré avec son propre résultat, ouvrable en détail.
 - Jamais de bouton « Ouvrir le lien ». « Copier le résumé » ne recopie ni
   le texte du message ni les extraits ; les liens y sont masqués.
+- **« Partager le résultat en image »** (lien, message, fichier APK ;
+  issue #75) : feuille « Image à partager » avec l'aperçu exact de l'image,
+  qui défile, puis « Partager » toujours visible en bas (menu de partage
+  d'Android, SafeLink retiré de la liste). L'image, 1 080 px de large, toujours en thème clair et à taille
+  de texte fixe : logo et date, verdict en grand sur fond teinté, « Le vrai
+  site » en gras (domaine seul, sans lien cliquable), ou « Message reçu »
+  avec les domaines des liens et les numéros masqués, ou « L'appli » et son
+  nom ; trois raisons et trois gestes au plus en pictogrammes ; « SafeLink,
+  gratuit et sans publicité. Vérifiez avant de cliquer. » Ni texte du
+  message, ni chemin de lien, ni numéro complet.
 - Textes : apostrophe typographique (’) et espaces avant « : ; ? ! ».
 
 ## Vérification en ligne
@@ -355,5 +365,5 @@ fichier ARB).
 | Onglets « Alertes » et « Profil », cloche | Remplacés par Conseils et Paramètres ; raccourci Paramètres en haut à droite |
 | Anneau de progression partiellement rempli | Interdit : aucune progression fictive ; indicateur indéterminé pendant l'analyse seulement |
 | Signaux de message dans un résultat de lien | Gabarits distincts pour lien et message, avec synthèse combinée |
-| Icône de partage sur le résultat | Remplacée par « Copier le résumé », expurgé |
+| Icône de partage sur le résultat | « Copier le résumé », expurgé, et « Partager le résultat en image » (issue #75), sans contenu personnel |
 | Bouton « Ouvrir » sur le résultat | Absent : SafeLink n'ouvre jamais un lien analysé |

@@ -6,6 +6,19 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Partager le résultat en image (lot J, issue #75)
+
+- « Partager le résultat en image » sous le résultat d'un lien, d'un
+  message ou d'un fichier APK : l'image est dessinée sur le téléphone,
+  montrée telle quelle, puis envoyée par le menu de partage d'Android
+  (WhatsApp…), SafeLink retiré de la liste.
+- Contenu : verdict en grand, domaine seul (sans lien cliquable), domaines
+  des liens et numéros masqués d'un message, nom de l'appli, trois raisons
+  et trois gestes au plus, date. Ni texte du message, ni chemin de lien, ni
+  numéro complet. Toujours en thème clair, 1 080 px de large.
+- Android : seul `cache/partage/` est prêté à l'appli choisie, par un
+  `FileProvider` non exporté ; aucune permission ajoutée.
+
 ### Ajouté — Vérifier une capture d'écran (lot I, issue #74)
 
 - « Vérifier une capture d'écran » dans « Plus rapide », ou « Partager →

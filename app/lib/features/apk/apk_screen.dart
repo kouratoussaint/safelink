@@ -9,6 +9,7 @@ import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/result_views.dart';
 import 'package:safelink/features/results/result_widgets.dart';
+import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/results/verdict_hero.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -312,6 +313,13 @@ class ApkResultView extends ConsumerWidget {
             TechnicalDetailsSection(rows: apkDetailRows(facts, l10n)),
         ] else
           MoreSection(children: [limits]),
+        if (facts != null)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.share_outlined),
+            label: Text(l10n.shareImageButton),
+            onPressed: () =>
+                showShareCardSheet(context, ShareCardData.ofApk(result, l10n)),
+          ),
         if (onPickAnother case final pick?)
           Center(
             child: OutlinedButton.icon(

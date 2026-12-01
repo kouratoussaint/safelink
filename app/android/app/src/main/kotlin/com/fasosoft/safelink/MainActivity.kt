@@ -127,6 +127,27 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(messenger, OUTGOING_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "shareImage" -> {
+                    val png = call.argument<ByteArray>("png")
+                    val title = call.argument<String>("title") ?: ""
+                    if (png == null || png.isEmpty()) {
+                        result.success(false)
+                    } else {
+                        try {
+                            OutgoingShare.shareImage(this, png, title)
+                            result.success(true)
+                        } catch (e: RuntimeException) {
+                            result.success(false)
+                        } catch (e: java.io.IOException) {
+                            result.success(false)
+                        }
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
         shortcuts = MethodChannel(messenger, SHORTCUTS_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -478,5 +499,6 @@ class MainActivity : FlutterActivity() {
         private const val APK_CHANNEL = "com.fasosoft.safelink/apk"
         private const val REQUEST_PICK_IMAGE = 44
         private const val CAPTURE_CHANNEL = "com.fasosoft.safelink/capture"
+        private const val OUTGOING_CHANNEL = "com.fasosoft.safelink/outgoing"
     }
 }
