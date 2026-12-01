@@ -16,6 +16,15 @@ formatage, analyse, tests et compilation de l'APK.
 targetSdk 36 est exigé par Google Play pour toute nouvelle application ou
 mise à jour depuis le 31 août 2026.
 
+Dépôts Maven : Google et Maven Central, plus **JitPack** pour le seul groupe
+`cz.adaptech.tesseract4android` (Tesseract4Android 4.9.0, lecture des
+captures d'écran, [ADR 0017](adr/0017-lecture-captures.md)) :
+`exclusiveContent` dans `app/android/build.gradle.kts` empêche toute autre
+dépendance de venir de JitPack. Le modèle français
+`app/android/app/src/main/assets/tessdata/fra.traineddata` vient de
+`tesseract-ocr/tessdata_fast` (commit `87416418`, SHA-256
+`ced03756…1e3445ca`).
+
 ## Installation
 
 1. **Flutter 3.50.1.** Télécharger l'archive stable depuis

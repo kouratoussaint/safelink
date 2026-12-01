@@ -37,6 +37,7 @@ Marché initial : Burkina Faso, puis Afrique francophone.
 | Fonctionner hors connexion pour l'analyse locale, et vérifier en ligne le seul nom des sites si vous l'acceptez | Envoyer vos messages ou vos liens complets à un serveur ou à une IA distante |
 | Conserver un historique local facultatif, supprimable | Afficher de la publicité ou vendre des données |
 | Examiner un fichier APK reçu sans l'installer : pouvoirs demandés, nom de marque, signature | Installer ou lancer l'appli examinée |
+| Lire le texte d'une capture d'écran sur le téléphone, le montrer, puis le vérifier | Envoyer l'image à un service de reconnaissance de texte |
 
 Les images, vidéos et documents seront étudiés dans des versions ultérieures.
 
@@ -117,7 +118,11 @@ scanner un QR code ; le code est lu sur le téléphone par zxing-cpp, sans
 ML Kit ([ADR 0003](docs/adr/0003-scanner-qr.md)), et le lien lu est
 vérifié, jamais ouvert. Un fichier APK à vérifier est lu par Android sans
 être installé, puis effacé ; rien n'en est envoyé
-([ADR 0016](docs/adr/0016-verification-apk.md)). Pas de compte, pas de
+([ADR 0016](docs/adr/0016-verification-apk.md)). Le texte d'une capture
+d'écran est lu sur le téléphone par Tesseract, sans ML Kit, et l'image
+n'est pas gardée ([ADR 0017](docs/adr/0017-lecture-captures.md)). Ce
+logiciel repose en partie sur le travail de l'Independent JPEG Group
+(libjpeg, utilisé par Tesseract). Pas de compte, pas de
 publicité, pas de mesure d'audience. Les sauvegardes cloud de
 l'application sont désactivées et l'historique, facultatif, est chiffré.
 

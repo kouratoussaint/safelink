@@ -14,6 +14,12 @@ actuelle.
   le code est lu sur le téléphone (zxing-cpp, sans ML Kit,
   [ADR 0003](adr/0003-scanner-qr.md)) ; rien n'est enregistré ni envoyé.
   Le texte lu est vérifié comme un texte partagé, jamais ouvert.
+- **Les captures d'écran** que vous faites vérifier (choisies dans
+  « Vérifier une capture d'écran » ou partagées vers SafeLink) : copiées
+  dans un dossier privé, leur texte est lu sur le téléphone (Tesseract,
+  sans ML Kit, [ADR 0017](adr/0017-lecture-captures.md)), puis la copie est
+  effacée. Le texte lu vous est montré ; il n'est vérifié que si vous le
+  demandez, comme un message collé.
 - **Les fichiers APK** que vous faites vérifier (choisis dans « Vérifier un
   fichier APK » ou partagés vers SafeLink) : copiés dans un dossier privé
   de SafeLink, lus par Android sans être installés, puis effacés aussitôt.
@@ -42,7 +48,8 @@ HTTPS.
   « SafeLink » ou la bulle pour vérifier le texte copié, lu à ce moment
   seulement, dans le panneau rapide). Un texte copié marqué secret (mot de
   passe, code) n'est jamais lu. Un fichier partagé n'est jamais ouvert,
-  sauf un APK, lu sans être installé ni exécuté.
+  sauf un APK, lu sans être installé ni exécuté, et une image, dont le
+  texte est lu sur le téléphone.
 - Aucune vente ni aucun partage de vos données.
 
 ## Autorisations Android
@@ -67,9 +74,9 @@ HTTPS.
   notifications pour qu'elle soit visible (refus possible : la tuile du
   volet fait la même chose). Indisponible sur Android Go.
 - Recevoir un texte partagé ou sélectionné, la tuile du volet et la
-  vérification d'un fichier APK ne demandent aucune autorisation : le
-  sélecteur de fichiers d'Android ne donne à SafeLink que le fichier
-  choisi.
+  vérification d'un fichier APK ou d'une capture d'écran ne demandent
+  aucune autorisation : les sélecteurs de fichiers et de photos d'Android
+  ne donnent à SafeLink que le fichier choisi.
 
 ## Code source
 

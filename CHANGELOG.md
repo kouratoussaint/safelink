@@ -6,6 +6,26 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Vérifier une capture d'écran (lot I, issue #74)
+
+- « Vérifier une capture d'écran » dans « Plus rapide », ou « Partager →
+  Vérifier avec SafeLink » sur une image : le texte de l'image est lu **sur
+  le téléphone** par Tesseract 5 (Tesseract4Android, modèle français
+  `tessdata_fast`), sans ML Kit et sans rien envoyer (ADR 0017).
+- Le texte lu est **montré avant tout verdict**, dans un champ modifiable
+  (« Corrigez une lettre mal lue », « Lecture difficile » si besoin), puis
+  « Vérifier ce texte » le traite comme un partage. Les lignes coupées sont
+  rejointes et un lien coupé en fin de ligne est recollé.
+- Un QR code présent dans l'image est lu par zxing-cpp et vérifiable à
+  part ; un réseau Wi-Fi est seulement signalé.
+- Aucune autorisation ajoutée (sélecteur de photos d'Android). L'image est
+  copiée dans un dossier privé puis effacée dès la lecture. Plusieurs
+  images partagées : « Une image à la fois ».
+- **Poids** : +8,3 Mo (arm64-v8a, 34,0 Mo) et +6,2 Mo (armeabi-v7a,
+  30,1 Mo), surtout le code natif de Tesseract et de Leptonica.
+- Licences de Tesseract, Tesseract4Android, `tessdata_fast`, Leptonica,
+  libjpeg (Independent JPEG Group) et libpng ajoutées.
+
 ### Retiré — Exemples inventés
 
 - À la demande du porteur : plus de « Essayer avec un exemple » sur
