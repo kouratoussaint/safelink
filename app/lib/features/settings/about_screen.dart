@@ -6,10 +6,11 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/data/reference_data.dart';
+import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart' show DataBundle;
 
-/// « À propos » : version, révision, licence et code source.
+/// « À propos » : version, révision, contact, licence et code source.
 ///
 /// L'adresse du dépôt est affichée et copiable, mais jamais ouverte
 /// automatiquement.
@@ -87,6 +88,22 @@ class AboutScreen extends ConsumerWidget {
                     },
                   ),
                 ),
+                if (ref.watch(contactAddressProvider) case final contact?)
+                  ListTile(
+                    title: Text(l10n.aboutContactLabel),
+                    subtitle: SelectableText(contact),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.copy_outlined),
+                      tooltip: l10n.aboutContactCopy,
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        await Clipboard.setData(ClipboardData(text: contact));
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(l10n.aboutSourceCopied)),
+                        );
+                      },
+                    ),
+                  ),
                 _InfoTile(
                   label: l10n.aboutFontsLabel,
                   value: l10n.aboutFontsValue,

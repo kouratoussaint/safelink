@@ -270,7 +270,8 @@ montrés qu'à qui le demande.
 - **« Ce résultat est faux ? »** (bouton texte, en bas) : montre le
   contenu exact d'un e-mail (type d'analyse, verdict, noms de sites, codes
   des indices, versions), puis « Écrire l'e-mail » ouvre l'appli d'e-mail.
-  Caché tant que l'adresse de contact n'est pas choisie.
+  Écrit à contact@fasosoft.com, l'adresse de contact du projet, aussi
+  affichée dans « À propos ».
 - **« Arnaques du moment »** (issue #79) : section en tête de l'onglet
   Conseils et ligne « Arnaque du moment » sous « Plus rapide » à l'Accueil
   (la plus récente), seulement avec un fichier de données reçu de moins de

@@ -61,10 +61,12 @@ HTTPS.
   envoyez. « Écrire à la BCLCC » prépare un e-mail à
   cybercrime@securite.gov.bf, avec le lien sans ses paramètres et les
   indices relevés, que vous complétez (message reçu, expéditeur) et
-  envoyez vous-même depuis votre appli d'e-mail. « Ce résultat est faux ? » prépare un e-mail que vous relisez
-  et envoyez vous-même ; il ne contient ni le lien complet, ni le texte du
-  message, ni un numéro ; « Signaler un problème », seulement les versions
-  de SafeLink et d'Android ([ADR 0018](adr/0018-signalement.md)).
+  envoyez vous-même depuis votre appli d'e-mail. « Ce résultat est
+  faux ? » prépare un e-mail à contact@fasosoft.com, l'adresse du projet,
+  que vous relisez et envoyez vous-même ; il ne contient ni le lien
+  complet, ni le texte du message, ni un numéro ; « Signaler un
+  problème », seulement les versions de SafeLink et d'Android
+  ([ADR 0018](adr/0018-signalement.md)).
 
 ## Autorisations Android
 
