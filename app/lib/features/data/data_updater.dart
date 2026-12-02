@@ -13,8 +13,7 @@ import 'package:safelink/features/update/update_controller.dart';
 /// activée ; au plus une fois par jour (ReferenceDataController). Garde
 /// aussi les notifications des arnaques du moment en accord avec les
 /// réglages, et y marque comme vues celles montrées dans l'appli. Cherche
-/// enfin une nouvelle version de SafeLink, au plus une fois par jour
-/// (ADR 0023).
+/// enfin une nouvelle version de SafeLink à chaque ouverture (ADR 0023).
 class DataUpdater extends ConsumerStatefulWidget {
   const new({required this.child, super.key});
 
@@ -32,7 +31,7 @@ class _DataUpdaterState extends ConsumerState<DataUpdater> {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _refresh);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refresh();
+      _refresh(launch: true);
       _syncNotifications();
     });
   }
@@ -43,12 +42,12 @@ class _DataUpdaterState extends ConsumerState<DataUpdater> {
     super.dispose();
   }
 
-  void _refresh() {
+  void _refresh({bool launch = false}) {
     if (!mounted) return;
     unawaited(ref.read(referenceDataProvider.notifier).refreshIfDue());
     final updates = ref.read(updateControllerProvider.notifier);
     unawaited(updates.resumed());
-    unawaited(updates.checkIfDue());
+    unawaited(updates.checkOnOpen(launch: launch));
   }
 
   void _syncNotifications() {
@@ -60,7 +59,7 @@ class _DataUpdaterState extends ConsumerState<DataUpdater> {
   Widget build(BuildContext context) {
     ref
       ..listen(onlineChoiceProvider, (previous, next) {
-        if (next == OnlineChoice.enabled) _refresh();
+        if (next == OnlineChoice.enabled) _refresh(launch: true);
         _syncNotifications();
       })
       ..listen(scamAlertsProvider, (previous, next) {

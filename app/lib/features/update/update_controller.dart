@@ -102,8 +102,9 @@ class UpdateController extends Notifier<UpdateState> {
   /// Dernière annonce vérifiée et l'architecture retenue.
   static const offerKey = 'update_offer';
 
-  /// Intervalle des recherches automatiques.
-  static const interval = Duration(hours: 24);
+  /// Écart minimal entre deux recherches au retour dans l'appli : passer
+  /// d'une appli à l'autre ne relance pas une recherche à chaque fois.
+  static const resumeInterval = Duration(minutes: 15);
 
   bool _cancelled = false;
 
@@ -136,21 +137,25 @@ class UpdateController extends Notifier<UpdateState> {
     _ => false,
   };
 
-  /// Recherche automatique, une fois par jour au plus, seulement avec la
-  /// vérification en ligne et pour une version qui sait se mettre à jour.
-  Future<void> checkIfDue() async {
+  /// Recherche automatique à chaque ouverture de SafeLink ([launch]), et
+  /// au retour dans l'appli si la dernière date de plus de
+  /// [resumeInterval] ; seulement avec la vérification en ligne et pour une
+  /// version qui sait se mettre à jour (demande du porteur, 02/12/2026).
+  Future<void> checkOnOpen({required bool launch}) async {
     if (!ref.read(installedBuildProvider).canUpdate ||
         ref.read(onlineChoiceProvider) != OnlineChoice.enabled ||
         _busy ||
         state is UpdateReady) {
       return;
     }
-    final checked = ref.read(sharedPreferencesProvider).getInt(checkedKey);
-    final now = ref.read(nowProvider)().toUtc();
-    if (checked != null &&
-        now.difference(DateTime.fromMillisecondsSinceEpoch(checked)) <
-            interval) {
-      return;
+    if (!launch) {
+      final checked = ref.read(sharedPreferencesProvider).getInt(checkedKey);
+      final now = ref.read(nowProvider)().toUtc();
+      if (checked != null &&
+          now.difference(DateTime.fromMillisecondsSinceEpoch(checked)) <
+              resumeInterval) {
+        return;
+      }
     }
     await check(automatic: true);
   }
