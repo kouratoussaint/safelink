@@ -89,16 +89,14 @@ void main() {
 
     // Retour dans SafeLink, autorisation donnée.
     platform.allowed = true;
-    for (final step in [
+    [
       AppLifecycleState.inactive,
       AppLifecycleState.hidden,
       AppLifecycleState.paused,
       AppLifecycleState.hidden,
       AppLifecycleState.inactive,
       AppLifecycleState.resumed,
-    ]) {
-      tester.binding.handleAppLifecycleStateChanged(step);
-    }
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
     await tester.pumpAndSettle();
     expect(find.text('Prête à installer'), findsOneWidget);
   });
