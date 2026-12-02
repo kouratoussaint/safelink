@@ -1,3 +1,4 @@
+import 'package:safelink_engine/src/message/message_grammar.dart';
 import 'package:safelink_engine/src/message/message_text.dart';
 import 'package:test/test.dart';
 
@@ -130,6 +131,33 @@ void main() {
       );
     });
 
+    test('négations en anglais', () {
+      bool negated(String text, String word) {
+        final message = MessagePreprocessor.prepare(text);
+        final start = message.text.indexOf(word);
+        return message.isNegated(
+          MessageSpan(start, start + word.length),
+          grammar: MessageGrammar.english,
+        );
+      }
+
+      expect(negated('Never share your code', 'share'), isTrue);
+      expect(negated('Do not send your PIN', 'send'), isTrue);
+      expect(negated("Don't give this code to anyone", 'give'), isTrue);
+      expect(negated('No agent will ask for your PIN', 'ask'), isTrue);
+      expect(negated('Send your code', 'send'), isFalse);
+      expect(negated("Don't miss it, send the code", 'send'), isFalse);
+      expect(negated("Don't hesitate to send the code", 'send'), isFalse);
+      expect(negated('Pay no later than Friday', 'pay'), isFalse);
+      expect(
+        negated("If you don't pay, your account will be blocked", 'pay'),
+        isFalse,
+      );
+      // Grammaire française par défaut : « not » n'y est pas une négation.
+      final message = MessagePreprocessor.prepare('Not send code');
+      expect(message.isNegated(MessageSpan(4, 8)), isFalse);
+    });
+
     test('début de proposition', () {
       final message = MessagePreprocessor.prepare('Bonjour, payez (vite) ici');
       expect(message.clauseStart(message.text.indexOf('payez')), 8);
@@ -153,6 +181,23 @@ void main() {
       expect(MessagePreprocessor.prepare('😀 123').language.frenchRatio, 0);
       const assessment = LanguageAssessment(wordCount: 4, frenchWordCount: 1);
       expect(assessment.frenchRatio, 0.25);
+      expect(assessment.englishRatio, 0);
+      expect(english.englishRatio, greaterThan(0.4));
+      expect(english.englishWordCount, greaterThan(english.frenchWordCount));
+      expect(french.englishWordCount, lessThan(french.frenchWordCount));
+      expect(
+        MessagePreprocessor.prepare('I ni sogoma, an be taa so ka ni ce.')
+            .language
+            .englishRatio,
+        0,
+        reason: 'mots dioula courts écartés',
+      );
+      expect(
+        MessagePreprocessor.englishWords.intersection(
+          MessagePreprocessor.frenchWords,
+        ),
+        isEmpty,
+      );
     });
   });
 }

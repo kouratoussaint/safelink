@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:safelink_engine/src/message/message_grammar.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 /// Portion d'un message, en positions du texte d'origine (unités UTF-16,
@@ -144,11 +145,16 @@ final class FoldedText {
   }
 }
 
-/// Évaluation rudimentaire de la langue : part des mots-outils français.
+/// Évaluation rudimentaire de la langue : part des mots-outils français et
+/// anglais.
 @immutable
 final class LanguageAssessment {
   /// Crée une évaluation.
-  const new({required this.wordCount, required this.frenchWordCount});
+  const new({
+    required this.wordCount,
+    required this.frenchWordCount,
+    this.englishWordCount = 0,
+  });
 
   /// Nombre de mots.
   final int wordCount;
@@ -156,8 +162,14 @@ final class LanguageAssessment {
   /// Nombre de mots-outils ou d'abréviations françaises reconnus.
   final int frenchWordCount;
 
+  /// Nombre de mots anglais fréquents reconnus.
+  final int englishWordCount;
+
   /// Part des mots reconnus comme français (0 si aucun mot).
   double get frenchRatio => wordCount == 0 ? 0 : frenchWordCount / wordCount;
+
+  /// Part des mots reconnus comme anglais (0 si aucun mot).
+  double get englishRatio => wordCount == 0 ? 0 : englishWordCount / wordCount;
 }
 
 /// Message préparé pour l'analyse, sur l'appareil, sans en changer le sens.
@@ -213,31 +225,17 @@ final class PreparedMessage {
 
   static final Set<int> _clauseBreaks = ',;:()\n'.codeUnits.toSet();
 
-  static final _negation = RegExp(
-    // « n' » est suivi d'une lettre (« n'envoyez ») ; les autres mots sont
-    // entiers. « sans » n'est pas retenu : « prêt sans intérêt » n'annule
-    // rien ; « sans frais » est traité par la règle de paiement.
-    "(?<![a-z])(?:n'|(?:ne|jamais|aucun|aucune|nul|nulle|pas|rien|ni)"
-    '(?![a-z]))',
-  );
-
-  /// Tournures négatives qui renforcent un ordre au lieu de l'annuler.
-  static final _emphaticNegation = RegExp(
-    r"n'(oubliez|oublie|hesitez|hesite)\s+pas|ne\s+(tardez|tarde|manquez|"
-    r'manque|ratez|rate)\s+pas',
-  );
-
-  /// Vrai si la portion repliée [foldedSpan] est niée dans sa proposition :
-  /// « ne communiquez jamais votre code ». Les tournures comme « n'hésitez
+  /// Vrai si la portion repliée [foldedSpan] est niée dans sa proposition,
+  /// selon [grammar] (français par défaut) : « ne communiquez jamais votre
+  /// code », « never share your code ». Les tournures comme « n'hésitez
   /// pas » ou « si vous ne payez pas » ne comptent pas comme négations.
-  bool isNegated(MessageSpan foldedSpan) {
+  bool isNegated(MessageSpan foldedSpan, {MessageGrammar? grammar}) {
+    final g = grammar ?? MessageGrammar.french;
     final start = clauseStart(foldedSpan.start);
     var clause = text.substring(start, foldedSpan.end);
-    clause = clause.replaceAll(_emphaticNegation, ' ');
-    if (RegExp(r'(?<![a-z])(si|sinon)\s+(vous|tu)\s+n').hasMatch(clause)) {
-      return false;
-    }
-    return _negation.hasMatch(clause);
+    clause = clause.replaceAll(g.emphaticNegation, ' ');
+    if (g.conditionalNegation.hasMatch(clause)) return false;
+    return g.negation.hasMatch(clause);
   }
 }
 
@@ -504,6 +502,212 @@ abstract final class MessagePreprocessor {
     'vous',
   };
 
+  /// Mots fréquents de l'anglais écrit, après repli. Sont écartés les mots
+  /// qui existent aussi en français (« on », « me », « code », « service »)
+  /// ou en mooré et en dioula (« an », « be », « so », « ni », « ka »).
+  static const englishWords = {
+    'about',
+    'account',
+    'accounts',
+    'after',
+    'again',
+    'all',
+    'already',
+    'also',
+    'am',
+    'and',
+    'any',
+    'are',
+    'as',
+    'at',
+    'back',
+    'bank',
+    'because',
+    'been',
+    'before',
+    'being',
+    'best',
+    'birthday',
+    'but',
+    'by',
+    'call',
+    'calls',
+    'can',
+    'card',
+    'cash',
+    'check',
+    'click',
+    'come',
+    'congratulations',
+    'could',
+    'customer',
+    'day',
+    'days',
+    'dear',
+    'delivery',
+    'details',
+    'did',
+    'does',
+    'each',
+    'evening',
+    'every',
+    'family',
+    'fee',
+    'fees',
+    'find',
+    'for',
+    'free',
+    'friend',
+    'from',
+    'get',
+    'getting',
+    'give',
+    'go',
+    'going',
+    'good',
+    'got',
+    'great',
+    'happy',
+    'has',
+    'have',
+    'having',
+    'he',
+    'hello',
+    'help',
+    'her',
+    'here',
+    'hey',
+    'hi',
+    'him',
+    'his',
+    'home',
+    'hours',
+    'how',
+    'if',
+    'in',
+    'into',
+    'is',
+    'it',
+    'its',
+    'job',
+    'just',
+    'keep',
+    'kindly',
+    'know',
+    'last',
+    'let',
+    'link',
+    'make',
+    'many',
+    'may',
+    'meeting',
+    'money',
+    'more',
+    'morning',
+    'most',
+    'must',
+    'my',
+    'need',
+    'new',
+    'next',
+    'now',
+    'number',
+    'of',
+    'off',
+    'offer',
+    'office',
+    'only',
+    'or',
+    'order',
+    'other',
+    'our',
+    'out',
+    'over',
+    'own',
+    'package',
+    'paid',
+    'parcel',
+    'password',
+    'pay',
+    'payment',
+    'phone',
+    'please',
+    'price',
+    'receive',
+    'received',
+    'regards',
+    'right',
+    'said',
+    'school',
+    'see',
+    'send',
+    'sent',
+    'she',
+    'should',
+    'since',
+    'sir',
+    'some',
+    'soon',
+    'sorry',
+    'still',
+    'such',
+    'than',
+    'thank',
+    'thanks',
+    'that',
+    'the',
+    'their',
+    'them',
+    'then',
+    'there',
+    'these',
+    'they',
+    'this',
+    'those',
+    'time',
+    'to',
+    'today',
+    'tomorrow',
+    'tonight',
+    'too',
+    'two',
+    'under',
+    'until',
+    'up',
+    'update',
+    'us',
+    'very',
+    'wait',
+    'waiting',
+    'want',
+    'was',
+    'way',
+    'we',
+    'week',
+    'well',
+    'were',
+    'what',
+    'when',
+    'where',
+    'which',
+    'while',
+    'who',
+    'why',
+    'will',
+    'win',
+    'with',
+    'won',
+    'work',
+    'would',
+    'yes',
+    'yesterday',
+    'yet',
+    'you',
+    'your',
+    'yours',
+    'yourself',
+  };
+
   static final int _quote = '"'.codeUnitAt(0);
   static final _word = RegExp('[a-z]+');
 
@@ -565,7 +769,7 @@ abstract final class MessagePreprocessor {
   static LanguageAssessment _language(String text) => assessLanguage(text);
 
   /// Évalue la langue d'un texte replié : mots d'au moins deux lettres et
-  /// part de mots français fréquents.
+  /// part de mots français et anglais fréquents.
   static LanguageAssessment assessLanguage(String foldedText) {
     final words = _word
         .allMatches(foldedText)
@@ -575,6 +779,7 @@ abstract final class MessagePreprocessor {
     return LanguageAssessment(
       wordCount: words.length,
       frenchWordCount: words.where(frenchWords.contains).length,
+      englishWordCount: words.where(englishWords.contains).length,
     );
   }
 }

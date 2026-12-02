@@ -67,7 +67,8 @@ Une pull request sans source n'est pas fusionnée.
 
 Inventez entièrement le message (ne copiez jamais un message reçu : il
 contient des données personnelles), ajoutez-le à `data/corpus/messages.tsv`
-avec le verdict attendu et sa raison, puis lancez
+(ou `messages_en.tsv` s'il est en anglais) avec le verdict attendu et sa
+raison, puis lancez
 `cd packages/safelink_engine && dart run tool/evaluate_messages.dart`.
 
 ## Signaler un résultat d'analyse contestable

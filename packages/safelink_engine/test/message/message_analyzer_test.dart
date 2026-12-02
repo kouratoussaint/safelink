@@ -151,13 +151,13 @@ void main() {
         short.limitations.map((l) => l.code),
         contains('MESSAGE_TOO_SHORT'),
       );
-      final english = analyzer.analyze(
-        'Your parcel is waiting for delivery, please check tomorrow.',
+      final german = analyzer.analyze(
+        'Guten Morgen, wie geht es dir? Wir sehen uns morgen.',
         context,
       );
-      expect(english.verdict, MessageVerdict.inconclusiveMessage);
+      expect(german.verdict, MessageVerdict.inconclusiveMessage);
       expect(
-        english.limitations.map((l) => l.code),
+        german.limitations.map((l) => l.code),
         contains('LANGUAGE_NOT_SUPPORTED'),
       );
       expect(
@@ -179,7 +179,7 @@ void main() {
       expect(result.analyzedAt, now);
       expect(result.confidence, Confidence.low);
       expect(result.rulesVersion, analyzer.fullRulesVersion);
-      expect(analyzer.fullRulesVersion, 'message-1.1.0+dico.fr-1.0.0');
+      expect(analyzer.fullRulesVersion, 'message-1.2.0+dico.fr-1.0.0');
       expect(analyzer.contentType, ContentType.message);
       expect(
         result.limitations.map((l) => l.code),
@@ -346,50 +346,158 @@ void main() {
       expect(policy.isSupportedLanguage(mixed), isTrue);
       expect(custom.isLongEnough(mixed), isTrue);
     });
+
+    test('langue des règles', () {
+      const english = LanguageAssessment(
+        wordCount: 10,
+        frenchWordCount: 1,
+        englishWordCount: 6,
+      );
+      expect(policy.isEnglish(english), isTrue);
+      expect(policy.isSupportedLanguage(english), isTrue);
+      expect(policy.languageOf(english), MessageLanguage.english);
+      // L'anglais l'emporte à égalité : les mots anglais retenus n'existent
+      // pas en français, un message français en compte rarement autant.
+      const tie = LanguageAssessment(
+        wordCount: 10,
+        frenchWordCount: 3,
+        englishWordCount: 3,
+      );
+      expect(policy.languageOf(tie), MessageLanguage.english);
+      const frenchFirst = LanguageAssessment(
+        wordCount: 10,
+        frenchWordCount: 4,
+        englishWordCount: 3,
+      );
+      expect(policy.languageOf(frenchFirst), MessageLanguage.french);
+      expect(policy.languageOf(french), MessageLanguage.french);
+      // Trop peu de mots anglais : langue non prise en charge, règles
+      // françaises par défaut.
+      const other = LanguageAssessment(
+        wordCount: 10,
+        frenchWordCount: 0,
+        englishWordCount: 1,
+      );
+      expect(policy.isEnglish(other), isFalse);
+      expect(policy.isSupportedLanguage(other), isFalse);
+      expect(policy.languageOf(other), MessageLanguage.french);
+      const strict = MessageVerdictPolicy(minEnglishRatio: 0.9);
+      expect(strict.isEnglish(english), isFalse);
+    });
   });
 
-  group('corpus annoté', () {
-    final entries = parseMessageCorpus(
-      File('../../data/corpus/messages.tsv').readAsStringSync(),
-    );
-    final report = MessageCorpusReport.evaluate(entries, analyzer);
-
-    test('taille, natures et absence de doublons', () {
-      expect(entries.length, greaterThanOrEqualTo(150));
-      expect(
-        entries.map((e) => e.nature).toSet(),
-        containsAll(['arnaque', 'legitime', 'piege']),
+  group('messages en anglais', () {
+    test('règles et version anglaises', () {
+      final result = analyzer.analyze(
+        'Hello, this is Orange Money support. Please send me the code you '
+        'just received to validate your bonus.',
+        context,
       );
-      final texts = entries.map((e) => e.text).toList();
-      expect(texts.toSet(), hasLength(texts.length));
+      expect(result.verdict, MessageVerdict.highRiskMessage);
+      expect(result.rulesVersion, 'message-1.2.0+dico.en-1.0.0');
+      expect(
+        result.findings.map((f) => f.signal.code),
+        contains(MessageSignalCodes.credentialsRequest),
+      );
+      // Explications en français, comme pour les autres messages.
+      expect(result.findings.first.signal.reason, contains('code'));
+      expect(
+        result.limitations.map((l) => l.code),
+        isNot(contains('LANGUAGE_NOT_SUPPORTED')),
+      );
     });
 
-    test('seuils bloquants', () {
-      expect(report.failures, isEmpty, reason: report.toMarkdown());
-      expect(report.legitimateHighRisk, isEmpty);
-      expect(report.scamRecall, greaterThanOrEqualTo(0.9));
+    test('message légitime : limite des règles anglaises signalée', () {
+      final result = analyzer.analyze(
+        'Hi Awa, the meeting is moved to 3 pm tomorrow at the office.',
+        context,
+      );
+      expect(result.verdict, MessageVerdict.noObviousSignals);
+      expect(result.rulesVersion, 'message-1.2.0+dico.en-1.0.0');
+      expect(result.limitations.map((l) => l.code), contains('ENGLISH_RULES'));
     });
 
-    for (final outcome in report.outcomes) {
-      test('ligne ${outcome.entry.line} (${outcome.entry.category})', () {
+    test('un message court en anglais est compris', () {
+      expect(verdictOf('Send me the code'), MessageVerdict.highRiskMessage);
+      final short = analyzer.analyze('OK thanks', context);
+      expect(
+        short.limitations.map((l) => l.code),
+        isNot(contains('ENGLISH_RULES')),
+      );
+    });
+
+    test('un message en français garde les règles françaises', () {
+      final result = analyzer.analyze(
+        'Bonjour, voici le lien : https://example.com/the-best-offer-for-you',
+        context,
+      );
+      expect(result.rulesVersion, analyzer.fullRulesVersion);
+    });
+
+    test('règles injectables', () {
+      final custom = MessageAnalyzer(
+        englishRules: MessageRules(dictionary: MessageDictionary.french),
+      );
+      expect(
+        custom.rulesFor(MessageLanguage.english).dictionary,
+        same(MessageDictionary.french),
+      );
+      expect(
+        analyzer.rulesFor(MessageLanguage.english).dictionary,
+        same(MessageDictionary.english),
+      );
+    });
+  });
+
+  for (final (language, file) in [
+    ('français', 'messages.tsv'),
+    ('anglais', 'messages_en.tsv'),
+  ]) {
+    group('corpus annoté ($language)', () {
+      final entries = parseMessageCorpus(
+        File('../../data/corpus/$file').readAsStringSync(),
+      );
+      final report = MessageCorpusReport.evaluate(entries, analyzer);
+
+      test('taille, natures et absence de doublons', () {
+        expect(entries.length, greaterThanOrEqualTo(150));
         expect(
-          outcome.result.verdict,
-          outcome.entry.expected,
-          reason: outcome.entry.text,
+          entries.map((e) => e.nature).toSet(),
+          containsAll(['arnaque', 'legitime', 'piege']),
         );
+        final texts = entries.map((e) => e.text).toList();
+        expect(texts.toSet(), hasLength(texts.length));
       });
-    }
 
-    test('rapport', () {
-      final markdown = report.toMarkdown();
-      expect(markdown, contains('Évaluation du corpus de messages'));
-      expect(markdown, contains('| arnaque | code |'));
-      expect(report.precision, greaterThan(0.9));
-      expect(report.agreement, greaterThan(0.9));
-      expect(report.scamHighRiskRate, greaterThan(0.5));
-      expect(report.legitimateFlaggedRate, lessThan(0.25));
+      test('seuils bloquants', () {
+        expect(report.failures, isEmpty, reason: report.toMarkdown());
+        expect(report.legitimateHighRisk, isEmpty);
+        expect(report.scamRecall, greaterThanOrEqualTo(0.9));
+      });
+
+      for (final outcome in report.outcomes) {
+        test('ligne ${outcome.entry.line} (${outcome.entry.category})', () {
+          expect(
+            outcome.result.verdict,
+            outcome.entry.expected,
+            reason: outcome.entry.text,
+          );
+        });
+      }
+
+      test('rapport', () {
+        final markdown = report.toMarkdown();
+        expect(markdown, contains('Évaluation du corpus de messages'));
+        expect(markdown, contains('| arnaque | code |'));
+        expect(report.precision, greaterThan(0.9));
+        expect(report.agreement, greaterThan(0.9));
+        expect(report.scamHighRiskRate, greaterThan(0.5));
+        expect(report.legitimateFlaggedRate, lessThan(0.25));
+      });
     });
+  }
 
+  group('corpus annoté', () {
     test('seuils non atteints et écarts signalés', () {
       final tiny = MessageCorpusReport.evaluate(
         [

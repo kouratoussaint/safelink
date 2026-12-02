@@ -5,10 +5,11 @@ import 'package:test/test.dart';
 
 final _extractor = MessageExtractor();
 final _rules = MessageRules();
+final _english = MessageRules(dictionary: MessageDictionary.english);
 
-List<MessageFinding> findings(String text) {
+List<MessageFinding> findings(String text, {MessageRules? rules}) {
   final message = MessagePreprocessor.prepare(text);
-  return _rules.evaluate(
+  return (rules ?? _rules).evaluate(
     message,
     _extractor.extract(message),
     DateTime.utc(2026, 11, 27),
@@ -17,6 +18,11 @@ List<MessageFinding> findings(String text) {
 
 Map<String, Severity> codes(String text) => {
   for (final f in findings(text)) f.signal.code: f.signal.severity,
+};
+
+Map<String, Severity> englishCodes(String text) => {
+  for (final f in findings(text, rules: _english))
+    f.signal.code: f.signal.severity,
 };
 
 void main() {
@@ -447,6 +453,111 @@ void main() {
       final ranks = found.map((f) => f.signal.severity.rank).toList();
       expect(ranks, [...ranks]..sort((a, b) => b.compareTo(a)));
       expect(found.first.signal.code, MessageSignalCodes.credentialsRequest);
+    });
+  });
+
+  group('règles anglaises', () {
+    test('demande de code', () {
+      for (final text in [
+        'Send me the code you just received',
+        'Kindly share the OTP sent to your phone with our agent.',
+        'The code you received, send it to me quickly.',
+        'We need your PIN to complete the update.',
+        'Submit your 12-word recovery phrase on our form.',
+      ]) {
+        expect(
+          englishCodes(text)[MessageSignalCodes.credentialsRequest],
+          Severity.high,
+          reason: text,
+        );
+      }
+      expect(
+        englishCodes('Enter your PIN on the next screen.'),
+        containsPair(MessageSignalCodes.secretEntry, Severity.high),
+      );
+      for (final text in [
+        // Le service envoie un code au destinataire.
+        'We will send you a code to confirm your new device.',
+        // Conseils et mises en garde.
+        'Never share your PIN or OTP with anyone.',
+        "Don't give this code to anyone.",
+        'If someone asks for your PIN, hang up.',
+        // Codes sans valeur.
+        'Use the promo code SAVE20 at checkout.',
+        'Please send me the wifi code.',
+        'Can you send me the code for the meeting room?',
+      ]) {
+        expect(englishCodes(text), isEmpty, reason: text);
+      }
+    });
+
+    test('paiement, gain et transfert « par erreur »', () {
+      expect(
+        englishCodes(
+          'You have won 2,500,000 F. Pay 15,000 F processing fee to receive '
+          'your prize.',
+        ),
+        allOf(
+          containsPair(MessageSignalCodes.paymentRequest, Severity.medium),
+          containsPair(MessageSignalCodes.prize, Severity.medium),
+        ),
+      );
+      expect(
+        englishCodes(r'Your number won $50,000 in our promo.'),
+        contains(MessageSignalCodes.prize),
+      );
+      expect(
+        englishCodes(
+          'I sent 25,000 F to your number by mistake. Please send it back.',
+        ),
+        containsPair(MessageSignalCodes.mistakenTransfer, Severity.high),
+      );
+      for (final text in [
+        // Reçus et factures.
+        'Transfer of 10,000 F to 76 54 32 10 successful. Fee: 100 F.',
+        'Your order will arrive on Thursday. Pay on delivery: 18,000 F.',
+        // Frais écartés, mises en garde, tombola sans destinataire.
+        'Registration is free of charge: pay nothing to receive your kit.',
+        'Scammers claim they sent you money by mistake. Never send it back.',
+        'The church lottery results are posted at the entrance.',
+        // « you won't » n'est pas un gain.
+        "You won't believe the price of tomatoes today.",
+      ]) {
+        expect(englishCodes(text), isEmpty, reason: text);
+      }
+    });
+
+    test('opérateur cité et numéro d’un autre opérateur', () {
+      List<MessageFinding> mismatches(String text) => [
+        for (final f in findings(text, rules: _english))
+          if (f.signal.code == MessageSignalCodes.phoneBrandMismatch) f,
+      ];
+
+      expect(
+        mismatches('Orange customer care: call 70 12 34 56 to keep your line.'),
+        hasLength(1),
+      );
+      expect(
+        mismatches(
+          'On behalf of Moov Africa, send 5000 F to 76 00 00 01 to unlock it.',
+        ),
+        hasLength(1),
+      );
+      expect(
+        mismatches('Orange Money: you received 5000 F from 70 12 34 56.'),
+        isEmpty,
+      );
+    });
+
+    test('dictionnaire anglais', () {
+      expect(MessageDictionary.english.version, 'en-1.0.0');
+      expect(
+        MessageDictionary.english.grammar.language,
+        MessageLanguage.english,
+      );
+      expect(MessageDictionary.french.grammar, same(MessageGrammar.french));
+      expect(MessageLanguage.english.code, 'en');
+      expect(_english.grammar, same(MessageGrammar.english));
     });
   });
 

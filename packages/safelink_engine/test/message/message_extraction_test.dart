@@ -156,6 +156,13 @@ void main() {
       expect(amounts[0].hashCode, isNot(amounts[1].hashCode));
     });
 
+    test('milliers à l’anglaise', () {
+      final amounts = extract(
+        'Send 10,000 F, FCFA 1,500, 2,500,000 FCFA and 10,5 F.',
+      ).amounts;
+      expect(amounts.map((a) => a.value), [10000, 1500, 2500000, 10]);
+    });
+
     test('position d’origine avec espace insécable', () {
       const text = 'Total : 10\u00A0000 FCFA';
       final amount = extract(text).amounts.single;

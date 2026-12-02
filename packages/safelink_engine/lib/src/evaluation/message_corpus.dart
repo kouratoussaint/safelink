@@ -222,9 +222,9 @@ final class MessageCorpusReport {
   }
 
   /// Rapport lisible en Markdown.
-  String toMarkdown() {
+  String toMarkdown({String title = 'Évaluation du corpus de messages'}) {
     final buffer = StringBuffer()
-      ..writeln('## Évaluation du corpus de messages')
+      ..writeln('## $title')
       ..writeln()
       ..writeln('| Mesure | Valeur | Seuil |')
       ..writeln('| --- | --- | --- |')

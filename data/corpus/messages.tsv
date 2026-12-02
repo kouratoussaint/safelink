@@ -150,7 +150,7 @@ NO_OBVIOUS_SIGNALS	piege	piege_banque	Votre banque vous informe que les agences 
 NO_OBVIOUS_SIGNALS	piege	piege_otp	Votre mot de passe a été modifié. Si ce n’est pas vous, contactez votre agence.	
 INCONCLUSIVE_MESSAGE	autre	court	Ok merci	
 INCONCLUSIVE_MESSAGE	autre	court	😀👍	
-INCONCLUSIVE_MESSAGE	autre	langue	Your parcel is waiting for delivery, please check the tracking page tomorrow.	
+INCONCLUSIVE_MESSAGE	autre	langue	Bom dia, tudo bem? Vamos nos encontrar amanhã no mercado.	Portugais : ni français ni anglais.
 INCONCLUSIVE_MESSAGE	autre	langue	Ne y wiibo, yaa sõma. Wẽnd na kõ-d laafi.	
 INCONCLUSIVE_MESSAGE	autre	lien_seul	https://bit.ly/3xYzAbC	
 INVALID_MESSAGE	autre	vide	<vide>	
