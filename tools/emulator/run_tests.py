@@ -447,14 +447,12 @@ def test_widget(d: Device) -> None:
     d.home()
     d.tap('Paramètres')
     d.scroll_to('Coller et vérifier')
-    screen = d.dump()
-    row = screen.find('Coller et vérifier')
-    buttons = [n for n in screen.nodes if n['area'] > 0
-               and norm('Ajouter') in (n['text'], n['desc'])]
-    if not row or not buttons:
+    # La ligne et son bouton « Ajouter » forment un seul élément
+    # d'accessibilité : le bouton est à droite de la ligne.
+    row = d.dump().find('Coller et vérifier')
+    if not row or 'Ajouter' not in row['desc'] + row['text']:
         raise Failure('bouton « Ajouter » du widget introuvable')
-    button = min(buttons, key=lambda n: abs(n['center'][1] - row['center'][1]))
-    sh('input tap {} {}'.format(*button['center']))
+    sh(f"input tap {int(d.width * 0.82)} {row['center'][1]}")
     # Confirmation de l'écran d'accueil (Launcher3).
     d.tap('Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY',
           'Ajouter automatiquement', "Ajouter à l'écran d'accueil", timeout=30)
