@@ -284,7 +284,12 @@ class ScamAlertWorker(context: Context, params: WorkerParameters) : Worker(conte
             ScamAlerts.check(applicationContext)
             Result.success()
         } catch (e: java.io.IOException) {
-            Log.w(ScamAlerts.TAG, "vérification interrompue : ${e.javaClass.simpleName}")
+            // Message de l'erreur TLS (« Trust anchor… ») : jamais d'adresse.
+            Log.w(
+                ScamAlerts.TAG,
+                "vérification interrompue : ${e.javaClass.simpleName} : " +
+                    (generateSequence<Throwable>(e) { it.cause }.last().message ?: ""),
+            )
             Result.success()
         } catch (e: RuntimeException) {
             Log.w(ScamAlerts.TAG, "vérification interrompue : ${e.javaClass.simpleName}")
