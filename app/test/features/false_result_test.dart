@@ -113,7 +113,7 @@ void main() {
     ) async {
       await pumpSafeLinkApp(tester);
       await flow.enterText(tester, 'https://orange-verif.top/login');
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
       await flow.scrollTo(tester, find.text('Nouvelle analyse'));
       expect(button, findsNothing);
     });
@@ -129,7 +129,7 @@ void main() {
         tester,
         'https://orange-verif.top/login?id=123&token=secret',
       );
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
       await flow.scrollTo(tester, button);
       await tester.tap(button);
       await tester.pumpAndSettle();
@@ -154,7 +154,7 @@ void main() {
         contactAddress: _contact,
       );
       await flow.enterText(tester, 'https://www.orange.bf/');
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
       await flow.scrollTo(tester, button);
       await tester.tap(button);
       await tester.pumpAndSettle();

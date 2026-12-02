@@ -53,7 +53,7 @@ void main() {
   ) async {
     await pumpSafeLinkApp(tester);
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Analyser le lien'), findsOneWidget);
+    expect(find.text('Vérifier'), findsOneWidget);
     expect(find.text('Version de développement'), findsNothing);
   });
 }

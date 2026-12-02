@@ -69,7 +69,7 @@ void main() {
     expect(prefs.getBool(OnboardingController.storageKey), isNull);
 
     await tapButton(tester, 'Continuer');
-    expect(find.text('Lien à vérifier'), findsOneWidget);
+    expect(find.text('Lien ou message'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(prefs.getBool(OnboardingController.storageKey), isTrue);
     expect(prefs.getString(OnlineChoiceController.storageKey), 'enabled');
@@ -79,7 +79,7 @@ void main() {
     final prefs = await pumpSafeLinkApp(tester, onboarded: false, online: null);
     await toLastStep(tester);
     await tapButton(tester, 'Rester hors ligne');
-    expect(find.text('Lien à vérifier'), findsOneWidget);
+    expect(find.text('Lien ou message'), findsOneWidget);
     expect(prefs.getString(OnlineChoiceController.storageKey), 'disabled');
   });
 
@@ -103,6 +103,6 @@ void main() {
   ) async {
     await pumpSafeLinkApp(tester);
     expect(find.text('Étape 1 sur 4'), findsNothing);
-    expect(find.text('Lien à vérifier'), findsOneWidget);
+    expect(find.text('Lien ou message'), findsOneWidget);
   });
 }

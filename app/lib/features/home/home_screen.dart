@@ -11,14 +11,17 @@ import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
+import 'package:safelink/features/share/shared_content.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
-/// Accueil : choisir « Lien » ou « Message », coller, analyser.
+/// Accueil : un seul champ pour un lien ou un message, coller, vérifier.
 ///
-/// Le résultat s'obtient en trois actions au plus (coller, analyser). Le
-/// presse-papiers n'est lu que lorsque l'utilisateur appuie sur « Coller ».
+/// SafeLink décide seul : un lien seul est analysé comme lien, tout le
+/// reste comme message, liens compris ([requestForInput]). Le résultat
+/// s'obtient en deux actions (coller, vérifier). Le presse-papiers n'est lu
+/// que lorsque l'utilisateur appuie sur « Coller ».
 class HomeScreen extends StatefulWidget {
   const new({super.key});
 
@@ -29,30 +32,18 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static final _parser = UrlParser();
 
-  AnalysisKind _kind = AnalysisKind.link;
-
-  /// Un champ par mode : changer de mode ne perd pas le texte saisi.
-  final Map<AnalysisKind, TextEditingController> _controllers = {
-    AnalysisKind.link: TextEditingController(),
-    AnalysisKind.message: TextEditingController(),
-  };
+  final _controller = TextEditingController();
   final _focus = FocusNode();
-
-  TextEditingController get _controller => _controllers[_kind]!;
 
   @override
   void initState() {
     super.initState();
-    for (final controller in _controllers.values) {
-      controller.addListener(_changed);
-    }
+    _controller.addListener(_changed);
   }
 
   @override
   void dispose() {
-    for (final controller in _controllers.values) {
-      controller.dispose();
-    }
+    _controller.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -87,17 +78,18 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(
       context.push(
         AppRoutes.analysis,
-        extra: AnalysisRequest(_kind, _controller.text),
+        extra: requestForInput(_controller.text, parser: _parser),
       ),
     );
   }
 
-  /// Adresse effectivement analysée quand le schéma est ajouté d'office.
+  /// Adresse effectivement analysée quand le texte est un lien seul dont le
+  /// schéma est ajouté d'office.
   String? _schemePreview() {
-    if (_kind != AnalysisKind.link) return null;
-    final text = _controller.text.trim();
-    if (text.isEmpty) return null;
-    final parsed = _parser.parse(text);
+    if (_controller.text.trim().isEmpty) return null;
+    final request = requestForInput(_controller.text, parser: _parser);
+    if (request.kind != AnalysisKind.link) return null;
+    final parsed = _parser.parse(request.text);
     if (parsed is! ParsedUrl || parsed.hasExplicitScheme) return null;
     return UrlMasking.truncate(UrlMasking.maskedHref(parsed), 120);
   }
@@ -107,25 +99,21 @@ class _HomeScreenState extends State<HomeScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
-    final isLink = _kind == AnalysisKind.link;
     final preview = _schemePreview();
     final field = TextField(
-      key: ValueKey(_kind),
       controller: _controller,
       focusNode: _focus,
-      keyboardType: isLink ? TextInputType.url : TextInputType.multiline,
-      textInputAction: isLink ? TextInputAction.go : TextInputAction.newline,
-      autocorrect: !isLink,
-      enableSuggestions: !isLink,
-      minLines: isLink ? 1 : 4,
-      maxLines: isLink ? 4 : 10,
-      onSubmitted: isLink ? (_) => _analyze() : null,
+      keyboardType: TextInputType.multiline,
+      textInputAction: TextInputAction.newline,
+      // Un lien collé ne doit pas être « corrigé » par le clavier.
+      autocorrect: false,
+      enableSuggestions: false,
+      minLines: 3,
+      maxLines: 10,
       decoration: InputDecoration(
-        labelText: isLink
-            ? l10n.homeLinkFieldLabel
-            : l10n.homeMessageFieldLabel,
-        hintText: isLink ? l10n.homeLinkFieldHint : l10n.homeMessageFieldHint,
-        alignLabelWithHint: !isLink,
+        labelText: l10n.homeFieldLabel,
+        hintText: l10n.homeFieldHint,
+        alignLabelWithHint: true,
         suffixIcon: _controller.text.isEmpty
             ? null
             : IconButton(
@@ -190,14 +178,6 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 20),
             Appear(
               index: 1,
-              child: _ModeSwitch(
-                selected: _kind,
-                onSelected: (kind) => setState(() => _kind = kind),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Appear(
-              index: 2,
               child: SoftCard(
                 radius: 24,
                 child: Column(
@@ -228,11 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         icon: const Icon(Icons.verified_user_outlined),
-                        label: Text(
-                          isLink
-                              ? l10n.homeAnalyzeLink
-                              : l10n.homeAnalyzeMessage,
-                        ),
+                        label: Text(l10n.homeAnalyze),
                         onPressed: _canAnalyze ? _analyze : null,
                       ),
                     ),
@@ -265,7 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 24),
             Appear(
-              index: 3,
+              index: 2,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -319,128 +295,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Choix « Lien » ou « Message » : deux segments sur une piste grise, le
-/// segment choisi en blanc, légèrement surélevé.
-class _ModeSwitch extends StatelessWidget {
-  const new({required this.selected, required this.onSelected});
-
-  final AnalysisKind selected;
-  final ValueChanged<AnalysisKind> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = SafeLinkColors.of(context);
-    return Semantics(
-      label: l10n.homeModeLabel,
-      container: true,
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            for (final (kind, icon, label) in [
-              (AnalysisKind.link, Icons.link_rounded, l10n.homeModeLink),
-              (AnalysisKind.message, Icons.sms_outlined, l10n.homeModeMessage),
-            ])
-              Expanded(
-                child: _Segment(
-                  icon: icon,
-                  label: label,
-                  selected: selected == kind,
-                  onTap: () => onSelected(kind),
-                  shadow: colors.cardShadow,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  const new({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    required this.shadow,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final List<BoxShadow> shadow;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final duration = reduceMotion(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 220);
-    return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      child: AnimatedContainer(
-        duration: duration,
-        curve: Curves.easeOutCubic,
-        constraints: const BoxConstraints(minHeight: 48),
-        decoration: BoxDecoration(
-          color: selected ? scheme.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: selected ? shadow : const [],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ExcludeSemantics(
-                    child: Icon(
-                      icon,
-                      size: 20,
-                      color: selected
-                          ? scheme.primary
-                          : SafeLinkColors.of(context).textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      label,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontSize: 16,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                        color: selected
-                            ? scheme.onSurface
-                            : SafeLinkColors.of(context).textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

@@ -16,13 +16,12 @@ const Map<String, Object> enabled = {
 
 Future<void> analyzeLink(WidgetTester tester, String url) async {
   await flow.enterText(tester, url);
-  await flow.analyze(tester, 'Analyser le lien');
+  await flow.analyze(tester, 'Vérifier');
 }
 
 Future<void> analyzeMessage(WidgetTester tester, String text) async {
-  await flow.selectMessageMode(tester);
   await flow.enterText(tester, text);
-  await flow.analyze(tester, 'Analyser le message');
+  await flow.analyze(tester, 'Vérifier');
 }
 
 Future<void> tapText(WidgetTester tester, String text) async {

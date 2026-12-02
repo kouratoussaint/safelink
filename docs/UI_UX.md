@@ -76,8 +76,9 @@ clair, aéré, épuré.
   le lien complet avec ce domaine surligné.
 - **« Pourquoi ? »** en grille de deux vignettes (une seule colonne si le
   texte est grossi) ; **« Que faire ? »** en lignes d'une même carte.
-- **Accueil** : titre, phrase d'accroche, choix Lien / Message en segments,
-  carte de saisie (champ, puis « Coller » dessous, puis « Analyser »), puis « Plus rapide » :
+- **Accueil** : titre, phrase d'accroche, carte de saisie avec un **seul
+  champ** « Lien ou message » (02/12/2026, demande du porteur : plus de
+  choix Lien / Message), puis « Coller » dessous, puis « Vérifier » ; puis « Plus rapide » :
   scanner un QR code (en tête), vérifier une capture d'écran, vérifier un
   fichier APK, partager. Plus d'exemples inventés (retirés à la demande du
   porteur, 01/12/2026).
@@ -198,18 +199,22 @@ montrés qu'à qui le demande.
   l'analyse montre un radar qui tourne et les étapes « Sur le téléphone »
   puis « En ligne ». Si Android demande de réduire les animations, tout
   est affiché d'emblée.
-- **Accueil** : bouclier animé, deux grandes vignettes « Lien » et
-  « Message » avec un exemple (« Un SMS, un message WhatsApp »), grands
-  boutons « Coller » et « Analyser ».
+- **Accueil** : bouclier animé, un seul champ « Lien ou message », grands
+  boutons « Coller » et « Vérifier » (les vignettes « Lien » et « Message »
+  ont été remplacées par ce champ unique le 02/12/2026).
 
 ## Analyse et résultats
 
 - Première ouverture : trois étapes (mission, limites, confidentialité),
   puis l'Accueil. Rien n'est demandé : ni compte, ni autorisation.
-- Accueil : vignettes « Lien » ou « Message », champ de saisie,
-  « Coller », « Analyser ». Le presse-papiers n'est lu qu'à l'appui sur « Coller ».
-  Quand `https://` est ajouté d'office, l'adresse réellement analysée est
-  affichée sous le champ.
+- Accueil : un seul champ « Lien ou message », « Coller », « Vérifier ».
+  SafeLink décide seul (`requestForInput`) : un lien seul, avec ou sans
+  `https://`, ponctuation autour permise, ou une autre adresse
+  (`mailto:`, `tel:`…) est analysé comme lien ; tout le reste comme
+  message, liens compris (un message avec plusieurs liens est analysé en
+  entier, sans demander lequel). Le presse-papiers n'est lu qu'à l'appui
+  sur « Coller ». Quand `https://` est ajouté d'office, l'adresse
+  réellement analysée est affichée sous le champ.
 - Pendant l'analyse : radar animé, sans pourcentage inventé, « Analyse en
   cours… » et la liste des étapes réellement faites, chacune à venir
   (cercle vide), en cours (petit indicateur) ou faite (coche verte) :

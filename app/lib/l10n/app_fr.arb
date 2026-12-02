@@ -77,17 +77,13 @@
       }
     }
   },
-  "homeModeLabel": "Que voulez-vous vérifier ?",
+  "homeFieldLabel": "Lien ou message",
+  "homeFieldHint": "Collez ici le lien ou le message reçu",
+  "homeAnalyze": "Vérifier",
   "homeModeLink": "Lien",
   "homeModeMessage": "Message",
-  "homeLinkFieldLabel": "Lien à vérifier",
-  "homeLinkFieldHint": "Collez un lien ici (https://…)",
-  "homeMessageFieldLabel": "Message à vérifier",
-  "homeMessageFieldHint": "Collez le texte du message reçu",
   "homePaste": "Coller",
   "homeClear": "Effacer le texte",
-  "homeAnalyzeLink": "Analyser le lien",
-  "homeAnalyzeMessage": "Analyser le message",
   "homeSchemePreview": "Sera analysé comme : {url}",
   "@homeSchemePreview": {
     "placeholders": {

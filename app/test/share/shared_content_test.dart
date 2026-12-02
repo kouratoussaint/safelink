@@ -10,6 +10,42 @@ AnalysisRequest analyzed(SharePlan plan) => (plan as AnalyzeShared).request;
 ChooseShared chosen(SharePlan plan) => plan as ChooseShared;
 
 void main() {
+  group('champ unique de l’accueil', () {
+    AnalysisRequest input(String text) => requestForInput(text);
+
+    test('un lien seul, avec ou sans https, ponctuation autour : lien', () {
+      for (final (text, url) in [
+        ('https://orange-verif.top/login', 'https://orange-verif.top/login'),
+        ('  https://a.top/x.  ', 'https://a.top/x'),
+        ('lefaso.net', 'lefaso.net'),
+        ('www.orange.bf', 'www.orange.bf'),
+        ('hxxp://orange-gain[.]xyz/retrait', 'http://orange-gain.xyz/retrait'),
+      ]) {
+        final request = input(text);
+        expect(request.kind, AnalysisKind.link, reason: text);
+        expect(request.text, url, reason: text);
+      }
+    });
+
+    test('autre adresse (mailto:, tel:) : lien, pour l’expliquer', () {
+      expect(input(' mailto:contact@exemple.bf ').kind, AnalysisKind.link);
+      expect(input('tel:+22670000000').text, 'tel:+22670000000');
+    });
+
+    test('texte, texte avec lien, plusieurs liens : message entier', () {
+      for (final text in [
+        'Votre compte est bloqué, appelez le 70 00 00 00',
+        'Bonjour, votre colis attend : https://a.top',
+        'https://a.top https://b.top',
+        'Bonjour:',
+      ]) {
+        final request = input(text);
+        expect(request.kind, AnalysisKind.message, reason: text);
+        expect(request.text, text);
+      }
+    });
+  });
+
   group('lecture du partage envoyé par Android', () {
     test('ce qui n’est pas un partage est ignoré', () {
       expect(SharedContent.fromPlatform(null), isNull);

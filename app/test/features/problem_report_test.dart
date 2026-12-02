@@ -102,7 +102,7 @@ void main() {
       analysisService: flow.ControlledService(failFirst: true),
     );
     await flow.enterText(tester, 'https://lefaso.net/');
-    await flow.analyze(tester, 'Analyser le lien');
+    await flow.analyze(tester, 'Vérifier');
     expect(find.text('L’analyse n’a pas abouti'), findsOneWidget);
     await tester.tap(find.text('Signaler un problème'));
     await tester.pumpAndSettle();

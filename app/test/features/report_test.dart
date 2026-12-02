@@ -156,7 +156,7 @@ void main() {
         tester,
         'https://orange-verif.top/login?id=123&token=secret',
       );
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
       await flow.scrollTo(tester, find.text('Signaler l’arnaque'));
 
       // Annuler : rien n'est copié ni ouvert.
@@ -189,7 +189,7 @@ void main() {
       flow.FakeClipboard(null).install(tester);
       await pumpSafeLinkApp(tester, outgoingShare: outgoing);
       await flow.enterText(tester, 'https://orange-verif.top/login');
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
       await _tapRow(tester, 'Signaler à Alerte-BCLCC');
       expect(find.textContaining('alerte.bclcc.gov.bf'), findsOneWidget);
       await tester.tap(find.text('Ouvrir la page'));
@@ -201,7 +201,7 @@ void main() {
     testWidgets('lien sans indice : rien à signaler', (tester) async {
       await pumpSafeLinkApp(tester);
       await flow.enterText(tester, 'https://www.orange.bf/');
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
       await flow.scrollTo(tester, find.text('Partager le résultat en image'));
       expect(find.text('Signaler l’arnaque'), findsNothing);
     });
@@ -212,13 +212,12 @@ void main() {
       final outgoing = FakeOutgoingShare();
       flow.FakeClipboard(null).install(tester);
       await pumpSafeLinkApp(tester, outgoingShare: outgoing);
-      await flow.selectMessageMode(tester);
       await flow.enterText(
         tester,
         'Service client Orange : votre compte sera bloqué. Confirmez sur '
         'https://orange-verif.top/login?id=123 ou sur https://www.orange.bf/',
       );
-      await flow.analyze(tester, 'Analyser le message');
+      await flow.analyze(tester, 'Vérifier');
       await _tapRow(tester, 'Signaler le lien à Google');
       await tester.tap(find.text('Ouvrir la page'));
       await tester.pumpAndSettle();
