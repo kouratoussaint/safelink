@@ -27,3 +27,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0019](0019-donnees-signees.md) | Données de référence par fichier signé | Accepté (lot K) |
 | [0020](0020-notifications-arnaques.md) | Notifications des arnaques du moment | Accepté (lot K) |
 | [0021](0021-messages-anglais.md) | Messages en anglais | Accepté (lot H) |
+| [0022](0022-voix-langues-nationales.md) | Voix en langues nationales | Accepté (lot H) |

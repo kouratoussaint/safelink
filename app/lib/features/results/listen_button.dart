@@ -5,15 +5,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
+import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
-/// Bouton « Écouter » : lit [text] à voix haute avec la voix du téléphone.
-/// Un second appui arrête la lecture.
+/// Bouton « Écouter » : lit [text] à voix haute avec la voix du téléphone,
+/// ou [clips] avec les enregistrements de la langue nationale choisie dans
+/// les paramètres (s'ils sont tous là pour le verdict). Un second appui
+/// arrête la lecture.
 class ListenButton extends ConsumerStatefulWidget {
-  const new({required this.text, this.background, this.foreground, super.key});
+  const new({
+    required this.text,
+    this.clips = const [],
+    this.background,
+    this.foreground,
+    super.key,
+  });
 
   /// Texte lu, en phrases courtes.
   final String text;
+
+  /// Enregistrements en langue nationale, dans l'ordre (voir `Speech`).
+  final List<String> clips;
 
   /// Fond du bouton ; à défaut, la teinte secondaire du thème.
   final Color? background;
@@ -28,20 +40,40 @@ class ListenButton extends ConsumerStatefulWidget {
 class _ListenButtonState extends ConsumerState<ListenButton> {
   bool _speaking = false;
   Speaker? _speaker;
+  VoicePlayer? _player;
+
+  Future<void> _stop() async {
+    await _speaker?.stop();
+    await _player?.stop();
+  }
 
   Future<void> _toggle() async {
     final speaker = ref.read(speakerProvider);
+    final player = ref.read(voicePlayerProvider);
     _speaker = speaker;
+    _player = player;
     if (_speaking) {
-      await speaker.stop();
-      if (mounted) setState(() => _speaking = false);
+      // Avant d'attendre l'arrêt : la lecture interrompue ne doit pas
+      // passer à la voix du téléphone.
+      setState(() => _speaking = false);
+      await _stop();
       return;
     }
+    final files = ref
+        .read(voiceRecordingsProvider)
+        .value
+        ?.filesFor(ref.read(voiceLanguageProvider), widget.clips);
     setState(() => _speaking = true);
-    final ok = await speaker.speak(widget.text);
+    var ok = false;
+    if (files != null && files.isNotEmpty) {
+      ok = await player.play(files);
+    }
+    // Sans enregistrement, ou s'il n'a pas pu être lu : voix du téléphone.
+    if (!ok && mounted && _speaking) ok = await speaker.speak(widget.text);
     if (!mounted) return;
+    final stopped = !_speaking;
     setState(() => _speaking = false);
-    if (!ok) {
+    if (!ok && !stopped) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -54,13 +86,18 @@ class _ListenButtonState extends ConsumerState<ListenButton> {
 
   @override
   void dispose() {
-    if (_speaking) unawaited(_speaker?.stop());
+    if (_speaking) unawaited(_stop());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Inventaire des enregistrements prêt avant le premier appui.
+    if (widget.clips.isNotEmpty &&
+        ref.watch(voiceLanguageProvider).isRecorded) {
+      ref.watch(voiceRecordingsProvider);
+    }
     return FilledButton.tonalIcon(
       style: FilledButton.styleFrom(
         minimumSize: const Size(150, 48),

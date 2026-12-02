@@ -31,6 +31,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 class QuickCheckActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
+    private var closeVoice: (() -> Unit)? = null
 
     /** Lecture du presse-papiers, pas encore prise par l'interface. */
     private var pending: Map<String, Any?>? = null
@@ -53,6 +54,7 @@ class QuickCheckActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        closeVoice = VoicePlayer.register(flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -82,6 +84,8 @@ class QuickCheckActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         channel?.setMethodCallHandler(null)
         channel = null
+        closeVoice?.invoke()
+        closeVoice = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
