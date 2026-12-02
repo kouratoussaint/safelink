@@ -20,7 +20,10 @@ du moment » ([ADR 0019](adr/0019-donnees-signees.md), issue #78).
    `app/lib/features/data/reference_data.dart`), puis le contenu.
    Elle n'utilise le fichier que s'il est plus récent que ses données
    embarquées et que le fichier déjà reçu. Sinon, rien ne change.
-4. La version est la date du dernier commit qui a modifié les données. Les
+4. Android 7.0 ne connaît pas la racine ISRG Root X1 du stockage de
+   GitHub : elle est ajoutée pour `*.githubusercontent.com` seulement
+   (ADR 0020).
+5. La version est la date du dernier commit qui a modifié les données. Les
    APK publiés embarquent la même valeur
    (`--dart-define=SAFELINK_DATA_VERSION`).
 

@@ -14,6 +14,9 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
   notification seulement pour une arnaque jamais vue (ADR 0020).
 - Permissions « normales » ajoutées par WorkManager : état du réseau,
   redémarrage, maintien en éveil.
+- Android 7.0 : racine ISRG Root X1 ajoutée pour le stockage de GitHub
+  seulement ; sans elle, ni les listes ni les alertes n'arrivaient sur ce
+  système.
 
 ### Corrigé — Fichier de données de même version que l'APK
 

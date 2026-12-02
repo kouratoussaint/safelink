@@ -39,3 +39,12 @@ fermée, donc depuis une tâche Android en arrière-plan.
 - APK des tests (`SAFELINK_E2E`) : la vérification part aussi tout de
   suite, sans arnaque déjà vue. Le test émulateur `notifications_arnaques`
   attend la notification.
+- **Android 7.0** : le stockage de GitHub (`*.githubusercontent.com`)
+  présente une chaîne Let's Encrypt qui remonte à ISRG Root X1, racine
+  absente d'Android 7.0. Le test émulateur échouait avec « Trust anchor for
+  certification path not found ». Cette racine (empreinte SHA-256
+  96:BC:EC:…:08:C6) est donc ajoutée **pour ces sites seulement** :
+  `network_security_config.xml` côté Android, `SecurityContext` du
+  téléchargement côté Dart. La signature Ed25519 reste vérifiée en plus.
+- Le travail Android note son résultat dans le journal (étiquette
+  `SafeLinkArnaques`), jamais d'adresse.

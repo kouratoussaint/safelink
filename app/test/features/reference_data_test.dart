@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/data/isrg_root_x1.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/transports.dart';
@@ -353,6 +354,28 @@ void main() {
       expect(container.read(referenceDataProvider).value, isNull);
     });
   });
+
+  test(
+    'racine ISRG Root X1 : empreinte attendue, acceptée par dart:io',
+    () async {
+      final body = isrgRootX1Pem
+          .split('\n')
+          .where((l) => l.isNotEmpty && !l.startsWith('-----'))
+          .join();
+      final digest = await Sha256().hash(base64.decode(body));
+      expect(
+        digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
+        '96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6',
+      );
+      expect(dataSecurityContext, returnsNormally);
+      expect(
+        File('android/app/src/main/res/raw/isrg_root_x1.pem')
+            .readAsStringSync()
+            .trim(),
+        isrgRootX1Pem.trim(),
+      );
+    },
+  );
 
   test('l’analyse utilise les marques reçues', () async {
     final bundle = await openDataEnvelope(

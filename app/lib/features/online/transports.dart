@@ -213,6 +213,7 @@ final class IoHttpTransport implements HttpTransport {
   const new({
     this.timeout = const Duration(seconds: 8),
     this.maxBytes = _maxResponseBytes,
+    this.securityContext,
   });
 
   /// Délai maximal d'une requête.
@@ -220,6 +221,9 @@ final class IoHttpTransport implements HttpTransport {
 
   /// Taille maximale de la réponse.
   final int maxBytes;
+
+  /// Certificats de confiance ; `null` : ceux du système.
+  final SecurityContext? securityContext;
 
   @override
   Future<HttpReply> get(Uri uri, {Map<String, String> headers = const {}}) =>
@@ -232,7 +236,7 @@ final class IoHttpTransport implements HttpTransport {
     if (uri.scheme != 'https') {
       throw const OnlineLookupException('INSECURE');
     }
-    final client = HttpClient()
+    final client = HttpClient(context: securityContext)
       ..connectionTimeout = timeout
       ..userAgent = 'SafeLink'
       ..autoUncompress = true;
