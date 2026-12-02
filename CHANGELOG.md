@@ -6,6 +6,14 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Widget « Coller et vérifier » (lot L, issue #80)
+
+- Widget d'écran d'accueil : copiez un lien ou un message, touchez
+  « Coller et vérifier » ; le panneau rapide s'ouvre, comme avec la tuile
+  du volet. Aucune permission ajoutée.
+- Paramètres › Raccourcis : « Ajouter » le pose sur l'écran d'accueil
+  (Android 8+, selon l'écran d'accueil), sinon la marche à suivre.
+
 ### Ajouté — Notifications des arnaques du moment (lot K, issue #79)
 
 - Réglage « Prévenir des nouvelles arnaques », désactivé par défaut, avec

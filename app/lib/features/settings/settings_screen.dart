@@ -320,12 +320,19 @@ class _ShortcutSettingsState extends ConsumerState<_ShortcutSettings> {
     });
   }
 
+  Future<void> _pinWidget() async {
+    final l10n = AppLocalizations.of(context);
+    final shown = await ref.read(shortcutsProvider).pinWidget();
+    _snack(shown ? l10n.settingsWidgetConfirm : l10n.settingsWidgetManual);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = SafeLinkColors.of(context);
     final primary = Theme.of(context).colorScheme.primary;
     final canRequest = ref.watch(canRequestTileProvider).value ?? false;
+    final canPin = ref.watch(canPinWidgetProvider).value ?? false;
     final bubble = ref.watch(bubbleStateProvider).value ?? const BubbleState();
     final bubbleBadge = PictoBadge(
       icon: Icons.bubble_chart_outlined,
@@ -366,6 +373,27 @@ class _ShortcutSettingsState extends ConsumerState<_ShortcutSettings> {
                   ),
                   onPressed: _addTile,
                   child: Text(l10n.settingsTileAdd),
+                )
+              : null,
+        ),
+        CardRow(
+          leading: PictoBadge(
+            icon: Icons.widgets_outlined,
+            color: primary,
+            size: 40,
+          ),
+          title: l10n.settingsWidgetTitle,
+          subtitle: canPin
+              ? l10n.settingsWidgetBody
+              : l10n.settingsWidgetManual,
+          trailing: canPin
+              ? FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  onPressed: _pinWidget,
+                  child: Text(l10n.settingsWidgetAdd),
                 )
               : null,
         ),

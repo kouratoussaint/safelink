@@ -437,6 +437,36 @@ def test_panneau_rapide(d: Device) -> None:
     d.wait_gone('Vérification rapide')
 
 
+def test_widget(d: Device) -> None:
+    """Widget « Coller et vérifier » : déclaré ; dès Android 8, ajouté à l'écran d'accueil puis touché : panneau rapide."""
+    if 'PasteCheckWidget' not in sh('dumpsys appwidget', check=False):
+        raise Failure('widget non déclaré à Android')
+    if d.api < 26:
+        # Avant Android 8, pas d'ajout proposé par l'appli : déclaré suffit.
+        return
+    d.home()
+    d.tap('Paramètres')
+    d.scroll_to('Coller et vérifier')
+    screen = d.dump()
+    row = screen.find('Coller et vérifier')
+    buttons = [n for n in screen.nodes if n['area'] > 0
+               and norm('Ajouter') in (n['text'], n['desc'])]
+    if not row or not buttons:
+        raise Failure('bouton « Ajouter » du widget introuvable')
+    button = min(buttons, key=lambda n: abs(n['center'][1] - row['center'][1]))
+    sh('input tap {} {}'.format(*button['center']))
+    # Confirmation de l'écran d'accueil (Launcher3).
+    d.tap('Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY',
+          'Ajouter automatiquement', "Ajouter à l'écran d'accueil", timeout=30)
+    sh('input keyevent 3')
+    time.sleep(2)
+    d.tap('Coller et vérifier')
+    d.wait_for('Vérification rapide', timeout=60)
+    d.wait_for('Rien n')
+    d.tap('Fermer')
+    d.wait_gone('Vérification rapide')
+
+
 def test_bulle(d: Device) -> None:
     """Bulle flottante : indisponible avant Android 8 ; sinon activée, service et notification présents, puis désactivée."""
     d.home()
@@ -527,6 +557,7 @@ TESTS = [
     test_partage_image,
     test_selection_de_texte,
     test_panneau_rapide,
+    test_widget,
     test_bulle,
     test_scanner,
     test_notifications_arnaques,

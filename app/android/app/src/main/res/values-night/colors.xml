@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget « Coller et vérifier » (thème sombre). -->
+    <color name="widget_background">#FF0E2A44</color>
+    <color name="widget_text">#FFFFFFFF</color>
+    <color name="widget_text_secondary">#FFB8C7D6</color>
+</resources>

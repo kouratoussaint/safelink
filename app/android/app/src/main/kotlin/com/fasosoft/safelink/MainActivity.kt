@@ -199,6 +199,8 @@ class MainActivity : FlutterActivity() {
                     "canRequestTile" ->
                         result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                     "requestTile" -> requestTile(result)
+                    "canPinWidget" -> result.success(PasteCheckWidget.canPin(this@MainActivity))
+                    "pinWidget" -> result.success(PasteCheckWidget.pin(this@MainActivity))
                     "bubbleState" -> result.success(BubbleService.state(this@MainActivity))
                     "openOverlaySettings" -> {
                         result.success(openOverlaySettings())

@@ -91,6 +91,14 @@ abstract interface class ShortcutsPlatform {
   /// Propose d'ajouter la tuile au volet.
   Future<TileRequest> requestTile();
 
+  /// L'écran d'accueil sait proposer l'ajout du widget « Coller et
+  /// vérifier » (Android 8 et plus, selon l'écran d'accueil).
+  Future<bool> canPinWidget();
+
+  /// Demande à l'écran d'accueil d'ajouter le widget ; `true` si la demande
+  /// a été montrée (l'utilisateur confirme ensuite).
+  Future<bool> pinWidget();
+
   /// État de la bulle.
   Future<BubbleState> bubbleState();
 
@@ -143,6 +151,22 @@ final class PlatformShortcuts implements ShortcutsPlatform {
       return const BubbleState();
     } on MissingPluginException {
       return const BubbleState();
+    }
+  }
+
+  @override
+  Future<bool> canPinWidget() => _flag('canPinWidget');
+
+  @override
+  Future<bool> pinWidget() => _flag('pinWidget');
+
+  Future<bool> _flag(String method) async {
+    try {
+      return await _channel.invokeMethod<bool>(method) ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
     }
   }
 
@@ -220,5 +244,11 @@ final bubbleStateProvider = FutureProvider<BubbleState>(
 /// Le téléphone sait proposer l'ajout de la tuile.
 final canRequestTileProvider = FutureProvider<bool>(
   (ref) => ref.watch(shortcutsProvider).canRequestTile(),
+  retry: (_, _) => null,
+);
+
+/// L'écran d'accueil sait proposer l'ajout du widget.
+final canPinWidgetProvider = FutureProvider<bool>(
+  (ref) => ref.watch(shortcutsProvider).canPinWidget(),
   retry: (_, _) => null,
 );

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
+import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 
 import '../helpers/fake_shortcuts.dart';
@@ -127,6 +128,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(shortcuts.requests, 1);
       expect(find.text('Tuile ajoutée au volet.'), findsOneWidget);
+    });
+
+    group('widget « Coller et vérifier »', () {
+      final row = find.ancestor(
+        of: find.text('Widget «\u00a0Coller et vérifier\u00a0»'),
+        matching: find.byType(CardRow),
+      );
+
+      Future<void> openWidgetRow(WidgetTester tester) async {
+        await tapDestination(tester, 'Paramètres');
+        await tester.scrollUntilVisible(row, 200);
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('écran d’accueil compatible : « Ajouter » le propose', (
+        tester,
+      ) async {
+        final shortcuts = FakeShortcuts(canPin: true);
+        await pumpSafeLinkApp(tester, shortcuts: shortcuts);
+        await openWidgetRow(tester);
+        await tester.tap(
+          find.descendant(of: row, matching: find.text('Ajouter')),
+        );
+        await tester.pumpAndSettle();
+        expect(shortcuts.pinRequests, 1);
+        expect(
+          find.text('Confirmez l’ajout sur l’écran d’accueil.'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('demande non montrée : la marche à suivre', (tester) async {
+        await pumpSafeLinkApp(
+          tester,
+          shortcuts: FakeShortcuts(canPin: true, pinShown: false),
+        );
+        await openWidgetRow(tester);
+        await tester.tap(
+          find.descendant(of: row, matching: find.text('Ajouter')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('appui long sur l’écran d’accueil'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('écran d’accueil incompatible : sans bouton', (tester) async {
+        await pumpSafeLinkApp(tester);
+        await openWidgetRow(tester);
+        expect(
+          find.descendant(of: row, matching: find.text('Ajouter')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: row, matching: find.textContaining('appui long')),
+          findsOneWidget,
+        );
+      });
     });
 
     testWidgets('tuile refusée : dit qu’elle n’est pas ajoutée', (

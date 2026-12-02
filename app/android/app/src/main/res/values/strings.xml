@@ -5,6 +5,9 @@
     <!-- Tuile du volet des réglages rapides. -->
     <string name="tile_label">SafeLink</string>
     <string name="tile_subtitle">Vérifier le lien copié</string>
+    <string name="widget_label">Coller et vérifier</string>
+    <string name="widget_hint">Lien ou message copié</string>
+    <string name="widget_description">Vérifie le lien ou le message copié, sans ouvrir SafeLink.</string>
     <!-- Bulle flottante. -->
     <string name="bubble_channel">Bulle SafeLink</string>
     <string name="scam_channel">Arnaques du moment</string>

@@ -31,8 +31,10 @@ Règles :
 
 - « Vérifier avec SafeLink » dans le menu de sélection de texte : même
   écran que le partage, titre « Texte sélectionné ».
-- Tuile « SafeLink — Vérifier le lien copié » dans le volet du haut, bulle
-  flottante et notification de la bulle : ouvrent le **panneau rapide**.
+- Tuile « SafeLink — Vérifier le lien copié » dans le volet du haut, widget
+  d'écran d'accueil « Coller et vérifier » (pastille bouclier turquoise,
+  carte claire ou sombre, issue #80), bulle flottante et notification de la
+  bulle : ouvrent le **panneau rapide**.
 - Panneau rapide : carte qui monte du bas (82 % de la hauteur au plus),
   fond « canevas », coins de 28 dp, application du dessous assombrie et
   visible en haut. En-tête : symbole SafeLink, « Vérification rapide »,
