@@ -281,17 +281,41 @@ void main() {
       expect(http.requests, isEmpty);
     });
 
-    test('données embarquées plus récentes : fichier reçu ignoré', () async {
+    test('même version que les données embarquées : utilisée', () async {
+      // Cas réel : l'APK et le fichier publié viennent du même commit des
+      // données ; seul le fichier apporte les arnaques du moment.
+      final envelope = await _envelope(_payload(10));
       final container = await _container(
-        http: FakeHttpTransport((_) => _ok(Uint8List(0))),
-        embedded: 20,
+        http: FakeHttpTransport((_) => _ok(envelope)),
+        embedded: 10,
+      );
+      await container.read(referenceDataProvider.notifier).refreshIfDue();
+      expect(container.read(referenceDataProvider).value?.version, 10);
+      final next = await _container(
+        http: FakeHttpTransport((_) => _ok(envelope)),
+        embedded: 10,
         preferences: {
-          ReferenceDataController.storageKey: utf8.decode(
-            await _envelope(_payload(10)),
-          ),
+          ReferenceDataController.storageKey: utf8.decode(envelope),
         },
       );
-      expect(await container.read(referenceDataProvider.future), isNull);
+      expect((await next.read(referenceDataProvider.future))?.version, 10);
+    });
+
+    test('données embarquées plus récentes : fichier ignoré', () async {
+      final stale = await _envelope(_payload(10));
+      final stored = await _container(
+        http: FakeHttpTransport((_) => _ok(stale)),
+        embedded: 20,
+        preferences: {ReferenceDataController.storageKey: utf8.decode(stale)},
+      );
+      expect(await stored.read(referenceDataProvider.future), isNull);
+
+      final downloaded = await _container(
+        http: FakeHttpTransport((_) => _ok(stale)),
+        embedded: 20,
+      );
+      await downloaded.read(referenceDataProvider.notifier).refreshIfDue();
+      expect(downloaded.read(referenceDataProvider).value, isNull);
     });
 
     test('rien n’est cherché hors ligne ou sans clé publique', () async {

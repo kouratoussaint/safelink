@@ -153,8 +153,10 @@ class ReferenceDataController extends AsyncNotifier<DataBundle?> {
         utf8.encode(stored),
         publicKey: key,
       );
-      // Une version de l'appli plus récente embarque déjà mieux.
-      if (bundle.version <= ref.read(embeddedDataVersionProvider)) return null;
+      // Une version de l'appli plus récente embarque déjà mieux. À version
+      // égale, le fichier est gardé : mêmes marques, et les arnaques du
+      // moment, qui ne sont jamais embarquées.
+      if (bundle.version < ref.read(embeddedDataVersionProvider)) return null;
       return bundle;
     } on DataUpdateException {
       return null;
@@ -179,10 +181,12 @@ class ReferenceDataController extends AsyncNotifier<DataBundle?> {
       if (bytes == null) return;
       final bundle = await openDataEnvelope(bytes, publicKey: key);
       final current = await future;
-      final known = current == null
-          ? ref.read(embeddedDataVersionProvider)
-          : current.version;
-      if (bundle.version <= known) return;
+      // Plus récent que le fichier gardé ; sans fichier, au moins aussi
+      // récent que les données embarquées (voir build).
+      final usable = current == null
+          ? bundle.version >= ref.read(embeddedDataVersionProvider)
+          : bundle.version > current.version;
+      if (!usable) return;
       await preferences.setString(storageKey, utf8.decode(bytes));
       state = AsyncData(bundle);
     } on DataUpdateException {
