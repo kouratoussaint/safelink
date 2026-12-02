@@ -195,13 +195,17 @@ final class MessageExtractor {
 
   static final _ussd = RegExp(r'(?<![\w*#])[*#]\d{1,4}(?:\*\d{1,20})*#');
 
+  // Milliers séparés par une espace, un point ou, à l'anglaise, une
+  // virgule (« 10,000 F ») ; centimes après une virgule (« 10,50 F »).
   static final _amount = RegExp(
-    r'(?<![\d.,])(\d{1,3}(?:[ .]\d{3})+|\d+)(?:,\d{1,2})?\s?'
+    r'(?<![\d.,])(\d{1,3}(?:[ .]\d{3})+|\d{1,3}(?:,\d{3})+|\d+)'
+    r'(?:,\d{1,2})?\s?'
     r'(?:f\s?cfa|cfa|xof|francs?(?:\s?cfa)?|frs?|f)(?![a-z])',
   );
 
   static final _amountPrefix = RegExp(
-    r'(?<![a-z])(?:fcfa|xof)\s?(\d{1,3}(?:[ .]\d{3})+|\d+)(?![\d])',
+    r'(?<![a-z])(?:fcfa|xof)\s?(\d{1,3}(?:[ .]\d{3})+|\d{1,3}(?:,\d{3})+|'
+    r'\d+)(?![\d])',
   );
 
   static final _internationalPhone = RegExp(

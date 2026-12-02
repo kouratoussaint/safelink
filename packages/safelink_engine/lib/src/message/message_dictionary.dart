@@ -3,6 +3,7 @@
 // ignore_for_file: missing_whitespace_between_adjacent_strings
 
 import 'package:meta/meta.dart';
+import 'package:safelink_engine/src/message/message_grammar.dart';
 
 /// Catégorie d'indice dans le texte d'un message (cahier des charges,
 /// F03bis), plus les variantes locales.
@@ -86,7 +87,11 @@ final class MessageDictionary {
     required this.returnRequests,
     required this.dialVerbs,
     required this.linkActionVerbs,
-  });
+    MessageGrammar? grammar,
+  }) : grammar = grammar ?? MessageGrammar.french;
+
+  /// Mots-outils de la langue du dictionnaire : négations, pronoms…
+  final MessageGrammar grammar;
 
   /// Version du dictionnaire, citée dans les résultats.
   final String version;
@@ -361,5 +366,265 @@ final class MessageDictionary {
         'connecte-toi|mettez a jour|verifiez|reactivez|suivez|'
         'rendez-vous|accedez|recuperez|reclamez|payez|inscrivez-vous|'
         'telechargez|installez|ouvrez|activez|completez|renseignez)',
+  );
+
+  /// Dictionnaire anglais : arnaques aux codes, faux gains et héritages,
+  /// offres d'emploi, placements en cryptomonnaie, colis bloqués.
+  static final MessageDictionary english = MessageDictionary(
+    version: 'en-1.0.0',
+    grammar: MessageGrammar.english,
+    // « send you » décrit l'envoi d'un code au destinataire, pas une
+    // demande : « we will send you a code ».
+    transmissionVerbs:
+        r'(?:(?:re)?send(?:ing)?(?! (?:you|u)(?![a-z]))|forward\w*|'
+        'shar(?:e|ing)|giv(?:e|ing)(?! (?:you|u)(?![a-z]))|tell(?:ing)?|'
+        r'provid(?:e|ing)|submit\w*|dictat\w*|read (?:out|back)|'
+        'repl(?:y|ies)(?: with)?|text (?:me|us)|whatsapp (?:me|us)|'
+        r'(?:i|we) need|request\w*|ask\w*)',
+    entryVerbs:
+        r'(?:enter\w*|type|typing|input|fill(?:ing)? in|key in|'
+        r'confirm\w*|validat\w*|verify)',
+    // « code » seul, sauf les codes qui ne donnent accès à rien d'important
+    // (« promo code », « postal code », « dress code »…).
+    secrets:
+        '(?:(?<!(?:promo|promotional|discount|postal|zip|area|country|qr|'
+        'bar|dress|source|referral|coupon|voucher|wifi|wi-fi|door|gate|'
+        'morse|tracking|product|course|class|exam) )codes?(?! (?:of conduct|'
+        'of practice|(?:of|for) (?:the |my |your |our )?(?:wifi|wi-fi|door|'
+        'gate|house|padlock|lock|locker|room|meeting room|office|alarm|'
+        'bike)))|pin|pin code|otp|'
+        'one[- ]time (?:password|pin|code)|passwords?|passcodes?|'
+        'login details|credentials|card number|card details|cvv|cvc|'
+        'security code|verification code|recovery phrase|seed phrase|'
+        'secret phrase|private key)',
+    strongSecrets:
+        '(?:pin|pin code|passwords?|passcodes?|card number|card details|'
+        'cvv|cvc|recovery phrase|seed phrase|secret phrase|private key)',
+    paymentVerbs:
+        // « Transfer of 10,000 F… successful » : un reçu, pas une demande.
+        '(?:pay|paying|deposit(?! of )|send|sending|transfer(?! of )|wire|'
+        'remit|invest|top up|'
+        'recharge|buy|purchase|make (?:a |the )?(?:payment|deposit|'
+        'transfer))',
+    paymentPurposes:
+        '(?:receive|unlock|release|withdraw|claim|collect|activate|'
+        'validate|process|complete|finali[sz]e|confirm|redeem|access|avoid|'
+        'registration|processing|activation|validation|clearance|delivery|'
+        'shipping|handling|insurance|certificate|release of)',
+    scamFees:
+        '(?:(?:processing|registration|clearance|release|activation|'
+        'delivery|shipping|customs|handling|insurance|unlocking|admin|'
+        'administrative|administration|application|verification|security|'
+        'upgrade|maintenance|tax|stamp duty|legal|training|uniform|'
+        'interview|placement|recruitment) fees?|taxes|'
+        'tax(?! (?:included|incl|free|invoice|receipt))|'
+        'tax clearance|fines?|penalt(?:y|ies)|customs duty|security deposit|'
+        'clearance charges?)',
+    ordinaryFees: '(?:[a-z]+ fees?|dues|contributions?|subscriptions?)',
+    prizes: [
+      PhrasePattern(
+        'won',
+        // Un gain suivi d'un objet ou d'une somme : « you won the match »
+        // ne compte pas.
+        "(?<![a-z])(?:you have|you've|you|u have|u|your (?:phone |mobile )?"
+            '(?:number|email|sim|line|ticket)(?: has)?) (?:just )?'
+            '(?:been |are |were )?'
+            r"(?:won(?!'t|t(?![a-z]))|win|awarded|entitled to)[^.!?\n]{0,40}?(?:\d|\$|"
+            '(?<![a-z])(?:prize|gift|bonus|phone|smartphone|iphone|samsung|'
+            'tecno|laptop|tablet|car|motorbike|millions?|sum|money|cash|'
+            'grant|scholarship|trip|ticket|reward|voucher|credit|airtime|'
+            'jackpot|lottery|draw))',
+      ),
+      PhrasePattern(
+        'winner',
+        '(?<![a-z])(?:winner|winners|winning number)(?![a-z])',
+        addressed: true,
+      ),
+      PhrasePattern(
+        'draw',
+        '(?<![a-z])(?:lucky draw|prize draw|raffle|random draw|randomly '
+            'selected)(?![a-z])',
+        addressed: true,
+      ),
+      PhrasePattern(
+        'lottery',
+        '(?<![a-z])(?:lottery|lotto|jackpot|sweepstakes?|giveaway)(?![a-z])',
+        addressed: true,
+      ),
+      PhrasePattern(
+        'lucky',
+        '(?<![a-z])(?:lucky|grand) (?:winner|beneficiary|recipient|'
+            'customer|subscriber)',
+      ),
+      PhrasePattern(
+        'multiply',
+        '(?<![a-z])(?:double|triple|multiply|grow) (?:your|ur) (?:money|'
+            'capital|investment|stake|funds|bitcoin|btc|crypto|savings)',
+      ),
+      PhrasePattern(
+        'guaranteed',
+        '(?<![a-z])guaranteed (?:daily |weekly |monthly )?(?:profits?|'
+            r'returns?|income|earnings|payouts?|gains?)|\d{2,4} ?% '
+            '(?:daily|weekly|profit|return|roi|interest)',
+      ),
+      PhrasePattern(
+        'earn',
+        '(?<![a-z])(?:earn|make) (?:up to |over |more than |at least )?'
+            r'(?:\$ ?|usd ?|€ ?)?\d',
+      ),
+      PhrasePattern(
+        'pending_money',
+        '(?<![a-z])(?:money|funds?|payment|transfer|refund|inheritance|'
+            r'compensation|prize|reward|\$ ?\d[\d,.]*|\d[\d,. ]* ?(?:usd|'
+            'dollars?|euros?|f|fcfa|cfa))(?![a-z])[^.!?\n]{0,30}?'
+            '(?:is |are )?(?:pending|on hold|awaiting (?:your|ur)|'
+            'waiting for (?:you|u))',
+      ),
+      PhrasePattern(
+        'gift',
+        '(?<![a-z])(?:your|a|ur) (?:prize|gift|reward|bonus|voucher) '
+            '(?:of|worth|is waiting|awaits)',
+      ),
+      PhrasePattern(
+        'inheritance',
+        '(?<![a-z])(?:inheritance|next of kin|unclaimed (?:funds?|'
+            'deposit|inheritance)|compensation fund|consignment box|'
+            'diplomatic (?:box|bag)|dormant account)(?![a-z])',
+        addressed: true,
+      ),
+    ],
+    selections: [
+      PhrasePattern(
+        'selected',
+        "(?<![a-z])(?:you have|you've|u have|you are|you're) "
+            '(?:been )?(?:selected|shortlisted|chosen|pre-?approved|'
+            'recruited)',
+      ),
+      PhrasePattern(
+        'windfall',
+        '(?<![a-z])(?:loan|grant|scholarship|funding|aid|compensation|'
+            r'financing|visa)(?![a-z])[^.!?\n]{0,40}?(?<![a-z])(?:approved|'
+            'granted|awarded|released|disbursed)',
+      ),
+      PhrasePattern(
+        'job',
+        '(?<![a-z])(?:job offer|job opportunity|we are hiring|now hiring|'
+            'recruitment|vacancy|vacancies|work from home|part[- ]time job|'
+            'online job|remote job|data entry job)(?![a-z])',
+      ),
+      PhrasePattern(
+        'task_job',
+        '(?<![a-z])(?:like|rate|review|subscribe to) (?:videos|products|'
+            r'hotels|posts|channels)(?![a-z])[^.!?\n]{0,40}?(?<![a-z])'
+            '(?:earn|paid|commission|income)',
+      ),
+    ],
+    accountThreats: [
+      PhrasePattern(
+        'will_be_blocked',
+        '(?<![a-z])(?:account|card|sim|line|number|subscription|access|'
+            r'wallet)(?![a-z])[^.!?\n]{0,40}?(?<![a-z])(?:will be|has been|'
+            'is|have been|are|may be|could be|is about to be|risks being) '
+            '(?:temporarily |permanently |automatically )?(?:suspended|'
+            'blocked|deactivated|disabled|closed|deleted|terminated|frozen|'
+            'restricted|locked|cut off|lost)',
+      ),
+      PhrasePattern(
+        'suspension',
+        '(?<![a-z])(?:suspension|blocking|deactivation|closure|termination|'
+            'deletion)(?: of)? (?:your|ur)',
+      ),
+      PhrasePattern(
+        'warning',
+        '(?<![a-z])(?:final|last) (?:warning|notice|reminder)(?![a-z])',
+      ),
+    ],
+    impersonations: [
+      PhrasePattern(
+        'customer_service',
+        '(?<![a-z])(?:customer (?:service|care|support)|technical support|'
+            'tech support|support team|security team|security department|'
+            'fraud department|help ?desk)(?![a-z])',
+      ),
+      PhrasePattern(
+        'agent',
+        '(?<![a-z])(?:(?:agent|officer|advis[eo]r|technician|manager|'
+            'director|representative) (?:of |from |at )?(?:orange|moov|'
+            'telecel|wave|coris|ecobank|the bank|your bank|the operator|'
+            'your operator)|(?:orange|moov|telecel|wave|coris|ecobank) '
+            '(?:money )?(?:agent|officer|staff|team))(?![a-z])',
+      ),
+      PhrasePattern(
+        'bank',
+        '(?<![a-z])(?:your|ur) (?:bank|operator|network provider|'
+            'service provider)(?![a-z])',
+      ),
+      PhrasePattern(
+        'authority',
+        '(?<![a-z])(?:police|gendarmerie|customs|tax office|treasury|'
+            'ministry|presidency|interpol|fbi|court|bailiff|united nations|'
+            'imf|world bank|western union|moneygram|dhl|fedex|'
+            'post office|sonapost|embassy|immigration)(?![a-z])',
+      ),
+    ],
+    messagingApps:
+        '(?:whatsapp|telegram|messenger|signal|imo|viber|wechat|'
+        'in private|privately|inbox|in dm|via dm|by dm|dm|pm)',
+    contactVerbs:
+        r'(?:contact\w*|call\w*|text\w*|message (?:me|us|him|her|them)|'
+        'inbox (?:me|us)|dm (?:me|us)|write (?:to )?'
+        r'(?:me|us)|reach (?:me|us|out)|join\w*|add (?:me|us)|chat\w*|'
+        r'talk (?:to|with)|speak (?:to|with)|whatsapp (?:me|us)|dial\w*)',
+    urgencies: [
+      PhrasePattern(
+        'urgent',
+        '(?<![a-z])(?:urgent|urgently|emergency|asap)(?![a-z])',
+      ),
+      PhrasePattern(
+        'deadline',
+        '(?<![a-z])(?:immediately|right now|right away|as soon as possible|'
+            'without delay|last chance|final chance|act now|hurry|quickly|'
+            'now or never|today only|limited time)(?![a-z])',
+      ),
+      PhrasePattern(
+        'countdown',
+        r'(?<![a-z])(?:within|in|before|under) (?:the next )?\d{1,3} ?'
+            '(?:h|hrs?|hours?|minutes?|mins?|days?)(?![a-z])',
+      ),
+      PhrasePattern(
+        'tonight',
+        '(?<![a-z])(?:before (?:tonight|midnight|tomorrow|the end of '
+            '(?:the )?day)|expires? (?:today|tonight|soon|in)|ends? '
+            '(?:today|tonight))(?![a-z])',
+      ),
+    ],
+    mistakenTransfers: [
+      PhrasePattern(
+        'by_mistake',
+        '(?<![a-z])(?:sent|transferred|deposited|paid|credited|received|'
+            r'transfer|deposit|payment)(?![a-z])[^.!?\n]{0,50}?(?<![a-z])'
+            '(?:by mistake|mistakenly|in error|by accident|accidentally|'
+            'erroneously|wrongly)(?![a-z])',
+      ),
+      PhrasePattern(
+        'mistakenly_sent',
+        '(?<![a-z])(?:mistakenly|accidentally|wrongly|erroneously) '
+            '(?:sent|transferred|credited|deposited)(?![a-z])',
+      ),
+      PhrasePattern(
+        'wrong_number',
+        '(?<![a-z])(?:wrong (?:number|account|recipient|person)|mistake in '
+            '(?:the )?(?:number|transfer|transaction))(?![a-z])',
+      ),
+    ],
+    returnRequests:
+        r'(?:send\w*|return\w*|refund\w*|revers\w*|resend\w*|'
+        'give (?:it |them )?back|pay (?:it |me )?back|transfer (?:it )?back)',
+    dialVerbs: r'(?:dial\w*|type|enter|press|key in|run|compose)',
+    linkActionVerbs:
+        '(?:click|tap|press|follow|visit|open|log ?in|sign ?in|verify|'
+        'confirm|update|validate|reactivate|unlock|restore|claim|redeem|'
+        'register|sign up|download|install|activate|complete|fill|go to|'
+        'renew)',
   );
 }

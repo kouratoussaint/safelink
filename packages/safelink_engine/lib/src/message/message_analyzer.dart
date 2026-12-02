@@ -5,6 +5,7 @@ import 'package:safelink_engine/src/common/signal.dart';
 import 'package:safelink_engine/src/common/verdicts.dart';
 import 'package:safelink_engine/src/message/message_dictionary.dart';
 import 'package:safelink_engine/src/message/message_extraction.dart';
+import 'package:safelink_engine/src/message/message_grammar.dart';
 import 'package:safelink_engine/src/message/message_rules.dart';
 import 'package:safelink_engine/src/message/message_text.dart';
 
@@ -55,7 +56,8 @@ final class MessageAnalysisResult extends AnalysisResult {
 /// - `SUSPICIOUS_MESSAGE` : un indice moyen, ou deux indices faibles (le
 ///   seul fait de citer un organisme ne compte pas : presque tous les
 ///   messages légitimes le font).
-/// - `NO_OBVIOUS_SIGNALS` : texte en français, assez long, sans indice.
+/// - `NO_OBVIOUS_SIGNALS` : texte en français ou en anglais, assez long,
+///   sans indice.
 /// - `INCONCLUSIVE_MESSAGE` : texte trop court ou majoritairement dans une
 ///   langue non prise en charge, sans indice.
 ///
@@ -67,6 +69,7 @@ final class MessageVerdictPolicy {
     this.minWords = 3,
     this.minWordsForLanguage = 5,
     this.minFrenchRatio = 0.2,
+    this.minEnglishRatio = 0.2,
   });
 
   /// Nombre minimal de mots pour conclure à l'absence d'indice.
@@ -77,6 +80,9 @@ final class MessageVerdictPolicy {
 
   /// Part minimale de mots-outils français.
   final double minFrenchRatio;
+
+  /// Part minimale de mots anglais fréquents.
+  final double minEnglishRatio;
 
   /// Catégories qui, avec un paiement, font un message à haut risque.
   static const Set<MessageSignalCategory> paymentAggravators = {
@@ -134,11 +140,25 @@ final class MessageVerdictPolicy {
   bool isLongEnough(LanguageAssessment language) =>
       language.wordCount >= minWords;
 
-  /// Vrai si le texte semble rédigé en français (ou trop court pour en
-  /// juger).
+  /// Vrai si le texte semble rédigé en français ou en anglais (ou est trop
+  /// court pour en juger).
   bool isSupportedLanguage(LanguageAssessment language) =>
       language.wordCount < minWordsForLanguage ||
-      language.frenchRatio >= minFrenchRatio;
+      language.frenchRatio >= minFrenchRatio ||
+      isEnglish(language);
+
+  /// Vrai si le texte semble rédigé en anglais : au moins autant de mots
+  /// anglais que de mots français, et assez de mots anglais. Un texte court
+  /// compte : « send me the code » n'a que quatre mots, dont « me » et
+  /// « code », qui existent aussi en français.
+  bool isEnglish(LanguageAssessment language) =>
+      language.englishWordCount >= language.frenchWordCount &&
+      language.englishRatio >= minEnglishRatio;
+
+  /// Langue des règles à appliquer : l'anglais s'il domine, le français
+  /// sinon, y compris pour un texte dans une autre langue.
+  MessageLanguage languageOf(LanguageAssessment language) =>
+      isEnglish(language) ? MessageLanguage.english : MessageLanguage.french;
 }
 
 /// Analyse locale du texte d'un message : préparation, extraction, indices,
@@ -150,9 +170,12 @@ final class MessageAnalyzer
   new({
     this.maxLength = defaultMaxLength,
     MessageRules? rules,
+    MessageRules? englishRules,
     MessageExtractor? extractor,
     this.policy = const MessageVerdictPolicy(),
   }) : rules = rules ?? MessageRules(),
+       englishRules =
+           englishRules ?? MessageRules(dictionary: MessageDictionary.english),
        extractor = extractor ?? MessageExtractor() {
     if (maxLength < 1) {
       throw ArgumentError.value(maxLength, 'maxLength', 'doit être positif');
@@ -163,13 +186,17 @@ final class MessageAnalyzer
   static const defaultMaxLength = 10000;
 
   /// Version des règles d'analyse des messages.
-  static const rulesVersion = 'message-1.1.0';
+  static const rulesVersion = 'message-1.2.0';
 
   /// Taille maximale acceptée, en caractères.
   final int maxLength;
 
-  /// Règles de signaux.
+  /// Règles de signaux pour les messages en français, et pour ceux dont la
+  /// langue n'est pas reconnue.
   final MessageRules rules;
+
+  /// Règles de signaux pour les messages en anglais.
+  final MessageRules englishRules;
 
   /// Extracteur des liens, numéros, codes et montants.
   final MessageExtractor extractor;
@@ -180,9 +207,18 @@ final class MessageAnalyzer
   @override
   ContentType get contentType => ContentType.message;
 
-  /// Version complète : règles et dictionnaire.
-  String get fullRulesVersion =>
-      '$rulesVersion+dico.${rules.dictionary.version}';
+  /// Version complète : règles et dictionnaire français.
+  String get fullRulesVersion => versionWith(rules);
+
+  /// Version complète avec les règles [used].
+  String versionWith(MessageRules used) =>
+      '$rulesVersion+dico.${used.dictionary.version}';
+
+  /// Règles pour un message en [language].
+  MessageRules rulesFor(MessageLanguage language) => switch (language) {
+    MessageLanguage.french => rules,
+    MessageLanguage.english => englishRules,
+  };
 
   @override
   MessageAnalysisResult analyze(String input, AnalysisContext context) {
@@ -217,8 +253,9 @@ final class MessageAnalyzer
 
     final prepared = MessagePreprocessor.prepare(input);
     final extraction = extractor.extract(prepared);
-    final findings = rules.evaluate(prepared, extraction, now);
     final language = _languageWithoutLinks(input, extraction);
+    final used = rulesFor(policy.languageOf(language));
+    final findings = used.evaluate(prepared, extraction, now);
     final (verdict, confidence) = policy.decide(findings, language);
     return MessageAnalysisResult(
       verdict: verdict,
@@ -228,7 +265,7 @@ final class MessageAnalyzer
       limitations: _limitations(language, extraction),
       recommendedActions: recommendedActionsFor(verdict, findings),
       analyzedAt: now,
-      rulesVersion: fullRulesVersion,
+      rulesVersion: versionWith(used),
     );
   }
 
@@ -276,8 +313,16 @@ final class MessageAnalyzer
       Limitation(
         code: 'LANGUAGE_NOT_SUPPORTED',
         description:
-            'Le message semble écrit dans une autre langue que le français : '
-            'les règles ne le comprennent pas.',
+            'Le message semble écrit dans une autre langue que le français ou '
+            'l’anglais : les règles ne le comprennent pas.',
+      )
+    else if (policy.isLongEnough(language) && policy.isEnglish(language))
+      Limitation(
+        code: 'ENGLISH_RULES',
+        description:
+            'Le message semble écrit en anglais : les règles anglaises, plus '
+            'récentes, connaissent moins de tournures que les règles '
+            'françaises.',
       ),
     if (extraction.links.isNotEmpty)
       Limitation(

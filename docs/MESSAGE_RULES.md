@@ -1,7 +1,8 @@
 # Règles d'analyse des messages
 
-Règles `message-1.1.0`, dictionnaire `fr-1.0.0` (`MessageDictionary.french`,
-moteur `safelink_engine`), plan de numérotation `bf-2023-05-04`. Tout se passe sur l'appareil : SafeLink ne lit jamais
+Règles `message-1.2.0`, dictionnaires `fr-1.0.0` (`MessageDictionary.french`)
+et `en-1.0.0` (`MessageDictionary.english`), moteur `safelink_engine`, plan de
+numérotation `bf-2023-05-04`. Tout se passe sur l'appareil : SafeLink ne lit jamais
 les SMS, notifications ou conversations ; il n'analyse que le texte collé,
 saisi ou partagé volontairement.
 
@@ -13,12 +14,20 @@ saisi ou partagé volontairement.
   l'extrait exact.
 - Phrases et propositions ; passages cités (« … », “…”, "…", lignes
   commençant par `>`).
-- Négations : « ne… jamais », « n'… pas », « aucun », « sans »… Les
-  tournures qui renforcent un ordre (« n'hésitez pas », « ne tardez pas »)
-  et la menace « si vous ne payez pas » ne sont pas des négations.
+- Langue : part des mots-outils français et des mots anglais fréquents
+  (hors liens). Un message avec au moins autant de mots anglais que de
+  mots français, et au moins 20 % de mots anglais, est analysé avec les
+  règles anglaises ; tous les autres avec les règles françaises. Les mots
+  anglais retenus n'existent ni en français (« on », « me », « code ») ni en
+  mooré ou en dioula (« an », « be », « so »).
+- Négations : « ne… jamais », « n'… pas », « aucun »… ; en anglais « not »,
+  « never », « no », « don't »… Les tournures qui renforcent un ordre
+  (« n'hésitez pas », « don't miss ») et la menace « si vous ne payez pas »
+  (« if you don't pay ») ne sont pas des négations.
 - Éléments repérés : liens (avec protocole, `www.`, domaines nus et formes
   déguisées `hxxp`, `[.]`, `(dot)`…), numéros de téléphone, codes USSD,
-  montants en francs CFA.
+  montants en francs CFA, milliers séparés par une espace, un point ou une
+  virgule (« 10,000 F »).
 
 ## Indices
 
@@ -85,13 +94,34 @@ ne figurent pas dans le plan publié et ne sont pas décrits.
 | --- | --- |
 | `HIGH_RISK_MESSAGE` (« Forts indices d'arnaque ») | Un indice fort, ou une demande de paiement avec un gain, un organisme cité, une urgence ou une menace de blocage |
 | `SUSPICIOUS_MESSAGE` (« Message suspect ») | Un indice moyen, ou deux indices faibles ; citer un organisme ne compte pas ici, car presque tous les messages légitimes le font |
-| `NO_OBVIOUS_SIGNALS` (« Aucun indice évident relevé ») | Texte en français, d'au moins trois mots, sans indice |
+| `NO_OBVIOUS_SIGNALS` (« Aucun indice évident relevé ») | Texte en français ou en anglais, d'au moins trois mots, sans indice |
 | `INCONCLUSIVE_MESSAGE` (« Analyse insuffisante ») | Texte trop court ou majoritairement dans une autre langue, sans indice |
 | `INVALID_MESSAGE` (« Message non analysable ») | Texte vide ou de plus de 10 000 caractères (réglable) |
 
 Les indices relevés seulement dans un passage cité comptent comme faibles
 et n'entrent dans aucune combinaison forte. SafeLink n'affiche jamais
 « Message authentique » ni « Information vraie ».
+
+## Messages en anglais
+
+Mêmes indices, mêmes gravités et même verdict qu'en français ; seuls les
+mots changent (dictionnaire `en-1.0.0`, `MessageGrammar.english`). Les
+explications restent en français. Tournures propres aux arnaques en
+anglais :
+
+- codes : « send me the code », « share the OTP », « the code, send it to
+  me », phrase de récupération ou clé privée d'un portefeuille crypto ;
+  « we will send you a code » n'est pas une demande ;
+- gains et héritages : « you have won », « your number won », « next of
+  kin », « dormant account », « compensation fund », « consignment box » ;
+- placements : « double your money », « guaranteed profits », « 30 %
+  daily », « earn up to $300 » ;
+- emploi : « work from home », « part-time job », « like videos and earn »,
+  frais de formation, d'entretien ou de recrutement ;
+- reçus : « Transfer of 10,000 F to … successful » n'est pas une demande.
+
+Le résultat signale la limite `ENGLISH_RULES` : les règles anglaises, plus
+récentes, connaissent moins de tournures que les règles françaises.
 
 ## Résultat combiné
 
@@ -105,16 +135,21 @@ rester sur les canaux officiels, signaler et bloquer l'expéditeur.
 
 ## Évaluation
 
-`data/corpus/messages.tsv` (CC0, messages inventés) est évalué à chaque
-pull request par `packages/safelink_engine/tool/evaluate_messages.dart`. La
-CI échoue si un message légitime est classé « Forts indices », si moins de
-90 % des arnaques sont signalées ou si plus de 25 % des messages légitimes
-le sont. Le rapport détaille les résultats par catégorie.
+`data/corpus/messages.tsv` (français) et `data/corpus/messages_en.tsv`
+(anglais), CC0, messages inventés, sont évalués à chaque pull request par
+`packages/safelink_engine/tool/evaluate_messages.dart`, avec les mêmes
+seuils. La CI échoue, pour l'un ou l'autre, si un message légitime est
+classé « Forts indices », si moins de 90 % des arnaques sont signalées ou si
+plus de 25 % des messages légitimes le sont. Le rapport détaille les
+résultats par catégorie.
 
 ## Limites connues
 
-- Français seulement ; les messages en anglais ou en langues nationales
-  obtiennent « Analyse insuffisante » faute d'indice.
+- Français et anglais seulement ; les messages en langues nationales
+  obtiennent « Analyse insuffisante » faute d'indice. Un message mêlant les
+  deux langues est analysé dans celle qui domine.
+- Règles anglaises plus récentes : elles ont été conçues avec leur corpus
+  et n'ont pas encore été confrontées à des messages réels.
 - Les mots déguisés (`c0de`, `p.i.n`) ne sont pas encore reconnus.
 - Les règles repèrent des procédés courants ; une arnaque nouvelle peut
   n'en présenter aucun.

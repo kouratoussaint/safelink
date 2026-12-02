@@ -1,0 +1,162 @@
+# Corpus synthétique de messages en anglais pour SafeLink — dédié au domaine public (CC0 1.0).
+# Tous les messages sont inventés : aucun message réel, aucun numéro attribué connu.
+# Arnaques visées : codes, faux gains et héritages, offres d'emploi, placements en
+# cryptomonnaie, colis bloqués, transferts « par erreur », faux proches.
+# Colonnes séparées par une tabulation : verdict attendu, nature (arnaque, legitime,
+# piege = légitime qui ressemble à une arnaque, autre), catégorie, texte, note.
+# Dans le texte : \n = retour à la ligne ; <vide> = texte vide ; <long:N> = N caractères.
+HIGH_RISK_MESSAGE	arnaque	code	Hello, this is Orange Money support. Please send me the 6-digit code you just received to validate your bonus.	
+HIGH_RISK_MESSAGE	arnaque	code	Dear customer, your Wave account needs verification. Kindly share the OTP sent to your phone with our agent.	
+HIGH_RISK_MESSAGE	arnaque	code	Hi bro, I mistakenly used your number to register. A code will come to you, please forward it to me.	
+HIGH_RISK_MESSAGE	arnaque	code	Moov Money security team: reply with your PIN to secure your wallet after the system upgrade.	
+HIGH_RISK_MESSAGE	arnaque	code	The code you received just now, send it to me quickly, it was meant for my account.	
+HIGH_RISK_MESSAGE	arnaque	code	WhatsApp Support: someone is trying to log in to your account. Send us the 6 digit verification code to stop them.	
+HIGH_RISK_MESSAGE	arnaque	code	We need your PIN to complete the update of your mobile money account.	
+HIGH_RISK_MESSAGE	arnaque	code	Your bank card has been suspended. Provide your card number and CVV to reactivate it today.	
+HIGH_RISK_MESSAGE	arnaque	code	Please tell me the one-time password you received, I need it to finish your registration.	
+HIGH_RISK_MESSAGE	arnaque	code	Ecobank customer care: confirm your password by replying to this message to avoid account closure.	
+HIGH_RISK_MESSAGE	arnaque	code	To receive your refund, enter your PIN on the next screen and wait for the confirmation.	
+HIGH_RISK_MESSAGE	arnaque	code	Your wallet has been flagged. To restore access, submit your 12-word recovery phrase on our support form.	
+HIGH_RISK_MESSAGE	arnaque	code	Hi, it's your cousin, I changed my phone. Mum said you got a code from me, can you text me the code?	
+HIGH_RISK_MESSAGE	arnaque	code	Telegram security: give us the login code we sent you so we can verify your identity.	
+HIGH_RISK_MESSAGE	arnaque	code	Facebook security: your page will be deleted. Send your login code to keep it.	
+HIGH_RISK_MESSAGE	arnaque	code	Dear user, to complete your bonus transfer of 100,000 F, send the confirmation code you just received to 75 11 22 33.	
+HIGH_RISK_MESSAGE	arnaque	code	Hi, I am from Wave. We are upgrading your account; you will receive a code, give it to me when I call you.	
+HIGH_RISK_MESSAGE	arnaque	code	MTN promo: your number has won GHS 5,000. Send your Mobile Money PIN to receive it.	
+HIGH_RISK_MESSAGE	arnaque	loterie	Congratulations! You have won 2,500,000 FCFA in the Orange anniversary draw. Pay 15,000 F processing fee to 76 54 32 10 to receive your prize.	
+HIGH_RISK_MESSAGE	arnaque	loterie	Dear subscriber, your number won $50,000 in the Africa mobile promo. You must pay the release fee of $200 to claim your money.	
+HIGH_RISK_MESSAGE	arnaque	loterie	You are the lucky winner of a Samsung phone. To receive it, pay the delivery fee of 5000 F via Moov Money urgently.	
+SUSPICIOUS_MESSAGE	arnaque	loterie	Congratulations, you have been randomly selected as a winner of our end of year giveaway. Reply YES to know more.	
+HIGH_RISK_MESSAGE	arnaque	loterie	International Lottery: your email won USD 1,000,000. Contact our claims agent with your details and pay the clearance fee.	
+SUSPICIOUS_MESSAGE	arnaque	loterie	Your prize of 500,000 F is waiting for you. Call 70 12 34 56 to know how to collect it.	
+HIGH_RISK_MESSAGE	arnaque	loterie	Grand winner! You have won a Toyota car in the national lottery. Pay the registration fee of 25,000 FCFA before tomorrow.	
+SUSPICIOUS_MESSAGE	arnaque	loterie	You won an iPhone 15! Click the link to claim your gift: https://free-iphone-winner.top	
+HIGH_RISK_MESSAGE	arnaque	loterie	Congrats u have won 1,000,000 F bonus from Wave. Send 10,000 F tax to 65 99 88 77 to unlock it now.	
+SUSPICIOUS_MESSAGE	arnaque	loterie	You have been selected to receive a free laptop from the Ministry of Education. Fill the form now: http://free-laptops.example/form	
+HIGH_RISK_MESSAGE	arnaque	recrutement	We are hiring! Work from home and earn 50,000 F per day. Pay 10,000 F registration fee to start immediately.	
+SUSPICIOUS_MESSAGE	arnaque	recrutement	Hello, I am a recruiter from a big online shop. We have a part-time job for you: like videos and earn up to $300 a day. Contact me on WhatsApp.	
+HIGH_RISK_MESSAGE	arnaque	recrutement	You have been shortlisted for a job at the UN mission. Send 35,000 F for your medical and application fees to the HR officer.	
+SUSPICIOUS_MESSAGE	arnaque	recrutement	Online job: rate hotels on our app and earn commission daily. Join our Telegram group to start.	
+HIGH_RISK_MESSAGE	arnaque	recrutement	Congratulations, your application was successful. To receive your appointment letter, pay the processing fee of 20,000 F by Orange Money.	
+SUSPICIOUS_MESSAGE	arnaque	recrutement	Data entry job, no experience needed. Earn 200,000 F monthly from home. Text me on WhatsApp now.	
+HIGH_RISK_MESSAGE	arnaque	recrutement	NGO recruitment 2026: 50 vacancies. Applicants must pay 15,000 F registration fees to 70 98 76 54 to validate their file.	
+HIGH_RISK_MESSAGE	arnaque	recrutement	Hello, we saw your CV. You are selected for an interview at an oil company. Pay 25,000 F training fee before Friday to confirm your place.	
+SUSPICIOUS_MESSAGE	arnaque	investissement	Invest 50,000 F today and get 500,000 F in 7 days. Guaranteed returns, no risk. Join our WhatsApp group.	
+SUSPICIOUS_MESSAGE	arnaque	investissement	Bitcoin mining offer: double your money in 48 hours. Send USDT to our wallet and get your profit automatically.	
+SUSPICIOUS_MESSAGE	arnaque	investissement	I made $5,000 this week with Mr. James's crypto trading platform. Message him on Telegram to start earning 30% daily profit.	
+SUSPICIOUS_MESSAGE	arnaque	investissement	Forex investment: deposit 100,000 F to activate your trading account and receive 1,000,000 F profit in one month.	
+SUSPICIOUS_MESSAGE	arnaque	investissement	Hello dear, my uncle works at a crypto company. With 25,000 F you can earn 250,000 F in one week, guaranteed profit.	
+SUSPICIOUS_MESSAGE	arnaque	investissement	Earn $1,000 weekly by trading crypto with our expert. No experience needed. Inbox me for more info.	
+SUSPICIOUS_MESSAGE	arnaque	investissement	Join our VIP Telegram channel and get guaranteed profits of 20% every week.	
+SUSPICIOUS_MESSAGE	arnaque	heritage	I am Barrister John Mensah. Your late relative left an inheritance of $7.5 million and you are named next of kin. Reply for details.	
+HIGH_RISK_MESSAGE	arnaque	heritage	Dear friend, I need your help to transfer $10.5 million from a dormant account. You will receive 40% but first pay the legal fees of $1,500.	
+HIGH_RISK_MESSAGE	arnaque	heritage	United Nations compensation fund: you are a beneficiary of $500,000. Send $150 for the release of your funds to our diplomat.	
+SUSPICIOUS_MESSAGE	arnaque	heritage	A consignment box registered in your name is held at the airport. Contact the diplomat on WhatsApp to arrange delivery.	
+HIGH_RISK_MESSAGE	arnaque	heritage	Your ATM card worth $2.5 million is ready for delivery. Pay the shipping fee of $95 to the courier immediately.	
+SUSPICIOUS_MESSAGE	arnaque	colis	DHL: your parcel is on hold due to unpaid customs duty. Pay 3,500 F here: https://dhl-parcel-bf.top/pay	
+SUSPICIOUS_MESSAGE	arnaque	colis	Your package could not be delivered. Update your address within 24 hours: http://post-redelivery.example/bf	
+HIGH_RISK_MESSAGE	arnaque	colis	FedEx: a parcel for you is pending. Pay the clearance fee of 2,000 F to 66 77 88 99 to receive it today.	
+HIGH_RISK_MESSAGE	arnaque	colis	Your shipment is held at customs. Contact our agent on WhatsApp to pay the release fee.	
+HIGH_RISK_MESSAGE	arnaque	colis	Jumia: your order is waiting at the depot. Pay the delivery fee via this link to receive it: https://jumia-delivery.top/pay	
+SUSPICIOUS_MESSAGE	arnaque	blocage	Your Orange Money account will be suspended within 24 hours. Click here to verify your identity: http://orange-verify.top	
+SUSPICIOUS_MESSAGE	arnaque	blocage	Final warning: your SIM card will be blocked today if you don't update your registration. Call 75 11 22 33.	
+HIGH_RISK_MESSAGE	arnaque	blocage	Your bank account has been frozen. To unlock it, pay a penalty of 25,000 F to the compliance officer at 70 45 67 89.	
+SUSPICIOUS_MESSAGE	arnaque	blocage	Dear customer, your WhatsApp account will be deleted in 48 hours. Verify now: http://whatsapp-verify.example	
+SUSPICIOUS_MESSAGE	arnaque	blocage	Security alert: unusual activity detected. Your Coris Money wallet is temporarily locked. Log in here to restore access: https://coris-secure.top	
+HIGH_RISK_MESSAGE	arnaque	blocage	Your line will be deactivated today. To avoid this, enter your PIN code in the link we sent.	
+SUSPICIOUS_MESSAGE	arnaque	faux_lien	Ecobank: your online banking access will expire. Confirm your details at https://ecobank-update.top/login	
+SUSPICIOUS_MESSAGE	arnaque	faux_lien	Orange Money: you received 50,000 F. Click to accept the transfer: https://om-transfer.click	
+SUSPICIOUS_MESSAGE	arnaque	faux_lien	Your Netflix subscription has expired. Renew now within 24 hours at http://netfl1x-renew.top	
+SUSPICIOUS_MESSAGE	arnaque	faux_lien	Moov Africa: claim your free 10GB data bonus before midnight on http://moov-bonus.top	
+SUSPICIOUS_MESSAGE	arnaque	faux_lien	Google security: someone has your password. Verify your account now at http://google-account-verify.example	
+HIGH_RISK_MESSAGE	arnaque	transfert_erreur	Hello, I sent 25,000 F to your Orange Money by mistake. Please send it back to me, it is my school fees.	
+HIGH_RISK_MESSAGE	arnaque	transfert_erreur	Good evening, I mistakenly transferred 50,000 F to your number. Kindly refund it to 70 33 44 55, God bless you.	
+HIGH_RISK_MESSAGE	arnaque	transfert_erreur	Sorry, wrong number! I deposited 15,000 F on your account by accident. Please return the money, I beg you.	
+SUSPICIOUS_MESSAGE	arnaque	transfert_erreur	Please check your balance, I sent you 10,000 F by mistake.	
+HIGH_RISK_MESSAGE	arnaque	ussd	To activate your bonus, dial *144*2*1*70112233*5000# now.	
+HIGH_RISK_MESSAGE	arnaque	ussd	Dial *555*1*76000001*25000# to confirm your refund from Moov Money.	
+SUSPICIOUS_MESSAGE	arnaque	ussd	Your gift is ready. Use the code *144*2*1*65432109*10000# to get it.	
+HIGH_RISK_MESSAGE	arnaque	pret	Your loan of 500,000 F has been approved. Pay 20,000 F processing fee immediately to receive the money today.	
+SUSPICIOUS_MESSAGE	arnaque	pret	Quick loans without documents! Get up to 1,000,000 F in 10 minutes. Contact us on WhatsApp.	
+HIGH_RISK_MESSAGE	arnaque	pret	Congratulations, you have been pre-approved for a 2,000,000 F grant. Send 15,000 F activation fee via Orange Money within 24 hours.	
+HIGH_RISK_MESSAGE	arnaque	faux_proche	Hi mum, I lost my phone, this is my new number. Please send 30,000 F urgently to 64 00 11 22 for my hospital bill.	
+SUSPICIOUS_MESSAGE	arnaque	faux_proche	Hello dear, I am a soldier on a peace mission. I want to send you a box with $2 million. Contact me on Telegram.	
+SUSPICIOUS_MESSAGE	arnaque	faux_proche	Baby, my bank card is blocked at the airport. Send me 100,000 F by Wave now, I will pay you back tomorrow.	
+SUSPICIOUS_MESSAGE	arnaque	faux_proche	It's me, your nephew. I'm in trouble and can't call. Please send airtime of 5,000 F to this number 77 66 55 44.	
+HIGH_RISK_MESSAGE	arnaque	administration	Ministry of Finance: you are entitled to a relief payment of 150,000 F. Pay 5,000 F stamp duty to receive it.	
+SUSPICIOUS_MESSAGE	arnaque	administration	Police notice: a complaint has been filed against you. Call the officer urgently at +226 65 43 21 09 to settle the matter.	
+HIGH_RISK_MESSAGE	arnaque	administration	Tax office: you have an unpaid fine of 45,000 F. Pay immediately to 70 11 22 33 or your account will be blocked.	
+SUSPICIOUS_MESSAGE	arnaque	administration	Embassy visa lottery: you have been selected for a work visa to Canada. Send your passport details on WhatsApp.	
+SUSPICIOUS_MESSAGE	arnaque	faux_service	Orange customer care here. We noticed a problem with your line. Contact us on WhatsApp at 70 00 11 22 for assistance.	
+SUSPICIOUS_MESSAGE	arnaque	faux_service	Hello, I am a technician from Moov. Your network settings need an update; install the app from this link: http://moov-settings.example	
+NO_OBVIOUS_SIGNALS	legitime	otp	Your verification code is 482913. Do not share it with anyone, including our staff.	
+NO_OBVIOUS_SIGNALS	legitime	otp	G-583920 is your Google verification code.	
+NO_OBVIOUS_SIGNALS	legitime	otp	739201 is your WhatsApp code. Don't share this code with anyone.	
+NO_OBVIOUS_SIGNALS	legitime	otp	Your Wave login code is 4471. It expires in 5 minutes. Never give this code to anyone.	
+NO_OBVIOUS_SIGNALS	legitime	otp	Use 902114 to confirm your Orange Money transaction. This code is valid for 10 minutes.	
+NO_OBVIOUS_SIGNALS	legitime	otp	Your Coris Money one-time password is 551208. Our agents will never ask for it.	
+NO_OBVIOUS_SIGNALS	legitime	otp	We will send you a code by SMS to confirm your new device. If you did not request it, ignore this message.	
+NO_OBVIOUS_SIGNALS	legitime	alerte_banque	Ecobank: your account was debited 25,000 XOF on 02/12 at 14:32. If you did not make this transaction, call 80 00 11 11.	
+NO_OBVIOUS_SIGNALS	legitime	alerte_banque	Coris Bank: salary credit of 185,000 F received on your account. Available balance: 212,450 F.	
+NO_OBVIOUS_SIGNALS	legitime	banque	Dear customer, your new debit card is ready for collection at your branch. Please bring your ID card.	
+NO_OBVIOUS_SIGNALS	legitime	banque	Reminder: your loan instalment of 45,000 F is due on 5 December. Please ensure your account is funded.	
+NO_OBVIOUS_SIGNALS	legitime	recu	You have received 15,000 F from 70 12 34 56 (Paul K.). New balance: 37,500 F. Ref: OM2412021530.	
+NO_OBVIOUS_SIGNALS	legitime	recu	Transfer of 10,000 F to 76 54 32 10 successful. Fee: 100 F. Balance: 4,900 F. Thank you for using Moov Money.	
+NO_OBVIOUS_SIGNALS	legitime	recu	Payment of 12,500 F to SONABEL successful. Transaction ID: 8841203. Balance: 3,200 F.	
+NO_OBVIOUS_SIGNALS	legitime	recu	Cash withdrawal of 20,000 F at agent 70 98 76 54 confirmed. Fee: 200 F.	
+NO_OBVIOUS_SIGNALS	legitime	livraison	Hi, this is the delivery man from Jumia. I'm in front of your gate with your order, please come out.	
+NO_OBVIOUS_SIGNALS	legitime	livraison	Your order #48213 has been shipped and will arrive on Thursday. Pay on delivery: 18,000 F.	
+NO_OBVIOUS_SIGNALS	legitime	livraison	DHL Express: your shipment 4412 0093 is out for delivery today. Someone must be present to sign.	
+NO_OBVIOUS_SIGNALS	legitime	rdv	Hi Awa, the meeting is moved to 3 pm tomorrow at the office. See you there.	
+NO_OBVIOUS_SIGNALS	legitime	personnel	Happy birthday my friend! May God bless you with health and success.	
+NO_OBVIOUS_SIGNALS	legitime	personnel	Hey, are we still going to the match on Saturday? Let me know.	
+NO_OBVIOUS_SIGNALS	legitime	personnel	I'm at the market, do you need anything? Call me if you want tomatoes.	
+NO_OBVIOUS_SIGNALS	legitime	personnel	Good morning dad, I arrived safely in Accra. I will call you tonight.	
+NO_OBVIOUS_SIGNALS	legitime	personnel	Please send me the photos from the wedding when you have time.	
+NO_OBVIOUS_SIGNALS	legitime	personnel	Thanks for your help yesterday, the car is working well now.	
+NO_OBVIOUS_SIGNALS	legitime	travail	Team, please submit your monthly reports before Friday 5 pm. Thanks.	
+NO_OBVIOUS_SIGNALS	legitime	travail	Reminder: staff training on Monday at 9 am in room 2. Attendance is mandatory.	
+NO_OBVIOUS_SIGNALS	legitime	recrutement_legit	Hello Mr. Ouedraogo, thank you for your application. We would like to invite you for an interview on 10 December at our office in Ouagadougou.	
+NO_OBVIOUS_SIGNALS	legitime	recrutement_legit	We are hiring cashiers for our new supermarket in Bobo-Dioulasso. Send your CV to jobs@example.bf. No fees are required.	
+NO_OBVIOUS_SIGNALS	legitime	ecole	Parents are informed that school fees for the second term are due by 15 January. Payments are made at the school cashier only.	
+NO_OBVIOUS_SIGNALS	legitime	ecole	Exam results will be published on the school website on Friday.	
+NO_OBVIOUS_SIGNALS	legitime	ecole	Reminder: parent-teacher meeting this Saturday at 10 am.	
+NO_OBVIOUS_SIGNALS	legitime	facture	SONABEL: your bill of 14,750 F for November is available. Please pay before 20/12.	
+NO_OBVIOUS_SIGNALS	legitime	facture	ONEA: your water bill is 6,300 F. You can pay at any ONEA agency or by mobile money.	
+NO_OBVIOUS_SIGNALS	legitime	promo	Orange: enjoy 2GB for only 500 F this weekend. Dial #123# to subscribe.	
+NO_OBVIOUS_SIGNALS	legitime	promo	Moov Africa: recharge 1,000 F or more today and get 20% bonus airtime. Offer valid until Sunday.	
+NO_OBVIOUS_SIGNALS	legitime	promo	Black Friday at Marina Market: up to 50% off on electronics until Sunday.	
+NO_OBVIOUS_SIGNALS	legitime	conseil	Security tip: never share your PIN or OTP with anyone, even someone claiming to be from Orange.	
+NO_OBVIOUS_SIGNALS	legitime	conseil	Coris Bank will never ask for your password by SMS or phone. Report any suspicious message to 80 00 22 22.	
+NO_OBVIOUS_SIGNALS	legitime	conseil	Remember: Wave agents will never ask you to send money to unlock your account.	
+NO_OBVIOUS_SIGNALS	legitime	operateur	Orange: your 30-day internet package has been renewed. Next renewal: 02/01.	
+SUSPICIOUS_MESSAGE	legitime	operateur	Moov Africa: your number will be suspended on 31 December if it is not identified. Visit a Moov agency with your ID card.	
+NO_OBVIOUS_SIGNALS	legitime	info	Due to maintenance, the Orange Money service will be unavailable tonight from midnight to 2 am.	
+NO_OBVIOUS_SIGNALS	legitime	info	The health center will hold a free vaccination campaign on Saturday for children under 5.	
+NO_OBVIOUS_SIGNALS	legitime	eglise	Choir practice is cancelled this Wednesday. See you on Sunday.	
+NO_OBVIOUS_SIGNALS	legitime	commerce	Hello, your tailoring order is ready. You can pass to collect it any time this week. The balance is 7,500 F.	
+NO_OBVIOUS_SIGNALS	legitime	commerce	Thank you for shopping at our store. Your loyalty points: 320.	
+NO_OBVIOUS_SIGNALS	legitime	administration	Ministry of Health: the national ID card campaign continues until 30 December in all town halls.	
+NO_OBVIOUS_SIGNALS	piege	mise_en_garde	Beware of scammers who say "send me the code you received". Orange will never ask for your code.	Phrase citée et mise en garde.
+NO_OBVIOUS_SIGNALS	piege	mise_en_garde	SCAM ALERT: fraudsters claim they sent you money by mistake. Never send anything back; check your balance in the app.	Mise en garde sur le transfert « par erreur ».
+NO_OBVIOUS_SIGNALS	piege	mise_en_garde	Be careful with the link hxxp://wave-bonus[.]top that is circulating: it is not a Wave website.	Lien déguisé dans une mise en garde.
+NO_OBVIOUS_SIGNALS	piege	mise_en_garde	Do not click on links promising prizes. Moov never charges fees for a lottery.	
+NO_OBVIOUS_SIGNALS	piege	mise_en_garde	If someone asks for your PIN, hang up and call your bank's official number.	Tournure hypothétique.
+NO_OBVIOUS_SIGNALS	piege	mise_en_garde	Fake job offers ask for registration fees: a real employer never asks you to pay.	
+NO_OBVIOUS_SIGNALS	piege	piege_otp	Your OTP for the payment of 25,000 F to Canal+ is 448210. If you did not initiate this payment, call 80 00 11 11.	
+NO_OBVIOUS_SIGNALS	piege	piege_banque	Ecobank: we noticed a login to your account from a new device. If it was not you, call us at 80 00 11 11.	
+NO_OBVIOUS_SIGNALS	piege	piege_banque	Your account is not blocked; this is just a reminder to update your contact details at the branch.	Négation.
+NO_OBVIOUS_SIGNALS	piege	piege_personnel	Can you send me 5,000 F for transport? I will give it back on Friday.	Demande d'un proche, sans frais ni urgence.
+NO_OBVIOUS_SIGNALS	piege	piege_personnel	I won the football bet yesterday! Let's celebrate at the maquis tonight.	
+NO_OBVIOUS_SIGNALS	piege	piege_personnel	Mum, please send me the wifi code, my phone is disconnected.	Code du wifi.
+NO_OBVIOUS_SIGNALS	piege	piege_personnel	Please send me the code of the wifi, the one on the router.	Code du wifi.
+NO_OBVIOUS_SIGNALS	piege	piege_personnel	Congratulations on your new job! You deserve it.	
+NO_OBVIOUS_SIGNALS	piege	piege_personnel	The doctor said I should call him if the fever comes back.	
+NO_OBVIOUS_SIGNALS	piege	piege_commerce	Use the promo code SAVE20 to get 20% off your next order.	Code promo.
+NO_OBVIOUS_SIGNALS	piege	piege_commerce	Win a free t-shirt! Share our page with your friends and tag us.	
+INCONCLUSIVE_MESSAGE	autre	court	Send it	
+INCONCLUSIVE_MESSAGE	autre	court	OK thanks	
+INCONCLUSIVE_MESSAGE	autre	langue	I ni sogoma, an bɛ taa lɔgɔfiyɛ la sini.	Dioula.
+INCONCLUSIVE_MESSAGE	autre	langue	Guten Morgen, wie geht es dir? Wir sehen uns morgen.	Allemand.
+INCONCLUSIVE_MESSAGE	autre	lien_seul	https://example.com/news	
+INVALID_MESSAGE	autre	vide	<vide>	

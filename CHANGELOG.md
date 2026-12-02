@@ -6,6 +6,21 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Messages en anglais (lot H, issue #82)
+
+- Un message en anglais est analysé avec des règles anglaises au lieu
+  d'obtenir « Analyse insuffisante » : demandes de code (y compris phrase
+  de récupération d'un portefeuille crypto), faux gains et héritages,
+  offres d'emploi payantes, placements « garantis », colis bloqués,
+  transferts « par erreur », faux proches (ADR 0021). Les explications
+  restent en français.
+- Corpus CC0 de 155 messages inventés en anglais
+  (`data/corpus/messages_en.tsv`), évalué à chaque pull request avec les
+  mêmes seuils que le corpus français : 100 % des arnaques signalées,
+  aucun message légitime en « Forts indices ».
+- Règles `message-1.2.0`. Les montants « 10,000 F » (milliers séparés par
+  une virgule) sont reconnus.
+
 ### Modifié — Un seul champ à l'accueil
 
 - Demande du porteur (02/12/2026) : plus de choix « Lien » / « Message ».

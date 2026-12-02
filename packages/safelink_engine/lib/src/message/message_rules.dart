@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 import 'package:safelink_engine/src/common/signal.dart';
 import 'package:safelink_engine/src/message/message_dictionary.dart';
 import 'package:safelink_engine/src/message/message_extraction.dart';
+import 'package:safelink_engine/src/message/message_grammar.dart';
 import 'package:safelink_engine/src/message/message_text.dart';
 import 'package:safelink_engine/src/phone/phone_numbers.dart';
 import 'package:safelink_engine/src/url/brands.dart';
@@ -183,7 +184,7 @@ final class MessageRules {
       ),
       RegExp(
         '(?<![a-z])${d.secrets}(?![a-z])[^.!?\\n]{0,60}?(?<![a-z])'
-        '${d.transmissionVerbs}[- ](?:le|la|les|nous|moi|lui|leur)(?![a-z])',
+        '${d.transmissionVerbs}${d.grammar.credentialPronouns}(?![a-z])',
       ),
     ];
     _secretEntry = RegExp(
@@ -192,7 +193,7 @@ final class MessageRules {
     );
     _paymentVerb = RegExp('(?<![a-z])${d.paymentVerbs}(?![a-z])');
     _paymentPurpose = RegExp(
-      '(?<![a-z])pour (?:les? |la )?${d.paymentPurposes}',
+      '(?<![a-z])${d.grammar.purposeIntro}${d.paymentPurposes}',
     );
     _scamFees = RegExp('(?<![a-z])${d.scamFees}(?![a-z])');
     _ordinaryFees = RegExp('(?<![a-z])${d.ordinaryFees}(?![a-z])');
@@ -226,37 +227,8 @@ final class MessageRules {
   late final RegExp _dial;
   late final RegExp _linkAction;
 
-  /// Phrases qui décrivent une arnaque au lieu d'en commettre une.
-  static final _warningContext = RegExp(
-    r'(?<![a-z])(?:arnaque\w*|escroc\w*|fraude\w*|fraudeur\w*|attention|'
-    r'mefie\w*|prudence|vigilan\w*|jamais)(?![a-z])',
-  );
-
-  /// Pronoms qui s'adressent au destinataire.
-  static final _addressee = RegExp(
-    '(?<![a-z])(?:vous|votre|vos|tu|ton|ta|tes|toi)(?![a-z])',
-  );
-
-  static final _noFees = RegExp(
-    '(?<![a-z])(?:sans|aucun|aucuns|pas de|zero) (?:frais|taxes?|caution)',
-  );
-
-  /// Verbes qui désignent toujours un paiement.
-  static final _inherentlyMonetary = RegExp(
-    '^(?:pay|regl|vers|depos|faites|faire)',
-  );
-
-  /// Mots qui désignent de l'argent.
-  static final _moneyWords = RegExp(
-    '(?<![a-z])(?:argent|frais|somme|montant|credit|unites|recharge|'
-    'mobile money|orange money|moov money|wave|fcfa|cfa|depot|paiement|'
-    'transfert|caution|avance)(?![a-z])',
-  );
-
-  /// Tournures hypothétiques : « si quelqu'un vous demande… ».
-  static final _hypothetical = RegExp(
-    "(?<![a-z])(?:si|s'il|s'ils|quand|lorsque|lorsqu)(?![a-z])",
-  );
+  /// Mots-outils de la langue du dictionnaire.
+  MessageGrammar get grammar => dictionary.grammar;
 
   /// Indices relevés dans [message].
   List<MessageFinding> evaluate(
@@ -264,7 +236,7 @@ final class MessageRules {
     MessageExtraction extraction,
     DateTime now,
   ) {
-    final context = _Context(message, extraction, now);
+    final context = _Context(message, extraction, now, grammar);
 
     _credentialsRules(context);
     _mistakenTransfer(context);
@@ -330,11 +302,12 @@ final class MessageRules {
     for (final pattern in _credentials) {
       for (final match in pattern.allMatches(c.text)) {
         final span = MessageSpan(match.start, match.end);
-        if (c.message.isNegated(span)) continue;
+        if (c.isNegated(span)) continue;
         final phrase = match[0]!;
         // « demander » décrit souvent une arnaque (« si quelqu'un vous
         // demande votre code ») : il ne compte que hors mise en garde.
-        if (phrase.startsWith('demand') && c.isWarningOrHypothetical(span)) {
+        if (grammar.askingVerb.hasMatch(phrase) &&
+            c.isWarningOrHypothetical(span)) {
           continue;
         }
         c.add(
@@ -350,7 +323,7 @@ final class MessageRules {
     }
     for (final match in _secretEntry.allMatches(c.text)) {
       final span = MessageSpan(match.start, match.end);
-      if (c.message.isNegated(span)) continue;
+      if (c.isNegated(span)) continue;
       c.add(
         MessageSignalCodes.secretEntry,
         Severity.high,
@@ -369,10 +342,10 @@ final class MessageRules {
         final span = MessageSpan(match.start, match.end);
         // « Des escrocs prétendent que… » : une mise en garde, pas une
         // demande.
-        if (c.message.isNegated(span) || c.isWarning(span)) continue;
+        if (c.isNegated(span) || c.isWarning(span)) continue;
         final asksReturn = _returnRequest
             .allMatches(c.text, match.end)
-            .any((r) => !c.message.isNegated(MessageSpan(r.start, r.end)));
+            .any((r) => !c.isNegated(MessageSpan(r.start, r.end)));
         c.add(
           MessageSignalCodes.mistakenTransfer,
           asksReturn ? Severity.high : Severity.medium,
@@ -417,7 +390,7 @@ final class MessageRules {
       // « Livraison sans frais » : les frais sont écartés, pas demandés.
       final text = sentence
           .of(c.text)
-          .replaceAllMapped(_noFees, (m) => ' ' * m[0]!.length);
+          .replaceAllMapped(grammar.noFees, (m) => ' ' * m[0]!.length);
       final verb = _paymentVerb.firstMatch(text);
       final fees = _scamFees.firstMatch(text);
       final original = c.message.folded.toOriginal(
@@ -438,7 +411,7 @@ final class MessageRules {
         );
         // Négation cherchée autour du verbe seulement : « payez, sinon vous
         // ne recevrez rien » reste une demande.
-        final negated = c.message.isNegated(
+        final negated = c.isNegated(
           MessageSpan(
             verbSpan.start,
             (verbSpan.end + 15).clamp(verbSpan.end, sentence.end),
@@ -446,8 +419,8 @@ final class MessageRules {
         );
         final money =
             hasAmount ||
-            _inherentlyMonetary.hasMatch(verb[0]!) ||
-            _moneyWords.hasMatch(text);
+            grammar.inherentlyMonetary.hasMatch(verb[0]!) ||
+            grammar.moneyWords.hasMatch(text);
         final purpose = _paymentPurpose.hasMatch(text);
         final threat = dictionary.accountThreats.any(
           (p) => p.regex.hasMatch(text),
@@ -463,7 +436,7 @@ final class MessageRules {
           verb != null &&
           hasAmount &&
           _ordinaryFees.hasMatch(text) &&
-          !c.message.isNegated(
+          !c.isNegated(
             MessageSpan(
               sentence.start + verb.start,
               (sentence.start + verb.end + 15).clamp(0, sentence.end),
@@ -477,7 +450,7 @@ final class MessageRules {
           sentence.start + fees.start,
           sentence.start + fees.end,
         );
-        if (!c.message.isNegated(feeSpan)) {
+        if (!c.isNegated(feeSpan)) {
           span = MessageSpan(sentence.start, sentence.end);
         }
       }
@@ -500,7 +473,7 @@ final class MessageRules {
   void _offChannelRules(_Context c) {
     for (final match in _offChannel.allMatches(c.text)) {
       final span = MessageSpan(match.start, match.end);
-      if (c.message.isNegated(span)) continue;
+      if (c.isNegated(span)) continue;
       c.add(
         MessageSignalCodes.offChannel,
         Severity.medium,
@@ -520,7 +493,7 @@ final class MessageRules {
         sentence.start + contact.start,
         c.message.folded.toFolded(phone.span.end),
       );
-      if (c.message.isNegated(span)) continue;
+      if (c.isNegated(span)) continue;
       c.add(
         MessageSignalCodes.callNumber,
         Severity.low,
@@ -560,7 +533,7 @@ final class MessageRules {
       final action = _linkAction.allMatches(before).lastOrNull;
       if (action == null) continue;
       final span = MessageSpan(sentence.start + action.start, linkSpans[i].end);
-      if (c.message.isNegated(span)) continue;
+      if (c.isNegated(span)) continue;
       c.add(
         MessageSignalCodes.linkAction,
         Severity.low,
@@ -675,7 +648,7 @@ final class MessageRules {
         sentence.start + verb.start,
         c.message.folded.toFolded(phone.span.end),
       );
-      if (c.message.isNegated(span)) continue;
+      if (c.isNegated(span)) continue;
       c.add(
         MessageSignalCodes.phoneBrandMismatch,
         Severity.medium,
@@ -697,10 +670,7 @@ final class MessageRules {
           r'(?:^|\n)[^:\n]{0,30}(?<![a-z])(?:'
           '$words'
           r')(?![a-z])[^:\n]{0,30}:'
-          r'|(?<![a-z])(?:service|agent|agence|equipe|conseill\w*|direction|'
-          "de la part d(?:e |'))(?:[ '][a-z]+){0,2}[ ']+(?:"
-          '$words'
-          ')(?![a-z])',
+          '|${grammar.agentClaim(words)}',
         ),
   };
 
@@ -739,9 +709,11 @@ final class MessageRules {
     for (final pattern in patterns) {
       for (final match in pattern.regex.allMatches(c.text)) {
         final span = MessageSpan(match.start, match.end);
-        if (c.message.isNegated(span)) continue;
+        if (c.isNegated(span)) continue;
         if (pattern.addressed &&
-            !_addressee.hasMatch(c.message.sentenceAt(span.start).of(c.text))) {
+            !grammar.addressee.hasMatch(
+              c.message.sentenceAt(span.start).of(c.text),
+            )) {
           continue;
         }
         c.add(code, severity, confidence, reason, span);
@@ -773,9 +745,10 @@ typedef _Occurrence = ({
 
 /// État d'une évaluation : regroupe les occurrences par code.
 final class _Context {
-  new(this.message, this.extraction, this.now);
+  new(this.message, this.extraction, this.now, this.grammar);
 
   final PreparedMessage message;
+  final MessageGrammar grammar;
   final MessageExtraction extraction;
   final DateTime now;
 
@@ -783,15 +756,17 @@ final class _Context {
 
   String get text => message.text;
 
-  bool isWarning(MessageSpan span) => MessageRules._warningContext.hasMatch(
-    message.sentenceAt(span.start).of(text),
-  );
+  /// Vrai si [span] est nié dans sa proposition.
+  bool isNegated(MessageSpan span) => message.isNegated(span, grammar: grammar);
+
+  bool isWarning(MessageSpan span) =>
+      grammar.warningContext.hasMatch(message.sentenceAt(span.start).of(text));
 
   bool isWarningOrHypothetical(MessageSpan span) {
     final sentence = message.sentenceAt(span.start);
     final clause = text.substring(message.clauseStart(span.start), span.end);
-    return MessageRules._warningContext.hasMatch(sentence.of(text)) ||
-        MessageRules._hypothetical.hasMatch(clause);
+    return grammar.warningContext.hasMatch(sentence.of(text)) ||
+        grammar.hypothetical.hasMatch(clause);
   }
 
   /// Ajoute une occurrence de [code] au passage replié [foldedSpan].
