@@ -479,11 +479,17 @@ def test_notifications_arnaques(d: Device) -> None:
     # déjà vue ; elle télécharge le fichier publié et vérifie sa signature.
     deadline = time.monotonic() + 120
     while True:
-        notes = sh('dumpsys notification --noredact', check=False)
-        if 'arnaque' in notes and 'signal' in notes:
+        # Notification n° 79 de SafeLink (le texte peut être masqué dans
+        # dumpsys selon la version d'Android).
+        notes = sh('dumpsys notification', check=False)
+        if any(f'pkg={PKG}' in line and 'id=79' in line
+               for line in notes.splitlines()):
             break
         if time.monotonic() > deadline:
-            raise Failure('aucune notification des arnaques du moment')
+            log = adb('logcat', '-d', '-s', 'SafeLinkArnaques', check=False,
+                      timeout=60)
+            raise Failure('aucune notification des arnaques du moment ; '
+                          + ' | '.join(log.splitlines()[-3:]))
         time.sleep(2)
     d.tap('Prévenir des nouvelles arnaques')
     d.home()

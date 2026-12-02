@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Base64
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.Constraints
@@ -51,7 +52,10 @@ object ScamAlerts {
     private const val WORK = "arnaques-du-moment"
     private const val WORK_NOW = "arnaques-du-moment-maintenant"
     const val CHANNEL = "arnaques"
-    private const val NOTIFICATION_ID = 79
+    const val NOTIFICATION_ID = 79
+
+    /** Étiquette du journal : résultats seulement, jamais d'adresse. */
+    const val TAG = "SafeLinkArnaques"
 
     /** Sites que le téléchargement peut suivre. */
     val HOSTS = setOf(
@@ -128,18 +132,23 @@ object ScamAlerts {
     /** Fait le travail ; `true` si tout s'est déroulé normalement. */
     fun check(context: Context): Boolean {
         val store = prefs(context)
-        if (!store.getBoolean(KEY_ENABLED, false)) return true
-        if (!canNotify(context)) return true
+        if (!store.getBoolean(KEY_ENABLED, false)) return log("désactivées")
+        if (!canNotify(context)) return log("notifications non autorisées")
         val key = Base64.decode(store.getString(KEY_PUBLIC_KEY, "") ?: "", Base64.DEFAULT)
-        val url = store.getString(KEY_URL, null) ?: return true
-        if (key.size != 32) return true
-        val envelope = download(url) ?: return false
-        val alerts = open(envelope, key) ?: return true
+        val url = store.getString(KEY_URL, null) ?: return log("adresse absente")
+        if (key.size != 32) return log("clé publique invalide")
+        val envelope = download(url) ?: return log("fichier non reçu", ok = false)
+        val alerts = open(envelope, key) ?: return log("signature ou contenu refusés")
         val seen = store.getStringSet(KEY_SEEN, emptySet()).orEmpty()
         val fresh = alerts.filter { it.first !in seen }
         if (fresh.isNotEmpty()) notify(context, fresh)
         store.edit().putStringSet(KEY_SEEN, seen + alerts.map { it.first }).apply()
-        return true
+        return log("${alerts.size} arnaque(s), ${fresh.size} nouvelle(s)")
+    }
+
+    private fun log(outcome: String, ok: Boolean = true): Boolean {
+        Log.i(TAG, "vérification : $outcome")
+        return ok
     }
 
     private fun canNotify(context: Context): Boolean =
@@ -175,7 +184,10 @@ object ScamAlerts {
                         val location = connection.getHeaderField("Location") ?: return null
                         url = URL(url, location)
                     }
-                    else -> return null
+                    else -> {
+                        Log.i(TAG, "réponse HTTP $code")
+                        return null
+                    }
                 }
             } finally {
                 connection.disconnect()
@@ -272,8 +284,10 @@ class ScamAlertWorker(context: Context, params: WorkerParameters) : Worker(conte
             ScamAlerts.check(applicationContext)
             Result.success()
         } catch (e: java.io.IOException) {
+            Log.w(ScamAlerts.TAG, "vérification interrompue : ${e.javaClass.simpleName}")
             Result.success()
         } catch (e: RuntimeException) {
+            Log.w(ScamAlerts.TAG, "vérification interrompue : ${e.javaClass.simpleName}")
             Result.success()
         }
 }
