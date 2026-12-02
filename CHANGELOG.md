@@ -6,6 +6,14 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Arnaques du moment (lot K, issue #79)
+
+- Section « Arnaques du moment » dans Conseils et la plus récente sur
+  l'Accueil, avec une fiche (résumé, signes, source, « Écouter »). Les
+  alertes arrivent seulement par le fichier de données signé, et
+  disparaissent s'il a plus de 120 jours. Aucune alerte n'est encore
+  publiée : le contenu attend la validation du porteur.
+
 ### Ajouté — Données de référence signées (lot K, issue #78)
 
 - Les marques et domaines officiels (puis les arnaques du moment) peuvent

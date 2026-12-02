@@ -264,6 +264,12 @@ montrés qu'à qui le demande.
   contenu exact d'un e-mail (type d'analyse, verdict, noms de sites, codes
   des indices, versions), puis « Écrire l'e-mail » ouvre l'appli d'e-mail.
   Caché tant que l'adresse de contact n'est pas choisie.
+- **« Arnaques du moment »** (issue #79) : section en tête de l'onglet
+  Conseils et ligne « Arnaque du moment » sous « Plus rapide » à l'Accueil
+  (la plus récente), seulement avec un fichier de données reçu de moins de
+  120 jours (ADR 0019). Fiche : pictogramme orange, titre, « Signalée le … ·
+  source », « Écouter », résumé, « Comment la reconnaître », conseil, puis
+  « Vérifier maintenant ». Ouverte dans l'onglet courant.
 - **« Signaler un problème »** (issue #77) : ligne des Paramètres
   (« Informations ») et bouton texte sous « Réessayer » quand l'analyse
   n'a pas abouti ; même fenêtre, e-mail avec seulement les versions de

@@ -21,6 +21,7 @@ Map<String, Object?> _payload() {
         'summary': 'Un SMS dit qu’un transfert a été fait par erreur.',
         'signs': ['On vous presse', 'On demande de renvoyer l’argent'],
         'since': '2026-11-30',
+        'source': 'BCLCC, 30 novembre 2026',
       },
     ],
   };
@@ -46,6 +47,7 @@ void main() {
     }
     expect(bundle.scams.single.title, 'Faux remboursement Orange Money');
     expect(bundle.scams.single.since, DateTime(2026, 11, 30));
+    expect(bundle.scams.single.source, 'BCLCC, 30 novembre 2026');
   });
 
   test('une marque ajoutée par le fichier est reconnue', () {
@@ -126,6 +128,7 @@ void main() {
       'arnaque trop de signes': (p) =>
           _scam(p)['signs'] = List.filled(6, 'signe'),
       'arnaque date invalide': (p) => _scam(p)['since'] = 'hier',
+      'arnaque source vide': (p) => _scam(p)['source'] = '',
       'trop d’arnaques': (p) =>
           p['scams'] = List.filled(21, (p['scams']! as List<Object?>).first),
     };

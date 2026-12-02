@@ -42,6 +42,9 @@ abstract final class AppRoutes {
   static const privacySegment = 'confidentialite';
   static const aboutSegment = 'a-propos';
 
+  /// Arnaque du moment, sous l'écran courant (Accueil ou Conseils).
+  static String scamAlert(String id) => 'arnaques/$id';
+
   /// Confidentialité : ce qui reste sur le téléphone, ce qui est envoyé.
   static const privacy = '/parametres/confidentialite';
   static const settings = '/parametres';
