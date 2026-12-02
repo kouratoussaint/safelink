@@ -6,12 +6,15 @@ import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/features/tips/scam_notifications.dart';
+import 'package:safelink/features/update/update_controller.dart';
 
 /// Cherche une mise à jour des données de référence au lancement, quand
 /// l'appli revient au premier plan et quand la vérification en ligne est
 /// activée ; au plus une fois par jour (ReferenceDataController). Garde
 /// aussi les notifications des arnaques du moment en accord avec les
-/// réglages, et y marque comme vues celles montrées dans l'appli.
+/// réglages, et y marque comme vues celles montrées dans l'appli. Cherche
+/// enfin une nouvelle version de SafeLink, au plus une fois par jour
+/// (ADR 0023).
 class DataUpdater extends ConsumerStatefulWidget {
   const new({required this.child, super.key});
 
@@ -43,6 +46,9 @@ class _DataUpdaterState extends ConsumerState<DataUpdater> {
   void _refresh() {
     if (!mounted) return;
     unawaited(ref.read(referenceDataProvider.notifier).refreshIfDue());
+    final updates = ref.read(updateControllerProvider.notifier);
+    unawaited(updates.resumed());
+    unawaited(updates.checkIfDue());
   }
 
   void _syncNotifications() {

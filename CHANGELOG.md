@@ -6,6 +6,27 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Mises à jour depuis l'appli (ADR 0023)
+
+- Paramètres › Mise à jour de SafeLink : rechercher une nouvelle version,
+  la télécharger (taille et progression affichées, annulable), puis
+  l'installer avec l'accord d'Android. Recherche automatique au plus une
+  fois par jour avec la vérification en ligne ; bandeau sur l'Accueil quand
+  une version est disponible.
+- Rien n'est installé sans trois vérifications : annonce signée par la
+  clé du projet, empreinte SHA-256 du fichier, même certificat que
+  l'appli installée.
+- Nouvelle permission « Installer des applis inconnues », utilisée
+  seulement pour une mise à jour demandée. La CI publie l'annonce signée
+  dans la publication GitHub `maj` et garde toujours la dernière version
+  de `main`.
+
+### Ajouté — Écrire à la BCLCC
+
+- « Signaler l'arnaque » propose un e-mail à cybercrime@securite.gov.bf
+  (adresse donnée par le porteur, seulement pour les arnaques) : lien sans
+  ses paramètres et indices relevés, à compléter et envoyer soi-même.
+
 ### Ajouté — Voix en langues nationales, en attente des enregistrements (lot H, issue #81)
 
 - Paramètres › Voix de « Écouter » : français (voix du téléphone), mooré,

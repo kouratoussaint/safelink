@@ -17,6 +17,8 @@ import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 import 'package:safelink/features/tips/scam_notifications.dart';
+import 'package:safelink/features/update/update_controller.dart';
+import 'package:safelink/features/update/update_offer.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Paramètres de l'application.
@@ -149,6 +151,7 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: l10n.settingsAboutSubtitle,
                   onTap: () => context.go(AppRoutes.about),
                 ),
+                const _UpdateRow(),
                 // Caché tant que l'adresse de contact n'est pas choisie.
                 if (ref.watch(contactAddressProvider) != null)
                   const ReportProblemRow(),
@@ -569,6 +572,47 @@ class _VoiceSettings extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Mise à jour de SafeLink : état en une ligne, écran au toucher.
+class _UpdateRow extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = SafeLinkColors.of(context);
+    final canUpdate = ref.watch(installedBuildProvider).canUpdate;
+    final state = ref.watch(updateControllerProvider);
+    final available = switch (state) {
+      UpdateAvailable() ||
+      UpdateDownloading() ||
+      UpdateVerifying() ||
+      UpdateReady() => true,
+      _ => false,
+    };
+    return CardRow(
+      leading: PictoBadge(
+        icon: Icons.system_update,
+        color: available
+            ? Theme.of(context).colorScheme.primary
+            : colors.textSecondary,
+        size: 40,
+        filled: available,
+      ),
+      title: l10n.settingsUpdateTitle,
+      subtitle: !canUpdate
+          ? l10n.settingsUpdateUnsupported
+          : switch (state) {
+              UpdateIdle(:final checkedAt?) => l10n.settingsUpdateCurrent(
+                checkedAt.toLocal(),
+              ),
+              _ when available => l10n.updateAvailableTitle,
+              _ => l10n.settingsUpdateUnknown,
+            },
+      onTap: () => context.goBelow(AppRoutes.updateSegment),
     );
   }
 }

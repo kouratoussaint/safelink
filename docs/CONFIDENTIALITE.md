@@ -39,7 +39,7 @@ HTTPS.
 | Google Safe Browsing | Un préfixe de 4 octets de l'empreinte du lien, jamais le lien | Savoir si la page est signalée ([ADR 0011](adr/0011-services-google.md)) |
 | Google (PageSpeed Insights) | Le lien, sauf s'il contient un code personnel | Photographier la page sans que le téléphone l'ouvre |
 | Service d'un lien raccourci (bit.ly…) | Ce lien | Connaître sa vraie destination, sans l'ouvrir ([ADR 0012](adr/0012-liens-raccourcis.md)) |
-| GitHub | Rien sur vous (seulement la demande d'un fichier public, une fois par jour au plus ; aussi en arrière-plan si vous activez « Prévenir des nouvelles arnaques », [ADR 0020](adr/0020-notifications-arnaques.md)) | Recevoir les listes de marques et d'arnaques signées par le projet ([ADR 0019](adr/0019-donnees-signees.md)) ; affiché une fois la clé du projet en place |
+| GitHub | Rien sur vous (seulement la demande d'un fichier public, une fois par jour au plus ; aussi en arrière-plan si vous activez « Prévenir des nouvelles arnaques », [ADR 0020](adr/0020-notifications-arnaques.md)) | Recevoir les listes de marques et d'arnaques signées par le projet ([ADR 0019](adr/0019-donnees-signees.md)) et l'annonce signée des mises à jour ; télécharger une nouvelle version, seulement quand vous le demandez ([ADR 0023](adr/0023-mises-a-jour.md)) |
 
 ## Jamais
 
@@ -58,7 +58,10 @@ HTTPS.
 - Rien n'est signalé à votre place. « Signaler l'arnaque » ouvre, après
   confirmation, la page officielle de Google ou d'Alerte-BCLCC dans votre
   navigateur, avec l'adresse du lien sans ses paramètres : c'est vous qui
-  envoyez. « Ce résultat est faux ? » prépare un e-mail que vous relisez
+  envoyez. « Écrire à la BCLCC » prépare un e-mail à
+  cybercrime@securite.gov.bf, avec le lien sans ses paramètres et les
+  indices relevés, que vous complétez (message reçu, expéditeur) et
+  envoyez vous-même depuis votre appli d'e-mail. « Ce résultat est faux ? » prépare un e-mail que vous relisez
   et envoyez vous-même ; il ne contient ni le lien complet, ni le texte du
   message, ni un numéro ; « Signaler un problème », seulement les versions
   de SafeLink et d'Android ([ADR 0018](adr/0018-signalement.md)).
@@ -84,6 +87,12 @@ HTTPS.
   et sur Android 13 et suivants SafeLink demande l'autorisation des
   notifications pour qu'elle soit visible (refus possible : la tuile du
   volet fait la même chose). Indisponible sur Android Go.
+- **Installer des applis inconnues** (`REQUEST_INSTALL_PACKAGES`) :
+  seulement pour confier à Android une mise à jour de SafeLink que vous
+  avez demandée, téléchargée depuis la publication du projet et vérifiée
+  (signature de l'annonce, empreinte, même certificat que votre SafeLink).
+  Android vous demande confirmation, et, la première fois, d'autoriser
+  SafeLink dans ses réglages ([ADR 0023](adr/0023-mises-a-jour.md)).
 - Recevoir un texte partagé ou sélectionné, la tuile du volet et la
   vérification d'un fichier APK ou d'une capture d'écran ne demandent
   aucune autorisation : les sélecteurs de fichiers et de photos d'Android

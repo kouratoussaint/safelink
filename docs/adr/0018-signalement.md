@@ -63,3 +63,15 @@ inquiétant). Les règles ne s'améliorent que si ces erreurs remontent.
   n'a pas pu s'ouvrir » ou « Aucune appli d'e-mail n'a pu s'ouvrir ».
 - À faire : renseigner l'adresse de contact, une seule ligne
   (`contactAddressProvider`), puis l'ajouter à l'écran « À propos ».
+
+## Complément du 02/12/2026
+
+Le porteur a donné l'adresse publique de la Brigade centrale de lutte
+contre la cybercriminalité, cybercrime@securite.gov.bf, **seulement pour
+signaler une arnaque**. « Signaler l'arnaque » propose donc aussi « Écrire à
+la BCLCC » : un e-mail montré avant d'ouvrir l'appli d'e-mail, avec le lien
+sans ses paramètres et les indices relevés, et des lignes à compléter
+(message reçu, expéditeur, date). SafeLink n'y ajoute ni le texte du
+message ni un numéro. « Ce résultat est faux ? » et « Signaler un
+problème » restent cachés tant que l'adresse de contact du projet n'est pas
+choisie.

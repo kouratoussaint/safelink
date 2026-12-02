@@ -59,6 +59,7 @@ class MainActivity : FlutterActivity() {
         fileWorker.execute {
             ApkInspector.cleanUp(this)
             CaptureReader.cleanUp(this)
+            AppUpdates.cleanUp(this)
         }
         // Bulle choisie et toujours permise : la relancer (par exemple après
         // un redémarrage du téléphone).
@@ -164,6 +165,26 @@ class MainActivity : FlutterActivity() {
                         result.success(false)
                     }
                 }
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(messenger, UPDATES_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "prepare" -> fileWorker.execute {
+                    val prepared = AppUpdates.prepare(this)
+                    mainThread.post { result.success(prepared) }
+                }
+                "inspect" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    fileWorker.execute {
+                        val description = AppUpdates.inspect(this, path)
+                        mainThread.post { result.success(description) }
+                    }
+                }
+                "abis" -> result.success(AppUpdates.abis())
+                "canInstall" -> result.success(AppUpdates.canInstall(this))
+                "openInstallSettings" -> result.success(AppUpdates.openInstallSettings(this))
+                "install" -> result.success(AppUpdates.install(this, call.argument<String>("path") ?: ""))
                 else -> result.notImplemented()
             }
         }
@@ -552,5 +573,6 @@ class MainActivity : FlutterActivity() {
         private const val CAPTURE_CHANNEL = "com.fasosoft.safelink/capture"
         private const val OUTGOING_CHANNEL = "com.fasosoft.safelink/outgoing"
         private const val ALERTS_CHANNEL = "com.fasosoft.safelink/arnaques"
+        private const val UPDATES_CHANNEL = "com.fasosoft.safelink/maj"
     }
 }

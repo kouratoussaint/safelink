@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Seul fichier que SafeLink rend lisible par une autre appli : l'image du
-  résultat que l'utilisateur partage lui-même (issue #75), dans le cache.
+  Seuls fichiers que SafeLink rend lisibles par une autre appli, dans le
+  cache : l'image du résultat que l'utilisateur partage lui-même
+  (issue #75) et l'APK d'une mise à jour vérifiée, prêté à l'installateur
+  d'Android (ADR 0023).
 -->
 <paths>
     <cache-path name="partage" path="partage/" />
+    <cache-path name="maj" path="maj/" />
 </paths>

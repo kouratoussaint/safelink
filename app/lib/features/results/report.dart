@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/feedback/feedback_mail.dart';
+import 'package:safelink/features/results/pictograms.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -9,8 +11,9 @@ import 'package:safelink_engine/safelink_engine.dart';
 
 // Signaler une arnaque (issue #76) : SafeLink n'envoie rien lui-même. À la
 // demande de l'utilisateur, et après confirmation, il ouvre dans le
-// navigateur l'une des deux pages officielles de signalement ; c'est
-// l'utilisateur qui envoie le signalement sur cette page.
+// navigateur l'une des deux pages officielles de signalement, ou l'appli
+// d'e-mail avec un message à la BCLCC à compléter ; c'est l'utilisateur qui
+// envoie le signalement.
 
 /// Pages officielles que SafeLink peut ouvrir, et seulement celles-là.
 abstract final class OfficialPages {
@@ -22,6 +25,11 @@ abstract final class OfficialPages {
   /// Plateforme officielle de signalement Alerte-BCLCC, déjà citée dans les
   /// conseils de l'appli.
   static final Uri alerteBclcc = Uri.parse('https://alerte.bclcc.gov.bf/');
+
+  /// Adresse e-mail publique de la Brigade centrale de lutte contre la
+  /// cybercriminalité, choisie par le porteur (02/12/2026) pour signaler
+  /// une arnaque, et seulement pour cela.
+  static const bclccMail = 'cybercrime@securite.gov.bf';
 
   /// Page de signalement de Google, avec l'adresse à signaler.
   static Uri googleReport(String address) =>
@@ -91,12 +99,38 @@ UrlAnalysisResult? mostSevereLink(Iterable<UrlAnalysisResult> links) {
   return worst;
 }
 
-/// Section « Signaler l'arnaque » : Google (pour un lien) et Alerte-BCLCC.
+/// Texte de l'e-mail à la BCLCC : le lien sans ses paramètres, les indices
+/// relevés, puis des lignes à compléter (message reçu, expéditeur, date).
+/// Ni le texte du message ni un numéro ne sont ajoutés par SafeLink.
+String reportMailBody(
+  AppLocalizations l10n, {
+  String? address,
+  List<RiskSignal> signals = const [],
+}) {
+  final labels = <String>{
+    for (final s in signals)
+      if (s.severity != Severity.info)
+        signalPictogram(s.code, l10n)?.label ?? '',
+  }..remove('');
+  final details = [
+    if (address != null) l10n.reportMailLink(address),
+    if (labels.isNotEmpty) l10n.reportMailSignals(labels.take(6).join(' ; ')),
+  ];
+  return l10n.reportMailBody(
+    details.isEmpty ? '' : '${details.join('\n')}\n\n',
+  );
+}
+
+/// Section « Signaler l'arnaque » : Google (pour un lien), Alerte-BCLCC et
+/// un e-mail à la BCLCC.
 class ReportSection extends ConsumerWidget {
-  const new({this.link, super.key});
+  const new({this.link, this.signals = const [], super.key});
 
   /// Lien à signaler à Google, s'il y en a un.
   final UrlAnalysisResult? link;
+
+  /// Indices relevés, cités dans l'e-mail à la BCLCC.
+  final List<RiskSignal> signals;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -141,6 +175,24 @@ class ReportSection extends ConsumerWidget {
                 body: l10n.reportAlerteConfirmBody,
                 page: OfficialPages.alerteBclcc,
                 address: address,
+              ),
+            ),
+            CardRow(
+              leading: PictoBadge(
+                icon: Icons.mail_outline,
+                color: theme.colorScheme.primary,
+                size: 40,
+              ),
+              title: l10n.reportMail,
+              subtitle: l10n.reportMailSubtitle,
+              onTap: () => writeFeedbackMail(
+                context,
+                ref,
+                to: OfficialPages.bclccMail,
+                title: l10n.reportMailTitle,
+                intro: l10n.reportMailIntro(OfficialPages.bclccMail),
+                subject: l10n.reportMailSubject,
+                body: reportMailBody(l10n, address: address, signals: signals),
               ),
             ),
           ],

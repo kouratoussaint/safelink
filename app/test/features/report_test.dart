@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/results/report.dart';
 import 'package:safelink/features/results/share_card.dart';
+import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 import '../helpers/fake_apk.dart';
@@ -225,6 +227,44 @@ void main() {
         outgoing.opened.single.queryParameters['url'],
         'https://orange-verif.top/login',
       );
+    });
+
+    testWidgets('e-mail à la BCLCC : relu, puis l’appli d’e-mail', (
+      tester,
+    ) async {
+      final outgoing = FakeOutgoingShare();
+      await pumpSafeLinkApp(tester, outgoingShare: outgoing);
+      await flow.enterText(
+        tester,
+        'Service client Orange : envoyez-moi le code reçu sur '
+        'https://orange-verif.top/login?token=secret',
+      );
+      await flow.analyze(tester, 'Vérifier');
+      await _tapRow(tester, 'Écrire à la BCLCC');
+      expect(find.textContaining('cybercrime@securite.gov.bf'), findsOneWidget);
+      expect(
+        find.textContaining('Lien reçu$_nbsp: https://orange-verif.top/login'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Demande votre code'), findsOneWidget);
+      // Ni le texte du message ni les paramètres du lien.
+      expect(find.textContaining('envoyez-moi'), findsNothing);
+      expect(find.textContaining('token'), findsNothing);
+      await tester.tap(find.text('Écrire l’e-mail'));
+      await tester.pumpAndSettle();
+      final mail = outgoing.mails.single;
+      expect(mail.scheme, 'mailto');
+      expect(mail.path, OfficialPages.bclccMail);
+      expect(Uri.decodeComponent(mail.query), contains('Message reçu'));
+      expect(outgoing.opened, isEmpty);
+    });
+
+    test('texte de l’e-mail sans lien ni indice', () {
+      final l10n = lookupAppLocalizations(const Locale('fr'));
+      final body = reportMailBody(l10n);
+      expect(body, startsWith('Bonjour,'));
+      expect(body, isNot(contains('Lien reçu')));
+      expect(body, contains('Numéro ou compte de l’expéditeur'));
     });
 
     testWidgets('APK dangereux : Alerte-BCLCC seulement', (tester) async {

@@ -310,7 +310,7 @@ class ApkResultView extends ConsumerWidget {
           children: [ActionGrid(actions: actions, expert: expert)],
         ),
         if (facts != null && worthReporting(presentation.level, signals))
-          const ReportSection(),
+          ReportSection(signals: signals),
         if (expert) ...[
           limits,
           if (facts != null)

@@ -27,6 +27,11 @@ du moment » ([ADR 0019](adr/0019-donnees-signees.md), issue #78).
    APK publiés embarquent la même valeur
    (`--dart-define=SAFELINK_DATA_VERSION`).
 
+La même clé signe aussi l'**annonce des mises à jour de l'appli**
+(publication GitHub `maj`, `tools/build_update_manifest.py`,
+[ADR 0023](adr/0023-mises-a-jour.md)) : sans elle, aucune mise à jour n'est
+proposée dans l'appli.
+
 ## Créer la clé (une seule fois, par le mainteneur)
 
 La clé privée ne quitte jamais l'ordinateur du mainteneur et le secret
