@@ -44,7 +44,7 @@ TILE = f'{PKG}/.ClipboardTileService'
 
 # Repères des écrans (textes de app/lib/l10n/app_fr.arb ; espaces
 # insécables et apostrophes typographiques normalisées par norm()).
-HOME = 'Analyser le lien'
+HOME = 'SafeLink vous dit'
 REAL_SITE = 'Le vrai site'
 CONTENTS = 'Dans ce message'
 

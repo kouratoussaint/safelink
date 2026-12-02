@@ -6,6 +6,14 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — Un seul champ à l'accueil
+
+- Demande du porteur (02/12/2026) : plus de choix « Lien » / « Message ».
+  Un seul champ « Lien ou message » et un bouton « Vérifier » : un lien
+  seul est analysé comme lien, tout le reste comme message, liens compris.
+  Le partage et le panneau rapide gardent leur choix pour un texte avec
+  plusieurs liens.
+
 ### Ajouté — Widget « Coller et vérifier » (lot L, issue #80)
 
 - Widget d'écran d'accueil : copiez un lien ou un message, touchez

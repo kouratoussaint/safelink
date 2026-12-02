@@ -130,7 +130,7 @@ void main() {
         onlineChecker: OnlineChecker(dns: dns, json: FakeJsonTransport()),
       );
       await flow.enterText(tester, 'https://lefaso.net/');
-      await tester.tap(flow.button('Analyser le lien'));
+      await tester.tap(flow.button('Vérifier'));
       await tester.pump();
       // Le temps que les étapes apparaissent l'une après l'autre.
       await tester.pump(const Duration(milliseconds: 100));
@@ -169,7 +169,7 @@ void main() {
         onlineChecker: OnlineChecker(dns: dns, json: FakeJsonTransport()),
       );
       await flow.enterText(tester, 'https://lefaso.net/');
-      await tester.tap(flow.button('Analyser le lien'));
+      await tester.tap(flow.button('Vérifier'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(

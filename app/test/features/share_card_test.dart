@@ -168,7 +168,7 @@ void main() {
         tester,
         'https://orange-verif.top/login?id=123&token=secret',
       );
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
       await openSheet(tester);
       final texts = _texts();
       expect(texts, contains('orange-verif.top'));
@@ -190,9 +190,8 @@ void main() {
       tester,
     ) async {
       await pumpSafeLinkApp(tester);
-      await flow.selectMessageMode(tester);
       await flow.enterText(tester, _scam);
-      await flow.analyze(tester, 'Analyser le message');
+      await flow.analyze(tester, 'Vérifier');
       await openSheet(tester);
       final card = find.byType(VerdictShareCard);
       final inCard = [
@@ -214,7 +213,7 @@ void main() {
       final outgoing = FakeOutgoingShare(opens: false);
       await pumpSafeLinkApp(tester, outgoingShare: outgoing);
       await flow.enterText(tester, 'https://orange-verif.top/');
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
       await openSheet(tester);
       await shareNow(tester);
       expect(outgoing.shared, hasLength(1));
@@ -253,9 +252,8 @@ void main() {
     ]) {
       testWidgets('feuille : ${size.width} dp, texte × $scale', (tester) async {
         await pumpSafeLinkApp(tester, size: size, textScale: scale);
-        await flow.selectMessageMode(tester);
         await flow.enterText(tester, _scam);
-        await flow.analyze(tester, 'Analyser le message');
+        await flow.analyze(tester, 'Vérifier');
         await openSheet(tester);
         await tester.ensureVisible(find.text('Partager'));
         await tester.pumpAndSettle();

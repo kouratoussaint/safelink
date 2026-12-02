@@ -213,19 +213,13 @@ void main() {
   });
 
   group('accueil', () {
-    testWidgets('choix Lien / Message, annoncé', (tester) async {
+    testWidgets('champ unique annoncé « Lien ou message »', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpSimple(tester);
-      expect(
-        tester.getSemantics(find.text('Lien')),
-        isSemantics(isSelected: true, isButton: true),
-      );
-      await flow.selectMessageMode(tester);
-      expect(
-        tester.getSemantics(find.text('Message')),
-        isSemantics(isSelected: true, isButton: true),
-      );
-      expect(find.text('Analyser le message'), findsOneWidget);
+      final field = tester.getSemantics(find.byType(TextField));
+      expect(field, isSemantics(isTextField: true));
+      expect(field.label, startsWith('Lien ou message'));
+      expect(find.text('Vérifier'), findsOneWidget);
       handle.dispose();
     });
   });

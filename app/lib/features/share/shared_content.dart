@@ -394,12 +394,9 @@ SharePlan planShare(
   if (direct && links.isEmpty) {
     return AnalyzeShared(AnalysisRequest(AnalysisKind.message, text));
   }
-  if (direct && extraction.links.length == 1) {
-    final only = extraction.links.single;
-    final rest =
-        text.substring(0, only.span.start) + text.substring(only.span.end);
-    if (_onlyPunctuation.hasMatch(rest)) {
-      return AnalyzeShared(AnalysisRequest(AnalysisKind.link, only.url));
+  if (direct) {
+    if (_onlyLink(text, extraction) case final url?) {
+      return AnalyzeShared(AnalysisRequest(AnalysisKind.link, url));
     }
   }
   return ChooseShared(
@@ -410,8 +407,40 @@ SharePlan planShare(
   );
 }
 
+/// Un seul mot de la forme `schéma:suite` (mailto:, tel:, intent://…).
+final _otherScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:\S+$');
+
 /// Espaces, ponctuation et symboles seulement : rien d'autre que le lien.
 final _onlyPunctuation = RegExp(r'^[\s\p{P}\p{S}]*$', unicode: true);
+
+/// Adresse du seul lien de [text] s'il n'y a rien d'autre autour (espaces,
+/// ponctuation) ; sinon `null`.
+String? _onlyLink(String text, MessageExtraction extraction) {
+  if (extraction.links.length != 1) return null;
+  final only = extraction.links.single;
+  final rest =
+      text.substring(0, only.span.start) + text.substring(only.span.end);
+  return _onlyPunctuation.hasMatch(rest) ? only.url : null;
+}
+
+/// Ce que l'accueil analyse pour le texte de son champ unique : un lien
+/// seul (avec ou sans `https://`, ponctuation autour permise) est analysé
+/// comme lien ; tout le reste comme message, liens compris.
+AnalysisRequest requestForInput(String text, {UrlParser? parser}) {
+  final extraction = MessageExtractor(parser: parser ?? UrlParser())
+      .extract(MessagePreprocessor.prepare(text));
+  if (_onlyLink(text, extraction) case final url?) {
+    return AnalysisRequest(AnalysisKind.link, url);
+  }
+  // Une seule « adresse » d'un autre type (mailto:, tel:, intent:…), que
+  // l'extraction des liens ignore : l'analyse des liens explique pourquoi
+  // elle n'est pas analysable.
+  final trimmed = text.trim();
+  if (extraction.links.isEmpty && _otherScheme.hasMatch(trimmed)) {
+    return AnalysisRequest(AnalysisKind.link, trimmed);
+  }
+  return AnalysisRequest(AnalysisKind.message, text);
+}
 
 SharedLink _describe(String url, UrlParser parser) {
   final parsed = parser.parse(url);

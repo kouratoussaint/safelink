@@ -84,7 +84,7 @@ void main() {
       await flow.scrollTo(tester, find.text('Vérifier un lien ou un message'));
       await tester.tap(flow.button('Vérifier un lien ou un message'));
       await tester.pumpAndSettle();
-      expect(find.text('Lien à vérifier'), findsOneWidget);
+      expect(find.text('Lien ou message'), findsOneWidget);
     });
 
     testWidgets('urgence : signaler sur Alerte-BCLCC', (tester) async {
@@ -117,7 +117,7 @@ void main() {
     expect(find.text('Page introuvable'), findsWidgets);
     await tester.tap(flow.button('Revenir à l’accueil'));
     await tester.pumpAndSettle();
-    expect(find.text('Lien à vérifier'), findsOneWidget);
+    expect(find.text('Lien ou message'), findsOneWidget);
   });
 
   group('aide', () {

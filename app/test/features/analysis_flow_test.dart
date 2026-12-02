@@ -94,24 +94,6 @@ Future<void> enterText(WidgetTester tester, String text) async {
   await tester.pump();
 }
 
-/// Choisit le mode « Message » sur l'accueil.
-Future<void> selectMessageMode(WidgetTester tester) async {
-  await tester.fling(
-    find.byType(Scrollable).first,
-    const Offset(0, 2000),
-    3000,
-  );
-  await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(
-    find.text('Message'),
-    100,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Message'));
-  await tester.pumpAndSettle();
-}
-
 Future<void> analyze(WidgetTester tester, String label) async {
   final list = find.byType(Scrollable).first;
   for (var i = 0; i < 20 && button(label).evaluate().isEmpty; i++) {
@@ -155,36 +137,37 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
 
 void main() {
   group('accueil', () {
-    testWidgets('deux modes, « Lien » par défaut, bouton inactif sans texte', (
-      tester,
-    ) async {
+    testWidgets('un seul champ, sans choix Lien / Message, bouton inactif '
+        'sans texte', (tester) async {
       await pumpSafeLinkApp(tester);
-      expect(find.text('Lien'), findsOneWidget);
-      expect(find.text('Message'), findsOneWidget);
-      expect(find.text('Lien à vérifier'), findsOneWidget);
+      expect(find.text('Lien ou message'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('Lien'), findsNothing);
+      expect(find.text('Message'), findsNothing);
       final analyzeButton = tester.widget<ButtonStyleButton>(
-        button('Analyser le lien'),
+        button('Vérifier'),
       );
       expect(analyzeButton.onPressed, isNull);
-
-      await tester.tap(find.text('Message'));
-      await tester.pumpAndSettle();
-      expect(find.text('Message à vérifier'), findsOneWidget);
-      expect(find.text('Analyser le message'), findsOneWidget);
     });
 
-    testWidgets('changer de mode garde le texte de chaque mode', (
-      tester,
-    ) async {
+    testWidgets('un lien seul est analysé comme lien', (tester) async {
       await pumpSafeLinkApp(tester);
-      await enterText(tester, 'exemple.bf');
-      await tester.tap(find.text('Message'));
-      await tester.pumpAndSettle();
-      expect(find.text('exemple.bf'), findsNothing);
-      await enterText(tester, 'Bonjour');
-      await tester.tap(find.text('Lien'));
-      await tester.pumpAndSettle();
-      expect(find.text('exemple.bf'), findsOneWidget);
+      await enterText(tester, '  https://orange-verif.top/login.  ');
+      await analyze(tester, 'Vérifier');
+      expect(find.text('Le vrai site'), findsOneWidget);
+      expect(find.text('Message reçu'), findsNothing);
+    });
+
+    testWidgets('un message avec un lien est analysé comme message, lien '
+        'compris', (tester) async {
+      await pumpSafeLinkApp(tester);
+      await enterText(
+        tester,
+        'Bonjour, votre colis attend : https://orange-verif.top/login',
+      );
+      await analyze(tester, 'Vérifier');
+      await scrollTo(tester, find.text('Dans ce message'));
+      expect(find.text('Dans ce message'), findsOneWidget);
     });
 
     testWidgets('annonce le schéma ajouté d’office', (tester) async {
@@ -238,7 +221,7 @@ void main() {
     testWidgets('lien sans indice : jamais présenté comme sûr', (tester) async {
       await pumpSafeLinkApp(tester);
       await enterText(tester, 'https://example.com');
-      await analyze(tester, 'Analyser le lien');
+      await analyze(tester, 'Vérifier');
 
       expect(appBarTitle('Résultat de l’analyse'), findsOneWidget);
       expect(find.text('Analyse insuffisante'), findsOneWidget);
@@ -265,7 +248,7 @@ void main() {
         'http://orange-money-bf.secure-login.xyz/verify'
         '?token=abcdefghijklmnopqrstuvwxyz123456',
       );
-      await analyze(tester, 'Analyser le lien');
+      await analyze(tester, 'Vérifier');
 
       expect(find.text('Lien suspect'), findsOneWidget);
       expect(find.text('Confiance : moyenne'), findsOneWidget);
@@ -289,7 +272,7 @@ void main() {
     ) async {
       await pumpSafeLinkApp(tester);
       await enterText(tester, 'mailto:contact@exemple.bf');
-      await analyze(tester, 'Analyser le lien');
+      await analyze(tester, 'Vérifier');
       expect(find.text('Adresse non analysable'), findsOneWidget);
       expect(find.textContaining('Confiance'), findsNothing);
     });
@@ -299,16 +282,16 @@ void main() {
     ) async {
       await pumpSafeLinkApp(tester);
       await enterText(tester, 'https://example.com');
-      await analyze(tester, 'Analyser le lien');
+      await analyze(tester, 'Vérifier');
       await pressBack(tester);
       await tester.pumpAndSettle();
-      expect(find.text('Lien à vérifier'), findsOneWidget);
+      expect(find.text('Lien ou message'), findsOneWidget);
 
-      await analyze(tester, 'Analyser le lien');
+      await analyze(tester, 'Vérifier');
       await scrollTo(tester, button('Nouvelle analyse'));
       await tester.tap(button('Nouvelle analyse'));
       await tester.pumpAndSettle();
-      expect(find.text('Lien à vérifier'), findsOneWidget);
+      expect(find.text('Lien ou message'), findsOneWidget);
     });
   });
 
@@ -317,9 +300,8 @@ void main() {
       tester,
     ) async {
       await pumpSafeLinkApp(tester);
-      await selectMessageMode(tester);
       await enterText(tester, scamMessage);
-      await analyze(tester, 'Analyser le message');
+      await analyze(tester, 'Vérifier');
 
       expect(find.text('Synthèse : Danger'), findsOneWidget);
       await scrollTo(tester, find.text('Forts indices d’arnaque'));
@@ -352,12 +334,11 @@ void main() {
 
     testWidgets('message ordinaire : prudence maintenue', (tester) async {
       await pumpSafeLinkApp(tester);
-      await selectMessageMode(tester);
       await enterText(
         tester,
         'Salut, on se retrouve demain à 18h devant la pharmacie ?',
       );
-      await analyze(tester, 'Analyser le message');
+      await analyze(tester, 'Vérifier');
       expect(find.text('Aucun indice évident relevé'), findsOneWidget);
       expect(
         find.text('Cela ne prouve pas que le message soit honnête.'),
@@ -371,9 +352,8 @@ void main() {
       final clipboard = FakeClipboard(null);
       await pumpSafeLinkApp(tester);
       clipboard.install(tester);
-      await selectMessageMode(tester);
       await enterText(tester, scamMessage);
-      await analyze(tester, 'Analyser le message');
+      await analyze(tester, 'Vérifier');
 
       await scrollTo(tester, button('Copier le résumé'));
       await tester.tap(button('Copier le résumé'));
@@ -403,7 +383,7 @@ void main() {
       final service = ControlledService()..gate = Completer<void>();
       await pumpSafeLinkApp(tester, analysisService: service);
       await enterText(tester, 'https://example.com');
-      await tester.tap(button('Analyser le lien'));
+      await tester.tap(button('Vérifier'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
@@ -433,7 +413,7 @@ void main() {
       final service = ControlledService(failFirst: true);
       await pumpSafeLinkApp(tester, analysisService: service);
       await enterText(tester, 'https://example.com');
-      await analyze(tester, 'Analyser le lien');
+      await analyze(tester, 'Vérifier');
 
       expect(find.text('L’analyse n’a pas abouti'), findsOneWidget);
       expect(find.text('Analyse insuffisante'), findsNothing);
@@ -451,10 +431,10 @@ void main() {
       final service = ControlledService();
       await pumpSafeLinkApp(tester, analysisService: service);
       await enterText(tester, 'https://example.com');
-      await analyze(tester, 'Analyser le lien');
+      await analyze(tester, 'Vérifier');
       await pressBack(tester);
       await tester.pumpAndSettle();
-      await analyze(tester, 'Analyser le lien');
+      await analyze(tester, 'Vérifier');
       expect(service.calls, 2);
     });
   });

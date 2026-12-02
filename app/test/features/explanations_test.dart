@@ -197,7 +197,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpSafeLinkApp(tester);
       await flow.enterText(tester, 'http://orange-gain.xyz/retrait');
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
 
       expect(find.text('Imitation de Orange'), findsOneWidget);
       // Ni « Sur le téléphone » ni « En ligne » : à la demande du porteur.
@@ -214,7 +214,7 @@ void main() {
         onlineChecker: cleanChecker(),
       );
       await flow.enterText(tester, 'https://lefaso.net/');
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
 
       expect(find.text('Site web'), findsOneWidget);
       expect(find.text('Ce lien mène au site lefaso.net.'), findsOneWidget);
@@ -224,9 +224,8 @@ void main() {
     testWidgets('message : ce qu’il contient', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpSafeLinkApp(tester);
-      await flow.selectMessageMode(tester);
       await flow.enterText(tester, flow.scamMessage);
-      await flow.analyze(tester, 'Analyser le message');
+      await flow.analyze(tester, 'Vérifier');
 
       await flow.scrollTo(tester, find.text('Dans ce message'));
       expect(
@@ -241,13 +240,12 @@ void main() {
     ) async {
       final speaker = FakeSpeaker();
       await pumpSafeLinkApp(tester, speaker: speaker);
-      await flow.selectMessageMode(tester);
       await flow.enterText(
         tester,
         'Service client Orange : votre ligne sera coupée. Appelez vite le '
         '70 21 43 65.',
       );
-      await flow.analyze(tester, 'Analyser le message');
+      await flow.analyze(tester, 'Vérifier');
 
       await tester.tap(find.text('Écouter'));
       await tester.pumpAndSettle();
@@ -280,7 +278,7 @@ void main() {
       final speaker = FakeSpeaker();
       await pumpSafeLinkApp(tester, speaker: speaker);
       await flow.enterText(tester, 'https://chat.whatsapp.com/AbCd123');
-      await flow.analyze(tester, 'Analyser le lien');
+      await flow.analyze(tester, 'Vérifier');
       await tester.tap(find.text('Écouter'));
       await tester.pumpAndSettle();
       expect(

@@ -32,7 +32,7 @@ Future<void> visitAllScreens(WidgetTester tester) async {
 Future<void> visitAnalysisScreens(WidgetTester tester) async {
   for (final input in ['xn--pypal-4ve.com', 'mailto:contact@exemple.bf']) {
     await flow.enterText(tester, input);
-    await flow.analyze(tester, 'Analyser le lien');
+    await flow.analyze(tester, 'Vérifier');
     expect(tester.takeException(), isNull, reason: input);
     await flow.scrollTo(tester, find.text('Détails techniques'));
     await tester.tap(find.text('Détails techniques'));
@@ -40,9 +40,8 @@ Future<void> visitAnalysisScreens(WidgetTester tester) async {
     expect(tester.takeException(), isNull, reason: '$input (détails)');
     await flow.pressBack(tester);
   }
-  await flow.selectMessageMode(tester);
   await flow.enterText(tester, flow.scamMessage);
-  await flow.analyze(tester, 'Analyser le message');
+  await flow.analyze(tester, 'Vérifier');
   expect(tester.takeException(), isNull, reason: 'message');
   final link = find.text('http://orange-gain.xyz/retrait');
   await flow.scrollTo(tester, link);
@@ -94,13 +93,12 @@ Future<void> visitSimpleScreens(WidgetTester tester) async {
   }
 
   await flow.enterText(tester, 'xn--pypal-4ve.com');
-  await flow.analyze(tester, 'Analyser le lien');
+  await flow.analyze(tester, 'Vérifier');
   expect(tester.takeException(), isNull, reason: 'lien');
   await openAll();
   await flow.pressBack(tester);
-  await flow.selectMessageMode(tester);
   await flow.enterText(tester, flow.scamMessage);
-  await flow.analyze(tester, 'Analyser le message');
+  await flow.analyze(tester, 'Vérifier');
   expect(tester.takeException(), isNull, reason: 'message');
   await flow.scrollTo(tester, find.text('Voir les explications'));
   await tester.tap(find.text('Voir les explications'));

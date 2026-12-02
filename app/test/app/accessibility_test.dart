@@ -50,17 +50,15 @@ final screens = <String, Navigate>{
   },
   'Résultat d’un lien': (tester) async {
     await flow.enterText(tester, 'xn--pypal-4ve.com');
-    await flow.analyze(tester, 'Analyser le lien');
+    await flow.analyze(tester, 'Vérifier');
   },
   'Résultat d’un message': (tester) async {
-    await flow.selectMessageMode(tester);
     await flow.enterText(tester, flow.scamMessage);
-    await flow.analyze(tester, 'Analyser le message');
+    await flow.analyze(tester, 'Vérifier');
   },
   'Résultat d’un lien du message': (tester) async {
-    await flow.selectMessageMode(tester);
     await flow.enterText(tester, flow.scamMessage);
-    await flow.analyze(tester, 'Analyser le message');
+    await flow.analyze(tester, 'Vérifier');
     final link = find.text('http://orange-gain.xyz/retrait');
     await flow.scrollTo(tester, link);
     await tester.tap(link);
@@ -257,7 +255,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpSafeLinkApp(tester);
     await flow.enterText(tester, 'xn--pypal-4ve.com');
-    await flow.analyze(tester, 'Analyser le lien');
+    await flow.analyze(tester, 'Vérifier');
     final node = tester.getSemantics(find.text('Lien suspect'));
     expect(node, isSemantics(isHeader: true));
     expect(node.label, startsWith('Lien suspect'));

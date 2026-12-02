@@ -73,7 +73,7 @@ void main() {
       expect(find.widgetWithText(ButtonStyleButton, 'Ouvrir'), findsNothing);
 
       await flow.pressBack(tester);
-      expect(find.text('Lien à vérifier'), findsOneWidget);
+      expect(find.text('Lien ou message'), findsOneWidget);
     });
 
     testWidgets('un texte sans lien est analysé tout de suite', (tester) async {
@@ -114,7 +114,7 @@ void main() {
 
       // L'écran de partage est remplacé : Retour ramène à l'accueil.
       await flow.pressBack(tester);
-      expect(find.text('Lien à vérifier'), findsOneWidget);
+      expect(find.text('Lien ou message'), findsOneWidget);
     });
 
     testWidgets('texte et lien : « Le lien seulement »', (tester) async {
@@ -176,7 +176,7 @@ void main() {
         shareSource: FakeShareSource([const SharedText(twoLinks)]),
       );
       await flow.pressBack(tester);
-      expect(find.text('Lien à vérifier'), findsOneWidget);
+      expect(find.text('Lien ou message'), findsOneWidget);
       expect(appBarTitle('Partage reçu'), findsNothing);
     });
 
@@ -226,7 +226,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Le texte et son lien'), findsOneWidget);
       await flow.pressBack(tester);
-      expect(find.text('Lien à vérifier'), findsOneWidget);
+      expect(find.text('Lien ou message'), findsOneWidget);
     });
   });
 
@@ -358,7 +358,7 @@ void main() {
       expect(find.textContaining('copiez-le, puis collez-le'), findsOneWidget);
       await tester.tap(find.text('Aller à l’accueil'));
       await tester.pumpAndSettle();
-      expect(find.text('Lien à vérifier'), findsOneWidget);
+      expect(find.text('Lien ou message'), findsOneWidget);
     });
 
     testWidgets('fichier : pas encore', (tester) async {
