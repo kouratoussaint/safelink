@@ -150,6 +150,18 @@ void main() {
     });
   });
 
+  test('les arnaques du moment du dépôt sont valides', () {
+    final scams = jsonDecode(
+      File('data/scams.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final bundle = _parse(_payload()..['scams'] = scams['scams']);
+    expect(bundle.scams, isNotEmpty);
+    for (final scam in bundle.scams) {
+      expect(scam.source, startsWith('BCLCC'));
+      expect(scam.signs, isNotEmpty);
+    }
+  });
+
   test('sans arnaques du moment : liste vide', () {
     final payload = _payload()..remove('scams');
     expect(_parse(payload).scams, isEmpty);

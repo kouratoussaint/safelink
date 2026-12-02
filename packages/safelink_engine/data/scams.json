@@ -1,0 +1,64 @@
+{
+  "scams": [
+    {
+      "id": "fausse-video-investissement",
+      "title": "Fausse vidéo d’une ministre pour un investissement",
+      "summary": "Une vidéo truquée par intelligence artificielle imite une ministre : elle présente une plateforme d’investissement comme soutenue par l’État et promet des gains en une semaine. C’est faux : le but est de prendre votre argent.",
+      "signs": [
+        "Des gains promis en une semaine",
+        "Une ministre ou l’État semblent recommander l’offre",
+        "Des témoignages de soi-disant gagnants"
+      ],
+      "since": "2026-10-19",
+      "source": "BCLCC, 19 octobre 2026"
+    },
+    {
+      "id": "plateformes-investissement",
+      "title": "Fausses plateformes d’investissement sous de nouveaux noms",
+      "summary": "De nouvelles plateformes d’investissement en ligne reprennent la méthode de plateformes qui ont disparu avec l’argent des déposants. Le nom change, le risque reste le même.",
+      "signs": [
+        "Des gains rapides et faciles promis",
+        "Un nouveau nom, mais la même méthode qu’une plateforme disparue"
+      ],
+      "since": "2026-07-07",
+      "source": "BCLCC, 7 juillet 2026"
+    },
+    {
+      "id": "faux-agent-mobile-money",
+      "title": "Faux agent : « mise à jour » du compte Mobile Money",
+      "summary": "Un faux agent d’opérateur appelle pour une mise à jour ou un contrôle de sécurité, envoie un lien par SMS, puis demande le code reçu. Ce code lui sert à changer votre code secret et à vider votre compte.",
+      "signs": [
+        "Un appel d’un « agent » que vous n’avez pas demandé",
+        "Un lien reçu par SMS ou WhatsApp à ouvrir",
+        "On vous demande le code reçu par SMS"
+      ],
+      "since": "2026-05-22",
+      "source": "BCLCC, 22 mai 2026"
+    },
+    {
+      "id": "chantage-appel-video",
+      "title": "Chantage après un appel vidéo",
+      "summary": "Un profil très séduisant devient vite intime, propose un appel vidéo et l’enregistre en cachette, puis menace de publier les images si vous ne payez pas. Ne payez jamais : les menaces continuent. Gardez les preuves et signalez.",
+      "signs": [
+        "Une demande d’amitié d’un inconnu très attirant",
+        "La relation devient intime très vite",
+        "On vous propose un appel vidéo intime",
+        "On menace de publier des images contre de l’argent"
+      ],
+      "since": "2026-03-27",
+      "source": "BCLCC, 27 mars 2026"
+    },
+    {
+      "id": "faux-groupe-priere",
+      "title": "Faux groupe de prière : votre WhatsApp volé",
+      "summary": "Un faux responsable religieux, ou le compte piraté d’un proche, propose de vous ajouter à un groupe de prière, puis demande le code reçu par SMS. Avec ce code, il prend votre WhatsApp et demande de l’argent à vos contacts.",
+      "signs": [
+        "On vous propose un groupe de prière sur WhatsApp",
+        "On vous demande le code reçu par SMS",
+        "Un proche demande de l’argent pour une urgence"
+      ],
+      "since": "2026-01-07",
+      "source": "BCLCC, 7 janvier 2026"
+    }
+  ]
+}

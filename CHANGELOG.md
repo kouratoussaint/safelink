@@ -13,6 +13,11 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
   alertes arrivent seulement par le fichier de données signé, et
   disparaissent s'il a plus de 120 jours. Aucune alerte n'est encore
   publiée : le contenu attend la validation du porteur.
+- 5 alertes validées par le porteur (02/12/2026), d'après les
+  communiqués de la BCLCC : fausse vidéo d'une ministre pour un
+  investissement, fausses plateformes d'investissement, faux agent Mobile
+  Money, chantage après un appel vidéo, faux groupe de prière WhatsApp.
+  Publiées avec le fichier signé dès que la clé du projet existera.
 
 ### Ajouté — Données de référence signées (lot K, issue #78)
 
