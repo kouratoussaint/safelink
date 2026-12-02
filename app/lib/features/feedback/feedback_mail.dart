@@ -7,9 +7,13 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 // message, le montre tel quel, puis ouvre l'appli d'e-mail ; c'est
 // l'utilisateur qui l'envoie. Rien ne part sans lui.
 
-/// Adresse e-mail de contact de SafeLink ; `null` tant qu'elle n'est pas
-/// choisie : les boutons qui écrivent un e-mail restent alors cachés.
-final contactAddressProvider = Provider<String?>((ref) => null);
+/// Adresse e-mail de contact du projet, choisie par le porteur le
+/// 02/12/2026 : « Ce résultat est faux ? » et « Signaler un problème ».
+const contactAddress = 'contact@fasosoft.com';
+
+/// Adresse e-mail de contact de SafeLink ; `null` : les boutons qui
+/// écrivent un e-mail sont cachés (tests).
+final contactAddressProvider = Provider<String?>((ref) => contactAddress);
 
 /// Adresse `mailto:` d'un e-mail (espaces codés `%20`, pas `+`).
 Uri feedbackMail({

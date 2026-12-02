@@ -50,8 +50,10 @@ inquiétant). Les règles ne s'améliorent que si ces erreurs remontent.
   e-mail avec seulement la version de SafeLink, celle d'Android et
   l'endroit d'où il part ; l'utilisateur décrit le problème. Jamais un
   lien, un message ni l'historique.
-- L'adresse de contact n'est pas encore choisie par le porteur : **ces
-  boutons restent cachés** tant qu'elle est vide (`contactAddressProvider`).
+- Ces deux e-mails vont à l'adresse de contact du projet,
+  **contact@fasosoft.com** (choisie par le porteur le 02/12/2026,
+  `contactAddress`), aussi affichée dans « À propos ». Sans adresse, les
+  boutons seraient cachés (`contactAddressProvider` à `null`).
 
 ## Conséquences
 
@@ -61,8 +63,6 @@ inquiétant). Les règles ne s'améliorent que si ces erreurs remontent.
   ci-dessus ; `openMail` n'accepte que `mailto:`.
 - Si le téléphone n'a pas de navigateur ou d'appli d'e-mail : « La page
   n'a pas pu s'ouvrir » ou « Aucune appli d'e-mail n'a pu s'ouvrir ».
-- À faire : renseigner l'adresse de contact, une seule ligne
-  (`contactAddressProvider`), puis l'ajouter à l'écran « À propos ».
 
 ## Complément du 02/12/2026
 
@@ -73,5 +73,5 @@ la BCLCC » : un e-mail montré avant d'ouvrir l'appli d'e-mail, avec le lien
 sans ses paramètres et les indices relevés, et des lignes à compléter
 (message reçu, expéditeur, date). SafeLink n'y ajoute ni le texte du
 message ni un numéro. « Ce résultat est faux ? » et « Signaler un
-problème » restent cachés tant que l'adresse de contact du projet n'est pas
-choisie.
+problème » écrivent, eux, à l'adresse du projet, contact@fasosoft.com,
+donnée par le porteur le même jour.

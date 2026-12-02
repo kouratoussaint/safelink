@@ -29,6 +29,8 @@
   "aboutLicenseLabel": "Licence",
   "aboutLicenseValue": "GPL-3.0-or-later (logiciel libre)",
   "aboutSourceLabel": "Code source",
+  "aboutContactLabel": "Contact",
+  "aboutContactCopy": "Copier l’adresse e-mail",
   "aboutFontsLabel": "Polices",
   "aboutFontsValue": "Poppins et Inter, SIL Open Font License 1.1",
   "aboutCopySource": "Copier l’adresse du code source",

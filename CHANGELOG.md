@@ -6,6 +6,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Adresse de contact du projet
+
+- contact@fasosoft.com (choix du porteur, 02/12/2026) : « Ce résultat est
+  faux ? » et « Signaler un problème » apparaissent ; l'adresse est aussi
+  dans « À propos », copiable. Les e-mails restent montrés avant d'ouvrir
+  l'appli d'e-mail, et c'est l'utilisateur qui les envoie.
+
 ### Ajouté — Mises à jour depuis l'appli (ADR 0023)
 
 - Paramètres › Mise à jour de SafeLink : rechercher une nouvelle version,

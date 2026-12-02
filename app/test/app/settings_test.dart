@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 
 import '../helpers/fake_shortcuts.dart';
@@ -95,6 +97,40 @@ void main() {
 
     expect(copied, ['https://github.com/kouratoussaint/safelink']);
     expect(find.text('Adresse copiée.'), findsOneWidget);
+  });
+
+  testWidgets('« À propos » : adresse de contact du projet, copiable', (
+    tester,
+  ) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          final args = call.arguments as Map<Object?, Object?>;
+          copied.add(args['text']! as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pumpSafeLinkApp(tester, contactAddress: contactAddress);
+    await openAbout(tester);
+    expect(find.text('contact@fasosoft.com'), findsOneWidget);
+    await tester.tap(find.byTooltip('Copier l’adresse e-mail'));
+    await tester.pumpAndSettle();
+    expect(copied, ['contact@fasosoft.com']);
+  });
+
+  test('adresse de contact choisie par le porteur', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(container.read(contactAddressProvider), 'contact@fasosoft.com');
   });
 
   testWidgets('la page des licences s’ouvre', (tester) async {
