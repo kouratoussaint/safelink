@@ -6,6 +6,12 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Corrigé — Fichier de données de même version que l'APK
+
+- Un fichier publié au même commit que l'APK était ignoré (« pas plus
+  récent ») : les arnaques du moment, qui ne viennent que de lui,
+  n'apparaissaient pas. Il est désormais utilisé à version égale.
+
 ### Ajouté — Arnaques du moment (lot K, issue #79)
 
 - Section « Arnaques du moment » dans Conseils et la plus récente sur

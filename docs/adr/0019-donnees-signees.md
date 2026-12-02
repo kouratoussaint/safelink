@@ -34,8 +34,10 @@ Il doit donc être authentifié, pas seulement transporté en HTTPS.
   utilisées. Le fichier gardé est revérifié à chaque lancement.
 - **Pas de retour en arrière** : version = date du dernier commit des
   données. Un fichier n'est utilisé que s'il est plus récent que celui déjà
-  reçu et que les données embarquées de l'APK (`SAFELINK_DATA_VERSION`,
-  même calcul à la compilation).
+  reçu, et au moins aussi récent que les données embarquées de l'APK
+  (`SAFELINK_DATA_VERSION`, même calcul à la compilation). À version
+  égale, il est gardé : mêmes marques, plus les arnaques du moment, qui ne
+  sont jamais embarquées (correctif du 02/12/2026).
 - **Couvert par l'accord de vérification en ligne** : aucun téléchargement
   si elle est désactivée. Au plus une fois par jour, au lancement ou au
   retour au premier plan. Rien n'est envoyé sur l'utilisateur : GitHub voit
