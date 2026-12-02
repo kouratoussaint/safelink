@@ -13,6 +13,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
   alertes arrivent seulement par le fichier de données signé, et
   disparaissent s'il a plus de 120 jours. Aucune alerte n'est encore
   publiée : le contenu attend la validation du porteur.
+- 5 alertes validées par le porteur (02/12/2026), d'après les
+  communiqués de la BCLCC : fausse vidéo d'une ministre pour un
+  investissement, fausses plateformes d'investissement, faux agent Mobile
+  Money, chantage après un appel vidéo, faux groupe de prière WhatsApp.
+  Publiées avec le fichier signé.
+- Clé publique du projet inscrite dans l'appli (02/12/2026) : les mises à
+  jour des listes et les arnaques du moment sont désormais reçues.
 
 ### Ajouté — Données de référence signées (lot K, issue #78)
 
@@ -24,8 +31,8 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
   ligne est activée ; jamais un fichier plus ancien que les données
   présentes. « À propos » indique la date des listes utilisées.
 - Workflow « Données de référence », outil `tools/build_data_bundle.py`,
-  procédure de la clé dans `docs/DONNEES.md`. En attente de la clé du
-  porteur : rien n'est encore téléchargé.
+  procédure de la clé dans `docs/DONNEES.md` (clé du porteur inscrite le
+  02/12/2026).
 
 ### Modifié — APK deux fois plus léger
 

@@ -14,10 +14,11 @@ import 'package:safelink_engine/safelink_engine.dart';
 // projet. Il n'est lu qu'après vérification de sa signature avec la clé
 // publique ci-dessous ; sinon l'appli garde ses données embarquées.
 
-/// Clé publique Ed25519 du projet (32 octets en base64). Vide tant que le
-/// porteur n'a pas créé la clé de signature (docs/DONNEES.md) : aucune
-/// mise à jour n'est alors cherchée.
-const dataPublicKey = '';
+/// Clé publique Ed25519 du projet (32 octets en base64), créée par le
+/// porteur le 02/12/2026 (docs/DONNEES.md). La clé privée correspondante
+/// n'est que dans le secret GitHub SAFELINK_DATA_SIGNING_KEY et chez le
+/// porteur. Vide : aucune mise à jour n'est cherchée.
+const dataPublicKey = '0nP+Qk8/X0Cm1H97SbFB3WCSHE0+WPT49ARavDCBN74=';
 
 /// Version des données embarquées dans cette version de l'appli, donnée à
 /// la compilation (`--dart-define=SAFELINK_DATA_VERSION`, calculée par

@@ -49,9 +49,10 @@ Il doit donc être authentifié, pas seulement transporté en HTTPS.
 
 ## Conséquences
 
-- Tant que le mainteneur n'a pas créé la clé et transmis la clé publique,
-  `dataPublicKey` est vide : l'appli ne cherche rien et le workflow
-  contrôle le fichier sans le publier.
+- Clé créée par le porteur le 02/12/2026 ; clé publique
+  `0nP+Qk8/X0Cm1H97SbFB3WCSHE0+WPT49ARavDCBN74=` inscrite dans
+  `dataPublicKey`. Sans secret, le workflow contrôle le fichier sans le
+  publier.
 - « À propos » indique d'où viennent les listes : « Celles de cette version
   de l'appli » ou « Mises à jour le … ».
 - Procédure : [docs/DONNEES.md](../DONNEES.md). La CI vérifie que le
