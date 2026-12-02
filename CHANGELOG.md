@@ -6,6 +6,15 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Notifications des arnaques du moment (lot K, issue #79)
+
+- Réglage « Prévenir des nouvelles arnaques », désactivé par défaut, avec
+  la vérification en ligne : une vérification Android par jour, appli
+  fermée, du fichier signé (signature vérifiée sur le téléphone), et une
+  notification seulement pour une arnaque jamais vue (ADR 0020).
+- Permissions « normales » ajoutées par WorkManager : état du réseau,
+  redémarrage, maintien en éveil.
+
 ### Corrigé — Fichier de données de même version que l'APK
 
 - Un fichier publié au même commit que l'APK était ignoré (« pas plus

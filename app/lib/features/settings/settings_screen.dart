@@ -6,6 +6,7 @@ import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/feedback/problem_report.dart';
 import 'package:safelink/features/help/help_widgets.dart';
@@ -14,6 +15,7 @@ import 'package:safelink/features/history/history_dialogs.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/share/shortcuts.dart';
+import 'package:safelink/features/tips/scam_notifications.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Paramètres de l'application.
@@ -58,6 +60,10 @@ class SettingsScreen extends ConsumerWidget {
                       .read(onlineChoiceProvider.notifier)
                       .select(enabled: value),
                 ),
+                // Seulement avec la vérification en ligne, qui la permet.
+                if (ref.watch(dataPublicKeyProvider).isNotEmpty &&
+                    ref.watch(onlineChoiceProvider) == OnlineChoice.enabled)
+                  const _ScamNotificationsSwitch(),
               ],
             ),
             const SizedBox(height: 20),
@@ -441,6 +447,43 @@ class _BubbleDialog extends StatelessWidget {
           child: Text(l10n.bubbleDialogOpen),
         ),
       ],
+    );
+  }
+}
+
+/// Notifications des nouvelles arnaques du moment (issue #79), désactivées
+/// par défaut ; montrée seulement avec la vérification en ligne.
+class _ScamNotificationsSwitch extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final enabled = ref.watch(scamNotificationsProvider);
+    return SwitchListTile(
+      secondary: PictoBadge(
+        icon: Icons.notifications_active_outlined,
+        color: Theme.of(context).colorScheme.primary,
+        size: 40,
+      ),
+      title: Text(l10n.settingsScamNotifications),
+      subtitle: Text(l10n.settingsScamNotificationsBody),
+      value: enabled,
+      onChanged: (value) async {
+        final controller = ref.read(scamNotificationsProvider.notifier);
+        if (!value) {
+          await controller.disable();
+          return;
+        }
+        final messenger = ScaffoldMessenger.of(context);
+        if (!await controller.enable()) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(content: Text(l10n.settingsScamNotificationsDenied)),
+            );
+        }
+      },
     );
   }
 }

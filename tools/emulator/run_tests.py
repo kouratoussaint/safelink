@@ -467,6 +467,28 @@ def test_bulle(d: Device) -> None:
     d.home()
 
 
+def test_notifications_arnaques(d: Device) -> None:
+    """Arnaques du moment : notifications activées, vérification Android du fichier signé, notification affichée."""
+    if d.api >= 33:
+        d.grant('POST_NOTIFICATIONS')
+    d.home()
+    d.tap('Paramètres')
+    d.scroll_to('Prévenir des nouvelles arnaques')
+    d.tap('Prévenir des nouvelles arnaques')
+    # APK des tests : la vérification part tout de suite, sans arnaque
+    # déjà vue ; elle télécharge le fichier publié et vérifie sa signature.
+    deadline = time.monotonic() + 120
+    while True:
+        notes = sh('dumpsys notification --noredact', check=False)
+        if 'arnaque' in notes and 'signal' in notes:
+            break
+        if time.monotonic() > deadline:
+            raise Failure('aucune notification des arnaques du moment')
+        time.sleep(2)
+    d.tap('Prévenir des nouvelles arnaques')
+    d.home()
+
+
 def test_scanner(d: Device) -> None:
     """Scanner : caméra autorisée (consigne visible), Retour ; refusée (explication de la bibliothèque)."""
     d.grant('CAMERA')
@@ -501,6 +523,7 @@ TESTS = [
     test_panneau_rapide,
     test_bulle,
     test_scanner,
+    test_notifications_arnaques,
     # En dernier : l'adresse signalée reste dans le presse-papiers, que le
     # panneau rapide lirait.
     test_signalement,

@@ -109,4 +109,9 @@ dependencies {
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
     // FileProvider : image du résultat partagée par l'utilisateur (issue #75).
     implementation("androidx.core:core:1.18.0")
+    // Notifications des arnaques du moment (issue #79) : vérification
+    // quotidienne en arrière-plan, et signature Ed25519 vérifiée avec Tink,
+    // déjà présent (même version que flutter_secure_storage).
+    implementation("androidx.work:work-runtime:2.10.1")
+    implementation("com.google.crypto.tink:tink-android:1.23.0")
 }

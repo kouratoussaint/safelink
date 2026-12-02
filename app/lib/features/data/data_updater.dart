@@ -4,10 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/online/online_controller.dart';
+import 'package:safelink/features/tips/scam_alerts.dart';
+import 'package:safelink/features/tips/scam_notifications.dart';
 
 /// Cherche une mise à jour des données de référence au lancement, quand
 /// l'appli revient au premier plan et quand la vérification en ligne est
-/// activée ; au plus une fois par jour (ReferenceDataController).
+/// activée ; au plus une fois par jour (ReferenceDataController). Garde
+/// aussi les notifications des arnaques du moment en accord avec les
+/// réglages, et y marque comme vues celles montrées dans l'appli.
 class DataUpdater extends ConsumerStatefulWidget {
   const new({required this.child, super.key});
 
@@ -24,7 +28,10 @@ class _DataUpdaterState extends ConsumerState<DataUpdater> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _refresh);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _refresh();
+      _syncNotifications();
+    });
   }
 
   @override
@@ -38,11 +45,23 @@ class _DataUpdaterState extends ConsumerState<DataUpdater> {
     unawaited(ref.read(referenceDataProvider.notifier).refreshIfDue());
   }
 
+  void _syncNotifications() {
+    if (!mounted) return;
+    unawaited(ref.read(scamNotificationsProvider.notifier).sync());
+  }
+
   @override
   Widget build(BuildContext context) {
-    ref.listen(onlineChoiceProvider, (previous, next) {
-      if (next == OnlineChoice.enabled) _refresh();
-    });
+    ref
+      ..listen(onlineChoiceProvider, (previous, next) {
+        if (next == OnlineChoice.enabled) _refresh();
+        _syncNotifications();
+      })
+      ..listen(scamAlertsProvider, (previous, next) {
+        unawaited(
+          ref.read(scamNotificationsProvider.notifier).markVisibleSeen(),
+        );
+      });
     return widget.child;
   }
 }

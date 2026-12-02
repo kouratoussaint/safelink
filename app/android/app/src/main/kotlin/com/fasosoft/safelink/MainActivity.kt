@@ -166,6 +166,33 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(messenger, ALERTS_CHANNEL).setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "schedule" -> {
+                        ScamAlerts.schedule(
+                            this,
+                            call.argument<String>("publicKey") ?: "",
+                            call.argument<String>("url") ?: "",
+                            call.argument<List<String>>("seen") ?: emptyList(),
+                            call.argument<Boolean>("runNow") == true,
+                        )
+                        result.success(true)
+                    }
+                    "cancel" -> {
+                        ScamAlerts.cancel(this)
+                        result.success(true)
+                    }
+                    "markSeen" -> {
+                        ScamAlerts.markSeen(this, call.argument<List<String>>("ids") ?: emptyList())
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: RuntimeException) {
+                result.success(false)
+            }
+        }
         shortcuts = MethodChannel(messenger, SHORTCUTS_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -518,5 +545,6 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_PICK_IMAGE = 44
         private const val CAPTURE_CHANNEL = "com.fasosoft.safelink/capture"
         private const val OUTGOING_CHANNEL = "com.fasosoft.safelink/outgoing"
+        private const val ALERTS_CHANNEL = "com.fasosoft.safelink/arnaques"
     }
 }
