@@ -76,6 +76,10 @@ abstract final class ApkSignalCodes {
   /// Le nom de l'appli ou du fichier cite une marque connue.
   static const brandName = 'APK_BRAND_NAME';
 
+  /// L'appli porte le nom d'une marque dont SafeLink connaît les applis
+  /// officielles, mais n'en a pas l'identifiant : c'est une fausse appli.
+  static const fakeBrandApp = 'APK_FAKE_BRAND_APP';
+
   /// Lit ou reçoit les SMS (codes de confirmation).
   static const readsSms = 'APK_READS_SMS';
 
@@ -132,6 +136,7 @@ abstract final class ApkSignalCodes {
   /// Tous les codes, dans l'ordre d'affichage : les pouvoirs, puis les
   /// indices sur l'origine du fichier.
   static const all = <String>[
+    fakeBrandApp,
     ...capabilities,
     brandName,
     debugSigned,
@@ -220,11 +225,13 @@ final class ApkAnalysisResult extends AnalysisResult {
   RiskLevel get level => verdict.level;
 }
 
-/// Examine la description d'un APK (règles `apk-1.0.0`).
+/// Examine la description d'un APK (règles `apk-1.1.0`).
 ///
 /// - `HIGH_RISK_APK` : un pouvoir fort (accessibilité, lecture des SMS,
 ///   administrateur de l'appareil, combinaison typique des voleurs d'argent
-///   mobile), ou une marque citée avec un pouvoir moyen.
+///   mobile), une fausse appli de marque (son nom est celui d'une marque
+///   dont les applis officielles sont connues, mais pas son identifiant),
+///   ou une marque citée avec un pouvoir moyen.
 /// - `SUSPICIOUS_APK` : un pouvoir moyen, une marque citée, une signature
 ///   de débogage ou une version d'Android visée très ancienne.
 /// - `CAUTION_APK` : rien de tout cela ; l'appli reste un fichier venu
@@ -237,7 +244,7 @@ final class ApkAnalyzer
     : brandMatcher = brandMatcher ?? BrandMatcher();
 
   /// Version des règles.
-  static const rulesVersion = 'apk-1.0.0';
+  static const rulesVersion = 'apk-1.1.0';
 
   /// En dessous de cette version d'Android visée (6.0), une appli obtient
   /// ses permissions à l'installation, sans les demander.
@@ -384,8 +391,32 @@ final class ApkAnalyzer
       );
     }
 
-    final brand = _brandOf(facts);
-    if (brand != null) {
+    final (brand, fromLabel) = _brandOf(facts);
+    if (brand == null) {
+      // Rien à dire sur le nom.
+    } else if (brand.isOfficialAndroidApp(facts.packageName)) {
+      add(
+        ApkSignalCodes.brandName,
+        Severity.medium,
+        'Porte l’identifiant de l’appli officielle ${brand.name} '
+        '(${facts.packageName}), mais n’importe qui peut le recopier : '
+        'SafeLink ne peut pas savoir si ce fichier vient vraiment de '
+        '${brand.name}. Le Play Store, lui, le vérifie.',
+        confidence: Confidence.medium,
+        evidence: brand.name,
+      );
+    } else if (fromLabel &&
+        brand.androidApps.isNotEmpty &&
+        brandMatcher.namesOnly(brand, facts.label!)) {
+      add(
+        ApkSignalCodes.fakeBrandApp,
+        Severity.high,
+        'Se présente comme l’appli ${brand.name}, mais ce n’en est pas une : '
+        'son identifiant (${facts.packageName}) n’est celui d’aucune appli '
+        'officielle ${brand.name} du Play Store.',
+        evidence: facts.packageName,
+      );
+    } else {
       add(
         ApkSignalCodes.brandName,
         Severity.medium,
@@ -473,15 +504,20 @@ final class ApkAnalyzer
     );
   }
 
-  /// Marque citée par le nom de l'appli, à défaut par le nom du fichier.
-  Brand? _brandOf(ApkFacts facts) {
-    for (final text in [facts.label, facts.fileName]) {
+  /// Marque citée par le nom de l'appli, à défaut par le nom du fichier,
+  /// et vrai si elle vient du nom de l'appli (celui qui s'affiche sous
+  /// l'icône ; le nom du fichier, lui, est souvent changé en route).
+  (Brand?, bool) _brandOf(ApkFacts facts) {
+    for (final (text, fromLabel) in [
+      (facts.label, true),
+      (facts.fileName, false),
+    ]) {
       if (text == null || text.trim().isEmpty) continue;
       final brands = brandMatcher.brandsMentionedIn(text).toList()
         ..sort((a, b) => a.id.compareTo(b.id));
-      if (brands.isNotEmpty) return brands.first;
+      if (brands.isNotEmpty) return (brands.first, fromLabel);
     }
-    return null;
+    return (null, false);
   }
 
   static RecommendedAction _deleteFile() => RecommendedAction(

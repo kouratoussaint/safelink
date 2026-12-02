@@ -52,6 +52,20 @@ void main() {
       }
     });
 
+    test('chaque appli Android officielle vient d’une fiche Google Play', () {
+      for (final brand in embeddedBrands) {
+        final played = {
+          for (final s in brand.sources)
+            if (s.kind == BrandSourceKind.googlePlay)
+              Uri.parse(s.url).queryParameters['id'],
+        };
+        expect(played, brand.androidApps.toSet(), reason: brand.id);
+      }
+      final wave = BrandRegistry.embedded.byId('wave')!;
+      expect(wave.androidApps, ['com.wave.business', 'com.wave.personal']);
+      expect(wave.domains, ['wave.com']);
+    });
+
     test('identifiants et domaines uniques', () {
       final ids = embeddedBrands.map((b) => b.id).toList();
       expect(ids.toSet(), hasLength(ids.length));
@@ -244,6 +258,45 @@ void main() {
   });
 
   group('marques citées dans un texte', () {
+    test('appli officielle, variantes comprises', () {
+      final telegram = BrandRegistry.embedded.byId('telegram')!;
+      expect(telegram.isOfficialAndroidApp('org.telegram.messenger'), isTrue);
+      expect(
+        telegram.isOfficialAndroidApp('org.telegram.messenger.web'),
+        isTrue,
+      );
+      expect(telegram.isOfficialAndroidApp('org.telegram.messengers'), isFalse);
+      expect(telegram.isOfficialAndroidApp('org.telegram'), isFalse);
+      final orange = BrandRegistry.embedded.byId('orange')!;
+      expect(orange.androidApps, isEmpty);
+      expect(orange.isOfficialAndroidApp('com.orange.money'), isFalse);
+    });
+
+    test('nom qui ne dit que la marque', () {
+      final matcher = BrandMatcher();
+      final whatsapp = BrandRegistry.embedded.byId('whatsapp')!;
+      final wave = BrandRegistry.embedded.byId('wave')!;
+      for (final (brand, text) in [
+        (whatsapp, 'WhatsApp'),
+        (whatsapp, 'WHATSAPP GOLD v2.apk'),
+        (whatsapp, 'GBWhatsApp Pro'),
+        (wave, 'Wave - Transfert d’Argent'),
+        (wave, 'Wave Mobile Money'),
+      ]) {
+        expect(matcher.namesOnly(brand, text), isTrue, reason: text);
+      }
+      for (final (brand, text) in [
+        (whatsapp, 'Statuts pour WhatsApp'),
+        (whatsapp, 'Gold'),
+        (whatsapp, ''),
+        (wave, 'Wave Agent'),
+        (wave, 'Microwave'),
+        (wave, 'WhatsApp'),
+      ]) {
+        expect(matcher.namesOnly(brand, text), isFalse, reason: text);
+      }
+    });
+
     test('mots-clés et noms isolés', () {
       Set<String> ids(String text) =>
           _matcher.brandsMentionedIn(text).map((b) => b.id).toSet();

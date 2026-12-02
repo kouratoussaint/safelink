@@ -49,7 +49,7 @@ void main() {
       expect(r.capabilities, isEmpty);
       expect(r.processing, Processing.localOnly);
       expect(r.privacyImpact, PrivacyImpact.stayedOnDevice);
-      expect(r.rulesVersion, 'apk-1.0.0');
+      expect(r.rulesVersion, 'apk-1.1.0');
       expect(
         [for (final a in r.recommendedActions) a.code],
         [ApkActionCodes.deleteFile, ApkActionCodes.useStore],
@@ -317,6 +317,80 @@ void main() {
       expect(r.brand?.id, 'telegram');
     });
 
+    group('fausse appli d’une marque aux applis connues', () {
+      ApkFacts named(String label, String packageName) =>
+          ApkFacts(packageName: packageName, label: label, targetSdk: 34);
+
+      test('nom de la marque, autre identifiant : dangereuse', () {
+        for (final (label, packageName, brand) in [
+          ('WhatsApp Gold', 'com.gold.wa', 'whatsapp'),
+          ('GBWhatsApp', 'com.gbwa.app', 'whatsapp'),
+          ('Wave', 'com.wave.bonus', 'wave'),
+          ('Wave - Transfert d’Argent', 'bf.wave.app', 'wave'),
+          ('WAVE Mise à jour 2026', 'com.maj.wave', 'wave'),
+          ('Facebook Lite', 'com.fb.lite', 'facebook'),
+          ('Telegram Premium', 'org.telegram.premium', 'telegram'),
+          // « ρ » grec à la place du « p ».
+          ('WhatsAρp', 'com.wa', 'whatsapp'),
+        ]) {
+          final r = analyze(named(label, packageName));
+          expect(r.verdict, ApkVerdict.highRiskApk, reason: label);
+          expect(r.brand?.id, brand, reason: label);
+          final signal = r.signals.firstWhere(
+            (s) => s.code == ApkSignalCodes.fakeBrandApp,
+          );
+          expect(signal.severity, Severity.high);
+          expect(signal.confidence, Confidence.high);
+          expect(signal.evidence, packageName);
+          expect(signal.reason, contains(packageName));
+          expect(codes(r), isNot(contains(ApkSignalCodes.brandName)));
+          // Une fausse appli n'est pas un pouvoir.
+          expect(r.capabilities, isEmpty);
+        }
+      });
+
+      test('identifiant officiel : suspecte, rien n’est prouvé', () {
+        for (final (label, packageName) in [
+          ('WhatsApp', 'com.whatsapp'),
+          ('WhatsApp Business', 'com.whatsapp.w4b'),
+          ('Wave', 'com.wave.personal'),
+          ('Wave Business', 'com.wave.business'),
+          // Version du site de Telegram : variante de l'appli officielle.
+          ('Telegram', 'org.telegram.messenger.web'),
+        ]) {
+          final r = analyze(named(label, packageName));
+          expect(r.verdict, ApkVerdict.suspiciousApk, reason: label);
+          expect(codes(r), isNot(contains(ApkSignalCodes.fakeBrandApp)));
+          final signal = r.signals.firstWhere(
+            (s) => s.code == ApkSignalCodes.brandName,
+          );
+          expect(signal.reason, contains('n’importe qui peut le recopier'));
+          expect(signal.reason, contains(packageName));
+        }
+      });
+
+      test('appli pour la marque, ou marque sans applis connues', () {
+        for (final facts in [
+          named('Statuts pour WhatsApp', 'com.status.saver'),
+          named('Wave Agent', 'com.agent.inconnu'),
+          named('Telegram X', 'org.thunderdog.challegram'),
+          named('Orange Money', 'com.orange.faux'),
+          // Marque citée par le seul nom du fichier, souvent changé.
+          const ApkFacts(
+            packageName: 'x.y',
+            label: 'Bonus',
+            fileName: 'WhatsApp.apk',
+            targetSdk: 34,
+          ),
+        ]) {
+          final r = analyze(facts);
+          expect(r.verdict, ApkVerdict.suspiciousApk, reason: facts.label);
+          expect(codes(r), contains(ApkSignalCodes.brandName));
+          expect(codes(r), isNot(contains(ApkSignalCodes.fakeBrandApp)));
+        }
+      });
+    });
+
     test('noms vides ou sans marque', () {
       for (final facts in [
         const ApkFacts(packageName: 'x.y', label: '  ', fileName: ''),
@@ -350,7 +424,12 @@ void main() {
         },
       ),
     );
-    expect(codes(worst).toSet(), ApkSignalCodes.all.toSet());
+    // Une seule des deux remarques sur le nom : la fausse appli est
+    // vérifiée plus haut.
+    expect(
+      codes(worst).toSet(),
+      ApkSignalCodes.all.toSet().difference({ApkSignalCodes.fakeBrandApp}),
+    );
     expect({
       for (final a in worst.recommendedActions) a.code,
     }, ApkActionCodes.all.toSet());

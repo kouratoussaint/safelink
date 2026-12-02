@@ -1120,6 +1120,7 @@
   "simpleInvalidApk": "Ce fichier ne peut pas être examiné.",
   "sigApkNotFromStore": "Hors du Play Store",
   "sigApkBrand": "Se fait passer pour une marque",
+  "sigApkFake": "Fausse appli de marque",
   "sigApkReadsSms": "Lit vos SMS",
   "sigApkSendsSms": "Envoie des SMS",
   "sigApkAccessibility": "Contrôle l’écran",

@@ -148,6 +148,7 @@ final _domain = RegExp(
   r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$',
 );
 final _word = RegExp(r'^[a-z0-9]+$');
+final _package = RegExp(r'^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$');
 
 Brand _brand(Map<String, Object?> json) {
   final id = _string(json, 'id');
@@ -172,6 +173,17 @@ Brand _brand(Map<String, Object?> json) {
   if (sources.isEmpty || !sourced.containsAll(domains)) {
     throw FormatException('$id : chaque domaine doit venir d’une source');
   }
+  final androidApps = json.containsKey('android_apps')
+      ? _words(json, 'android_apps', _package, 3, 20, id)
+      : const <String>[];
+  final played = {
+    for (final s in sources)
+      if (s.kind == BrandSourceKind.googlePlay)
+        Uri.parse(s.url).queryParameters['id'],
+  };
+  if (!played.containsAll(androidApps)) {
+    throw FormatException('$id : chaque appli doit venir d’une fiche Play');
+  }
   final verifiedOn = _string(json, 'verified_on');
   if (DateTime.tryParse(verifiedOn) == null) {
     throw FormatException('$id : date de vérification invalide');
@@ -185,6 +197,7 @@ Brand _brand(Map<String, Object?> json) {
     tokens: tokens,
     sources: sources,
     verifiedOn: verifiedOn,
+    androidApps: androidApps,
   );
 }
 
@@ -196,7 +209,7 @@ BrandSource _source(Map<String, Object?> json, String brand) {
   return BrandSource(
     kind: _enumByName(
       BrandSourceKind.values,
-      _string(json, 'kind'),
+      _camel(_string(json, 'kind')),
       '$brand : type de source',
     ),
     url: url,

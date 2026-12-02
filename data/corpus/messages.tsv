@@ -191,3 +191,7 @@ SUSPICIOUS_MESSAGE	arnaque	faux_service	Moov Africa : votre ligne présente un p
 SUSPICIOUS_MESSAGE	arnaque	faux_service	Service client Orange : un bonus vous attend, contactez notre agent au +225 07 98 76 54 32.	numéro étranger pour un service d’Orange au Burkina Faso (lot I, #73)
 NO_OBVIOUS_SIGNALS	legitime	operateur	Orange : votre transfert de 5 000 F vers le 70 21 43 65 a réussi. Nouveau solde : 12 300 F.	numéro Moov seulement cité, pas à contacter (lot I, #73)
 NO_OBVIOUS_SIGNALS	piege	piege_personnel	Mon numéro Orange a changé, appelle-moi désormais au 70 21 43 65.	personne qui ne se réclame pas d’Orange (lot I, #73)
+SUSPICIOUS_MESSAGE	arnaque	faux_lien	Wave : votre compte sera suspendu aujourd’hui. Confirmez vos informations sur https://wave-securite-bf.com	lien hors du domaine officiel de Wave (lot N, marques Wave et CNSS)
+NO_OBVIOUS_SIGNALS	legitime	recu	Wave : vous avez reçu 15 000 F. Voir le reçu sur https://www.wave.com/fr/	domaine officiel de Wave (lot N)
+SUSPICIOUS_MESSAGE	arnaque	administration	CNSS : votre pension est bloquée. Mettez à jour votre dossier sur http://cnss-burkina-pension.com avant demain.	lien hors du domaine officiel de la CNSS (lot N)
+NO_OBVIOUS_SIGNALS	legitime	info	La CNSS informe les assurés que les pensions du trimestre sont payées à partir du 5. Renseignements sur www.cnss.bf	domaine officiel de la CNSS (lot N)

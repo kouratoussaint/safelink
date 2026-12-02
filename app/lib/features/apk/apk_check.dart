@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 // Vérification d'un fichier APK reçu (issue #72) : Android lit sa
@@ -170,21 +171,29 @@ final class ApkCheckOutcome {
   final ApkAnalysisResult? result;
 }
 
-/// Lit puis juge l'APK demandé.
+/// Lit puis juge l'APK demandé, avec les marques de référence reçues
+/// (sinon celles embarquées) : une appli officielle publiée après la
+/// version installée de SafeLink est connue.
 // Le type de famille n'est pas exporté par Riverpod.
 // ignore: specify_nonobvious_property_types
 final apkCheckProvider = FutureProvider.autoDispose
     .family<ApkCheckOutcome, ApkCheckRequest>((ref, request) async {
+      final brands = ref.read(referenceBrandsProvider);
+      final analyzer = brands == null
+          ? ApkAnalyzer()
+          : ApkAnalyzer(
+              brandMatcher: BrandMatcher(registry: BrandRegistry(brands)),
+            );
       final inspection = await ref
           .watch(apkPlatformProvider)
           .inspect(request.uri);
       final result = switch (inspection) {
         ApkTooLarge() => null,
-        ApkInspected(:final facts) => ApkAnalyzer().analyze(
+        ApkInspected(:final facts) => analyzer.analyze(
           facts,
           const AnalysisContext(),
         ),
-        ApkUnreadable() => ApkAnalyzer().analyze(null, const AnalysisContext()),
+        ApkUnreadable() => analyzer.analyze(null, const AnalysisContext()),
       };
       return ApkCheckOutcome(inspection: inspection, result: result);
     }, retry: (_, _) => null);

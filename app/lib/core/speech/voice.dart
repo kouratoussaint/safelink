@@ -155,6 +155,7 @@ final List<VoiceClip> voiceCatalog = [
   VoiceClip('sig_not_web', .linkSignal, (l) => l.sigNotWeb),
   VoiceClip('sig_apk_not_from_store', .appSignal, (l) => l.sigApkNotFromStore),
   VoiceClip('sig_apk_brand', .appSignal, (l) => l.sigApkBrand),
+  VoiceClip('sig_apk_fake', .appSignal, (l) => l.sigApkFake),
   VoiceClip('sig_apk_reads_sms', .appSignal, (l) => l.sigApkReadsSms),
   VoiceClip('sig_apk_sends_sms', .appSignal, (l) => l.sigApkSendsSms),
   VoiceClip('sig_apk_accessibility', .appSignal, (l) => l.sigApkAccessibility),

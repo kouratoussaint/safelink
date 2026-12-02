@@ -44,6 +44,11 @@ void main() {
       expect(brand.keywords, embedded.keywords);
       expect(brand.tokens, embedded.tokens);
       expect(brand.sources.length, embedded.sources.length);
+      expect(
+        [for (final s in brand.sources) s.kind],
+        [for (final s in embedded.sources) s.kind],
+      );
+      expect(brand.androidApps, embedded.androidApps);
     }
     expect(bundle.scams.single.title, 'Faux remboursement Orange Money');
     expect(bundle.scams.single.since, DateTime(2026, 11, 30));
@@ -123,6 +128,16 @@ void main() {
       },
       'catégorie inconnue': (p) => _first(p)['category'] = 'casino',
       'mot-clé trop court': (p) => _first(p)['keywords'] = ['ora'],
+      'appli sans fiche Google Play': (p) =>
+          _first(p)['android_apps'] = ['com.orange.max'],
+      'identifiant d’appli invalide': (p) =>
+          _first(p)['android_apps'] = ['Orange Max'],
+      'type de source inconnu': (p) =>
+          (_first(p)['sources']! as List<Object?>).first = {
+            'url': 'https://exemple.bf/',
+            'kind': 'site_officiel',
+            'domains': ['orange.bf'],
+          },
       'nom vide': (p) => _first(p)['name'] = ' ',
       'arnaque sans titre': (p) => _scam(p)['title'] = '',
       'arnaque trop de signes': (p) =>

@@ -74,3 +74,30 @@ le fichier lui-même.
   raccourci réservé aux tests affaiblirait la règle des adresses
   `content://`. Parcours couvert par les tests d'écran (Android simulé) ;
   la lecture réelle est à vérifier à la main sur un téléphone.
+
+## Complément du 02/12/2026 — fausses applis de marque (règles `apk-1.1.0`)
+
+Le porteur du projet a demandé de traiter les faux APK qui imitent une
+appli connue. Source retenue : la fiche Google Play de l'appli officielle,
+dont le développeur donne un site de la marque (`docs/DATA_SOURCES.md`,
+champ `android_apps` de `brands.json`, publié aussi dans les données
+signées).
+
+- **Fausse appli** (`APK_FAKE_BRAND_APP`, fort, donc `HIGH_RISK_APK`) :
+  le nom de l'appli ne contient que le nom d'une marque dont les applis
+  officielles sont connues, avec au plus des mots de remplissage (« Gold »,
+  « Mise à jour », « Transfert d'argent », une année ou une version), et
+  son identifiant n'est celui d'aucune de ces applis ni d'une de leurs
+  variantes. Exemples : « WhatsApp Gold » (`com.gold.wa`), « Wave »
+  (`com.wave.bonus`).
+- **Même identifiant que l'appli officielle** : l'indice reste
+  `APK_BRAND_NAME` (moyen), avec un texte qui dit que n'importe qui peut
+  recopier un identifiant ; seul le Play Store vérifie l'auteur.
+- **Cas laissés à l'indice moyen** : marque citée par le seul nom du
+  fichier (souvent changé en route), appli qui se dit faite *pour* la
+  marque (« Statuts pour WhatsApp »), nom avec un autre mot (« Wave
+  Agent »), et marques dont SafeLink ne connaît pas toutes les applis
+  courantes (Orange, Moov Africa, banques) : une vraie appli absente de la
+  liste ne doit pas être traitée de fausse.
+- Le certificat n'est toujours pas comparé : une copie qui reprend
+  l'identifiant officiel n'est pas repérée par cette règle.
