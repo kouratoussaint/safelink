@@ -25,6 +25,8 @@ import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/scanner/scanner_screen.dart';
 import 'package:safelink/features/share/share_source.dart';
 import 'package:safelink/features/share/shortcuts.dart';
+import 'package:safelink/features/tips/scam_alerts.dart';
+import 'package:safelink_engine/safelink_engine.dart' show DataBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_apk.dart';
@@ -59,6 +61,8 @@ const referenceSize = Size(393, 852);
 /// lecture des captures ([capturePlatform], [captureQrReader]) et le
 /// partage d'une image vers une autre appli ([outgoingShare]). Sans
 /// [contactAddress], les boutons qui écrivent un e-mail restent cachés.
+/// [referenceData] : données de référence reçues (aucune par défaut) ;
+/// [now] : heure utilisée pour juger de leur fraîcheur.
 Future<SharedPreferences> pumpSafeLinkApp(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
@@ -82,6 +86,8 @@ Future<SharedPreferences> pumpSafeLinkApp(
   QrImageReader? captureQrReader,
   OutgoingSharePlatform? outgoingShare,
   String? contactAddress,
+  DataBundle? referenceData,
+  DateTime? now,
 }) async {
   SharedPreferences.setMockInitialValues({
     if (onboarded) OnboardingController.storageKey: true,
@@ -139,6 +145,10 @@ Future<SharedPreferences> pumpSafeLinkApp(
           outgoingShare ?? FakeOutgoingShare(),
         ),
         contactAddressProvider.overrideWithValue(contactAddress),
+        referenceDataProvider.overrideWith(
+          () => FixedReferenceData(referenceData),
+        ),
+        nowProvider.overrideWithValue(() => now ?? DateTime.now()),
         // Jamais de vrai téléchargement des données de référence.
         dataTransportProvider.overrideWithValue(
           FakeHttpTransport((_) => HttpReply(404, 'text/html', Uint8List(0))),
@@ -171,4 +181,17 @@ Future<void> openAbout(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('À propos de SafeLink'));
   await tester.pumpAndSettle();
+}
+
+/// Données de référence fixées pour un test ; aucune mise à jour.
+class FixedReferenceData extends ReferenceDataController {
+  new(this.bundle);
+
+  final DataBundle? bundle;
+
+  @override
+  Future<DataBundle?> build() async => bundle;
+
+  @override
+  Future<void> refreshIfDue({DateTime? now}) async {}
 }

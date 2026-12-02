@@ -23,11 +23,19 @@ import 'package:safelink/features/settings/settings_screen.dart';
 import 'package:safelink/features/share/share_handler.dart';
 import 'package:safelink/features/share/share_screen.dart';
 import 'package:safelink/features/share/shared_content.dart';
+import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/features/tips/tips_screen.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
-/// Fiches de prévention, sous la liste des conseils.
+/// Arnaque du moment (avant `:id`, qui prendrait « arnaques »).
+GoRoute _scamAlertRoute() => GoRoute(
+  path: 'arnaques/:id',
+  builder: (context, state) => ScamAlertScreen(id: state.pathParameters['id']!),
+);
+
+/// Fiches de prévention et arnaques du moment, sous la liste des conseils.
 List<RouteBase> _tipRoutes() => [
+  _scamAlertRoute(),
   GoRoute(
     path: ':id',
     builder: (context, state) =>
@@ -99,6 +107,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const HomeScreen(),
                 routes: [
                   _helpRoute(),
+                  _scamAlertRoute(),
                   GoRoute(
                     path: 'capture',
                     builder: (context, state) => CaptureScreen(

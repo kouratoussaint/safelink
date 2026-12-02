@@ -11,6 +11,7 @@ import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
+import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
@@ -313,6 +314,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
+                  const LatestScamAlert(),
                 ],
               ),
             ),

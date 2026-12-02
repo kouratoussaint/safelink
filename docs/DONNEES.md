@@ -53,6 +53,32 @@ Ensuite :
    faut une nouvelle clé et une nouvelle version de l'appli. Volée : idem,
    et supprimer le secret.
 
+## Arnaques du moment (`scams.json`, issue #79)
+
+```json
+{
+  "scams": [
+    {
+      "id": "faux-groupe-priere",
+      "title": "Faux groupe de prière WhatsApp",
+      "summary": "Une ou deux phrases : ce qui se passe.",
+      "signs": ["Signe 1", "Signe 2"],
+      "since": "2026-01-07",
+      "source": "BCLCC, 7 janvier 2026"
+    }
+  ]
+}
+```
+
+- 20 alertes au plus ; titre ≤ 80 caractères, résumé ≤ 400, 5 signes au
+  plus (≤ 160 caractères chacun), `source` facultative (≤ 80).
+- Règle éditoriale : seulement des arnaques **réellement signalées** par une
+  source publique (BCLCC, Police nationale, opérateur), datées et
+  **validées par le porteur** avant publication. Mots simples, pas de nom de
+  victime, pas de lien.
+- L'appli les montre dans Conseils (« Arnaques du moment ») et la plus
+  récente sur l'Accueil, tant que le fichier publié a moins de 120 jours.
+
 ## Publier une mise à jour
 
 1. Modifier `brands.json` (chaque domaine sourcé, `verified_on` à jour) ;

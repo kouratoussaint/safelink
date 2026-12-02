@@ -103,6 +103,7 @@ final class ScamAlert {
     required this.summary,
     required this.signs,
     required this.since,
+    this.source,
   });
 
   factory _parse(Map<String, Object?> json) {
@@ -119,6 +120,7 @@ final class ScamAlert {
           _checkedText(sign, 'signe', 160),
       ],
       since: since,
+      source: json.containsKey('source') ? _text(json, 'source', 80) : null,
     );
   }
 
@@ -136,6 +138,9 @@ final class ScamAlert {
 
   /// Date depuis laquelle elle circule.
   final DateTime since;
+
+  /// Qui l'a signalée (« BCLCC, 7 janvier 2026 »), si connu.
+  final String? source;
 }
 
 final _id = RegExp(r'^[a-z][a-z0-9_-]{0,63}$');
