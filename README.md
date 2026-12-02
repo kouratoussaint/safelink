@@ -38,6 +38,7 @@ Marché initial : Burkina Faso, puis Afrique francophone.
 | Conserver un historique local facultatif, supprimable | Afficher de la publicité ou vendre des données |
 | Examiner un fichier APK reçu sans l'installer : pouvoirs demandés, nom de marque, signature | Installer ou lancer l'appli examinée |
 | Lire le texte d'une capture d'écran sur le téléphone, le montrer, puis le vérifier | Envoyer l'image à un service de reconnaissance de texte |
+| Se mettre à jour depuis l'appli, après avoir vérifié l'annonce signée, l'empreinte et le certificat de la nouvelle version | Installer une version que le projet n'a pas signée, ou sans votre accord |
 
 Les images, vidéos et documents seront étudiés dans des versions ultérieures.
 
@@ -76,12 +77,18 @@ flutter build apk --debug
 
 À chaque mise à jour de `main` ou d'une branche de lot, le workflow
 [`dev-apk.yml`](.github/workflows/dev-apk.yml) publie les APK optimisés
-(environ 20 Mo) dans une
+(environ 17 Mo) dans une
 [pré-version GitHub](https://github.com/kouratoussaint/safelink/releases)
 nommée `dev-<révision>`, téléchargeable sans compte. Ces versions servent aux
 essais et ne doivent pas être diffusées au public. Elles sont toutes signées
 avec la même clé de développement : chaque nouvelle version s'installe
-par-dessus la précédente. Les cinq dernières sont conservées.
+par-dessus la précédente. Les cinq dernières sont conservées, et toujours
+la dernière de `main`.
+
+Une fois une version récente installée, les suivantes de `main` se
+récupèrent dans l'appli : Paramètres › Mise à jour de SafeLink (annonce
+signée publiée dans la pré-version `maj`,
+[ADR 0023](docs/adr/0023-mises-a-jour.md)).
 
 ## Organisation du dépôt
 
