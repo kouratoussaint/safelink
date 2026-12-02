@@ -160,3 +160,4 @@ INCONCLUSIVE_MESSAGE	autre	langue	I ni sogoma, an bɛ taa lɔgɔfiyɛ la sini.	D
 INCONCLUSIVE_MESSAGE	autre	langue	Guten Morgen, wie geht es dir? Wir sehen uns morgen.	Allemand.
 INCONCLUSIVE_MESSAGE	autre	lien_seul	https://example.com/news	
 INVALID_MESSAGE	autre	vide	<vide>	
+SUSPICIOUS_MESSAGE	arnaque	faux_lien	Wave: your account will be suspended today. Confirm your details at https://wave-verify-account.com	link outside Wave's official domain (lot N)

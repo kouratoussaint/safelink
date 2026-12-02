@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/apk/apk_screen.dart';
+import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/results/pictograms.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -13,12 +14,13 @@ import '../helpers/fake_apk.dart';
 /// Réponse d'Android pour un APK lu.
 Map<String, Object?> readApk({
   String packageName = 'com.exemple.appli',
+  String label = 'Mon appli',
   Object? permissions = const <String>[],
   Map<String, Object?> extra = const {},
 }) => {
   'status': 'ok',
   'packageName': packageName,
-  'label': 'Mon appli',
+  'label': label,
   'fileName': 'mon-appli.apk',
   'versionName': '2.1',
   'targetSdk': 34,
@@ -192,6 +194,61 @@ void main() {
       expect(outcome.result?.verdict, ApkVerdict.highRiskApk);
       expect(outcome.result?.privacyImpact, PrivacyImpact.stayedOnDevice);
       expect(platform.inspected, ['content://a']);
+    });
+
+    test('fausse appli de marque, avec les marques reçues', () async {
+      ApkCheckRequest request(String uri) => ApkCheckRequest(uri);
+      final platform = FakeApkPlatform(
+        files: {
+          'content://faux': ApkInspection.fromPlatform(
+            readApk(packageName: 'com.wave.bonus', label: 'Wave'),
+          ),
+          'content://nouveau': ApkInspection.fromPlatform(
+            readApk(packageName: 'com.wave.agent', label: 'Wave'),
+          ),
+        },
+      );
+      // Marques embarquées : l'identifiant inconnu trahit la fausse appli.
+      var container = containerWith(platform);
+      var outcome = await container.read(
+        apkCheckProvider(request('content://faux')).future,
+      );
+      expect(outcome.result?.verdict, ApkVerdict.highRiskApk);
+      expect(
+        outcome.result?.signals.map((s) => s.code),
+        contains(ApkSignalCodes.fakeBrandApp),
+      );
+      // Marques reçues : une appli officielle publiée depuis est connue.
+      final wave = BrandRegistry.embedded.byId('wave')!;
+      final updated = Brand(
+        id: wave.id,
+        name: wave.name,
+        category: wave.category,
+        domains: wave.domains,
+        keywords: wave.keywords,
+        tokens: wave.tokens,
+        sources: wave.sources,
+        verifiedOn: wave.verifiedOn,
+        androidApps: [...wave.androidApps, 'com.wave.agent'],
+      );
+      container = ProviderContainer(
+        overrides: [
+          apkPlatformProvider.overrideWithValue(platform),
+          referenceBrandsProvider.overrideWithValue([
+            for (final b in BrandRegistry.embedded.brands)
+              if (b.id == 'wave') updated else b,
+          ]),
+        ],
+      );
+      addTearDown(container.dispose);
+      outcome = await container.read(
+        apkCheckProvider(request('content://nouveau')).future,
+      );
+      expect(outcome.result?.verdict, ApkVerdict.suspiciousApk);
+      expect(
+        outcome.result?.signals.map((s) => s.code),
+        isNot(contains(ApkSignalCodes.fakeBrandApp)),
+      );
     });
 
     test('illisible : verdict « non analysable »', () async {

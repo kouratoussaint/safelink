@@ -2,7 +2,8 @@
   "description": "Marques de référence de SafeLink. Sert uniquement à repérer les imitations : figurer ici ne certifie jamais qu'un lien est sûr. Chaque domaine doit être justifié par une source officielle, avec sa date de vérification. Régénérer le code avec tools/generate_brands.py.",
   "source_kinds": {
     "wikidata": "Wikidata, propriété « site officiel » (P856) de l'élément",
-    "brvm": "BRVM (Bourse régionale des valeurs mobilières), fiche de la société cotée, rubrique « Site web »"
+    "brvm": "BRVM (Bourse régionale des valeurs mobilières), fiche de la société cotée, rubrique « Site web »",
+    "google_play": "Google Play, fiche de l'appli officielle : rubrique « Assistance de l'appli », site web du développeur ; l'identifiant de l'appli est celui de l'adresse de la fiche"
   },
   "brands": [
     {
@@ -96,6 +97,42 @@
         }
       ],
       "verified_on": "2026-11-27"
+    },
+    {
+      "id": "wave",
+      "name": "Wave",
+      "category": "money_transfer",
+      "domains": [
+        "wave.com"
+      ],
+      "keywords": [
+        "wavemoney",
+        "wavemobile"
+      ],
+      "tokens": [
+        "wave"
+      ],
+      "android_apps": [
+        "com.wave.business",
+        "com.wave.personal"
+      ],
+      "sources": [
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.wave.personal",
+          "kind": "google_play",
+          "domains": [
+            "wave.com"
+          ]
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.wave.business",
+          "kind": "google_play",
+          "domains": [
+            "wave.com"
+          ]
+        }
+      ],
+      "verified_on": "2026-12-02"
     },
     {
       "id": "coris_bank",
@@ -314,6 +351,28 @@
         }
       ],
       "verified_on": "2026-11-27"
+    },
+    {
+      "id": "cnss",
+      "name": "CNSS Burkina Faso",
+      "category": "public_institution",
+      "domains": [
+        "cnss.bf"
+      ],
+      "keywords": [],
+      "tokens": [
+        "cnss"
+      ],
+      "sources": [
+        {
+          "url": "https://www.wikidata.org/wiki/Q139885837",
+          "kind": "wikidata",
+          "domains": [
+            "cnss.bf"
+          ]
+        }
+      ],
+      "verified_on": "2026-12-02"
     },
     {
       "id": "canal_plus_afrique",
@@ -787,9 +846,29 @@
           "domains": [
             "whatsapp.com"
           ]
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.whatsapp",
+          "kind": "google_play",
+          "domains": [
+            "whatsapp.com"
+          ],
+          "verified_on": "2026-12-02"
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.whatsapp.w4b",
+          "kind": "google_play",
+          "domains": [
+            "whatsapp.com"
+          ],
+          "verified_on": "2026-12-02"
         }
       ],
-      "verified_on": "2026-11-27"
+      "verified_on": "2026-11-27",
+      "android_apps": [
+        "com.whatsapp",
+        "com.whatsapp.w4b"
+      ]
     },
     {
       "id": "facebook",
@@ -809,9 +888,29 @@
           "domains": [
             "facebook.com"
           ]
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.facebook.katana",
+          "kind": "google_play",
+          "domains": [
+            "facebook.com"
+          ],
+          "verified_on": "2026-12-02"
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.facebook.lite",
+          "kind": "google_play",
+          "domains": [
+            "facebook.com"
+          ],
+          "verified_on": "2026-12-02"
         }
       ],
-      "verified_on": "2026-11-27"
+      "verified_on": "2026-11-27",
+      "android_apps": [
+        "com.facebook.katana",
+        "com.facebook.lite"
+      ]
     },
     {
       "id": "instagram",
@@ -875,9 +974,20 @@
           "domains": [
             "telegram.org"
           ]
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=org.telegram.messenger",
+          "kind": "google_play",
+          "domains": [
+            "telegram.org"
+          ],
+          "verified_on": "2026-12-02"
         }
       ],
-      "verified_on": "2026-11-27"
+      "verified_on": "2026-11-27",
+      "android_apps": [
+        "org.telegram.messenger"
+      ]
     },
     {
       "id": "x",

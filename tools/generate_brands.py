@@ -2,8 +2,8 @@
 """Génère la liste des marques de référence du moteur SafeLink.
 
 Lit packages/safelink_engine/data/brands.json, vérifie que chaque domaine
-officiel est justifié par une source datée, puis écrit
-packages/safelink_engine/lib/src/url/brands_data.g.dart.
+officiel et chaque appli Android officielle sont justifiés par une source
+datée, puis écrit packages/safelink_engine/lib/src/url/brands_data.g.dart.
 
 La liste sert seulement à repérer les imitations : elle ne certifie jamais
 qu'un lien est sûr.
@@ -41,7 +41,9 @@ CATEGORIES = {
     "tech": "tech",
     "telecom": "telecom",
 }
-SOURCE_KINDS = {"wikidata": "wikidata", "brvm": "brvm"}
+SOURCE_KINDS = {"wikidata": "wikidata", "brvm": "brvm", "google_play": "googlePlay"}
+PLAY_URL = "https://play.google.com/store/apps/details?id="
+PACKAGE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
 ID = re.compile(r"^[a-z][a-z0-9_]*$")
 DOMAIN = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 WORD = re.compile(r"^[a-z0-9]+$")
@@ -72,6 +74,7 @@ def validate(doc: dict) -> list[dict]:
             fail(f"{bid} : date de vérification dans le futur")
         sources = brand.get("sources") or fail(f"{bid} : aucune source")
         sourced: set[str] = set()
+        played: set[str] = set()
         for source in sources:
             if source["kind"] not in kinds:
                 fail(f"{bid} : type de source inconnu {source['kind']}")
@@ -79,7 +82,22 @@ def validate(doc: dict) -> list[dict]:
                 fail(f"{bid} : source non HTTPS {source['url']}")
             if not source["domains"]:
                 fail(f"{bid} : source sans domaine {source['url']}")
+            if "verified_on" in source:
+                checked = datetime.date.fromisoformat(source["verified_on"])
+                if not verified <= checked <= today:
+                    fail(f"{bid} : date de vérification de source invalide")
+            if source["kind"] == "google_play":
+                package = source["url"].removeprefix(PLAY_URL)
+                if package == source["url"] or not PACKAGE.match(package):
+                    fail(f"{bid} : fiche Google Play invalide {source['url']}")
+                played.add(package)
             sourced.update(source["domains"])
+        apps = brand.get("android_apps", [])
+        if sorted(set(apps)) != apps:
+            fail(f"{bid} : applis Android en double ou non triées")
+        if set(apps) != played:
+            fail(f"{bid} : chaque appli Android doit venir d'une fiche Google "
+                 "Play, et seulement d'elles")
         domains = brand["domains"]
         if not domains or sorted(set(domains)) != domains:
             fail(f"{bid} : domaines absents, en double ou non triés")
@@ -127,6 +145,8 @@ def generate(brands: list[dict]) -> str:
         out.append(f"    domains: {dart_list(brand['domains'])},")
         out.append(f"    keywords: {dart_list(brand['keywords'])},")
         out.append(f"    tokens: {dart_list(brand['tokens'])},")
+        if brand.get("android_apps"):
+            out.append(f"    androidApps: {dart_list(brand['android_apps'])},")
         out.append("    sources: [")
         for source in brand["sources"]:
             out.append("      BrandSource(")

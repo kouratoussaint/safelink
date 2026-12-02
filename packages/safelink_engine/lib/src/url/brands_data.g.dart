@@ -66,6 +66,28 @@ const embeddedBrands = <Brand>[
     verifiedOn: '2026-11-27',
   ),
   Brand(
+    id: 'wave',
+    name: 'Wave',
+    category: BrandCategory.moneyTransfer,
+    domains: ['wave.com'],
+    keywords: ['wavemoney', 'wavemobile'],
+    tokens: ['wave'],
+    androidApps: ['com.wave.business', 'com.wave.personal'],
+    sources: [
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=com.wave.personal',
+        domains: ['wave.com'],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=com.wave.business',
+        domains: ['wave.com'],
+      ),
+    ],
+    verifiedOn: '2026-12-02',
+  ),
+  Brand(
     id: 'coris_bank',
     name: 'Coris Bank International',
     category: BrandCategory.bank,
@@ -213,6 +235,22 @@ const embeddedBrands = <Brand>[
       ),
     ],
     verifiedOn: '2026-11-27',
+  ),
+  Brand(
+    id: 'cnss',
+    name: 'CNSS Burkina Faso',
+    category: BrandCategory.publicInstitution,
+    domains: ['cnss.bf'],
+    keywords: [],
+    tokens: ['cnss'],
+    sources: [
+      BrandSource(
+        kind: BrandSourceKind.wikidata,
+        url: 'https://www.wikidata.org/wiki/Q139885837',
+        domains: ['cnss.bf'],
+      ),
+    ],
+    verifiedOn: '2026-12-02',
   ),
   Brand(
     id: 'canal_plus_afrique',
@@ -599,10 +637,21 @@ const embeddedBrands = <Brand>[
     domains: ['whatsapp.com'],
     keywords: ['whatsapp'],
     tokens: [],
+    androidApps: ['com.whatsapp', 'com.whatsapp.w4b'],
     sources: [
       BrandSource(
         kind: BrandSourceKind.wikidata,
         url: 'https://www.wikidata.org/wiki/Q1049511',
+        domains: ['whatsapp.com'],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=com.whatsapp',
+        domains: ['whatsapp.com'],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=com.whatsapp.w4b',
         domains: ['whatsapp.com'],
       ),
     ],
@@ -615,10 +664,22 @@ const embeddedBrands = <Brand>[
     domains: ['facebook.com'],
     keywords: ['facebook'],
     tokens: [],
+    androidApps: ['com.facebook.katana', 'com.facebook.lite'],
     sources: [
       BrandSource(
         kind: BrandSourceKind.wikidata,
         url: 'https://www.wikidata.org/wiki/Q355',
+        domains: ['facebook.com'],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url:
+            'https://play.google.com/store/apps/details?id=com.facebook.katana',
+        domains: ['facebook.com'],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=com.facebook.lite',
         domains: ['facebook.com'],
       ),
     ],
@@ -663,10 +724,16 @@ const embeddedBrands = <Brand>[
     domains: ['telegram.org'],
     keywords: ['telegram'],
     tokens: [],
+    androidApps: ['org.telegram.messenger'],
     sources: [
       BrandSource(
         kind: BrandSourceKind.wikidata,
         url: 'https://www.wikidata.org/wiki/Q15616276',
+        domains: ['telegram.org'],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=org.telegram.messenger',
         domains: ['telegram.org'],
       ),
     ],

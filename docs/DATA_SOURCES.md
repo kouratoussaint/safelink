@@ -93,7 +93,10 @@ Règles d'ajout :
    vérifiable, citée dans le fichier avec sa date de vérification :
    - Wikidata, propriété « site officiel » (P856) de l'entreprise ;
    - BRVM, fiche de la société cotée (rubrique « Site web »), pour les
-     sociétés cotées de l'UEMOA.
+     sociétés cotées de l'UEMOA ;
+   - Google Play, fiche de l'appli officielle (rubrique « Assistance de
+     l'appli », site web du développeur), pour une marque sans élément
+     Wikidata qui donne son site (Wave).
    Un domaine trouvé par une simple recherche, une publicité ou un message
    n'est jamais ajouté.
 2. Seuls des domaines enregistrables sont inscrits (`orange.bf`, pas
@@ -101,12 +104,21 @@ Règles d'ajout :
 3. Les mots-clés (`keywords`, cherchés à l'intérieur des noms) comptent au
    moins 5 caractères ; les noms courts ou courants (`tokens` : `orange`,
    `moov`, `dhl`) ne sont cherchés que comme mots isolés.
-4. `python3 tools/generate_brands.py` valide ces règles et régénère le code ;
+4. Les applis Android officielles (`android_apps`) sont les identifiants de
+   fiches Google Play dont le développeur donne un site de la marque ; chaque
+   identifiant a sa fiche dans les sources, avec sa date de vérification.
+   Une variante de l'identifiant (`org.telegram.messenger.web`, la version
+   du site de Telegram) compte comme l'appli officielle. Une marque n'a ces
+   identifiants que si ses applis courantes sont toutes connues : sinon, une
+   vraie appli absente de la liste serait prise pour une fausse.
+5. `python3 tools/generate_brands.py` valide ces règles et régénère le code ;
    la CI échoue si le code et le fichier divergent.
 
-État au 27 novembre 2026 : 46 marques, 167 domaines officiels. Les
-institutions burkinabè sans source de ce type (LONAB, CNSS, administrations
-en `.gov.bf`) n'y figurent pas encore.
+État au 2 décembre 2026 : 48 marques, 169 domaines officiels, 7 applis
+Android officielles (Wave, WhatsApp, Telegram, Facebook). Les institutions
+burkinabè sans source de ce type (LONAB, administrations en `.gov.bf`) n'y
+figurent pas encore ; les identifiants des applis d'Orange, Moov Africa et
+Coris Bank restent à relever sur leurs fiches Google Play.
 
 Limite connue : des domaines techniques appartenant aux marques
 (`googleusercontent.com`, `amazonaws.com`, `tiktokcdn.com`…) contiennent le

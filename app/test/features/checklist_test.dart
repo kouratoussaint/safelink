@@ -41,7 +41,10 @@ void main() {
     expect(items.map((i) => i.label), contains('Connexion chiffrée (https)'));
     expect(
       items.map((i) => i.label),
-      contains('Aucune imitation des 46 marques de référence'),
+      contains(
+        'Aucune imitation des ${BrandRegistry.embedded.brands.length} '
+        'marques de référence',
+      ),
     );
   });
 

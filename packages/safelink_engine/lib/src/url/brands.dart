@@ -58,7 +58,12 @@ enum BrandSourceKind {
   wikidata('Wikidata, propriété « site officiel » (P856)'),
 
   /// BRVM, fiche de la société cotée.
-  brvm('BRVM, fiche de la société cotée, rubrique « Site web »');
+  brvm('BRVM, fiche de la société cotée, rubrique « Site web »'),
+
+  /// Google Play, fiche de l'appli officielle.
+  googlePlay(
+    'Google Play, fiche de l’appli officielle, site web du développeur',
+  );
 
   new(this.description);
 
@@ -98,6 +103,7 @@ final class Brand {
     required this.tokens,
     required this.sources,
     required this.verifiedOn,
+    this.androidApps = const [],
   });
 
   /// Identifiant stable.
@@ -121,11 +127,26 @@ final class Brand {
   /// dans `orangeraie`).
   final List<String> tokens;
 
-  /// Sources officielles des domaines.
+  /// Identifiants des applis Android officielles, relevés sur leur fiche
+  /// Google Play (`com.wave.personal`). Vide si SafeLink ne les connaît
+  /// pas.
+  final List<String> androidApps;
+
+  /// Sources officielles des domaines et des applis.
   final List<BrandSource> sources;
 
   /// Date de vérification des sources (AAAA-MM-JJ).
   final String verifiedOn;
+
+  /// Vrai si [packageName] est l'identifiant d'une appli officielle, ou
+  /// d'une de ses variantes (`org.telegram.messenger.web`, la version du
+  /// site de Telegram).
+  ///
+  /// N'importe qui peut reprendre cet identifiant : il ne prouve pas que
+  /// l'appli vient de la marque.
+  bool isOfficialAndroidApp(String packageName) => androidApps.any(
+    (app) => packageName == app || packageName.startsWith('$app.'),
+  );
 
   @override
   bool operator ==(Object other) => other is Brand && other.id == id;
@@ -407,6 +428,88 @@ final class BrandMatcher {
           brand,
     };
   }
+
+  /// Vrai si [text] (nom d'appli ou de fichier) ne contient que le nom de
+  /// [brand] et des mots de remplissage (« WhatsApp Gold », « Wave
+  /// Transfert d’argent v2.apk ») : il se présente comme l'appli de la
+  /// marque, et non comme une appli pour elle (« Statuts pour WhatsApp »).
+  bool namesOnly(Brand brand, String text) {
+    final forms = _forms(brand);
+    var named = false;
+    for (final word in text.toLowerCase().split(_nonWord)) {
+      // Années et versions : « 2026 », « v2 ».
+      if (word.isEmpty || _number.hasMatch(word)) continue;
+      final skeleton = Confusables.skeleton(word, ignoreMarks: true);
+      for (final token in _tokens(skeleton)) {
+        if (forms.keywords.any((k) => token.contains(k.$2)) ||
+            forms.tokens.any((t) => token == t.$2)) {
+          named = true;
+        } else if (!_fillerSkeletons.contains(token)) {
+          return false;
+        }
+      }
+    }
+    return named;
+  }
+
+  static final _nonWord = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+  static final _number = RegExp(r'^v?[0-9]+$');
+
+  /// Mots qui accompagnent le nom d'une marque sans rien dire de l'appli :
+  /// ceux des vraies applis (« Transfert d’argent ») et ceux des fausses
+  /// (« Gold », « Mise à jour », « Premium »).
+  static const fillerWords = {
+    'a',
+    'and',
+    'android',
+    'apk',
+    'app',
+    'appli',
+    'application',
+    'argent',
+    'bf',
+    'burkina',
+    'd',
+    'de',
+    'des',
+    'du',
+    'et',
+    'faso',
+    'gold',
+    'jour',
+    'l',
+    'la',
+    'le',
+    'les',
+    'lite',
+    'maj',
+    'messenger',
+    'mise',
+    'mobile',
+    'mod',
+    'money',
+    'new',
+    'nouveau',
+    'nouvelle',
+    'officiel',
+    'officielle',
+    'official',
+    'plus',
+    'premium',
+    'pro',
+    'the',
+    'transfer',
+    'transfert',
+    'update',
+    'v',
+    'version',
+    'vip',
+  };
+
+  /// [fillerWords] sous la forme comparée (« m » s'y lit « rn »).
+  static final Set<String> _fillerSkeletons = {
+    for (final word in fillerWords) Confusables.skeleton(word),
+  };
 
   final Map<Brand, _BrandForms> _cache = {};
 

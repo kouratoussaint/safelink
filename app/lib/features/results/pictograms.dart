@@ -96,6 +96,7 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
     'MSG_LINK_ACTION' => p(Icons.touch_app_outlined, l10n.sigLinkAction),
     'MSG_DEFANGED_LINK' => p(Icons.link, l10n.sigDefanged),
     'APK_NOT_FROM_STORE' => p(Icons.shop_two_outlined, l10n.sigApkNotFromStore),
+    'APK_FAKE_BRAND_APP' => p(Icons.gpp_bad_outlined, l10n.sigApkFake),
     'APK_BRAND_NAME' => p(Icons.badge_outlined, l10n.sigApkBrand),
     'APK_READS_SMS' => p(Icons.sms_outlined, l10n.sigApkReadsSms),
     'APK_SENDS_SMS' => p(Icons.outgoing_mail, l10n.sigApkSendsSms),

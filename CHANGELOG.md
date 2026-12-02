@@ -6,6 +6,23 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Fausses applis de marque, Wave et CNSS
+
+- Un APK qui porte le nom de Wave, WhatsApp, Telegram ou Facebook sans en
+  avoir l'identifiant officiel est signalé « Fausse appli de marque » et
+  jugé dangereux (« WhatsApp Gold », « Wave » qui n'est pas
+  `com.wave.personal`…). Avec l'identifiant officiel, SafeLink rappelle
+  que n'importe qui peut le recopier (règles `apk-1.1.0`, complément de
+  l'ADR 0016).
+- Marques de référence : Wave (wave.com, fiche Google Play) et CNSS
+  Burkina Faso (cnss.bf, Wikidata) ; 48 marques. Nouveau type de source
+  « fiche Google Play » et identifiants des applis Android officielles,
+  aussi publiés dans les données signées : la vérification d'un APK les
+  prend dans les données reçues. Une version plus ancienne de SafeLink
+  refuse ce nouveau fichier de données et garde ses données embarquées
+  jusqu'à sa mise à jour.
+- Corpus : 4 messages ajoutés en français (192), 1 en anglais (156).
+
 ### Ajouté — Adresse de contact du projet
 
 - contact@fasosoft.com (choix du porteur, 02/12/2026) : « Ce résultat est
@@ -45,7 +62,7 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
   phrase du niveau, indices relevés et gestes à faire (ADR 0022). Jamais de
   nom de site ni de numéro ; une phrase manquante est sautée, un
   enregistrement illisible laisse la place à la voix du téléphone.
-- `docs/VOIX.md` : les 78 phrases à enregistrer, avec leur fichier et la
+- `docs/VOIX.md` : les 79 phrases à enregistrer, avec leur fichier et la
   marche à suivre. `tools/voix/importer.py` convertit et range les
   enregistrements reçus.
 

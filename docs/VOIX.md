@@ -129,18 +129,19 @@ elle veut être citée dans « À propos », et sous quel nom.
 | --- | --- | --- |
 | 65 | `sig_apk_not_from_store` | Hors du Play Store |
 | 66 | `sig_apk_brand` | Se fait passer pour une marque |
-| 67 | `sig_apk_reads_sms` | Lit vos SMS |
-| 68 | `sig_apk_sends_sms` | Envoie des SMS |
-| 69 | `sig_apk_accessibility` | Contrôle l’écran |
-| 70 | `sig_apk_notifications` | Lit vos notifications |
-| 71 | `sig_apk_overlay` | Fausses fenêtres |
-| 72 | `sig_apk_device_admin` | Bloque le téléphone |
-| 73 | `sig_apk_installs_apps` | Installe d’autres applis |
-| 74 | `sig_apk_calls` | Compose des codes |
-| 75 | `sig_apk_contacts` | Lit vos contacts |
-| 76 | `sig_apk_debug` | Clé d’essai |
-| 77 | `sig_apk_old_target` | Évite les autorisations |
-| 78 | `sig_apk_stealer` | Vole l’argent mobile |
+| 67 | `sig_apk_fake` | Fausse appli de marque |
+| 68 | `sig_apk_reads_sms` | Lit vos SMS |
+| 69 | `sig_apk_sends_sms` | Envoie des SMS |
+| 70 | `sig_apk_accessibility` | Contrôle l’écran |
+| 71 | `sig_apk_notifications` | Lit vos notifications |
+| 72 | `sig_apk_overlay` | Fausses fenêtres |
+| 73 | `sig_apk_device_admin` | Bloque le téléphone |
+| 74 | `sig_apk_installs_apps` | Installe d’autres applis |
+| 75 | `sig_apk_calls` | Compose des codes |
+| 76 | `sig_apk_contacts` | Lit vos contacts |
+| 77 | `sig_apk_debug` | Clé d’essai |
+| 78 | `sig_apk_old_target` | Évite les autorisations |
+| 79 | `sig_apk_stealer` | Vole l’argent mobile |
 
 ## Langues
 

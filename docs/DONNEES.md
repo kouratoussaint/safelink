@@ -97,3 +97,10 @@ Ensuite :
 
 Le fichier n'est jamais lu s'il n'est pas signé par cette clé. Un fichier
 invalide est refusé en entier, sans rien changer sur le téléphone.
+
+Un nouveau type de source (comme « fiche Google Play », ajouté le
+02/12/2026 avec les applis Android officielles) n'est compris qu'à partir
+de la version de SafeLink qui le connaît : les versions plus anciennes
+refusent le fichier et gardent leurs données embarquées jusqu'à leur mise
+à jour. Les champs inconnus d'une marque (`android_apps` pour une version
+ancienne) sont ignorés.
