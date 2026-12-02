@@ -158,6 +158,23 @@
           permission demandée ; BIND_QUICK_SETTINGS_TILE protège le service
           (seul le système peut s'y lier).
         -->
+        <!--
+          Widget « Coller et vérifier » (issue #80) : ouvre le panneau rapide,
+          comme la tuile. Exporté parce que l'écran d'accueil lui envoie ses
+          mises à jour ; il ne lit rien et ne reçoit aucune donnée.
+        -->
+        <receiver
+            android:name=".PasteCheckWidget"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_coller_info" />
+        </receiver>
+
         <service
             android:name=".ClipboardTileService"
             android:exported="true"

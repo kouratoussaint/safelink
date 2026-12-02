@@ -193,7 +193,12 @@ class Device:
                 return
             self.back()
         self.start(f'-n {MAIN}')
-        self.wait_for(HOME)
+        try:
+            self.wait_for(HOME, timeout=10)
+        except Failure:
+            # Rouverte sur un autre onglet (Paramètres…) : revenir à l'Accueil.
+            self.tap('Accueil')
+            self.wait_for(HOME)
 
     def grant(self, permission: str) -> None:
         sh(f'pm grant {PKG} android.permission.{permission}', check=False)
@@ -437,6 +442,34 @@ def test_panneau_rapide(d: Device) -> None:
     d.wait_gone('Vérification rapide')
 
 
+def test_widget(d: Device) -> None:
+    """Widget « Coller et vérifier » : déclaré ; dès Android 8, ajouté à l'écran d'accueil puis touché : panneau rapide."""
+    if 'PasteCheckWidget' not in sh('dumpsys appwidget', check=False):
+        raise Failure('widget non déclaré à Android')
+    if d.api < 26:
+        # Avant Android 8, pas d'ajout proposé par l'appli : déclaré suffit.
+        return
+    d.home()
+    d.tap('Paramètres')
+    d.scroll_to('Coller et vérifier')
+    # La ligne et son bouton « Ajouter » forment un seul élément
+    # d'accessibilité : le bouton est à droite de la ligne.
+    row = d.dump().find('Coller et vérifier')
+    if not row or 'Ajouter' not in row['desc'] + row['text']:
+        raise Failure('bouton « Ajouter » du widget introuvable')
+    sh(f"input tap {int(d.width * 0.82)} {row['center'][1]}")
+    # Confirmation de l'écran d'accueil (Launcher3).
+    d.tap('Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY',
+          'Ajouter automatiquement', "Ajouter à l'écran d'accueil", timeout=30)
+    sh('input keyevent 3')
+    time.sleep(2)
+    d.tap('Coller et vérifier')
+    d.wait_for('Vérification rapide', timeout=60)
+    d.wait_for('Rien n')
+    d.tap('Fermer')
+    d.wait_gone('Vérification rapide')
+
+
 def test_bulle(d: Device) -> None:
     """Bulle flottante : indisponible avant Android 8 ; sinon activée, service et notification présents, puis désactivée."""
     d.home()
@@ -527,6 +560,7 @@ TESTS = [
     test_partage_image,
     test_selection_de_texte,
     test_panneau_rapide,
+    test_widget,
     test_bulle,
     test_scanner,
     test_notifications_arnaques,

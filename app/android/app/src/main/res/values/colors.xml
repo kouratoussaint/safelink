@@ -3,4 +3,8 @@
     <!-- Bleu nuit de la charte SafeLink. -->
     <color name="ic_launcher_background">#081E33</color>
     <color name="launch_background">#081E33</color>
+    <!-- Widget « Coller et vérifier » (thème clair). -->
+    <color name="widget_background">#FFFFFFFF</color>
+    <color name="widget_text">#FF081E33</color>
+    <color name="widget_text_secondary">#FF4A5A6A</color>
 </resources>

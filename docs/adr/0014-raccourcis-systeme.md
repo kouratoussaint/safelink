@@ -54,3 +54,19 @@ publication sur Google Play demandera de justifier le service `specialUse`
 et l'affichage par-dessus les autres applications. Le texte copié n'est lu
 qu'à la demande explicite de l'utilisateur ; Android 12+ affiche alors son
 avis « SafeLink a collé depuis le presse-papiers ».
+
+## Complément du 02/12/2026 : widget « Coller et vérifier » (issue #80)
+
+Widget d'écran d'accueil (`PasteCheckWidget`, 3 × 1 cases, redimensionnable
+en largeur, clair et sombre) : un bouton « Coller et vérifier — Lien ou
+message copié ». **Même chemin que la tuile** : le toucher ouvre le panneau
+rapide (ADR 0015), qui lit le texte copié une fois au premier plan. Le
+widget ne lit rien, ne garde rien, n'a pas de mise à jour périodique et
+n'ajoute aucune permission. Son récepteur est exporté, comme tout widget,
+pour recevoir les mises à jour de l'écran d'accueil.
+
+Paramètres › Raccourcis : « Ajouter » demande à l'écran d'accueil de le
+poser (`requestPinAppWidget`, Android 8+ si l'écran d'accueil le permet) ;
+sinon la marche à suivre est affichée (appui long, « Widgets », SafeLink).
+Test émulateur `widget` : déclaré sur Android 7 ; sur Android 16, posé
+depuis l'appli, puis touché sur l'écran d'accueil.

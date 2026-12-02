@@ -14,7 +14,18 @@ class FakeShortcuts implements ShortcutsPlatform {
     this.bubbleDetectsCopies = false,
     this.notificationsAllowed = false,
     this.notificationsAnswer = true,
+    this.canPin = false,
+    this.pinShown = true,
   });
+
+  /// L'écran d'accueil sait proposer l'ajout du widget.
+  final bool canPin;
+
+  /// La demande d'ajout du widget est montrée.
+  final bool pinShown;
+
+  /// Nombre de demandes d'ajout du widget.
+  int pinRequests = 0;
 
   final bool canRequest;
   final TileRequest answer;
@@ -39,6 +50,15 @@ class FakeShortcuts implements ShortcutsPlatform {
 
   @override
   Future<bool> canRequestTile() async => canRequest;
+
+  @override
+  Future<bool> canPinWidget() async => canPin;
+
+  @override
+  Future<bool> pinWidget() async {
+    pinRequests++;
+    return pinShown;
+  }
 
   @override
   Future<TileRequest> requestTile() async {
