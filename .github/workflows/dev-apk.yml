@@ -141,7 +141,10 @@ jobs:
               android.permission.FOREGROUND_SERVICE \
               android.permission.FOREGROUND_SERVICE_SPECIAL_USE \
               android.permission.POST_NOTIFICATIONS \
-              android.permission.CAMERA
+              android.permission.CAMERA \
+              android.permission.ACCESS_NETWORK_STATE \
+              android.permission.RECEIVE_BOOT_COMPLETED \
+              android.permission.WAKE_LOCK
           done
           # Les pages de 16 Ko ne concernent que les bibliothèques 64 bits.
           python3 tools/check_16kb_alignment.py "$out/app-arm64-v8a-release.apk"

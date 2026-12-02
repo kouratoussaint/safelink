@@ -26,6 +26,7 @@ import 'package:safelink/features/scanner/scanner_screen.dart';
 import 'package:safelink/features/share/share_source.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
+import 'package:safelink/features/tips/scam_notifications.dart';
 import 'package:safelink_engine/safelink_engine.dart' show DataBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,6 +36,7 @@ import 'fake_google.dart';
 import 'fake_online.dart';
 import 'fake_outgoing.dart';
 import 'fake_qr_scanner.dart';
+import 'fake_scam_alerts.dart';
 import 'fake_share.dart';
 import 'fake_shortcuts.dart';
 import 'fake_speaker.dart';
@@ -88,6 +90,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   String? contactAddress,
   DataBundle? referenceData,
   DateTime? now,
+  ScamAlertsPlatform? scamAlerts,
 }) async {
   SharedPreferences.setMockInitialValues({
     if (onboarded) OnboardingController.storageKey: true,
@@ -149,6 +152,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
           () => FixedReferenceData(referenceData),
         ),
         nowProvider.overrideWithValue(() => now ?? DateTime.now()),
+        scamAlertsPlatformProvider.overrideWithValue(
+          scamAlerts ?? FakeScamAlerts(),
+        ),
         // Jamais de vrai téléchargement des données de référence.
         dataTransportProvider.overrideWithValue(
           FakeHttpTransport((_) => HttpReply(404, 'text/html', Uint8List(0))),

@@ -44,22 +44,28 @@
         tools:replace="android:required" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!--
-      Déclarées par les greffons de la caméra (micro, écriture des fichiers,
-      et, par le module vidéo d'androidx.media3, l'état du réseau) : SafeLink
-      n'en a pas besoin, elles sont retirées. La lecture des fichiers est
-      déduite par Android de l'écriture : retirée aussi. Une photo choisie
-      passe par le sélecteur de photos du système, sans permission.
+      Déclarées par les greffons de la caméra (micro, écriture des fichiers) :
+      SafeLink n'en a pas besoin, elles sont retirées. La lecture des
+      fichiers est déduite par Android de l'écriture : retirée aussi. Une
+      photo choisie passe par le sélecteur de photos du système, sans
+      permission.
+
+      Gardées depuis l'issue #79, déclarées par WorkManager pour la
+      vérification quotidienne des arnaques du moment (seulement si
+      l'utilisateur active ces notifications) : ACCESS_NETWORK_STATE
+      (attendre une connexion), RECEIVE_BOOT_COMPLETED (reprendre après un
+      redémarrage), WAKE_LOCK. Permissions sans demande à l'utilisateur.
     -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <application
         android:label="SafeLink"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true">

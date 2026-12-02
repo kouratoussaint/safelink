@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/features/data/isrg_root_x1.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/transports.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -111,11 +113,18 @@ Future<Uint8List?> downloadDataBundle(HttpTransport http) async {
   throw const DataUpdateException('TOO_MANY_REDIRECTS');
 }
 
+/// Certificats du téléchargement : ceux du système, plus ISRG Root X1 que
+/// n'a pas Android 7.0, pour le stockage de GitHub (Let's Encrypt).
+SecurityContext dataSecurityContext() =>
+    SecurityContext(withTrustedRoots: true)
+      ..setTrustedCertificatesBytes(utf8.encode(isrgRootX1Pem));
+
 /// Transport du téléchargement ; remplacé dans les tests.
 final Provider<HttpTransport> dataTransportProvider = Provider(
-  (ref) => const IoHttpTransport(
-    timeout: Duration(seconds: 20),
+  (ref) => IoHttpTransport(
+    timeout: const Duration(seconds: 20),
     maxBytes: 2 * 1024 * 1024,
+    securityContext: dataSecurityContext(),
   ),
 );
 

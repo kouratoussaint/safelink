@@ -269,7 +269,10 @@ montrés qu'à qui le demande.
   (la plus récente), seulement avec un fichier de données reçu de moins de
   120 jours (ADR 0019). Fiche : pictogramme orange, titre, « Signalée le … ·
   source », « Écouter », résumé, « Comment la reconnaître », conseil, puis
-  « Vérifier maintenant ». Ouverte dans l'onglet courant.
+  « Vérifier maintenant ». Ouverte dans l'onglet courant. Paramètres :
+  « Prévenir des nouvelles arnaques » (désactivé par défaut, visible avec
+  la vérification en ligne) ; notification « Nouvelle arnaque signalée »
+  appli fermée (ADR 0020).
 - **« Signaler un problème »** (issue #77) : ligne des Paramètres
   (« Informations ») et bouton texte sous « Réessayer » quand l'analyse
   n'a pas abouti ; même fenêtre, e-mail avec seulement les versions de

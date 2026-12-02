@@ -235,6 +235,7 @@ void main() {
   ) async {
     final prefs = await pumpSafeLinkApp(tester, expert: false);
     await tapDestination(tester, 'Paramètres');
+    await flow.scrollTo(tester, find.text('Mode expert'));
     await tester.tap(find.text('Mode expert'));
     await tester.pumpAndSettle();
     expect(prefs.getBool('expert_mode'), isTrue);

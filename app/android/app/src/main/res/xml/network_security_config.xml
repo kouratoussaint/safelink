@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Réseau de SafeLink : HTTPS seulement, certificats du système.
+
+  Exception (issue #79) : le stockage de fichiers de GitHub
+  (*.githubusercontent.com), d'où viennent les données de référence signées
+  (ADR 0019), présente une chaîne Let's Encrypt qui remonte à ISRG Root X1.
+  Android 7.0 ne connaît pas cette racine (ajoutée dans Android 7.1.1) : elle
+  est ajoutée pour ces sites seulement. La signature Ed25519 du fichier reste
+  vérifiée en plus du HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
