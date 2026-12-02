@@ -38,6 +38,14 @@
       exigée : SafeLink s'installe aussi sur un appareil sans caméra.
     -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!--
+      Mises à jour (ADR 0023) : seulement pour confier à l'installateur
+      d'Android une nouvelle version de SafeLink, téléchargée depuis la
+      publication GitHub du projet et vérifiée (même certificat), quand
+      l'utilisateur touche « Installer ». Android demande en plus son accord
+      dans « Installer des applis inconnues ».
+    -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature
         android:name="android.hardware.camera.any"
         android:required="false"
@@ -199,8 +207,10 @@
             android:name="flutterEmbedding"
             android:value="2" />
             <!--
-          Image du résultat partagée par l'utilisateur (issue #75) : seul
-          `cache/partage/` est prêté, le temps du partage. Non exporté.
+          Image du résultat partagée par l'utilisateur (issue #75) et APK
+          d'une mise à jour vérifiée (ADR 0023) : seuls `cache/partage/` et
+          `cache/maj/` sont prêtés, le temps du partage ou de
+          l'installation. Non exporté.
         -->
         <provider
             android:name="androidx.core.content.FileProvider"

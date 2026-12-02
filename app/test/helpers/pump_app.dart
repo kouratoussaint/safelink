@@ -28,6 +28,8 @@ import 'package:safelink/features/share/share_source.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/features/tips/scam_notifications.dart';
+import 'package:safelink/features/update/update_offer.dart';
+import 'package:safelink/features/update/update_platform.dart';
 import 'package:safelink_engine/safelink_engine.dart' show DataBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,6 +43,7 @@ import 'fake_scam_alerts.dart';
 import 'fake_share.dart';
 import 'fake_shortcuts.dart';
 import 'fake_speaker.dart';
+import 'fake_updates.dart';
 import 'fake_voice.dart';
 
 /// Taille de référence des maquettes (cahier des charges, §4).
@@ -68,7 +71,11 @@ const referenceSize = Size(393, 852);
 /// partage d'une image vers une autre appli ([outgoingShare]). Sans
 /// [contactAddress], les boutons qui écrivent un e-mail restent cachés.
 /// [referenceData] : données de référence reçues (aucune par défaut) ;
-/// [now] : heure utilisée pour juger de leur fraîcheur.
+/// [now] : heure utilisée pour juger de leur fraîcheur. [github] répond à
+/// la place de GitHub (rien de publié par défaut), [dataPublicKey]
+/// remplace la clé des fichiers signés. Mises à jour : version installée
+/// sans canal par défaut ([installedBuild]), Android et téléchargement
+/// simulés ([updatePlatform], [updateDownloader], [updateHasher]).
 Future<SharedPreferences> pumpSafeLinkApp(
   WidgetTester tester, {
   Map<String, Object> preferences = const {},
@@ -97,6 +104,12 @@ Future<SharedPreferences> pumpSafeLinkApp(
   DataBundle? referenceData,
   DateTime? now,
   ScamAlertsPlatform? scamAlerts,
+  HttpReply Function(Uri uri)? github,
+  String? dataPublicKey,
+  InstalledBuild? installedBuild,
+  UpdatePlatform? updatePlatform,
+  UpdateDownloader? updateDownloader,
+  Future<String> Function(String path)? updateHasher,
 }) async {
   SharedPreferences.setMockInitialValues({
     if (onboarded) OnboardingController.storageKey: true,
@@ -167,7 +180,28 @@ Future<SharedPreferences> pumpSafeLinkApp(
         ),
         // Jamais de vrai téléchargement des données de référence.
         dataTransportProvider.overrideWithValue(
-          FakeHttpTransport((_) => HttpReply(404, 'text/html', Uint8List(0))),
+          FakeHttpTransport(
+            github ?? (_) => HttpReply(404, 'text/html', Uint8List(0)),
+          ),
+        ),
+        if (dataPublicKey != null)
+          dataPublicKeyProvider.overrideWithValue(dataPublicKey),
+        installedBuildProvider.overrideWithValue(
+          installedBuild ??
+              const InstalledBuild(
+                channel: UpdateChannel.none,
+                revision: '',
+                commitTime: 0,
+              ),
+        ),
+        updatePlatformProvider.overrideWithValue(
+          updatePlatform ?? FakeUpdatePlatform(),
+        ),
+        updateDownloaderProvider.overrideWithValue(
+          updateDownloader ?? FakeUpdateDownloader(),
+        ),
+        updateHasherProvider.overrideWithValue(
+          updateHasher ?? (_) async => testArm64Sha256,
         ),
       ],
       child: const SafeLinkApp(),

@@ -91,6 +91,8 @@ jobs:
             --dart-define=SAFELINK_GOOGLE_API_KEY="$SAFELINK_GOOGLE_API_KEY" \
             --target-platform android-arm,android-arm64 \
             --dart-define=SAFELINK_GIT_SHA="${GITHUB_SHA::7}" \
+            --dart-define=SAFELINK_CHANNEL=dev \
+            --dart-define=SAFELINK_COMMIT_TIME="$(git log -1 --format=%ct)" \
             --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
 
       - name: Effacer la clé du runner
@@ -136,6 +138,7 @@ jobs:
             # INTERNET : vérification en ligne du nom des sites (ADR 0010).
             # Les quatre suivantes : bulle flottante optionnelle (ADR 0014
             # et 0015). CAMERA : scanner de QR code (ADR 0003).
+            # REQUEST_INSTALL_PACKAGES : mises à jour (ADR 0023).
             tools/check_apk_permissions.sh "$apk" android.permission.INTERNET \
               android.permission.SYSTEM_ALERT_WINDOW \
               android.permission.FOREGROUND_SERVICE \
@@ -144,7 +147,8 @@ jobs:
               android.permission.CAMERA \
               android.permission.ACCESS_NETWORK_STATE \
               android.permission.RECEIVE_BOOT_COMPLETED \
-              android.permission.WAKE_LOCK
+              android.permission.WAKE_LOCK \
+              android.permission.REQUEST_INSTALL_PACKAGES
           done
           # Les pages de 16 Ko ne concernent que les bibliothèques 64 bits.
           python3 tools/check_16kb_alignment.py "$out/app-arm64-v8a-release.apk"
@@ -197,7 +201,7 @@ jobs:
             else
               echo "- Signature temporaire (certificat SHA-256 \`$CERT_SHA256\`)."
             fi
-            echo "- Version optimisée (build release). Permissions Android : Internet, pour la vérification en ligne (activée par défaut, désactivable) ; la caméra, demandée seulement pour scanner un QR code ; et, seulement si vous activez la bulle flottante, « Afficher par-dessus d'autres applis » et les notifications."
+            echo "- Version optimisée (build release). Permissions Android : Internet, pour la vérification en ligne (activée par défaut, désactivable) ; la caméra, demandée seulement pour scanner un QR code ; et, seulement si vous activez la bulle flottante, « Afficher par-dessus d'autres applis » et les notifications ; « Installer des applis inconnues », seulement pour installer une mise à jour de SafeLink quand vous le demandez."
             if [ -n "$GOOGLE_KEY_PRESENT" ]; then
               echo "- Services Google (Safe Browsing, photo des pages) : activés."
             else
@@ -218,15 +222,52 @@ jobs:
           fi
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
 
+      # Annonce signée de la dernière version de main, que l'appli lit pour
+      # proposer la mise à jour (ADR 0023). Sans la clé des données : rien
+      # n'est annoncé, l'appli ne propose rien.
+      - name: Annoncer la mise à jour (main seulement)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAFELINK_DATA_SIGNING_KEY: ${{ secrets.SAFELINK_DATA_SIGNING_KEY }}
+        run: |
+          if [ -z "$SAFELINK_DATA_SIGNING_KEY" ]; then
+            echo "::notice::Secret SAFELINK_DATA_SIGNING_KEY absent : mise à jour non annoncée."
+            exit 0
+          fi
+          key="$RUNNER_TEMP/donnees.pem"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SAFELINK_DATA_SIGNING_KEY" | base64 --decode > "$key"
+          version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' app/pubspec.yaml)"
+          python3 tools/build_update_manifest.py --channel dev \
+            --tag "dev-$SHORT_SHA" --revision "$SHORT_SHA" --version "$version" \
+            --dist dist --out maj/safelink-maj-dev.json --key "$key"
+          if gh release view maj --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload maj maj/safelink-maj-dev.json --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create maj maj/safelink-maj-dev.json \
+              --repo "$GITHUB_REPOSITORY" \
+              --prerelease --latest=false \
+              --title "Mises à jour de SafeLink" \
+              --notes "Annonces signées des dernières versions, lues par l'application (ADR 0023). Ne pas supprimer."
+          fi
+
+      # La dernière version de main est toujours gardée : c'est elle que
+      # l'annonce de mise à jour désigne.
       - name: Ne garder que les 5 dernières versions de développement
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          keep="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
+            --json tagName,name,isPrerelease,createdAt \
+            --jq '[.[] | select(.isPrerelease and (.tagName | startswith("dev-")) and (.name | endswith("(main)")))]
+                  | sort_by(.createdAt) | reverse | .[0].tagName // ""')"
           gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
             --json tagName,isPrerelease,createdAt \
             --jq '[.[] | select(.isPrerelease and (.tagName | startswith("dev-")))]
                   | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
           while read -r old; do
+            [[ "$old" == "$keep" ]] && continue
             echo "Suppression de $old"
             gh release delete "$old" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
           done

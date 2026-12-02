@@ -153,7 +153,10 @@ class LinkResultView extends ConsumerWidget {
         children: [ActionGrid(actions: actions, expert: expert)],
       ),
       if (worthReporting(presentation.level, signals))
-        ReportSection(link: mostSevereLink([?destination, result])),
+        ReportSection(
+          link: mostSevereLink([?destination, result]),
+          signals: signals,
+        ),
       if (expert) ...[
         ...explanations,
         TechnicalDetailsSection(rows: urlDetailRows(result, l10n)),
@@ -443,6 +446,10 @@ class MessageResultView extends ConsumerWidget {
               link.result,
             ],
           ]),
+          signals: [
+            ...message.signals,
+            for (final link in result.links) ...link.result.signals,
+          ],
         ),
       if (expert) ...[
         ...explanations,

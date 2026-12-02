@@ -51,9 +51,10 @@ final class DataUpdateException implements Exception {
   String toString() => 'DataUpdateException($code)';
 }
 
-/// Ouvre une enveloppe `{"format", "payload", "signature"}` : vérifie la
-/// signature Ed25519 de [publicKey] sur les octets du contenu, puis le lit.
-Future<DataBundle> openDataEnvelope(
+/// Vérifie une enveloppe `{"format", "payload", "signature"}` : signature
+/// Ed25519 de [publicKey] sur les octets du contenu, rendus seulement si
+/// elle est valide. Sert aussi aux annonces de mise à jour (ADR 0023).
+Future<List<int>> openSignedEnvelope(
   List<int> envelope, {
   required String publicKey,
 }) async {
@@ -84,6 +85,16 @@ Future<DataBundle> openDataEnvelope(
     ),
   );
   if (!valid) throw const DataUpdateException('BAD_SIGNATURE');
+  return payload;
+}
+
+/// Ouvre une enveloppe `{"format", "payload", "signature"}` : vérifie la
+/// signature Ed25519 de [publicKey] sur les octets du contenu, puis le lit.
+Future<DataBundle> openDataEnvelope(
+  List<int> envelope, {
+  required String publicKey,
+}) async {
+  final payload = await openSignedEnvelope(envelope, publicKey: publicKey);
   try {
     return DataBundle.parse(utf8.decode(payload));
   } on FormatException {
@@ -92,8 +103,14 @@ Future<DataBundle> openDataEnvelope(
 }
 
 /// Télécharge le fichier publié ; `null` s'il n'existe pas encore (404).
-Future<Uint8List?> downloadDataBundle(HttpTransport http) async {
-  var uri = dataBundleUrl;
+Future<Uint8List?> downloadDataBundle(HttpTransport http) =>
+    downloadFromGitHub(http, dataBundleUrl);
+
+/// Télécharge [url], publication GitHub du projet, en suivant au plus trois
+/// redirections vers les seuls hôtes de [dataBundleHosts] ; `null` si le
+/// fichier n'existe pas (404).
+Future<Uint8List?> downloadFromGitHub(HttpTransport http, Uri url) async {
+  var uri = url;
   for (var hop = 0; hop < 4; hop++) {
     if (uri.scheme != 'https' || !dataBundleHosts.contains(uri.host)) {
       throw const DataUpdateException('BAD_REDIRECT');

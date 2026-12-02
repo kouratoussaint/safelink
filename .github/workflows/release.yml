@@ -141,6 +141,8 @@ jobs:
             --target-platform android-arm,android-arm64 \
             --dart-define=SAFELINK_GOOGLE_API_KEY="$SAFELINK_GOOGLE_API_KEY" \
             --dart-define=SAFELINK_GIT_SHA="${GITHUB_SHA::7}" \
+            --dart-define=SAFELINK_CHANNEL=release \
+            --dart-define=SAFELINK_COMMIT_TIME="$(git log -1 --format=%ct)" \
             --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
 
       - name: Effacer la clé du runner
@@ -192,7 +194,8 @@ jobs:
               android.permission.CAMERA \
               android.permission.ACCESS_NETWORK_STATE \
               android.permission.RECEIVE_BOOT_COMPLETED \
-              android.permission.WAKE_LOCK
+              android.permission.WAKE_LOCK \
+              android.permission.REQUEST_INSTALL_PACKAGES
           done
           python3 tools/check_16kb_alignment.py "$out/app-arm64-v8a-release.apk"
 
@@ -267,3 +270,32 @@ jobs:
             --title "SafeLink $VERSION" \
             --notes-file notes.md \
             --verify-tag $prerelease
+
+      # Annonce signée lue par l'appli pour proposer la mise à jour
+      # (ADR 0023), publiée après la version elle-même.
+      - name: Annoncer la mise à jour
+        if: env.ESSAI != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAFELINK_DATA_SIGNING_KEY: ${{ secrets.SAFELINK_DATA_SIGNING_KEY }}
+        run: |
+          if [ -z "$SAFELINK_DATA_SIGNING_KEY" ]; then
+            echo "::warning::Secret SAFELINK_DATA_SIGNING_KEY absent : mise à jour non annoncée."
+            exit 0
+          fi
+          key="$RUNNER_TEMP/donnees.pem"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SAFELINK_DATA_SIGNING_KEY" | base64 --decode > "$key"
+          mkdir -p maj
+          python3 tools/build_update_manifest.py --channel release \
+            --tag "$GITHUB_REF_NAME" --revision "${GITHUB_SHA::7}" --version "$VERSION" \
+            --dist dist --out maj/safelink-maj.json --key "$key"
+          if gh release view maj --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload maj maj/safelink-maj.json --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create maj maj/safelink-maj.json \
+              --repo "$GITHUB_REPOSITORY" \
+              --prerelease --latest=false \
+              --title "Mises à jour de SafeLink" \
+              --notes "Annonces signées des dernières versions, lues par l'application (ADR 0023). Ne pas supprimer."
+          fi

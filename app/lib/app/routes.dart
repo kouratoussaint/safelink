@@ -42,6 +42,9 @@ abstract final class AppRoutes {
   static const privacySegment = 'confidentialite';
   static const aboutSegment = 'a-propos';
 
+  /// Mise à jour de SafeLink, sous l'Accueil et sous les Paramètres.
+  static const updateSegment = 'mise-a-jour';
+
   /// Arnaque du moment, sous l'écran courant (Accueil ou Conseils).
   static String scamAlert(String id) => 'arnaques/$id';
 

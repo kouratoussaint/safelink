@@ -25,6 +25,7 @@ import 'package:safelink/features/share/share_screen.dart';
 import 'package:safelink/features/share/shared_content.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/features/tips/tips_screen.dart';
+import 'package:safelink/features/update/update_screen.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 /// Arnaque du moment (avant `:id`, qui prendrait « arnaques »).
@@ -42,6 +43,12 @@ List<RouteBase> _tipRoutes() => [
         TipDetailScreen(id: state.pathParameters['id']!),
   ),
 ];
+
+/// Mise à jour de SafeLink (ADR 0023).
+GoRoute _updateRoute() => GoRoute(
+  path: AppRoutes.updateSegment,
+  builder: (context, state) => const UpdateScreen(),
+);
 
 /// Confidentialité, avec « À propos » sous elle.
 GoRoute _privacyRoute() => GoRoute(
@@ -108,6 +115,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   _helpRoute(),
                   _scamAlertRoute(),
+                  _updateRoute(),
                   GoRoute(
                     path: 'capture',
                     builder: (context, state) => CaptureScreen(
@@ -210,6 +218,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   _privacyRoute(),
                   _helpRoute(),
+                  _updateRoute(),
                 ],
               ),
             ],
