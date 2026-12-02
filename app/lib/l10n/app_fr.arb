@@ -817,7 +817,7 @@
   "privacySentSafeBrowsing": "Google Safe Browsing : un morceau d’empreinte du lien, jamais le lien lui-même",
   "privacySentPhoto": "Google : le lien, pour photographier la page (sauf s’il contient un code personnel)",
   "privacySentShort": "Le service d’un lien raccourci (bit.ly…) : ce lien, pour connaître sa vraie destination",
-  "privacySentData": "GitHub : rien sur vous. SafeLink y télécharge, une fois par jour au plus, ses listes de marques et d’arnaques et l’annonce des mises à jour, signées par le projet ; une nouvelle version, seulement si vous la demandez",
+  "privacySentData": "GitHub : rien sur vous. SafeLink y télécharge ses listes de marques et d’arnaques (une fois par jour au plus) et, à chaque ouverture, l’annonce des mises à jour, signées par le projet ; une nouvelle version, seulement si vous la demandez",
   "privacySentSecure": "Toujours de façon chiffrée (HTTPS). Seulement si la vérification en ligne est activée.",
   "privacyNeverTitle": "Jamais",
   "privacyNever1": "Ni compte, ni publicité, ni pistage",

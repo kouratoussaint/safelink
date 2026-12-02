@@ -32,10 +32,12 @@ chez leur opérateur. L'appli ne l'interroge donc pas.
   (et, pour les versions publiées, numéro SemVer plus grand). La dernière
   version de `main` n'est jamais supprimée par le nettoyage des
   pré-versions.
-- **Recherche** : automatique au plus une fois par jour, au lancement ou au
-  retour dans l'appli, seulement si la vérification en ligne est activée ;
-  à la demande dans Paramètres › Mise à jour de SafeLink. L'annonce gardée
-  fait afficher un bandeau sur l'Accueil, même hors ligne.
+- **Recherche** : automatique à chaque ouverture de SafeLink (demande du
+  porteur, 02/12/2026), et au retour dans l'appli si la dernière recherche
+  date de plus de 15 minutes, seulement si la vérification en ligne est
+  activée ; à la demande dans Paramètres › Mise à jour de SafeLink.
+  L'annonce pèse moins de 1 Ko. L'annonce gardée fait afficher un bandeau
+  sur l'Accueil, même hors ligne.
 - **Téléchargement à la demande** seulement, depuis la publication du
   projet (hôtes GitHub autorisés comme pour les données), dans
   `cache/maj/` ; taille annoncée, progression, annulation ; « de préférence

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/online/online_controller.dart';
+import 'package:safelink/features/online/transports.dart';
 import 'package:safelink/features/update/update_controller.dart';
 import 'package:safelink/features/update/update_offer.dart';
 
@@ -197,6 +198,71 @@ void main() {
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(find.text('Nouvelle version de SafeLink'), findsOneWidget);
+  });
+
+  testWidgets('recherche à chaque ouverture ; au retour, pas avant 15 min', (
+    tester,
+  ) async {
+    final now = DateTime.utc(2026, 12, 2, 15);
+    var requests = 0;
+    HttpReply github(Uri uri) {
+      if (uri.path.endsWith('/maj/safelink-maj-dev.json')) requests++;
+      return githubWithManifest(uri);
+    }
+
+    final prefs = await pumpSafeLinkApp(
+      tester,
+      online: OnlineChoice.enabled,
+      now: now,
+      // Recherche faite il y a une minute : refaite quand même à
+      // l'ouverture.
+      preferences: {
+        UpdateController.checkedKey: now
+            .subtract(const Duration(minutes: 1))
+            .millisecondsSinceEpoch,
+      },
+      github: github,
+      dataPublicKey: testUpdateKey,
+      installedBuild: olderDevBuild,
+    );
+    expect(requests, 1);
+
+    void resume() => [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+    resume();
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+
+    await prefs.setInt(
+      UpdateController.checkedKey,
+      now.subtract(const Duration(minutes: 16)).millisecondsSinceEpoch,
+    );
+    resume();
+    await tester.pumpAndSettle();
+    expect(requests, 2);
+  });
+
+  testWidgets('vérification en ligne désactivée : rien de cherché tout seul', (
+    tester,
+  ) async {
+    var requests = 0;
+    await pumpSafeLinkApp(
+      tester,
+      github: (uri) {
+        requests++;
+        return githubWithManifest(uri);
+      },
+      dataPublicKey: testUpdateKey,
+      installedBuild: olderDevBuild,
+    );
+    expect(requests, 0);
   });
 
   testWidgets('annonce gardée : bandeau hors ligne, oubliée une fois à jour', (

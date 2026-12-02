@@ -17,8 +17,9 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 - Paramètres › Mise à jour de SafeLink : rechercher une nouvelle version,
   la télécharger (taille et progression affichées, annulable), puis
-  l'installer avec l'accord d'Android. Recherche automatique au plus une
-  fois par jour avec la vérification en ligne ; bandeau sur l'Accueil quand
+  l'installer avec l'accord d'Android. Recherche automatique à chaque
+  ouverture de l'appli (et au retour, 15 minutes au moins après la
+  précédente), avec la vérification en ligne ; bandeau sur l'Accueil quand
   une version est disponible.
 - Rien n'est installé sans trois vérifications : annonce signée par la
   clé du projet, empreinte SHA-256 du fichier, même certificat que
