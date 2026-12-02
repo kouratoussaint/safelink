@@ -8,6 +8,7 @@ import 'package:safelink/app/app.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/speech/speaker.dart';
+import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
@@ -40,6 +41,7 @@ import 'fake_scam_alerts.dart';
 import 'fake_share.dart';
 import 'fake_shortcuts.dart';
 import 'fake_speaker.dart';
+import 'fake_voice.dart';
 
 /// Taille de référence des maquettes (cahier des charges, §4).
 const referenceSize = Size(393, 852);
@@ -57,9 +59,11 @@ const referenceSize = Size(393, 852);
 /// Google sont désactivés sauf si [googleKey] est fournie. Le mode expert
 /// est actif sauf si [expert] est faux : les tests de contenu voient ainsi
 /// toutes les explications ; la lecture à voix haute est simulée
-/// ([speaker]). L'historique est gardé en mémoire ([historyBackend]). Les
-/// partages venus d'autres applications sont simulés ([shareSource], aucun
-/// par défaut). Les fichiers APK sont simulés ([apkPlatform]), comme la
+/// ([speaker]), comme les enregistrements en langue nationale
+/// ([voicePlayer], [voiceRecordings] ; aucun par défaut). L'historique
+/// est gardé en mémoire ([historyBackend]). Les partages venus d'autres
+/// applications sont simulés ([shareSource], aucun par défaut). Les
+/// fichiers APK sont simulés ([apkPlatform]), comme la
 /// lecture des captures ([capturePlatform], [captureQrReader]) et le
 /// partage d'une image vers une autre appli ([outgoingShare]). Sans
 /// [contactAddress], les boutons qui écrivent un e-mail restent cachés.
@@ -78,6 +82,8 @@ Future<SharedPreferences> pumpSafeLinkApp(
   PagePreviewClient? pagePreviewClient,
   bool expert = true,
   Speaker? speaker,
+  VoicePlayer? voicePlayer,
+  VoiceRecordings? voiceRecordings,
   ShortLinkResolver? shortLinks,
   HistoryBackend? historyBackend,
   ShareSource? shareSource,
@@ -127,6 +133,10 @@ Future<SharedPreferences> pumpSafeLinkApp(
         ),
         googleApiKeyProvider.overrideWithValue(googleKey),
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
+        voicePlayerProvider.overrideWithValue(voicePlayer ?? FakeVoicePlayer()),
+        voiceRecordingsProvider.overrideWith(
+          (ref) async => voiceRecordings ?? VoiceRecordings.empty,
+        ),
         pagePreviewClientProvider.overrideWithValue(pagePreviewClient),
         historyBackendProvider.overrideWithValue(
           historyBackend ?? MemoryHistoryBackend(),

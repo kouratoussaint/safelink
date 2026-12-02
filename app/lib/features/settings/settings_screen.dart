@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
+import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/data/reference_data.dart';
@@ -108,6 +109,9 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 20),
+            GroupLabel(l10n.settingsVoiceSection),
+            const _VoiceSettings(),
             const SizedBox(height: 20),
             GroupLabel(l10n.settingsShortcutsSection),
             const _ShortcutSettings(),
@@ -512,6 +516,59 @@ class _ScamNotificationsSwitch extends ConsumerWidget {
             );
         }
       },
+    );
+  }
+}
+
+/// Langue de la voix de « Écouter » : français (voix du téléphone) ou une
+/// langue nationale, proposée dès que ses phrases du verdict sont
+/// enregistrées (issue #81).
+class _VoiceSettings extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final recordings =
+        ref.watch(voiceRecordingsProvider).value ?? VoiceRecordings.empty;
+    final selected = ref.watch(voiceLanguageProvider);
+    String name(VoiceLanguage language) => switch (language) {
+      VoiceLanguage.french => l10n.voiceFrench,
+      VoiceLanguage.moore => l10n.voiceMoore,
+      VoiceLanguage.dioula => l10n.voiceDioula,
+      VoiceLanguage.fulfulde => l10n.voiceFulfulde,
+    };
+    return GroupedCard(
+      children: [
+        RadioGroup<VoiceLanguage>(
+          groupValue: selected.isRecorded && !recordings.isAvailable(selected)
+              ? VoiceLanguage.french
+              : selected,
+          onChanged: (value) {
+            if (value != null) {
+              ref.read(voiceLanguageProvider.notifier).select(value).ignore();
+            }
+          },
+          child: Column(
+            children: [
+              for (final language in VoiceLanguage.values)
+                RadioListTile<VoiceLanguage>(
+                  value: language,
+                  enabled:
+                      !language.isRecorded || recordings.isAvailable(language),
+                  title: Text(name(language)),
+                  subtitle: Text(
+                    !language.isRecorded
+                        ? l10n.voiceFrenchBody
+                        : recordings.isAvailable(language)
+                        ? l10n.voiceRecordedBody
+                        : l10n.voiceComingBody,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

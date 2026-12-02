@@ -45,6 +45,7 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var shortcuts: MethodChannel? = null
+    private var closeVoice: (() -> Unit)? = null
 
     /** Dernier partage reçu, pas encore pris par l'interface. */
     private var pending: Map<String, Any?>? = null
@@ -193,6 +194,7 @@ class MainActivity : FlutterActivity() {
                 result.success(false)
             }
         }
+        closeVoice = VoicePlayer.register(messenger)
         shortcuts = MethodChannel(messenger, SHORTCUTS_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -229,6 +231,8 @@ class MainActivity : FlutterActivity() {
         channel = null
         shortcuts?.setMethodCallHandler(null)
         shortcuts = null
+        closeVoice?.invoke()
+        closeVoice = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

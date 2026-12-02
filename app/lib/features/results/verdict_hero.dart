@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
+import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/pictograms.dart';
@@ -33,7 +34,7 @@ class VerdictHero extends StatefulWidget {
   final bool compact;
 
   /// Texte lu par « Écouter ».
-  final String speech;
+  final Speech speech;
 
   /// Confiance, affichée en mode expert et toujours lue par TalkBack.
   final Confidence? confidence;
@@ -221,7 +222,8 @@ class _VerdictHeroState extends State<VerdictHero>
           ],
           SizedBox(height: compact ? 12 : 16),
           ListenButton(
-            text: widget.speech,
+            text: widget.speech.text,
+            clips: widget.speech.clips,
             background: theme.colorScheme.surface,
             foreground: color,
           ),
@@ -367,14 +369,19 @@ class _LevelBar extends StatelessWidget {
 }
 
 /// Texte lu par « Écouter » : mot d'alerte, phrase simple, indices et
-/// gestes, en mots courts.
-String verdictSpeech(
+/// gestes, en mots courts ; en langue nationale, mot d'alerte, phrase du
+/// niveau, indices et gestes enregistrés.
+Speech verdictSpeech(
   AppLocalizations l10n,
   VerdictPresentation presentation, {
   required List<RiskSignal> signals,
   required List<RecommendedAction> actions,
   String? about,
 }) {
+  final spoken = signals
+      .where((s) => s.severity.rank >= Severity.low.rank)
+      .take(4)
+      .toList();
   final parts = <String>[
     VerdictPresentation.heroWord(l10n, presentation.level),
     presentation.label,
@@ -383,12 +390,29 @@ String verdictSpeech(
     else
       presentation.simple,
     ?about,
-    for (final s
-        in signals.where((s) => s.severity.rank >= Severity.low.rank).take(4))
-      signalPictogram(s.code, l10n)?.label ?? s.reason,
+    for (final s in spoken) signalPictogram(s.code, l10n)?.label ?? s.reason,
     if (actions.isNotEmpty) l10n.listenWhatToDo,
     for (final a in actions)
       actionPictogram(a.code, l10n)?.label ?? a.description,
   ];
-  return parts.where((s) => s.trim().isNotEmpty).map(spokenSentence).join(' ');
+  String? clipOf(String? label) =>
+      label == null ? null : voiceClipFor(l10n, label);
+  final level = switch (presentation.level) {
+    RiskLevel.danger => 'danger',
+    RiskLevel.attention => 'attention',
+    RiskLevel.uncertain => 'uncertain',
+    RiskLevel.nothingObvious => 'nothing',
+    RiskLevel.notAnalyzable => 'unreadable',
+  };
+  final clips = <String>[
+    'hero_$level',
+    'level_$level',
+    for (final s in spoken) ?clipOf(signalPictogram(s.code, l10n)?.label),
+    if (actions.isNotEmpty) 'what_to_do',
+    for (final a in actions) ?clipOf(actionPictogram(a.code, l10n)?.label),
+  ];
+  return Speech(
+    parts.where((s) => s.trim().isNotEmpty).map(spokenSentence).join(' '),
+    clips: clips,
+  );
 }

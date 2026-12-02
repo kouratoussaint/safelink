@@ -6,6 +6,20 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Voix en langues nationales, en attente des enregistrements (lot H, issue #81)
+
+- Paramètres › Voix de « Écouter » : français (voix du téléphone), mooré,
+  dioula, fulfuldé. Une langue nationale est proposée dès que ses dix
+  phrases du verdict sont enregistrées ; d'ici là, elle est grisée
+  (« Enregistrements à venir »).
+- En langue nationale, « Écouter » lit des enregistrements : mot d'alerte,
+  phrase du niveau, indices relevés et gestes à faire (ADR 0022). Jamais de
+  nom de site ni de numéro ; une phrase manquante est sautée, un
+  enregistrement illisible laisse la place à la voix du téléphone.
+- `docs/VOIX.md` : les 78 phrases à enregistrer, avec leur fichier et la
+  marche à suivre. `tools/voix/importer.py` convertit et range les
+  enregistrements reçus.
+
 ### Ajouté — Messages en anglais (lot H, issue #82)
 
 - Un message en anglais est analysé avec des règles anglaises au lieu
