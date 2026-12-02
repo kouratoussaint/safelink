@@ -193,7 +193,12 @@ class Device:
                 return
             self.back()
         self.start(f'-n {MAIN}')
-        self.wait_for(HOME)
+        try:
+            self.wait_for(HOME, timeout=10)
+        except Failure:
+            # Rouverte sur un autre onglet (Paramètres…) : revenir à l'Accueil.
+            self.tap('Accueil')
+            self.wait_for(HOME)
 
     def grant(self, permission: str) -> None:
         sh(f'pm grant {PKG} android.permission.{permission}', check=False)
