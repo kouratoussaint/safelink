@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/online/online_checker.dart';
@@ -218,7 +219,7 @@ class _Row extends StatelessWidget {
           ExcludeSemantics(
             child: Icon(
               level == RiskLevel.nothingObvious
-                  ? Icons.check_circle_outline
+                  ? SafeIcons.checkCircle
                   : VerdictPresentation.iconOf(level),
               color: color,
               size: 20,

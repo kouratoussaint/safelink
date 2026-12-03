@@ -5,6 +5,8 @@ import 'package:flutter_zxing/flutter_zxing.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/scanner/qr_payload.dart';
@@ -116,7 +118,7 @@ class _ExplainSheet extends StatelessWidget {
     final colors = SafeLinkColors.of(context);
     final (icon, title, lines) = switch (payload) {
       QrWifi(:final network) => (
-        Icons.wifi_rounded,
+        SafeIcons.wifi,
         l10n.scannerWifiTitle,
         [
           if (network == null)
@@ -126,11 +128,7 @@ class _ExplainSheet extends StatelessWidget {
           l10n.scannerWifiAdvice,
         ],
       ),
-      _ => (
-        Icons.qr_code_2_rounded,
-        l10n.scannerEmptyTitle,
-        [l10n.scannerEmptyBody],
-      ),
+      _ => (SafeIcons.qrCode, l10n.scannerEmptyTitle, [l10n.scannerEmptyBody]),
     };
     return SafeArea(
       child: SingleChildScrollView(
@@ -159,7 +157,7 @@ class _ExplainSheet extends StatelessWidget {
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: () => Navigator.of(context).pop(true),
-              icon: const Icon(Icons.qr_code_scanner_rounded),
+              icon: const Icon(SafeIcons.qrCode),
               label: Text(l10n.scannerAgain),
             ),
             const SizedBox(height: 8),
@@ -206,7 +204,7 @@ class _ZxingScannerViewState extends State<ZxingScannerView> {
     final template = ScannerTemplate.minimal(
       theme: ScannerTheme(
         accent: Theme.of(context).colorScheme.primary,
-        fontFamily: 'Inter',
+        fontFamily: AppTheme.bodyFont,
       ),
       formats: const {BarcodeFormat.qrCode},
       title: l10n.scannerTitle,

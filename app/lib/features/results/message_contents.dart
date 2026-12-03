@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
@@ -48,25 +49,22 @@ List<ContentLine> messageContents(
   final phones = extraction.phoneNumbers;
   return [
     if (extraction.links.isNotEmpty)
-      ContentLine(
-        Icons.link_rounded,
-        l10n.contentsLinks(extraction.links.length),
-      ),
+      ContentLine(SafeIcons.link, l10n.contentsLinks(extraction.links.length)),
     for (final phone in phones.take(maxDescribedPhones))
       phoneLine(l10n, const PhoneNumberDescriber().describe(phone.digits)),
     if (phones.length > maxDescribedPhones)
       ContentLine(
-        Icons.call_outlined,
+        SafeIcons.call,
         l10n.phoneMore(phones.length - maxDescribedPhones),
       ),
     if (extraction.ussdCodes.isNotEmpty)
       ContentLine(
-        Icons.dialpad_rounded,
+        SafeIcons.dialpad,
         l10n.contentsCodes(extraction.ussdCodes.length),
       ),
     if (largest != null)
       ContentLine(
-        Icons.payments_outlined,
+        SafeIcons.payments,
         amounts.length == 1
             ? l10n.contentsAmount(formatAmount(largest))
             : l10n.contentsAmounts(amounts.length, formatAmount(largest)),
@@ -80,28 +78,28 @@ ContentLine phoneLine(AppLocalizations l10n, PhoneNumberInfo info) =>
     switch (info) {
       PhoneNumberInfo(kind: PhoneNumberKind.mobile, :final operator?) =>
         ContentLine(
-          Icons.smartphone_outlined,
+          SafeIcons.smartphone,
           l10n.phoneMobile(operator.shortName),
           detail: info.masked,
         ),
       PhoneNumberInfo(kind: PhoneNumberKind.fixed) => ContentLine(
-        Icons.call_outlined,
+        SafeIcons.call,
         l10n.phoneFixed,
         detail: info.masked,
       ),
       PhoneNumberInfo(kind: PhoneNumberKind.foreign, :final country?) =>
         ContentLine(
-          Icons.public,
+          SafeIcons.public,
           l10n.phoneForeign(country),
           detail: info.masked,
         ),
       PhoneNumberInfo(kind: PhoneNumberKind.foreign) => ContentLine(
-        Icons.public,
+        SafeIcons.public,
         l10n.phoneForeignUnnamed,
         detail: info.masked,
       ),
       PhoneNumberInfo() => ContentLine(
-        Icons.help_outline,
+        SafeIcons.help,
         l10n.phoneUnassigned,
         detail: info.masked,
       ),

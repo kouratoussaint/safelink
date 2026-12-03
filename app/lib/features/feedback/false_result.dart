@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/build_info.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/results/share_card.dart';
@@ -86,7 +87,7 @@ class FalseResultButton extends ConsumerWidget {
     if (to == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return TextButton.icon(
-      icon: const Icon(Icons.feedback_outlined),
+      icon: const Icon(SafeIcons.feedback),
       label: Text(l10n.falseResultButton),
       onPressed: () => _confirm(context, ref, to),
     );

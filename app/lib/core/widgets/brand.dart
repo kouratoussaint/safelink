@@ -35,8 +35,9 @@ class SafeLinkWordmark extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     const style = TextStyle(
       fontFamily: AppTheme.headingFont,
-      fontWeight: FontWeight.w700,
-      fontSize: 22,
+      fontWeight: FontWeight.w800,
+      fontSize: 21,
+      letterSpacing: -0.3,
     );
     return Row(
       mainAxisSize: MainAxisSize.min,

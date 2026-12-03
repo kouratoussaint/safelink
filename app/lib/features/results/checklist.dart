@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -258,7 +259,7 @@ class ChecklistSection extends StatelessWidget {
                     ExcludeSemantics(
                       child: Icon(
                         item.worst == null
-                            ? Icons.check_circle_outline
+                            ? SafeIcons.checkCircle
                             : VerdictPresentation.iconOf(
                                 VerdictPresentation.levelOfSeverity(
                                   item.worst!,

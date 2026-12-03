@@ -45,8 +45,9 @@ flutter:
   generate: true
   assets:
     - assets/brand/
-    - assets/fonts/OFL-Poppins.txt
-    - assets/fonts/OFL-Inter.txt
+    - assets/fonts/OFL-PlusJakartaSans.txt
+    - assets/licenses/phosphor-mit.txt
+    - assets/illustrations/
     - assets/licenses/public_suffix_list.txt
     - assets/licenses/unicode.txt
     - assets/licenses/zxing-cpp.txt
@@ -56,20 +57,23 @@ flutter:
     - assets/licenses/leptonica.txt
     - assets/licenses/ijg-libjpeg.txt
     - assets/licenses/libpng.txt
-  # Polices embarquées (SIL Open Font License 1.1) : aucune police n'est
-  # téléchargée au lancement.
+  # Polices embarquées : aucune police n'est téléchargée au lancement.
+  # Plus Jakarta Sans (SIL Open Font License 1.1) pour tous les textes ;
+  # icônes Phosphor duotone (MIT, tools/icons/generate_icons.py), réduites
+  # à la compilation aux seuls glyphes utilisés.
   fonts:
-    - family: Poppins
+    - family: PlusJakartaSans
       fonts:
-        - asset: assets/fonts/Poppins-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Poppins-Bold.ttf
-          weight: 700
-    - family: Inter
-      fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Inter-Medium.ttf
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Inter-SemiBold.ttf
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
           weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
+    - family: PhosphorDuotone
+      fonts:
+        - asset: assets/fonts/Phosphor-Duotone.ttf

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart';
@@ -49,7 +51,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     final l10n = AppLocalizations.of(context);
     final request = _request;
     Widget pickAnother() => FilledButton.icon(
-      icon: const Icon(Icons.photo_library_outlined),
+      icon: const Icon(SafeIcons.photoLibrary),
       label: Text(l10n.capturePickAnother),
       onPressed: _pick,
     );
@@ -61,13 +63,13 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
             : switch (ref.watch(captureCheckProvider(request))) {
                 AsyncData(:final value) => switch (value.reading) {
                   CaptureTooLarge() => _CaptureMessage(
-                    icon: Icons.photo_size_select_large_outlined,
+                    icon: SafeIcons.photoSize,
                     title: l10n.captureTooLargeTitle,
                     body: l10n.captureTooLargeBody,
                     action: pickAnother(),
                   ),
                   CaptureUnreadable() => _CaptureMessage(
-                    icon: Icons.broken_image_outlined,
+                    icon: SafeIcons.brokenImage,
                     title: l10n.captureUnreadableTitle,
                     body: l10n.captureUnreadableBody,
                     action: pickAnother(),
@@ -75,7 +77,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                   CaptureRead()
                       when value.text.trim().isEmpty && value.qr == null =>
                     _CaptureMessage(
-                      icon: Icons.text_fields_rounded,
+                      icon: SafeIcons.textFields,
                       title: l10n.captureNoTextTitle,
                       body: l10n.captureNoTextBody,
                       action: pickAnother(),
@@ -88,11 +90,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                   ),
                 },
                 AsyncError() => _CaptureMessage(
-                  icon: Icons.error_outline,
+                  icon: SafeIcons.error,
                   title: l10n.analysisErrorTitle,
                   body: l10n.analysisErrorBody,
                   action: FilledButton.icon(
-                    icon: const Icon(Icons.refresh),
+                    icon: const Icon(SafeIcons.refresh),
                     label: Text(l10n.analysisRetry),
                     onPressed: () =>
                         ref.invalidate(captureCheckProvider(request)),
@@ -193,7 +195,7 @@ class _CaptureTextViewState extends State<CaptureTextView> {
               child: Row(
                 children: [
                   PictoBadge(
-                    icon: Icons.qr_code_2_rounded,
+                    icon: SafeIcons.qrCode,
                     color: theme.colorScheme.primary,
                   ),
                   const SizedBox(width: 12),
@@ -227,10 +229,7 @@ class _CaptureTextViewState extends State<CaptureTextView> {
             SoftCard(
               child: Row(
                 children: [
-                  PictoBadge(
-                    icon: Icons.wifi_rounded,
-                    color: colors.textSecondary,
-                  ),
+                  PictoBadge(icon: SafeIcons.wifi, color: colors.textSecondary),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -277,7 +276,7 @@ class _CaptureTextViewState extends State<CaptureTextView> {
             const SizedBox(height: 12),
             Center(
               child: TextButton.icon(
-                icon: const Icon(Icons.photo_library_outlined),
+                icon: const Icon(SafeIcons.photoLibrary),
                 label: Text(l10n.capturePickAnother),
                 onPressed: pick,
               ),
@@ -298,7 +297,7 @@ class _CaptureTextViewState extends State<CaptureTextView> {
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
               ),
-              icon: const Icon(Icons.shield_outlined),
+              icon: const Icon(SafeIcons.shield),
               label: Text(l10n.captureAnalyze),
               onPressed: _text.text.trim().isEmpty
                   ? null
@@ -326,11 +325,12 @@ class _CaptureIntro extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Center(
-          child: PictoBadge(
-            icon: Icons.screenshot_outlined,
-            color: theme.colorScheme.primary,
-            size: 72,
+        LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: Illustration(
+              Illustrations.unknown,
+              width: constraints.maxWidth.clamp(0, 260).toDouble(),
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -351,7 +351,7 @@ class _CaptureIntro extends StatelessWidget {
         const SizedBox(height: 24),
         Center(
           child: FilledButton.icon(
-            icon: const Icon(Icons.photo_library_outlined),
+            icon: const Icon(SafeIcons.photoLibrary),
             label: Text(l10n.capturePickButton),
             onPressed: onPick,
           ),

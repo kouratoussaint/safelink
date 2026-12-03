@@ -24,6 +24,9 @@ abstract final class BrandPalette {
   /// Rouge de danger.
   static const red = Color(0xFFEF4444);
 
+  /// Violet des illustrations et des pastilles (captures, mise en scène).
+  static const violet = Color(0xFF8B5CF6);
+
   /// Blanc.
   static const white = Color(0xFFFFFFFF);
 }

@@ -44,7 +44,9 @@ TILE = f'{PKG}/.ClipboardTileService'
 
 # Repères des écrans (textes de app/lib/l10n/app_fr.arb ; espaces
 # insécables et apostrophes typographiques normalisées par norm()).
-HOME = 'SafeLink vous dit'
+# L'Accueil : phrase d'accroche en haut, « Plus rapide » quand il a défilé
+# (l'illustration pousse les raccourcis plus bas).
+HOME = ('SafeLink vous dit', 'Plus rapide')
 REAL_SITE = 'Le vrai site'
 CONTENTS = 'Dans ce message'
 
@@ -98,6 +100,10 @@ class Screen:
         found = [n for n in self.nodes
                  if n['area'] > 0 and (wanted in n['text'] or wanted in n['desc'])]
         return min(found, key=lambda n: n['area']) if found else None
+
+    def find_any(self, *patterns: str):
+        """Premier élément trouvé parmi plusieurs textes."""
+        return next(filter(None, (self.find(p) for p in patterns)), None)
 
     def texts(self) -> list[str]:
         out = []
@@ -189,16 +195,16 @@ class Device:
     def home(self) -> None:
         """Revient à l'accueil de SafeLink, quel que soit l'écran."""
         for _ in range(4):
-            if self.dump().find(HOME):
+            if self.dump().find_any(*HOME):
                 return
             self.back()
         self.start(f'-n {MAIN}')
         try:
-            self.wait_for(HOME, timeout=10)
+            self.wait_for(*HOME, timeout=10)
         except Failure:
             # Rouverte sur un autre onglet (Paramètres…) : revenir à l'Accueil.
             self.tap('Accueil')
-            self.wait_for(HOME)
+            self.wait_for(*HOME)
 
     def grant(self, permission: str) -> None:
         sh(f'pm grant {PKG} android.permission.{permission}', check=False)
@@ -227,7 +233,7 @@ def test_installation(d: Device) -> None:
     d.wait_for('Vérifiez avant de cliquer', timeout=60)
     for _ in range(8):
         screen = d.dump()
-        if screen.find(HOME):
+        if screen.find_any(*HOME):
             return
         for label in ('Continuer', 'Commencer', 'Suivant'):
             node = screen.find(label)
@@ -237,7 +243,7 @@ def test_installation(d: Device) -> None:
                 break
         else:
             time.sleep(1)
-    d.wait_for(HOME)
+    d.wait_for(*HOME)
 
 
 def test_partage_a_chaud(d: Device) -> None:
@@ -247,7 +253,7 @@ def test_partage_a_chaud(d: Device) -> None:
     d.wait_for(REAL_SITE, timeout=90)
     d.wait_for('lefaso.net')
     d.back()
-    d.wait_for(HOME)
+    d.wait_for(*HOME)
 
 
 def test_partage_a_froid(d: Device) -> None:
@@ -256,7 +262,7 @@ def test_partage_a_froid(d: Device) -> None:
     d.wait_for(REAL_SITE, timeout=90)
     d.wait_for('sonabel.bf')
     d.back()
-    d.wait_for(HOME)
+    d.wait_for(*HOME)
 
 
 def test_partage_plusieurs_liens(d: Device) -> None:
@@ -536,17 +542,17 @@ def test_scanner(d: Device) -> None:
     d.tap('Scanner un QR code')
     d.wait_for('Visez le QR code', timeout=60)
     d.back()
-    d.wait_for(HOME)
+    d.wait_for(*HOME)
     # Refus : retirer l'autorisation arrête l'application (Android).
     d.revoke('CAMERA')
     d.start(f'-n {MAIN}')
-    d.wait_for(HOME)
+    d.wait_for(*HOME)
     d.scroll_to('Scanner un QR code')
     d.tap('Scanner un QR code')
     d.tap('Deny', 'DENY', "Don't allow", 'Refuser', timeout=30)
     d.wait_for('Accès à la caméra désactivé', 'Choisir une photo', timeout=30)
     d.back()
-    d.wait_for(HOME)
+    d.wait_for(*HOME)
 
 
 TESTS = [

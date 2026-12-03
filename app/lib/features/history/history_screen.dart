@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
@@ -50,7 +52,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         actions: [
           if (entries.isNotEmpty)
             IconButton(
-              icon: const Icon(Icons.delete_sweep_outlined),
+              icon: const Icon(SafeIcons.deleteSweep),
               tooltip: l10n.historyClearAll,
               onPressed: () => confirmClearHistory(context, ref),
             ),
@@ -59,7 +61,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       body: SafeArea(
         child: switch (history) {
           AsyncError() when !history.hasValue => _Centered(
-            icon: Icons.error_outline,
+            icon: SafeIcons.error,
             title: l10n.historyLoadError,
             action: FilledButton(
               onPressed: () => ref.invalidate(historyProvider),
@@ -212,7 +214,7 @@ class _FilterBar extends StatelessWidget {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               labelText: l10n.historySearchLabel,
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const Icon(SafeIcons.search),
               border: const OutlineInputBorder(),
             ),
             onChanged: (query) =>
@@ -225,7 +227,7 @@ class _FilterBar extends StatelessWidget {
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              leading: const ExcludeSemantics(child: Icon(Icons.tune)),
+              leading: const ExcludeSemantics(child: Icon(SafeIcons.tune)),
               title: Text(l10n.historyMoreFilters),
               subtitle: Text(l10n.historyActiveFilters(active)),
               children: [
@@ -367,11 +369,23 @@ class _EmptyState extends StatelessWidget {
     if (choice != HistoryChoice.enabled) {
       return ListView(
         padding: const EdgeInsets.all(16),
-        children: [_ChoiceCard(choice: choice)],
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) => Center(
+              child: Illustration(
+                Illustrations.privacy,
+                width: constraints.maxWidth.clamp(0, 260).toDouble(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          _ChoiceCard(choice: choice),
+        ],
       );
     }
     return _Centered(
-      icon: Icons.history,
+      icon: SafeIcons.history,
+      illustration: Illustrations.privacy,
       title: l10n.historyEmptyTitle,
       body: l10n.historyEmptyBody,
     );
@@ -379,9 +393,18 @@ class _EmptyState extends StatelessWidget {
 }
 
 class _Centered extends StatelessWidget {
-  const new({required this.icon, required this.title, this.body, this.action});
+  const new({
+    required this.icon,
+    required this.title,
+    this.illustration,
+    this.body,
+    this.action,
+  });
 
   final IconData icon;
+
+  /// Remplace l'icône quand il y en a une.
+  final Illustrations? illustration;
   final String title;
   final String? body;
   final Widget? action;
@@ -395,13 +418,16 @@ class _Centered extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ExcludeSemantics(
-              child: Icon(
-                icon,
-                size: 56,
-                color: theme.colorScheme.onSurfaceVariant,
+            if (illustration case final art?)
+              Illustration(art, width: 240)
+            else
+              ExcludeSemantics(
+                child: Icon(
+                  icon,
+                  size: 56,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
             const SizedBox(height: 16),
             Text(
               title,

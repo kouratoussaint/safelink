@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/result_views.dart';
@@ -29,7 +30,7 @@ class DestinationCard extends StatelessWidget {
           child: Row(
             children: [
               PictoBadge(
-                icon: Icons.visibility_off_outlined,
+                icon: SafeIcons.visibilityOff,
                 color: theme.colorScheme.primary,
               ),
               const SizedBox(width: 12),
@@ -54,7 +55,7 @@ class DestinationCard extends StatelessWidget {
               children: [
                 ExcludeSemantics(
                   child: Icon(
-                    Icons.alt_route,
+                    SafeIcons.route,
                     color: theme.colorScheme.primary,
                   ),
                 ),
@@ -109,7 +110,7 @@ class DestinationCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              icon: const Icon(Icons.search),
+              icon: const Icon(SafeIcons.search),
               label: Text(l10n.destDetails),
               onPressed: () => context.push(
                 AppRoutes.analysis,

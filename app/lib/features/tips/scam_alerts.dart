@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/data/reference_data.dart';
@@ -52,37 +54,85 @@ class ScamAlertsSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GroupLabel(l10n.scamAlertsTitle),
-          GroupedCard(
-            children: [for (final alert in alerts) ScamAlertRow(alert: alert)],
-          ),
+          for (final (i, alert) in alerts.indexed) ...[
+            if (i > 0) const SizedBox(height: 10),
+            ScamAlertCard(alert: alert),
+          ],
         ],
       ),
     );
   }
 }
 
-/// Ligne d'une arnaque du moment ; ouvre sa fiche dans l'onglet courant.
-class ScamAlertRow extends StatelessWidget {
+/// Carte d'une arnaque du moment, sur fond rosé avec le mégaphone ; ouvre
+/// sa fiche dans l'onglet courant.
+class ScamAlertCard extends StatelessWidget {
   const new({required this.alert, this.label, super.key});
 
   final ScamAlert alert;
 
-  /// Texte au-dessus du titre (« Arnaque du moment » sur l'Accueil).
+  /// Petit titre au-dessus (« Arnaque du moment » sur l'Accueil).
   final String? label;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final since = l10n.scamAlertSince(alert.since);
-    return CardRow(
-      leading: PictoBadge(
-        icon: Icons.campaign_outlined,
-        color: SafeLinkColors.of(context).warning,
-        size: 40,
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final label = this.label;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: SoftCard(
+          color: colors.dangerSoft,
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+          onTap: () => context.goBelow(AppRoutes.scamAlert(alert.id)),
+          child: Row(
+            children: [
+              const Illustration(Illustrations.alert, width: 60),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (label != null)
+                      Text(
+                        label,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: colors.danger,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    Text(
+                      alert.title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 15,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.scamAlertSince(alert.since),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ExcludeSemantics(
+                child: Icon(
+                  SafeIcons.chevronRight,
+                  size: 20,
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      title: alert.title,
-      subtitle: label == null ? since : '$label · $since',
-      onTap: () => context.goBelow(AppRoutes.scamAlert(alert.id)),
     );
   }
 }
@@ -97,13 +147,9 @@ class LatestScamAlert extends ConsumerWidget {
     if (alerts.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 16),
-      child: GroupedCard(
-        children: [
-          ScamAlertRow(
-            alert: alerts.first,
-            label: AppLocalizations.of(context).scamAlertLabel,
-          ),
-        ],
+      child: ScamAlertCard(
+        alert: alerts.first,
+        label: AppLocalizations.of(context).scamAlertLabel,
       ),
     );
   }
@@ -151,7 +197,7 @@ class ScamAlertScreen extends ConsumerWidget {
           children: [
             Center(
               child: PictoBadge(
-                icon: Icons.campaign_outlined,
+                icon: SafeIcons.campaign,
                 color: colors.warning,
                 size: 84,
               ),
@@ -188,7 +234,7 @@ class ScamAlertScreen extends ConsumerWidget {
                 children: [
                   for (final sign in alert.signs)
                     PictoRow(
-                      icon: Icons.warning_amber_rounded,
+                      icon: SafeIcons.warning,
                       color: colors.warning,
                       text: sign,
                     ),
@@ -198,7 +244,7 @@ class ScamAlertScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             SoftCard(
               child: PictoRow(
-                icon: Icons.shield_outlined,
+                icon: SafeIcons.shield,
                 color: theme.colorScheme.primary,
                 text: l10n.scamAlertAdvice,
               ),
@@ -208,7 +254,7 @@ class ScamAlertScreen extends ConsumerWidget {
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(56),
               ),
-              icon: const Icon(Icons.shield_outlined),
+              icon: const Icon(SafeIcons.shield),
               label: Text(l10n.tipCheckNow),
               onPressed: () => context.go(AppRoutes.home),
             ),

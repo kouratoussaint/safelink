@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/online/online_controller.dart';
@@ -85,10 +86,10 @@ class _PagePreviewCardState extends ConsumerState<PagePreviewCard> {
     final Widget body;
     if (sensitive && !_confirmed) {
       body = _Notice(
-        icon: Icons.key_outlined,
+        icon: SafeIcons.key,
         text: l10n.previewSensitive,
         action: OutlinedButton.icon(
-          icon: const Icon(Icons.photo_camera_outlined),
+          icon: const Icon(SafeIcons.camera),
           label: Text(l10n.previewSensitiveAction),
           onPressed: () => setState(() => _confirmed = true),
         ),
@@ -105,8 +106,8 @@ class _PagePreviewCardState extends ConsumerState<PagePreviewCard> {
         AsyncError(:final error) => _Notice(
           icon:
               error is PagePreviewException && error.code == 'PAGE_UNREACHABLE'
-              ? Icons.cloud_off_outlined
-              : Icons.photo_camera_outlined,
+              ? SafeIcons.cloudOff
+              : SafeIcons.camera,
           text:
               error is PagePreviewException && error.code == 'PAGE_UNREACHABLE'
               ? l10n.previewUnreachable
@@ -132,7 +133,7 @@ class _PagePreviewCardState extends ConsumerState<PagePreviewCard> {
                 children: [
                   ExcludeSemantics(
                     child: Icon(
-                      Icons.photo_camera_outlined,
+                      SafeIcons.camera,
                       color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
@@ -207,11 +208,7 @@ class _CapturingState extends State<_Capturing>
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: scheme.outlineVariant, width: 2),
                 ),
-                child: Icon(
-                  Icons.photo_camera_rounded,
-                  color: scheme.primary,
-                  size: 32,
-                ),
+                child: Icon(SafeIcons.camera, color: scheme.primary, size: 32),
               ),
             ),
             const SizedBox(width: 16),
@@ -334,7 +331,7 @@ class _Shot extends StatelessWidget {
                         children: [
                           ExcludeSemantics(
                             child: Icon(
-                              risky ? Icons.warning_rounded : Icons.public,
+                              risky ? SafeIcons.warning : SafeIcons.public,
                               size: 16,
                               color: risky
                                   ? Colors.white
@@ -374,7 +371,7 @@ class _Shot extends StatelessWidget {
                                 children: [
                                   const ExcludeSemantics(
                                     child: Icon(
-                                      Icons.gpp_bad_rounded,
+                                      SafeIcons.shieldWarning,
                                       color: Colors.white,
                                     ),
                                   ),
@@ -420,7 +417,7 @@ class _Shot extends StatelessWidget {
                 Row(
                   children: [
                     ExcludeSemantics(
-                      child: Icon(Icons.alt_route, color: colors.warning),
+                      child: Icon(SafeIcons.route, color: colors.warning),
                     ),
                     const SizedBox(width: 8),
                     Expanded(child: Text(l10n.previewRedirect)),
@@ -435,7 +432,7 @@ class _Shot extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
-                  icon: const Icon(Icons.search),
+                  icon: const Icon(SafeIcons.search),
                   label: Text(l10n.previewRedirectAction),
                   onPressed: () => context.push(
                     AppRoutes.analysis,

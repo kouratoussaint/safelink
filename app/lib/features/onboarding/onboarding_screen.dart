@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
-import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/features/onboarding/onboarding_controller.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/results/listen_button.dart';
@@ -50,14 +51,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final l10n = AppLocalizations.of(context);
     final pages = [
       _OnboardingPage(
-        icon: Icons.travel_explore,
+        illustration: Illustrations.hero,
         title: l10n.onboardingMissionTitle,
         body: l10n.onboardingMissionBody,
         points: [l10n.onboardingMissionPoint1, l10n.onboardingMissionPoint2],
-        showMark: true,
       ),
       _OnboardingPage(
-        icon: Icons.rule,
+        illustration: Illustrations.unknown,
         title: l10n.onboardingLimitsTitle,
         body: l10n.onboardingLimitsBody,
         points: [
@@ -67,7 +67,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ],
       ),
       _OnboardingPage(
-        icon: Icons.lock_outline,
+        illustration: Illustrations.privacy,
         title: l10n.onboardingPrivacyTitle,
         body: l10n.onboardingPrivacyBody,
         points: [
@@ -77,7 +77,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ],
       ),
       _OnboardingPage(
-        icon: Icons.travel_explore,
+        illustration: Illustrations.online,
         title: l10n.onboardingOnlineTitle,
         body: l10n.onboardingOnlineBody,
         points: ref.watch(googleEnabledProvider)
@@ -212,18 +212,16 @@ class _Dots extends StatelessWidget {
 
 class _OnboardingPage extends StatelessWidget {
   const new({
-    required this.icon,
+    required this.illustration,
     required this.title,
     required this.body,
     required this.points,
-    this.showMark = false,
   });
 
-  final IconData icon;
+  final Illustrations illustration;
   final String title;
   final String body;
   final List<String> points;
-  final bool showMark;
 
   @override
   Widget build(BuildContext context) {
@@ -235,53 +233,16 @@ class _OnboardingPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
       children: [
         Appear(
-          child: Center(
-            child: ExcludeSemantics(
-              child: SizedBox.square(
-                dimension: 188,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: primary.withValues(alpha: 0.06),
-                      ),
-                    ),
-                    Container(
-                      width: 140,
-                      height: 140,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: primary.withValues(alpha: 0.10),
-                      ),
-                    ),
-                    Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: theme.colorScheme.surface,
-                        boxShadow: [
-                          BoxShadow(
-                            color: primary.withValues(alpha: 0.18),
-                            blurRadius: 24,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: showMark
-                          ? const SafeLinkMark(size: 60)
-                          : Icon(icon, size: 46, color: primary),
-                    ),
-                  ],
-                ),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Center(
+              child: Illustration(
+                illustration,
+                width: constraints.maxWidth.clamp(0, 300).toDouble(),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 8),
         Semantics(
           header: true,
           child: Text(
@@ -324,7 +285,7 @@ class _OnboardingPage extends StatelessWidget {
                             color: theme.colorScheme.primaryContainer,
                           ),
                           child: Icon(
-                            Icons.check_rounded,
+                            SafeIcons.check,
                             size: 18,
                             color: primary,
                           ),

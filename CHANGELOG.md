@@ -6,6 +6,18 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — Nouveau design « Lumière illustrée »
+
+- Illustrations dessinées pour SafeLink : Accueil, verdict (une par
+  niveau), Conseils (une par fiche), Présentation, Capture d'écran,
+  Fichier APK, Historique, « Arnaque du moment ».
+- Icônes bicolores Phosphor Duotone (licence MIT) à la place des icônes
+  Material ; seule la police est embarquée.
+- Police Plus Jakarta Sans à la place de Poppins et Inter.
+- Accueil : « Coller » et « Vérifier » côte à côte, « Plus rapide » en
+  tuiles 2 × 2 ; verdict avec le mot d'alerte dans une pastille.
+- Les textes ne changent pas.
+
 ### Ajouté — Alerte « applis malveillantes » et fausses applis Google
 
 - Arnaque du moment (BCLCC, 2 décembre 2026, validée par le porteur) :

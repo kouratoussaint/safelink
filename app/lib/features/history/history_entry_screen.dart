@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/history/history_controller.dart';
@@ -30,7 +31,7 @@ class HistoryEntryScreen extends ConsumerWidget {
         actions: [
           if (entry != null)
             IconButton(
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(SafeIcons.delete),
               tooltip: l10n.historyDelete,
               onPressed: () async {
                 if (await confirmDeleteEntry(context, ref, id) &&
@@ -135,7 +136,7 @@ class _EntryDetails extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   FilledButton.icon(
-                    icon: const Icon(Icons.search),
+                    icon: const Icon(SafeIcons.search),
                     label: Text(l10n.historyReanalyze),
                     onPressed: () => context.go(
                       AppRoutes.analysis,

@@ -54,6 +54,44 @@ Règles :
 - Accueil : « Vérifier sans ouvrir SafeLink » mène à l'aide, qui montre
   les quatre façons (partager, sélectionner, tuile, copier-coller).
 
+## Style « Lumière illustrée » (choisi le 03/12/2026)
+
+Piste 1 du canevas « SafeLink — Design waouh », choisie par le porteur
+du projet pour un design « très propre, avec des images et des icônes ».
+Elle reprend la mise en page « Clarté » ci-dessous et lui ajoute :
+
+- **Illustrations** (`Illustration`, `assets/illustrations/`, SVG dessinés
+  pour SafeLink, sans texte) : téléphone protégé sur l'Accueil et la
+  première étape de la Présentation ; une par niveau de verdict (hameçon
+  pour Danger, triangle pour Attention, loupe pour Prudence et Non
+  analysable, bouclier vert pour Rien d'évident) ; cadenas pour la
+  confidentialité et l'Historique ; globe pour la vérification en ligne ;
+  une par fiche de Conseils (cadenas, pièces, clavier, casque, cadeau,
+  mallette, maillons, QR code, réveil, bouée, appli masquée) ; mégaphone
+  pour « Arnaque du moment ». Elles sont décoratives : TalkBack ne les
+  lit pas, le texte dit tout.
+- **Icônes bicolores** : Phosphor Duotone (licence MIT), trait foncé et
+  aplat teinté. Seule la police est embarquée (`PhosphorDuotone`) ; la
+  classe `SafeIcons` est générée par `tools/icons/generate_icons.py`
+  (correspondance des 152 noms de l'appli avec ceux de Phosphor). Les
+  pastilles (`PictoBadge`) et l'onglet actif dessinent les deux couches
+  (`DuoIcon`).
+- **Police** : Plus Jakarta Sans (voir Typographie).
+- **Accueil** : illustration, titre et phrase centrés ; « Coller » (bordé)
+  et « Vérifier » (bleu nuit, turquoise en sombre) côte à côte, l'un sous
+  l'autre si la place manque ; « Plus rapide » en tuiles 2 × 2 à pastilles
+  de couleur (bleu, violet, ambre, turquoise) ; « Arnaque du moment » en
+  carte rosée avec le mégaphone ; aide en bouton carré bordé.
+- **Verdict** : illustration du niveau (elle grandit en apparaissant et
+  tremble en cas de danger), mot d'alerte dans une pastille pleine,
+  phrase simple en gras, barre de niveau sur toute la largeur.
+- **Conseils** : « Déjà piégé ? » en rouge avec la bouée dans un disque
+  blanc ; fiches en tuiles illustrées ; illustration en tête de chaque
+  fiche.
+- **Présentation**, **Capture d'écran**, **Fichier APK**,
+  **Historique** vide : illustration au lieu du pictogramme.
+- Fond de page `#F6F8FB` ; onglet actif sur une pastille menthe.
+
 ## Style « Clarté » (refonte, choisi le 27/11/2026)
 
 Piste A des maquettes (canevas « SafeLink — Refonte de l'interface ») :
@@ -131,8 +169,11 @@ clair, aéré, épuré.
 
 ## Typographie
 
-Poppins (titres, 600–700) et Inter (texte, 400–600), embarquées sous SIL
-Open Font License 1.1. Aucune police n'est téléchargée au lancement.
+Plus Jakarta Sans (03/12/2026, à la place de Poppins et Inter), embarquée
+sous SIL Open Font License 1.1 : titres en ExtraBold (800), boutons et
+titres de cartes en Bold (700), texte courant en Medium (500) — le
+Regular est trop fin en petite taille et ne passait plus les mesures de
+contraste. Aucune police n'est téléchargée au lancement.
 
 ## Logo
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/speech/voice.dart';
@@ -112,7 +113,7 @@ class _ListenButtonState extends ConsumerState<ListenButton> {
         duration: const Duration(milliseconds: 200),
         child: _speaking
             ? const _SoundBars(key: ValueKey('bars'))
-            : const Icon(Icons.volume_up_rounded, key: ValueKey('icon')),
+            : const Icon(SafeIcons.volumeUp, key: ValueKey('icon')),
       ),
       label: Text(_speaking ? l10n.listenStop : l10n.listen),
     );

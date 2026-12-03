@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:safelink/core/build_info.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
@@ -80,7 +81,7 @@ class ReportProblemRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return CardRow(
       leading: PictoBadge(
-        icon: Icons.bug_report_outlined,
+        icon: SafeIcons.bug,
         color: SafeLinkColors.of(context).textSecondary,
         size: 40,
       ),
@@ -103,7 +104,7 @@ class ReportProblemButton extends ConsumerWidget {
     final to = ref.watch(contactAddressProvider);
     if (to == null) return const SizedBox.shrink();
     return TextButton.icon(
-      icon: const Icon(Icons.bug_report_outlined),
+      icon: const Icon(SafeIcons.bug),
       label: Text(AppLocalizations.of(context).problemTile),
       onPressed: () => _write(context, ref, to, place),
     );

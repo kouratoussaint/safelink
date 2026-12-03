@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/build_info.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
@@ -75,7 +76,7 @@ class AboutScreen extends ConsumerWidget {
                   title: Text(l10n.aboutSourceLabel),
                   subtitle: const SelectableText(sourceRepositoryUrl),
                   trailing: IconButton(
-                    icon: const Icon(Icons.copy_outlined),
+                    icon: const Icon(SafeIcons.copy),
                     tooltip: l10n.aboutCopySource,
                     onPressed: () async {
                       final messenger = ScaffoldMessenger.of(context);
@@ -93,7 +94,7 @@ class AboutScreen extends ConsumerWidget {
                     title: Text(l10n.aboutContactLabel),
                     subtitle: SelectableText(contact),
                     trailing: IconButton(
-                      icon: const Icon(Icons.copy_outlined),
+                      icon: const Icon(SafeIcons.copy),
                       tooltip: l10n.aboutContactCopy,
                       onPressed: () async {
                         final messenger = ScaffoldMessenger.of(context);
@@ -109,9 +110,9 @@ class AboutScreen extends ConsumerWidget {
                   value: l10n.aboutFontsValue,
                 ),
                 ListTile(
-                  leading: const Icon(Icons.description_outlined),
+                  leading: const Icon(SafeIcons.description),
                   title: Text(l10n.aboutComponentLicenses),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(SafeIcons.chevronRight),
                   onTap: () => showLicensePage(
                     context: context,
                     applicationName: l10n.appTitle,
