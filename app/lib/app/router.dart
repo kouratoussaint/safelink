@@ -6,6 +6,7 @@ import 'package:safelink/features/analysis/analysis_screen.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/apk/apk_screen.dart';
+import 'package:safelink/features/apps/apps_screen.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/capture/capture_screen.dart';
 import 'package:safelink/features/data/data_updater.dart';
@@ -124,6 +125,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                         _ => null,
                       },
                     ),
+                  ),
+                  GoRoute(
+                    path: 'applis',
+                    builder: (context, state) => const AppsScreen(),
                   ),
                   GoRoute(
                     path: 'apk',

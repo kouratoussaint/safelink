@@ -555,6 +555,19 @@ def test_scanner(d: Device) -> None:
     d.wait_for(*HOME)
 
 
+def test_mes_applis(d: Device) -> None:
+    """« Mes applis » : liste des applis installées lue sur le téléphone, rapport affiché."""
+    d.home()
+    d.scroll_to('Vérifier mes applis')
+    d.tap('Vérifier mes applis')
+    d.wait_for('Vos applis, vérifiées une par une', timeout=30)
+    d.tap('Vérifier mes applis')
+    node = d.wait_for('installée par vous', 'installées par vous', timeout=60)
+    print(f"  rapport : {node['text'] or node['desc']}"[:200])
+    d.back()
+    d.wait_for(*HOME)
+
+
 TESTS = [
     test_installation,
     test_partage_a_chaud,
@@ -569,6 +582,7 @@ TESTS = [
     test_widget,
     test_bulle,
     test_scanner,
+    test_mes_applis,
     test_notifications_arnaques,
     # En dernier : l'adresse signalée reste dans le presse-papiers, que le
     # panneau rapide lirait.

@@ -139,6 +139,7 @@ jobs:
             # Les quatre suivantes : bulle flottante optionnelle (ADR 0014
             # et 0015). CAMERA : scanner de QR code (ADR 0003).
             # REQUEST_INSTALL_PACKAGES : mises à jour (ADR 0023).
+            # QUERY_ALL_PACKAGES : « Mes applis » (ADR 0024).
             tools/check_apk_permissions.sh "$apk" android.permission.INTERNET \
               android.permission.SYSTEM_ALERT_WINDOW \
               android.permission.FOREGROUND_SERVICE \
@@ -148,7 +149,8 @@ jobs:
               android.permission.ACCESS_NETWORK_STATE \
               android.permission.RECEIVE_BOOT_COMPLETED \
               android.permission.WAKE_LOCK \
-              android.permission.REQUEST_INSTALL_PACKAGES
+              android.permission.REQUEST_INSTALL_PACKAGES \
+              android.permission.QUERY_ALL_PACKAGES
           done
           # Les pages de 16 Ko ne concernent que les bibliothèques 64 bits.
           python3 tools/check_16kb_alignment.py "$out/app-arm64-v8a-release.apk"

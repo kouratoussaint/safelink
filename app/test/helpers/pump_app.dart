@@ -11,6 +11,7 @@ import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/apk/apk_check.dart';
+import 'package:safelink/features/apps/apps_scan.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
@@ -34,6 +35,7 @@ import 'package:safelink_engine/safelink_engine.dart' show DataBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_apk.dart';
+import 'fake_apps.dart';
 import 'fake_capture.dart';
 import 'fake_google.dart';
 import 'fake_online.dart';
@@ -97,6 +99,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   ShortcutsPlatform? shortcuts,
   FakeQrScanner? qrScanner,
   ApkPlatform? apkPlatform,
+  AppsPlatform? appsPlatform,
   CapturePlatform? capturePlatform,
   QrImageReader? captureQrReader,
   OutgoingSharePlatform? outgoingShare,
@@ -161,6 +164,10 @@ Future<SharedPreferences> pumpSafeLinkApp(
           (qrScanner ?? FakeQrScanner()).build,
         ),
         apkPlatformProvider.overrideWithValue(apkPlatform ?? FakeApkPlatform()),
+        appsPlatformProvider.overrideWithValue(
+          appsPlatform ?? FakeAppsPlatform(),
+        ),
+        appsClockProvider.overrideWithValue(() => DateTime(2026, 12, 3, 22)),
         capturePlatformProvider.overrideWithValue(
           capturePlatform ?? FakeCapturePlatform(),
         ),

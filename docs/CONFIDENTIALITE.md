@@ -25,6 +25,10 @@ actuelle.
   de SafeLink, lus par Android sans être installés, puis effacés aussitôt.
   Ni le fichier, ni son nom, ni son empreinte ne sont envoyés
   ([ADR 0016](adr/0016-verification-apk.md)).
+- **La liste de vos applis**, lue seulement quand vous touchez « Vérifier
+  mes applis » : d'où vient chaque appli et quels pouvoirs elle a. Le
+  rapport reste en mémoire jusqu'à la fermeture de SafeLink ; rien n'est
+  envoyé ni enregistré ([ADR 0024](adr/0024-mes-applis.md)).
 
 ## Ce qui est envoyé pour vérifier un lien
 
@@ -95,6 +99,9 @@ HTTPS.
   (signature de l'annonce, empreinte, même certificat que votre SafeLink).
   Android vous demande confirmation, et, la première fois, d'autoriser
   SafeLink dans ses réglages ([ADR 0023](adr/0023-mises-a-jour.md)).
+- **Voir les applis installées** (`QUERY_ALL_PACKAGES`, accordée à
+  l'installation, sans question) : utilisée seulement par « Vérifier mes
+  applis », à votre demande ([ADR 0024](adr/0024-mes-applis.md)).
 - Recevoir un texte partagé ou sélectionné, la tuile du volet et la
   vérification d'un fichier APK ou d'une capture d'écran ne demandent
   aucune autorisation : les sélecteurs de fichiers et de photos d'Android
