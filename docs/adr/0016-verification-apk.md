@@ -108,5 +108,12 @@ signées).
   projet. Risque accepté : une appli officielle d'un autre pays nommée
   seulement « Orange Money » ou « Moov Money » serait jugée fausse ; les
   noms par pays (« Moov Money TG ») restent à l'indice moyen.
+- 03/12/2026, après l'alerte de la BCLCC du 02/12/2026 (13 applis
+  malveillantes, dont deux fausses « Google Play Service ») : applis
+  officielles de Google `com.google.android.gms` (services Google Play) et
+  `com.google.android.googlequicksearchbox` (appli Google) ; « Play »,
+  « Service » et « Services » comptent parmi les mots de remplissage.
+  « Google Play Store » et les autres applis Google (« Google Maps »)
+  gardent l'indice moyen.
 - Le certificat n'est toujours pas comparé : une copie qui reprend
   l'identifiant officiel n'est pas repérée par cette règle.

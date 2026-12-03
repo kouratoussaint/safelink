@@ -1147,9 +1147,29 @@
             "google.it",
             "google.nl"
           ]
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.google.android.gms",
+          "kind": "google_play",
+          "domains": [
+            "google.com"
+          ],
+          "verified_on": "2026-12-03"
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.google.android.googlequicksearchbox",
+          "kind": "google_play",
+          "domains": [
+            "google.com"
+          ],
+          "verified_on": "2026-12-03"
         }
       ],
-      "verified_on": "2026-11-27"
+      "verified_on": "2026-11-27",
+      "android_apps": [
+        "com.google.android.gms",
+        "com.google.android.googlequicksearchbox"
+      ]
     },
     {
       "id": "gmail",

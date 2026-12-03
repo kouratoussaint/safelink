@@ -457,7 +457,8 @@ final class BrandMatcher {
 
   /// Mots qui accompagnent le nom d'une marque sans rien dire de l'appli :
   /// ceux des vraies applis (« Transfert d’argent ») et ceux des fausses
-  /// (« Gold », « Mise à jour », « Premium », « Bonus », « Gratuit »).
+  /// (« Gold », « Mise à jour », « Premium », « Bonus », « Gratuit »,
+  /// « Google Play Service »).
   static const fillerWords = {
     'a',
     'and',
@@ -500,10 +501,13 @@ final class BrandMatcher {
     'official',
     'officiel',
     'officielle',
+    'play',
     'plus',
     'premium',
     'pro',
     'promo',
+    'service',
+    'services',
     'the',
     'transfer',
     'transfert',

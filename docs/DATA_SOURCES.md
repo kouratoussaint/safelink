@@ -117,10 +117,12 @@ Règles d'ajout :
 5. `python3 tools/generate_brands.py` valide ces règles et régénère le code ;
    la CI échoue si le code et le fichier divergent.
 
-État au 3 décembre 2026 : 48 marques, 170 domaines officiels, 11 applis
+État au 3 décembre 2026 : 48 marques, 170 domaines officiels, 13 applis
 Android officielles (Wave, WhatsApp, Telegram, Facebook ; Orange Max it,
 Moov Money BF, MyMOOV et Coris Money V2, fiches données par le porteur du
-projet le 03/12/2026). Les institutions burkinabè sans source de ce type
+projet le 03/12/2026 ; services Google Play et appli Google, après
+l'alerte de la BCLCC du 02/12/2026 sur les fausses « Google Play
+Service »). Les institutions burkinabè sans source de ce type
 (LONAB, administrations en `.gov.bf`) n'y figurent pas encore.
 
 Limite connue : des domaines techniques appartenant aux marques
