@@ -457,7 +457,7 @@ final class BrandMatcher {
 
   /// Mots qui accompagnent le nom d'une marque sans rien dire de l'appli :
   /// ceux des vraies applis (« Transfert d’argent ») et ceux des fausses
-  /// (« Gold », « Mise à jour », « Premium »).
+  /// (« Gold », « Mise à jour », « Premium », « Bonus », « Gratuit »).
   static const fillerWords = {
     'a',
     'and',
@@ -468,14 +468,20 @@ final class BrandMatcher {
     'application',
     'argent',
     'bf',
+    'bonus',
     'burkina',
+    'cadeau',
     'd',
     'de',
     'des',
     'du',
     'et',
     'faso',
+    'free',
+    'gift',
     'gold',
+    'gratuit',
+    'gratuite',
     'jour',
     'l',
     'la',
@@ -491,12 +497,13 @@ final class BrandMatcher {
     'new',
     'nouveau',
     'nouvelle',
+    'official',
     'officiel',
     'officielle',
-    'official',
     'plus',
     'premium',
     'pro',
+    'promo',
     'the',
     'transfer',
     'transfert',

@@ -267,18 +267,18 @@ void main() {
       final r = analyze(
         const ApkFacts(
           packageName: 'com.bonus.gratuit',
-          label: 'Orange Money Bonus',
+          label: 'Ecobank Bonus',
           targetSdk: 34,
         ),
       );
       expect(r.verdict, ApkVerdict.suspiciousApk);
-      expect(r.brand?.id, 'orange');
+      expect(r.brand?.id, 'ecobank');
       final signal = r.signals.firstWhere(
         (s) => s.code == ApkSignalCodes.brandName,
       );
-      expect(signal.evidence, 'Orange');
+      expect(signal.evidence, 'Ecobank');
       expect(signal.confidence, Confidence.medium);
-      expect(signal.reason, contains('appli Orange'));
+      expect(signal.reason, contains('appli Ecobank'));
       // Une marque n'est pas un pouvoir.
       expect(r.capabilities, isEmpty);
     });
@@ -330,6 +330,10 @@ void main() {
           ('WAVE Mise à jour 2026', 'com.maj.wave', 'wave'),
           ('Facebook Lite', 'com.fb.lite', 'facebook'),
           ('Telegram Premium', 'org.telegram.premium', 'telegram'),
+          ('Orange Money', 'com.orange.money.bonus', 'orange'),
+          ('Orange Money Bonus Gratuit', 'com.bonus.gratuit', 'orange'),
+          ('Moov Money', 'bf.moov.bonus', 'moov_africa'),
+          ('Coris Money V2', 'com.coris.money', 'coris_bank'),
           // « ρ » grec à la place du « p ».
           ('WhatsAρp', 'com.wa', 'whatsapp'),
         ]) {
@@ -357,6 +361,9 @@ void main() {
           ('Wave Business', 'com.wave.business'),
           // Version du site de Telegram : variante de l'appli officielle.
           ('Telegram', 'org.telegram.messenger.web'),
+          ('Orange Max it', 'com.orange.myorange.ocm'),
+          ('MOOV MONEY BF', 'bf.moovmoney.hwmm'),
+          ('Coris Money V2', 'com.m2i.corismoney'),
         ]) {
           final r = analyze(named(label, packageName));
           expect(r.verdict, ApkVerdict.suspiciousApk, reason: label);
@@ -374,7 +381,12 @@ void main() {
           named('Statuts pour WhatsApp', 'com.status.saver'),
           named('Wave Agent', 'com.agent.inconnu'),
           named('Telegram X', 'org.thunderdog.challegram'),
-          named('Orange Money', 'com.orange.faux'),
+          // Applis d'un autre pays ou d'un autre usage : un mot de plus.
+          named('Orange Max it', 'com.orange.faux'),
+          named('Moov Money TG', 'com.tlc.moovmoney.tg'),
+          named('Moov Money Agent', 'bf.moov.agent'),
+          // Marque sans applis connues.
+          named('Ecobank Mobile', 'com.ecobank.faux'),
           // Marque citée par le seul nom du fichier, souvent changé.
           const ApkFacts(
             packageName: 'x.y',
@@ -407,8 +419,8 @@ void main() {
     // Le pire des cas émet chaque indice et chaque geste.
     final worst = analyze(
       const ApkFacts(
-        packageName: 'com.orange.money.update',
-        label: 'Orange Money',
+        packageName: 'com.ecobank.update',
+        label: 'Ecobank Mobile',
         targetSdk: 22,
         debugCertificate: true,
         accessibilityService: true,

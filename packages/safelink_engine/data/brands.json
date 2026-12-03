@@ -21,6 +21,9 @@
       "tokens": [
         "orange"
       ],
+      "android_apps": [
+        "com.orange.myorange.ocm"
+      ],
       "sources": [
         {
           "url": "https://www.wikidata.org/wiki/Q115574306",
@@ -36,6 +39,14 @@
             "orange.com",
             "orange.fr"
           ]
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.orange.myorange.ocm",
+          "kind": "google_play",
+          "domains": [
+            "orange.com"
+          ],
+          "verified_on": "2026-12-03"
         }
       ],
       "verified_on": "2026-11-27"
@@ -56,6 +67,10 @@
         "moov",
         "onatel"
       ],
+      "android_apps": [
+        "bf.moovmoney.hwmm",
+        "com.mobiblanc.myonatel"
+      ],
       "sources": [
         {
           "url": "https://www.brvm.org/fr/emetteurs/societes-cotees/moov-africa-burkina-faso",
@@ -70,6 +85,22 @@
           "domains": [
             "onatel.bf"
           ]
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=bf.moovmoney.hwmm",
+          "kind": "google_play",
+          "domains": [
+            "moov-africa.bf"
+          ],
+          "verified_on": "2026-12-03"
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.mobiblanc.myonatel",
+          "kind": "google_play",
+          "domains": [
+            "onatel.bf"
+          ],
+          "verified_on": "2026-12-03"
         }
       ],
       "verified_on": "2026-11-27"
@@ -140,7 +171,8 @@
       "category": "bank",
       "domains": [
         "coris-bank.com",
-        "coris.bank"
+        "coris.bank",
+        "corismoney.com"
       ],
       "keywords": [
         "corisbank",
@@ -148,6 +180,9 @@
       ],
       "tokens": [
         "coris"
+      ],
+      "android_apps": [
+        "com.m2i.corismoney"
       ],
       "sources": [
         {
@@ -157,6 +192,15 @@
             "coris.bank",
             "coris-bank.com"
           ]
+        },
+        {
+          "url": "https://play.google.com/store/apps/details?id=com.m2i.corismoney",
+          "kind": "google_play",
+          "domains": [
+            "coris-bank.com",
+            "corismoney.com"
+          ],
+          "verified_on": "2026-12-03"
         }
       ],
       "verified_on": "2026-11-27"

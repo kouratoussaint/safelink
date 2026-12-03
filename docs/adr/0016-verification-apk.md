@@ -96,8 +96,17 @@ signées).
 - **Cas laissés à l'indice moyen** : marque citée par le seul nom du
   fichier (souvent changé en route), appli qui se dit faite *pour* la
   marque (« Statuts pour WhatsApp »), nom avec un autre mot (« Wave
-  Agent »), et marques dont SafeLink ne connaît pas toutes les applis
-  courantes (Orange, Moov Africa, banques) : une vraie appli absente de la
-  liste ne doit pas être traitée de fausse.
+  Agent », « Moov Money TG », « Orange Max it »), et marques dont SafeLink
+  ne connaît pas toutes les applis courantes (banques autres que Coris) :
+  une vraie appli absente de la liste ne doit pas être traitée de fausse.
+- Les mots d'appât (« Bonus », « Gratuit », « Promo », « Cadeau ») comptent
+  parmi les mots de remplissage : « Orange Money Bonus » se présente comme
+  l'appli d'Orange.
+- 03/12/2026 : applis d'Orange (`com.orange.myorange.ocm`), de Moov Africa
+  Burkina (`bf.moovmoney.hwmm`, `com.mobiblanc.myonatel`) et de Coris Bank
+  (`com.m2i.corismoney`), fiches Google Play données par le porteur du
+  projet. Risque accepté : une appli officielle d'un autre pays nommée
+  seulement « Orange Money » ou « Moov Money » serait jugée fausse ; les
+  noms par pays (« Moov Money TG ») restent à l'indice moyen.
 - Le certificat n'est toujours pas comparé : une copie qui reprend
   l'identifiant officiel n'est pas repérée par cette règle.
