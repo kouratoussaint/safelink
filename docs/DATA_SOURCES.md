@@ -95,8 +95,10 @@ Règles d'ajout :
    - BRVM, fiche de la société cotée (rubrique « Site web »), pour les
      sociétés cotées de l'UEMOA ;
    - Google Play, fiche de l'appli officielle (rubrique « Assistance de
-     l'appli », site web du développeur), pour une marque sans élément
-     Wikidata qui donne son site (Wave).
+     l'appli » : site web du développeur, ou à défaut son adresse e-mail
+     d'assistance), pour une marque sans élément Wikidata qui donne son
+     site (Wave) ou pour un site propre à une appli (corismoney.com, site de
+     Coris Money donné par la fiche de Coris Bank International).
    Un domaine trouvé par une simple recherche, une publicité ou un message
    n'est jamais ajouté.
 2. Seuls des domaines enregistrables sont inscrits (`orange.bf`, pas
@@ -105,7 +107,8 @@ Règles d'ajout :
    moins 5 caractères ; les noms courts ou courants (`tokens` : `orange`,
    `moov`, `dhl`) ne sont cherchés que comme mots isolés.
 4. Les applis Android officielles (`android_apps`) sont les identifiants de
-   fiches Google Play dont le développeur donne un site de la marque ; chaque
+   fiches Google Play dont le développeur donne un site (ou une adresse
+   d'assistance) de la marque ; chaque
    identifiant a sa fiche dans les sources, avec sa date de vérification.
    Une variante de l'identifiant (`org.telegram.messenger.web`, la version
    du site de Telegram) compte comme l'appli officielle. Une marque n'a ces
@@ -114,11 +117,11 @@ Règles d'ajout :
 5. `python3 tools/generate_brands.py` valide ces règles et régénère le code ;
    la CI échoue si le code et le fichier divergent.
 
-État au 2 décembre 2026 : 48 marques, 169 domaines officiels, 7 applis
-Android officielles (Wave, WhatsApp, Telegram, Facebook). Les institutions
-burkinabè sans source de ce type (LONAB, administrations en `.gov.bf`) n'y
-figurent pas encore ; les identifiants des applis d'Orange, Moov Africa et
-Coris Bank restent à relever sur leurs fiches Google Play.
+État au 3 décembre 2026 : 48 marques, 170 domaines officiels, 11 applis
+Android officielles (Wave, WhatsApp, Telegram, Facebook ; Orange Max it,
+Moov Money BF, MyMOOV et Coris Money V2, fiches données par le porteur du
+projet le 03/12/2026). Les institutions burkinabè sans source de ce type
+(LONAB, administrations en `.gov.bf`) n'y figurent pas encore.
 
 Limite connue : des domaines techniques appartenant aux marques
 (`googleusercontent.com`, `amazonaws.com`, `tiktokcdn.com`…) contiennent le

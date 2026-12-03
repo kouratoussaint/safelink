@@ -14,6 +14,7 @@ const embeddedBrands = <Brand>[
     domains: ['orange.bf', 'orange.com', 'orange.fr'],
     keywords: ['orangemoney'],
     tokens: ['orange'],
+    androidApps: ['com.orange.myorange.ocm'],
     sources: [
       BrandSource(
         kind: BrandSourceKind.wikidata,
@@ -25,6 +26,11 @@ const embeddedBrands = <Brand>[
         url: 'https://www.wikidata.org/wiki/Q1431486',
         domains: ['orange.com', 'orange.fr'],
       ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=com.orange.myorange.ocm',
+        domains: ['orange.com'],
+      ),
     ],
     verifiedOn: '2026-11-27',
   ),
@@ -35,6 +41,7 @@ const embeddedBrands = <Brand>[
     domains: ['moov-africa.bf', 'onatel.bf'],
     keywords: ['moovafrica', 'moovmoney'],
     tokens: ['moov', 'onatel'],
+    androidApps: ['bf.moovmoney.hwmm', 'com.mobiblanc.myonatel'],
     sources: [
       BrandSource(
         kind: BrandSourceKind.brvm,
@@ -44,6 +51,16 @@ const embeddedBrands = <Brand>[
       BrandSource(
         kind: BrandSourceKind.wikidata,
         url: 'https://www.wikidata.org/wiki/Q2405619',
+        domains: ['onatel.bf'],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=bf.moovmoney.hwmm',
+        domains: ['moov-africa.bf'],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=com.mobiblanc.myonatel',
         domains: ['onatel.bf'],
       ),
     ],
@@ -91,14 +108,20 @@ const embeddedBrands = <Brand>[
     id: 'coris_bank',
     name: 'Coris Bank International',
     category: BrandCategory.bank,
-    domains: ['coris-bank.com', 'coris.bank'],
+    domains: ['coris-bank.com', 'coris.bank', 'corismoney.com'],
     keywords: ['corisbank', 'corismoney'],
     tokens: ['coris'],
+    androidApps: ['com.m2i.corismoney'],
     sources: [
       BrandSource(
         kind: BrandSourceKind.brvm,
         url: 'https://www.brvm.org/fr/emetteurs/societes-cotees/coris-bank-international',
         domains: ['coris.bank', 'coris-bank.com'],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=com.m2i.corismoney',
+        domains: ['coris-bank.com', 'corismoney.com'],
       ),
     ],
     verifiedOn: '2026-11-27',

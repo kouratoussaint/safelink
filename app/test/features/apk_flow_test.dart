@@ -88,7 +88,8 @@ void main() {
       'Vole l’argent mobile',
       'Contrôle l’écran',
       'Lit vos SMS',
-      'Se fait passer pour une marque',
+      // Nom d'Orange, identifiant inconnu d'Orange.
+      'Fausse appli de marque',
       'Hors du Play Store',
     ]) {
       await flow.scrollTo(tester, find.text(reason));

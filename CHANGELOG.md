@@ -6,6 +6,18 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Fausses applis d'Orange, Moov Africa et Coris Bank
+
+- Applis officielles ajoutées, d'après les fiches Google Play données par
+  le porteur du projet : Orange Max it, Moov Money BF, MyMOOV, Coris
+  Money V2. Une appli nommée « Orange Money », « Moov Money » ou « Coris
+  Money » sans leur identifiant est une « Fausse appli de marque ».
+- corismoney.com (site de Coris Money, donné par la fiche Google Play de
+  Coris Bank International) devient un domaine officiel : il était pris
+  pour une imitation de Coris Bank.
+- « Bonus », « Gratuit », « Promo », « Cadeau » ne changent plus la
+  nature d'un nom d'appli : « Orange Money Bonus » est une fausse appli.
+
 ### Ajouté — Fausses applis de marque, Wave et CNSS
 
 - Un APK qui porte le nom de Wave, WhatsApp, Telegram ou Facebook sans en

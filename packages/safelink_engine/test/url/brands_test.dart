@@ -94,6 +94,7 @@ void main() {
       expect(registry.labelsOf(registry.byId('coris_bank')!), {
         'coris',
         'coris-bank',
+        'corismoney',
       });
       expect(registry.labelsOf(registry.byId('google')!), {'google'});
       expect(paypal, isNot(registry.byId('visa')));
@@ -268,8 +269,9 @@ void main() {
       expect(telegram.isOfficialAndroidApp('org.telegram.messengers'), isFalse);
       expect(telegram.isOfficialAndroidApp('org.telegram'), isFalse);
       final orange = BrandRegistry.embedded.byId('orange')!;
-      expect(orange.androidApps, isEmpty);
+      expect(orange.isOfficialAndroidApp('com.orange.myorange.ocm'), isTrue);
       expect(orange.isOfficialAndroidApp('com.orange.money'), isFalse);
+      expect(BrandRegistry.embedded.byId('ecobank')!.androidApps, isEmpty);
     });
 
     test('nom qui ne dit que la marque', () {
