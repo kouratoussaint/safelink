@@ -536,7 +536,9 @@ def test_scanner(d: Device) -> None:
     d.tap('Scanner un QR code')
     d.wait_for('Visez le QR code', timeout=60)
     d.back()
-    d.wait_for(HOME)
+    # L'Accueil revient là où il avait défilé : la phrase d'accroche peut
+    # être plus haut.
+    d.wait_for(HOME, 'Plus rapide')
     # Refus : retirer l'autorisation arrête l'application (Android).
     d.revoke('CAMERA')
     d.start(f'-n {MAIN}')
@@ -546,7 +548,7 @@ def test_scanner(d: Device) -> None:
     d.tap('Deny', 'DENY', "Don't allow", 'Refuser', timeout=30)
     d.wait_for('Accès à la caméra désactivé', 'Choisir une photo', timeout=30)
     d.back()
-    d.wait_for(HOME)
+    d.wait_for(HOME, 'Plus rapide')
 
 
 TESTS = [
