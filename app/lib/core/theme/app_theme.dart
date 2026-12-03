@@ -7,11 +7,11 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 /// Les couleurs sont fixées à la main plutôt que dérivées d'une couleur
 /// source, pour respecter la charte et des contrastes vérifiés par test.
 abstract final class AppTheme {
-  /// Police des titres.
-  static const headingFont = 'Poppins';
+  /// Police des titres (style « Lumière illustrée »).
+  static const headingFont = 'PlusJakartaSans';
 
   /// Police du texte courant.
-  static const bodyFont = 'Inter';
+  static const bodyFont = 'PlusJakartaSans';
 
   /// Schéma de couleurs du thème clair.
   static const lightScheme = ColorScheme(
@@ -88,10 +88,13 @@ abstract final class AppTheme {
     );
     const heading = TextStyle(
       fontFamily: headingFont,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.3,
     );
     final text = base.textTheme;
-    final buttonText = text.titleMedium?.merge(heading).copyWith(fontSize: 16);
+    final buttonText = text.titleMedium
+        ?.merge(heading)
+        .copyWith(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0);
     const buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(16)),
     );
@@ -105,7 +108,16 @@ abstract final class AppTheme {
         headlineMedium: text.headlineMedium?.merge(heading),
         headlineSmall: text.headlineSmall?.merge(heading),
         titleLarge: text.titleLarge?.merge(heading),
-        titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        // Plus Jakarta Sans est fine en Regular : le texte courant passe en
+        // Medium pour rester net en petite taille.
+        bodyLarge: text.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+        bodyMedium: text.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+        bodySmall: text.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+        labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+        labelMedium: text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+        labelSmall: text.labelSmall?.copyWith(fontWeight: FontWeight.w600),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: colors.canvas,
@@ -121,7 +133,7 @@ abstract final class AppTheme {
         color: scheme.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
       dividerTheme: DividerThemeData(color: colors.divider, space: 1),
       filledButtonTheme: FilledButtonThemeData(
@@ -173,14 +185,15 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: scheme.primaryContainer,
+        indicatorColor: colors.indicator,
         elevation: 0,
-        height: 76,
+        height: 78,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
+            size: 24,
             color: states.contains(WidgetState.selected)
-                ? scheme.primary
+                ? scheme.onSurface
                 : colors.textSecondary,
           ),
         ),
@@ -190,7 +203,7 @@ abstract final class AppTheme {
                 ? FontWeight.w700
                 : FontWeight.w500,
             color: states.contains(WidgetState.selected)
-                ? scheme.primary
+                ? scheme.onSurface
                 : colors.textSecondary,
           ),
         ),

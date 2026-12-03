@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 /// Composants embarqués hors packages Dart, avec le fichier de leur licence.
 const embeddedLicenseAssets = [
-  ('Poppins', 'assets/fonts/OFL-Poppins.txt'),
-  ('Inter', 'assets/fonts/OFL-Inter.txt'),
+  ('Plus Jakarta Sans', 'assets/fonts/OFL-PlusJakartaSans.txt'),
+  ('Phosphor Icons', 'assets/licenses/phosphor-mit.txt'),
   ('Public Suffix List', 'assets/licenses/public_suffix_list.txt'),
   ('Unicode', 'assets/licenses/unicode.txt'),
   // Code natif du lecteur de QR code (flutter_zxing), compilé dans l'APK.

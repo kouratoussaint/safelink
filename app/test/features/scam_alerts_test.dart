@@ -88,10 +88,8 @@ void main() {
     final row = find.text('Fausses plateformes d’investissement');
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
-    expect(
-      find.text('Arnaque du moment · Signalée le 09/07/2026'),
-      findsOneWidget,
-    );
+    expect(find.text('Arnaque du moment'), findsOneWidget);
+    expect(find.text('Signalée le 09/07/2026'), findsOneWidget);
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(_location(tester), '/accueil/arnaques/investissement');

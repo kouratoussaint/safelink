@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -135,7 +136,7 @@ class _ShareChooserState extends State<ShareChooser> {
         )
       else
         _Hero(
-          icon: Icons.share_rounded,
+          icon: SafeIcons.share,
           color: theme.colorScheme.primary,
           title: l10n.shareQuestion,
         ),
@@ -143,27 +144,27 @@ class _ShareChooserState extends State<ShareChooser> {
       _ReceivedText(text: plan.content.text, maxLines: widget.compact ? 3 : 6),
       if (plan.content.filesIgnored)
         InfoCard(
-          icon: Icons.attach_file_rounded,
+          icon: SafeIcons.attachment,
           title: l10n.shareFileIgnoredTitle,
           body: l10n.shareFileIgnored,
           accent: colors.info,
         ),
       if (plan.long)
         InfoCard(
-          icon: Icons.content_cut_rounded,
+          icon: SafeIcons.cut,
           title: l10n.shareLongTitle,
           body: l10n.shareLong,
           accent: colors.info,
         ),
       _BigChoice(
-        icon: Icons.sms_outlined,
+        icon: SafeIcons.sms,
         label: l10n.shareWholeMessage,
         hint: wholeHint,
         onTap: () => widget.onAnalyze(AnalysisKind.message, plan.messageText),
       ),
       if (links.isNotEmpty)
         _BigChoice(
-          icon: Icons.link_rounded,
+          icon: SafeIcons.link,
           label: l10n.shareLinkOnly,
           hint: linkHint,
           selected: _picking,
@@ -208,27 +209,27 @@ class _RefuseView extends StatelessWidget {
     final colors = SafeLinkColors.of(context);
     final (icon, title, body) = switch (content) {
       SharedFiles(kind: SharedFileKind.image) => (
-        Icons.photo_library_outlined,
+        SafeIcons.photoLibrary,
         l10n.shareOneImageTitle,
         l10n.shareFilesImage,
       ),
       SharedFiles(kind: SharedFileKind.video) => (
-        Icons.videocam_outlined,
+        SafeIcons.videocam,
         l10n.shareNotYetTitle,
         l10n.shareFilesVideo,
       ),
       SharedFiles() => (
-        Icons.insert_drive_file_outlined,
+        SafeIcons.file,
         l10n.shareNotYetTitle,
         l10n.shareFilesOther,
       ),
       SharedNothing(sensitive: true) => (
-        Icons.lock_outline,
+        SafeIcons.lock,
         l10n.shareEmptyTitle,
         l10n.shareClipboardSecret,
       ),
       SharedNothing(origin: ShareOrigin.clipboard) => (
-        Icons.content_paste_off_outlined,
+        SafeIcons.pasteEmpty,
         l10n.shareEmptyTitle,
         l10n.shareClipboardEmpty,
       ),
@@ -237,7 +238,7 @@ class _RefuseView extends StatelessWidget {
       SharedApk() ||
       SharedImage() ||
       SharedNothing() => (
-        Icons.inbox_outlined,
+        SafeIcons.inbox,
         l10n.shareEmptyTitle,
         l10n.shareEmpty,
       ),
@@ -267,7 +268,7 @@ class _RefuseView extends StatelessWidget {
             title: l10n.shareFilesWhat,
             children: [
               PictoRow(
-                icon: Icons.content_copy_rounded,
+                icon: SafeIcons.copy,
                 color: theme.colorScheme.primary,
                 text: l10n.shareFilesTip,
               ),
@@ -275,7 +276,7 @@ class _RefuseView extends StatelessWidget {
           ),
         FilledButton.icon(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-          icon: const Icon(Icons.home_outlined),
+          icon: const Icon(SafeIcons.home),
           label: Text(l10n.shareGoHome),
           onPressed: () => context.go(AppRoutes.home),
         ),
@@ -343,10 +344,7 @@ class _ReceivedText extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ExcludeSemantics(
-              child: Icon(
-                Icons.format_quote_rounded,
-                color: colors.textSecondary,
-              ),
+              child: Icon(SafeIcons.quote, color: colors.textSecondary),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -433,7 +431,10 @@ class _BigChoice extends StatelessWidget {
                       ),
                     ),
                     ExcludeSemantics(
-                      child: Icon(Icons.chevron_right, color: scheme.primary),
+                      child: Icon(
+                        SafeIcons.chevronRight,
+                        color: scheme.primary,
+                      ),
                     ),
                   ],
                 ),
@@ -489,7 +490,10 @@ class _LinkChoice extends StatelessWidget {
                         ),
                       ),
                       ExcludeSemantics(
-                        child: Icon(Icons.chevron_right, color: scheme.primary),
+                        child: Icon(
+                          SafeIcons.chevronRight,
+                          color: scheme.primary,
+                        ),
                       ),
                     ],
                   ),

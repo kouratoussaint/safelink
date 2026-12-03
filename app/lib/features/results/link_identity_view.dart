@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
@@ -198,29 +199,29 @@ String formatPhone(String number) => const PhoneNumberDescriber()
 
 /// Pictogramme d'une nature de lien.
 IconData identityIcon(LinkKind kind) => switch (kind) {
-  LinkKind.sharedFile => Icons.insert_drive_file_outlined,
-  LinkKind.sharedFolder => Icons.folder_shared_outlined,
-  LinkKind.document => Icons.description_outlined,
-  LinkKind.form => Icons.assignment_outlined,
-  LinkKind.map => Icons.place_outlined,
-  LinkKind.appStore => Icons.shop_outlined,
-  LinkKind.appFile => Icons.android,
-  LinkKind.file => Icons.download_outlined,
-  LinkKind.video => Icons.play_circle_outline,
-  LinkKind.chat => Icons.chat_outlined,
-  LinkKind.groupInvite => Icons.group_add_outlined,
-  LinkKind.channel => Icons.campaign_outlined,
-  LinkKind.post => Icons.article_outlined,
-  LinkKind.group => Icons.groups_outlined,
-  LinkKind.profile => Icons.account_circle_outlined,
-  LinkKind.job => Icons.work_outline,
-  LinkKind.linkPage => Icons.list_alt,
-  LinkKind.shortLink => Icons.link,
-  LinkKind.userPage => Icons.web_outlined,
-  LinkKind.officialSite => Icons.verified_outlined,
-  LinkKind.imitation => Icons.theater_comedy_outlined,
-  LinkKind.ipAddress => Icons.pin_outlined,
-  LinkKind.website => Icons.language,
+  LinkKind.sharedFile => SafeIcons.file,
+  LinkKind.sharedFolder => SafeIcons.folderShared,
+  LinkKind.document => SafeIcons.description,
+  LinkKind.form => SafeIcons.assignment,
+  LinkKind.map => SafeIcons.place,
+  LinkKind.appStore => SafeIcons.playStore,
+  LinkKind.appFile => SafeIcons.android,
+  LinkKind.file => SafeIcons.download,
+  LinkKind.video => SafeIcons.play,
+  LinkKind.chat => SafeIcons.chat,
+  LinkKind.groupInvite => SafeIcons.groupAdd,
+  LinkKind.channel => SafeIcons.campaign,
+  LinkKind.post => SafeIcons.article,
+  LinkKind.group => SafeIcons.groups,
+  LinkKind.profile => SafeIcons.account,
+  LinkKind.job => SafeIcons.work,
+  LinkKind.linkPage => SafeIcons.list,
+  LinkKind.shortLink => SafeIcons.link,
+  LinkKind.userPage => SafeIcons.web,
+  LinkKind.officialSite => SafeIcons.verified,
+  LinkKind.imitation => SafeIcons.comedy,
+  LinkKind.ipAddress => SafeIcons.pin,
+  LinkKind.website => SafeIcons.language,
 };
 
 /// Natures qui sont déjà, en elles-mêmes, une alerte.

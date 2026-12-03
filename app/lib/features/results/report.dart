@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/results/pictograms.dart';
@@ -145,7 +146,7 @@ class ReportSection extends ConsumerWidget {
             if (address != null)
               CardRow(
                 leading: PictoBadge(
-                  icon: Icons.flag_outlined,
+                  icon: SafeIcons.flag,
                   color: theme.colorScheme.primary,
                   size: 40,
                 ),
@@ -162,7 +163,7 @@ class ReportSection extends ConsumerWidget {
               ),
             CardRow(
               leading: PictoBadge(
-                icon: Icons.local_police_outlined,
+                icon: SafeIcons.police,
                 color: theme.colorScheme.primary,
                 size: 40,
               ),
@@ -179,7 +180,7 @@ class ReportSection extends ConsumerWidget {
             ),
             CardRow(
               leading: PictoBadge(
-                icon: Icons.mail_outline,
+                icon: SafeIcons.mail,
                 color: theme.colorScheme.primary,
                 size: 40,
               ),

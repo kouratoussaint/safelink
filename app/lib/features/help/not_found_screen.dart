@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Adresse inconnue : jamais d'écran technique, toujours une sortie.
@@ -22,7 +23,7 @@ class NotFoundScreen extends StatelessWidget {
               children: [
                 ExcludeSemantics(
                   child: Icon(
-                    Icons.explore_off_outlined,
+                    SafeIcons.exploreOff,
                     size: 64,
                     color: theme.colorScheme.primary,
                   ),
@@ -37,7 +38,7 @@ class NotFoundScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 FilledButton.icon(
-                  icon: const Icon(Icons.home_outlined),
+                  icon: const Icon(SafeIcons.home),
                   label: Text(l10n.notFoundAction),
                   onPressed: () => context.go(AppRoutes.home),
                 ),

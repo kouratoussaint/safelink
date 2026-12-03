@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/build_info.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
@@ -34,7 +35,7 @@ class UpdateScreen extends ConsumerWidget {
           children: [
             if (!build.canUpdate)
               _StatusCard(
-                icon: Icons.system_update_alt,
+                icon: SafeIcons.systemUpdate,
                 color: colors.textSecondary,
                 title: l10n.updateUnsupported,
                 body: l10n.updateUnsupportedBody,
@@ -95,7 +96,7 @@ class UpdateScreen extends ConsumerWidget {
               ),
       ),
     );
-    final check = button(l10n.updateCheck, Icons.refresh, controller.check);
+    final check = button(l10n.updateCheck, SafeIcons.refresh, controller.check);
     String sizeOf(UpdateOffer offer) => switch (offer.apk) {
       final apk? => updateMegabytes(l10n, apk.size),
       null => '',
@@ -104,7 +105,7 @@ class UpdateScreen extends ConsumerWidget {
       case UpdateIdle(:final checkedAt):
         return [
           _StatusCard(
-            icon: Icons.verified_outlined,
+            icon: SafeIcons.verified,
             color: colors.success,
             title: checkedAt == null
                 ? l10n.updateNeverCheckedTitle
@@ -118,7 +119,7 @@ class UpdateScreen extends ConsumerWidget {
       case UpdateChecking():
         return [
           _StatusCard(
-            icon: Icons.travel_explore,
+            icon: SafeIcons.travelExplore,
             color: theme.colorScheme.primary,
             title: l10n.updateChecking,
             progress: const LinearProgressIndicator(),
@@ -127,7 +128,7 @@ class UpdateScreen extends ConsumerWidget {
       case UpdateAvailable(:final offer):
         return [
           _StatusCard(
-            icon: Icons.system_update,
+            icon: SafeIcons.systemUpdate,
             color: theme.colorScheme.primary,
             title: l10n.updateAvailableTitle,
             body: offer.apk == null
@@ -141,13 +142,17 @@ class UpdateScreen extends ConsumerWidget {
                   ].join('\n'),
           ),
           if (offer.apk != null)
-            button(l10n.updateDownload, Icons.download, controller.download),
+            button(
+              l10n.updateDownload,
+              SafeIcons.download,
+              controller.download,
+            ),
         ];
       case UpdateDownloading(:final offer, :final received):
         final total = offer.apk?.size ?? 1;
         return [
           _StatusCard(
-            icon: Icons.download,
+            icon: SafeIcons.download,
             color: theme.colorScheme.primary,
             title: l10n.updateDownloading(
               updateMegabytes(l10n, received),
@@ -157,7 +162,7 @@ class UpdateScreen extends ConsumerWidget {
           ),
           button(
             l10n.updateCancel,
-            Icons.close,
+            SafeIcons.close,
             controller.cancel,
             outlined: true,
           ),
@@ -165,7 +170,7 @@ class UpdateScreen extends ConsumerWidget {
       case UpdateVerifying():
         return [
           _StatusCard(
-            icon: Icons.fact_check_outlined,
+            icon: SafeIcons.factCheck,
             color: theme.colorScheme.primary,
             title: l10n.updateVerifying,
             progress: const LinearProgressIndicator(),
@@ -174,31 +179,35 @@ class UpdateScreen extends ConsumerWidget {
       case UpdateReady(needsPermission: true):
         return [
           _StatusCard(
-            icon: Icons.admin_panel_settings_outlined,
+            icon: SafeIcons.adminPanel,
             color: colors.warning,
             title: l10n.updatePermissionTitle,
             body: l10n.updatePermissionBody,
           ),
-          button(l10n.updateOpenSettings, Icons.settings, controller.install),
+          button(
+            l10n.updateOpenSettings,
+            SafeIcons.settings,
+            controller.install,
+          ),
         ];
       case UpdateReady():
         return [
           _StatusCard(
-            icon: Icons.verified_user_outlined,
+            icon: SafeIcons.verifiedUser,
             color: colors.success,
             title: l10n.updateReadyTitle,
             body: '${l10n.updateReadyBody}\n${l10n.updateInstallHint}',
           ),
           button(
             l10n.updateInstall,
-            Icons.install_mobile_outlined,
+            SafeIcons.installMobile,
             controller.install,
           ),
         ];
       case UpdateFailed(:final code, :final offer):
         return [
           _StatusCard(
-            icon: Icons.error_outline,
+            icon: SafeIcons.error,
             color: colors.danger,
             title: switch (code) {
               'OFFLINE' => l10n.updateErrorOffline,
@@ -214,9 +223,9 @@ class UpdateScreen extends ConsumerWidget {
             },
           ),
           if (offer != null && code != 'OTHER_SIGNER')
-            button(l10n.updateRetry, Icons.refresh, controller.download)
+            button(l10n.updateRetry, SafeIcons.refresh, controller.download)
           else
-            button(l10n.updateRetry, Icons.refresh, controller.check),
+            button(l10n.updateRetry, SafeIcons.refresh, controller.check),
         ];
     }
   }
@@ -299,7 +308,7 @@ class UpdateBanner extends ConsumerWidget {
         children: [
           CardRow(
             leading: PictoBadge(
-              icon: Icons.system_update,
+              icon: SafeIcons.systemUpdate,
               color: theme.colorScheme.primary,
               size: 40,
               filled: true,

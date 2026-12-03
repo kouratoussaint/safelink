@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -68,23 +70,23 @@ class _SheetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = VerdictPresentation.colorOf(context, sheet.level);
     return Semantics(
       button: true,
       onTapHint: AppLocalizations.of(context).tipOpen,
       child: SoftCard(
+        radius: 22,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
         onTap: () => context.goBelow(sheet.id),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            PictoBadge(icon: sheet.icon, color: color, size: 48),
-            const SizedBox(height: 14),
+            Illustration(sheet.illustration, width: 72),
+            const SizedBox(height: 8),
             Text(
               sheet.title,
               style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
                 fontSize: 15,
-                height: 1.3,
+                height: 1.25,
               ),
             ),
           ],
@@ -114,20 +116,20 @@ class _UrgentTile extends StatelessWidget {
       onTapHint: AppLocalizations.of(context).tipOpen,
       child: SoftCard(
         color: background,
-
+        radius: 22,
+        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
         onTap: () => context.goBelow(sheet.id),
         child: Row(
           children: [
-            ExcludeSemantics(
-              child: Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: onColor.withValues(alpha: 0.18),
-                ),
-                child: Icon(sheet.icon, color: onColor, size: 28),
+            Container(
+              width: 60,
+              height: 60,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
               ),
+              alignment: Alignment.center,
+              child: Illustration(sheet.illustration, width: 54),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -138,6 +140,8 @@ class _UrgentTile extends StatelessWidget {
                     sheet.title,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontFamily: AppTheme.headingFont,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 17,
                       color: onColor,
                     ),
                   ),
@@ -150,7 +154,7 @@ class _UrgentTile extends StatelessWidget {
               ),
             ),
             const ExcludeSemantics(
-              child: Icon(Icons.chevron_right, color: onColor),
+              child: Icon(SafeIcons.chevronRight, color: onColor),
             ),
           ],
         ),
@@ -197,7 +201,7 @@ class TipDetailScreen extends StatelessWidget {
     final children = <Widget>[
       Column(
         children: [
-          PictoBadge(icon: sheet.icon, color: color, size: 84),
+          Illustration(sheet.illustration, width: 128),
           const SizedBox(height: 12),
           Semantics(
             header: true,
@@ -220,7 +224,7 @@ class TipDetailScreen extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PictoBadge(icon: Icons.warning_amber_rounded, color: color),
+              PictoBadge(icon: SafeIcons.warning, color: color),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(sheet.trap, style: theme.textTheme.bodyLarge),
@@ -247,7 +251,7 @@ class TipDetailScreen extends StatelessWidget {
       ),
       FilledButton.icon(
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-        icon: const Icon(Icons.shield_outlined),
+        icon: const Icon(SafeIcons.shield),
         label: Text(l10n.tipCheckNow),
         onPressed: () => context.go(AppRoutes.home),
       ),

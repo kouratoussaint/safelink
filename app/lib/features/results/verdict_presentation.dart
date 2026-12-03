@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -38,21 +39,21 @@ final class VerdictPresentation {
     UrlVerdict.knownThreat => VerdictPresentation(
       label: l10n.verdictKnownThreat,
       subtitle: l10n.subtitleKnownThreat,
-      icon: Icons.gpp_bad_outlined,
+      icon: SafeIcons.shieldWarning,
       level: verdict.level,
       simple: l10n.simpleKnownThreat,
     ),
     UrlVerdict.suspicious => VerdictPresentation(
       label: l10n.verdictSuspicious,
       subtitle: l10n.subtitleSuspicious,
-      icon: Icons.warning_amber_rounded,
+      icon: SafeIcons.warning,
       level: verdict.level,
       simple: l10n.simpleSuspicious,
     ),
     UrlVerdict.noKnownThreat => VerdictPresentation(
       label: l10n.verdictNoKnownThreat,
       subtitle: l10n.subtitleNoKnownThreat,
-      icon: Icons.shield_outlined,
+      icon: SafeIcons.shield,
       level: verdict.level,
       simple: l10n.simpleNoKnownThreat,
     ),
@@ -61,14 +62,14 @@ final class VerdictPresentation {
       subtitle: quiet
           ? l10n.subtitleInconclusiveQuiet
           : l10n.subtitleInconclusiveSignals,
-      icon: Icons.help_outline,
+      icon: SafeIcons.help,
       level: verdict.level,
       simple: l10n.simpleInconclusive,
     ),
     UrlVerdict.invalid => VerdictPresentation(
       label: l10n.verdictInvalid,
       subtitle: invalidReason ?? '',
-      icon: Icons.block_outlined,
+      icon: SafeIcons.block,
       level: verdict.level,
       simple: l10n.simpleInvalid,
     ),
@@ -91,35 +92,35 @@ final class VerdictPresentation {
     MessageVerdict.highRiskMessage => VerdictPresentation(
       label: l10n.verdictHighRisk,
       subtitle: l10n.subtitleHighRisk,
-      icon: Icons.gpp_bad_outlined,
+      icon: SafeIcons.shieldWarning,
       level: verdict.level,
       simple: l10n.simpleHighRisk,
     ),
     MessageVerdict.suspiciousMessage => VerdictPresentation(
       label: l10n.verdictSuspiciousMessage,
       subtitle: l10n.subtitleSuspiciousMessage,
-      icon: Icons.warning_amber_rounded,
+      icon: SafeIcons.warning,
       level: verdict.level,
       simple: l10n.simpleSuspiciousMessage,
     ),
     MessageVerdict.noObviousSignals => VerdictPresentation(
       label: l10n.verdictNoObviousSignals,
       subtitle: l10n.subtitleNoObviousSignals,
-      icon: Icons.shield_outlined,
+      icon: SafeIcons.shield,
       level: verdict.level,
       simple: l10n.simpleNoObviousSignals,
     ),
     MessageVerdict.inconclusiveMessage => VerdictPresentation(
       label: l10n.verdictInconclusiveMessage,
       subtitle: l10n.subtitleInconclusiveMessage,
-      icon: Icons.help_outline,
+      icon: SafeIcons.help,
       level: verdict.level,
       simple: l10n.simpleInconclusiveMessage,
     ),
     MessageVerdict.invalidMessage => VerdictPresentation(
       label: l10n.verdictInvalidMessage,
       subtitle: invalidReason ?? '',
-      icon: Icons.block_outlined,
+      icon: SafeIcons.block,
       level: verdict.level,
       simple: l10n.simpleInvalidMessage,
     ),
@@ -131,28 +132,28 @@ final class VerdictPresentation {
         ApkVerdict.highRiskApk => VerdictPresentation(
           label: l10n.verdictHighRiskApk,
           subtitle: l10n.subtitleHighRiskApk,
-          icon: Icons.gpp_bad_outlined,
+          icon: SafeIcons.shieldWarning,
           level: result.level,
           simple: l10n.simpleHighRiskApk,
         ),
         ApkVerdict.suspiciousApk => VerdictPresentation(
           label: l10n.verdictSuspiciousApk,
           subtitle: l10n.subtitleSuspiciousApk,
-          icon: Icons.warning_amber_rounded,
+          icon: SafeIcons.warning,
           level: result.level,
           simple: l10n.simpleSuspiciousApk,
         ),
         ApkVerdict.cautionApk => VerdictPresentation(
           label: l10n.verdictCautionApk,
           subtitle: l10n.subtitleCautionApk,
-          icon: Icons.help_outline,
+          icon: SafeIcons.help,
           level: result.level,
           simple: l10n.simpleCautionApk,
         ),
         ApkVerdict.invalidApk => VerdictPresentation(
           label: l10n.verdictInvalidApk,
           subtitle: result.limitations.first.description,
-          icon: Icons.block_outlined,
+          icon: SafeIcons.block,
           level: result.level,
           simple: l10n.simpleInvalidApk,
         ),
@@ -250,11 +251,11 @@ final class VerdictPresentation {
 
   /// Icône du niveau [level].
   static IconData iconOf(RiskLevel level) => switch (level) {
-    RiskLevel.danger => Icons.gpp_bad_outlined,
-    RiskLevel.attention => Icons.warning_amber_rounded,
-    RiskLevel.uncertain => Icons.help_outline,
-    RiskLevel.nothingObvious => Icons.shield_outlined,
-    RiskLevel.notAnalyzable => Icons.block_outlined,
+    RiskLevel.danger => SafeIcons.shieldWarning,
+    RiskLevel.attention => SafeIcons.warning,
+    RiskLevel.uncertain => SafeIcons.help,
+    RiskLevel.nothingObvious => SafeIcons.shield,
+    RiskLevel.notAnalyzable => SafeIcons.block,
   };
 
   /// Libellé court du niveau [level].

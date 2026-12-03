@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
 import 'package:safelink/core/speech/voice.dart';
@@ -47,7 +48,7 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 SwitchListTile(
                   secondary: PictoBadge(
-                    icon: Icons.travel_explore,
+                    icon: SafeIcons.travelExplore,
                     color: theme.colorScheme.primary,
                     size: 40,
                   ),
@@ -98,7 +99,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 SwitchListTile(
                   secondary: PictoBadge(
-                    icon: Icons.tune,
+                    icon: SafeIcons.tune,
                     color: colors.info,
                     size: 40,
                   ),
@@ -123,7 +124,7 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 CardRow(
                   leading: PictoBadge(
-                    icon: Icons.help_outline,
+                    icon: SafeIcons.help,
                     color: colors.textSecondary,
                     size: 40,
                   ),
@@ -133,7 +134,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 CardRow(
                   leading: PictoBadge(
-                    icon: Icons.lock_outline,
+                    icon: SafeIcons.lock,
                     color: colors.textSecondary,
                     size: 40,
                   ),
@@ -143,7 +144,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 CardRow(
                   leading: PictoBadge(
-                    icon: Icons.info_outline,
+                    icon: SafeIcons.info,
                     color: colors.textSecondary,
                     size: 40,
                   ),
@@ -188,7 +189,7 @@ class _HistorySettings extends ConsumerWidget {
       children: [
         SwitchListTile(
           secondary: PictoBadge(
-            icon: Icons.history,
+            icon: SafeIcons.history,
             color: colors.info,
             size: 40,
           ),
@@ -207,7 +208,7 @@ class _HistorySettings extends ConsumerWidget {
         ),
         ListTile(
           leading: PictoBadge(
-            icon: Icons.delete_sweep_outlined,
+            icon: SafeIcons.deleteSweep,
             color: colors.danger,
             size: 40,
           ),
@@ -342,7 +343,7 @@ class _ShortcutSettingsState extends ConsumerState<_ShortcutSettings> {
     final canPin = ref.watch(canPinWidgetProvider).value ?? false;
     final bubble = ref.watch(bubbleStateProvider).value ?? const BubbleState();
     final bubbleBadge = PictoBadge(
-      icon: Icons.bubble_chart_outlined,
+      icon: SafeIcons.bubbles,
       color: bubble.supported ? colors.warning : colors.textSecondary,
       size: 40,
     );
@@ -364,7 +365,7 @@ class _ShortcutSettingsState extends ConsumerState<_ShortcutSettings> {
           ),
         CardRow(
           leading: PictoBadge(
-            icon: Icons.swipe_down_alt_rounded,
+            icon: SafeIcons.swipeDown,
             color: primary,
             size: 40,
           ),
@@ -385,7 +386,7 @@ class _ShortcutSettingsState extends ConsumerState<_ShortcutSettings> {
         ),
         CardRow(
           leading: PictoBadge(
-            icon: Icons.widgets_outlined,
+            icon: SafeIcons.widgets,
             color: primary,
             size: 40,
           ),
@@ -406,7 +407,7 @@ class _ShortcutSettingsState extends ConsumerState<_ShortcutSettings> {
         ),
         CardRow(
           leading: PictoBadge(
-            icon: Icons.text_fields_rounded,
+            icon: SafeIcons.textFields,
             color: colors.info,
             size: 40,
           ),
@@ -439,24 +440,22 @@ class _BubbleDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             PictoRow(
-              icon: Icons.settings_outlined,
+              icon: SafeIcons.settings,
               color: primary,
               text: l10n.bubbleDialogStep1,
             ),
             PictoRow(
-              icon: Icons.toggle_on_outlined,
+              icon: SafeIcons.toggleOn,
               color: primary,
               text: l10n.bubbleDialogStep2,
             ),
             PictoRow(
-              icon: Icons.bubble_chart_outlined,
+              icon: SafeIcons.bubbles,
               color: primary,
               text: l10n.bubbleDialogStep3,
             ),
             PictoRow(
-              icon: detectsCopies
-                  ? Icons.content_copy_rounded
-                  : Icons.notifications_outlined,
+              icon: detectsCopies ? SafeIcons.copy : SafeIcons.notifications,
               color: primary,
               text: detectsCopies
                   ? l10n.bubbleDialogCopies
@@ -497,7 +496,7 @@ class _ScamNotificationsSwitch extends ConsumerWidget {
     final enabled = ref.watch(scamNotificationsProvider);
     return SwitchListTile(
       secondary: PictoBadge(
-        icon: Icons.notifications_active_outlined,
+        icon: SafeIcons.notificationsActive,
         color: Theme.of(context).colorScheme.primary,
         size: 40,
       ),
@@ -595,7 +594,7 @@ class _UpdateRow extends ConsumerWidget {
     };
     return CardRow(
       leading: PictoBadge(
-        icon: Icons.system_update,
+        icon: SafeIcons.systemUpdate,
         color: available
             ? Theme.of(context).colorScheme.primary
             : colors.textSecondary,

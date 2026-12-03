@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -93,7 +94,7 @@ class LinkResultView extends ConsumerWidget {
         title: l10n.sectionNotChecked,
         children: [
           BulletList(
-            icon: Icons.info_outline,
+            icon: SafeIcons.info,
             items: [for (final l in result.limitations) l.description],
           ),
         ],
@@ -212,7 +213,7 @@ class AddressBar extends StatelessWidget {
           MergeSemantics(
             child: Row(
               children: [
-                PictoBadge(icon: Icons.link_rounded, color: color, size: 40),
+                PictoBadge(icon: SafeIcons.link, color: color, size: 40),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -334,7 +335,7 @@ class MessageResultView extends ConsumerWidget {
         title: l10n.sectionNotChecked,
         children: [
           BulletList(
-            icon: Icons.info_outline,
+            icon: SafeIcons.info,
             items: [for (final l in result.limitations) l.description],
           ),
         ],
@@ -508,7 +509,7 @@ class _LinkTile extends StatelessWidget {
         ].join(' · '),
         style: TextStyle(color: color),
       ),
-      trailing: const ExcludeSemantics(child: Icon(Icons.chevron_right)),
+      trailing: const ExcludeSemantics(child: Icon(SafeIcons.chevronRight)),
       onTap: () => onOpen(link),
       minTileHeight: 56,
     );
@@ -531,7 +532,7 @@ class ResultActions extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           OutlinedButton.icon(
-            icon: const Icon(Icons.share_outlined),
+            icon: const Icon(SafeIcons.share),
             label: Text(l10n.shareImageButton),
             onPressed: () => showShareCardSheet(
               context,
@@ -540,7 +541,7 @@ class ResultActions extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            icon: const Icon(Icons.copy_outlined),
+            icon: const Icon(SafeIcons.copy),
             label: Text(l10n.copySummary),
             onPressed: () async {
               final summary = ResultSummary.of(
@@ -557,7 +558,7 @@ class ResultActions extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           FilledButton.icon(
-            icon: const Icon(Icons.search),
+            icon: const Icon(SafeIcons.search),
             label: Text(l10n.newAnalysis),
             onPressed: () => context.go(AppRoutes.home),
           ),
@@ -592,7 +593,7 @@ class OfflineBanner extends StatelessWidget {
           children: [
             Row(
               children: [
-                PictoBadge(icon: Icons.cloud_off_rounded, color: color),
+                PictoBadge(icon: SafeIcons.cloudOff, color: color),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -618,7 +619,7 @@ class OfflineBanner extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.tonalIcon(
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(SafeIcons.refresh),
                   label: Text(l10n.onlineRetry),
                   onPressed: onRetry,
                 ),

@@ -4,8 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/duo_icon.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/theme/app_theme.dart';
+import 'package:safelink/core/theme/brand_palette.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
@@ -118,30 +122,78 @@ class _HomeScreenState extends State<HomeScreen> {
         suffixIcon: _controller.text.isEmpty
             ? null
             : IconButton(
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(SafeIcons.close),
                 tooltip: l10n.homeClear,
                 onPressed: _controller.clear,
               ),
       ),
     );
-    final paste = FilledButton.tonalIcon(
-      style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
-      icon: const Icon(Icons.content_paste_rounded, size: 20),
+    final dark = theme.brightness == Brightness.dark;
+    final paste = OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
+      icon: DuoIcon(
+        SafeIcons.paste,
+        size: 20,
+        color: theme.colorScheme.onSurface,
+        accent: BrandPalette.accentBlue.withValues(alpha: 0.35),
+      ),
       label: Text(l10n.homePaste),
       onPressed: _paste,
+    );
+    // Bouton principal bleu nuit (turquoise en thème sombre), bouclier
+    // turquoise.
+    final analyze = FilledButton.icon(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 56),
+        backgroundColor: dark ? BrandPalette.turquoise : BrandPalette.navy,
+        foregroundColor: dark ? BrandPalette.navy : BrandPalette.white,
+        textStyle: theme.textTheme.titleMedium?.copyWith(
+          fontFamily: AppTheme.headingFont,
+          fontWeight: FontWeight.w800,
+          fontSize: 17,
+        ),
+      ),
+      icon: DuoIcon(
+        SafeIcons.verifiedUser,
+        color: dark ? BrandPalette.navy : BrandPalette.white,
+        accent: dark ? BrandPalette.navy : BrandPalette.turquoise,
+      ),
+      label: Text(l10n.homeAnalyze),
+      onPressed: _canAnalyze ? _analyze : null,
+    );
+    Widget quick(
+      IconData icon,
+      Color tint,
+      String title,
+      String subtitle,
+      VoidCallback onTap,
+    ) => TileButton(
+      leading: PictoBadge(icon: icon, color: tint, size: 46),
+      title: title,
+      subtitle: subtitle,
+      onTap: onTap,
     );
     return Scaffold(
       appBar: AppBar(
         title: const SafeLinkWordmark(),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: IconButton.filledTonal(
+            padding: const EdgeInsets.only(right: 12),
+            child: IconButton.outlined(
               style: IconButton.styleFrom(
                 backgroundColor: theme.colorScheme.surface,
                 foregroundColor: theme.colorScheme.onSurface,
+                side: BorderSide(color: colors.divider),
+                minimumSize: const Size.square(46),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                ),
               ),
-              icon: const Icon(Icons.help_outline_rounded),
+              icon: DuoIcon(
+                SafeIcons.help,
+                color: theme.colorScheme.onSurface,
+                accent: BrandPalette.turquoise.withValues(alpha: 0.4),
+              ),
               tooltip: l10n.homeHelpTooltip,
               onPressed: () => context.go(AppRoutes.help),
             ),
@@ -154,30 +206,40 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Appear(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) => Illustration(
+                      Illustrations.hero,
+                      width: constraints.maxWidth.clamp(0, 300).toDouble(),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
                   Semantics(
                     header: true,
                     child: Text(
                       l10n.tagline,
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.headlineMedium?.copyWith(
-                        fontSize: 28,
-                        letterSpacing: -0.4,
+                        fontSize: 27,
+                        height: 1.15,
+                        letterSpacing: -0.5,
                       ),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     l10n.homeSubtitle,
+                    textAlign: TextAlign.center,
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: colors.textSecondary,
+                      height: 1.45,
                     ),
                   ),
                   const UpdateBanner(),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             Appear(
               index: 1,
               child: SoftCard(
@@ -195,24 +257,35 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 10),
-                    paste,
-                    const SizedBox(height: 14),
-                    AnimatedScale(
-                      scale: _canAnalyze ? 1 : 0.98,
-                      duration: const Duration(milliseconds: 200),
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(56),
-                          textStyle: theme.textTheme.titleMedium?.copyWith(
-                            fontFamily: AppTheme.headingFont,
-                            fontSize: 17,
-                          ),
-                        ),
-                        icon: const Icon(Icons.verified_user_outlined),
-                        label: Text(l10n.homeAnalyze),
-                        onPressed: _canAnalyze ? _analyze : null,
-                      ),
+                    const SizedBox(height: 12),
+                    // Côte à côte quand la place le permet (texte grossi
+                    // compris), sinon l'un sous l'autre.
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final scale = MediaQuery.textScalerOf(context).scale(1);
+                        final verify = AnimatedScale(
+                          scale: _canAnalyze ? 1 : 0.98,
+                          duration: const Duration(milliseconds: 200),
+                          child: analyze,
+                        );
+                        if (constraints.maxWidth < 300 * scale) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              paste,
+                              const SizedBox(height: 10),
+                              verify,
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(flex: 10, child: paste),
+                            const SizedBox(width: 10),
+                            Expanded(flex: 14, child: verify),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -220,7 +293,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         ExcludeSemantics(
                           child: Icon(
-                            Icons.phone_android_outlined,
+                            SafeIcons.phone,
                             size: 18,
                             color: colors.textSecondary,
                           ),
@@ -247,48 +320,36 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  GroupLabel(l10n.homeQuickTitle),
-                  GroupedCard(
+                  SectionTitle(l10n.homeQuickTitle),
+                  TileGrid(
                     children: [
-                      CardRow(
-                        leading: PictoBadge(
-                          icon: Icons.qr_code_scanner_rounded,
-                          color: theme.colorScheme.primary,
-                          size: 40,
-                        ),
-                        title: l10n.homeQrTitle,
-                        subtitle: l10n.homeQrSubtitle,
-                        onTap: () => context.push(AppRoutes.scanner),
+                      quick(
+                        SafeIcons.qrCode,
+                        BrandPalette.accentBlue,
+                        l10n.homeQrTitle,
+                        l10n.homeQrSubtitle,
+                        () => context.push(AppRoutes.scanner),
                       ),
-                      CardRow(
-                        leading: PictoBadge(
-                          icon: Icons.screenshot_outlined,
-                          color: theme.colorScheme.primary,
-                          size: 40,
-                        ),
-                        title: l10n.homeCaptureTitle,
-                        subtitle: l10n.homeCaptureSubtitle,
-                        onTap: () => context.go(AppRoutes.capture),
+                      quick(
+                        SafeIcons.screenshot,
+                        BrandPalette.violet,
+                        l10n.homeCaptureTitle,
+                        l10n.homeCaptureSubtitle,
+                        () => context.go(AppRoutes.capture),
                       ),
-                      CardRow(
-                        leading: PictoBadge(
-                          icon: Icons.android_outlined,
-                          color: theme.colorScheme.primary,
-                          size: 40,
-                        ),
-                        title: l10n.homeApkTitle,
-                        subtitle: l10n.homeApkSubtitle,
-                        onTap: () => context.go(AppRoutes.apk),
+                      quick(
+                        SafeIcons.android,
+                        BrandPalette.amber,
+                        l10n.homeApkTitle,
+                        l10n.homeApkSubtitle,
+                        () => context.go(AppRoutes.apk),
                       ),
-                      CardRow(
-                        leading: PictoBadge(
-                          icon: Icons.share_rounded,
-                          color: theme.colorScheme.primary,
-                          size: 40,
-                        ),
-                        title: l10n.homeShareRowTitle,
-                        subtitle: l10n.homeShareRowSubtitle,
-                        onTap: () => context.go(AppRoutes.help),
+                      quick(
+                        SafeIcons.share,
+                        BrandPalette.turquoise,
+                        l10n.homeShareRowTitle,
+                        l10n.homeShareRowSubtitle,
+                        () => context.go(AppRoutes.help),
                       ),
                     ],
                   ),

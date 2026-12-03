@@ -22,6 +22,7 @@ class SafeLinkColors extends ThemeExtension<SafeLinkColors> {
     required this.neutralSoft,
     required this.divider,
     required this.cardShadow,
+    required this.indicator,
   });
 
   /// Jetons du thème clair.
@@ -31,7 +32,7 @@ class SafeLinkColors extends ThemeExtension<SafeLinkColors> {
     danger: Color(0xFFB91C1C),
     info: Color(0xFF0369A1),
     textSecondary: Color(0xFF4A5A6B),
-    canvas: Color(0xFFF5F7FA),
+    canvas: Color(0xFFF6F8FB),
     successSoft: Color(0xFFEBF6EE),
     warningSoft: Color(0xFFFFF1E0),
     dangerSoft: Color(0xFFFDEDED),
@@ -39,8 +40,9 @@ class SafeLinkColors extends ThemeExtension<SafeLinkColors> {
     neutralSoft: Color(0xFFEEF2F5),
     divider: Color(0xFFEEF2F5),
     cardShadow: [
-      BoxShadow(color: Color(0x0F081E33), blurRadius: 12, offset: Offset(0, 2)),
+      BoxShadow(color: Color(0x14081E33), blurRadius: 18, offset: Offset(0, 6)),
     ],
+    indicator: Color(0xFFD6F7F1),
   );
 
   /// Jetons du thème sombre.
@@ -58,6 +60,7 @@ class SafeLinkColors extends ThemeExtension<SafeLinkColors> {
     neutralSoft: Color(0xFF13314F),
     divider: Color(0xFF1A3856),
     cardShadow: [],
+    indicator: Color(0xFF0B4A44),
   );
 
   /// Aucun indice relevé.
@@ -99,6 +102,9 @@ class SafeLinkColors extends ThemeExtension<SafeLinkColors> {
   /// Ombre douce des cartes (aucune en thème sombre).
   final List<BoxShadow> cardShadow;
 
+  /// Pastille de l'onglet choisi dans la barre de navigation.
+  final Color indicator;
+
   /// Récupère les jetons du thème courant.
   static SafeLinkColors of(BuildContext context) =>
       Theme.of(context).extension<SafeLinkColors>()!;
@@ -118,6 +124,7 @@ class SafeLinkColors extends ThemeExtension<SafeLinkColors> {
     Color? neutralSoft,
     Color? divider,
     List<BoxShadow>? cardShadow,
+    Color? indicator,
   }) => SafeLinkColors(
     success: success ?? this.success,
     warning: warning ?? this.warning,
@@ -132,6 +139,7 @@ class SafeLinkColors extends ThemeExtension<SafeLinkColors> {
     neutralSoft: neutralSoft ?? this.neutralSoft,
     divider: divider ?? this.divider,
     cardShadow: cardShadow ?? this.cardShadow,
+    indicator: indicator ?? this.indicator,
   );
 
   @override
@@ -151,6 +159,7 @@ class SafeLinkColors extends ThemeExtension<SafeLinkColors> {
       neutralSoft: Color.lerp(neutralSoft, other.neutralSoft, t)!,
       divider: Color.lerp(divider, other.divider, t)!,
       cardShadow: BoxShadow.lerpList(cardShadow, other.cardShadow, t)!,
+      indicator: Color.lerp(indicator, other.indicator, t)!,
     );
   }
 }

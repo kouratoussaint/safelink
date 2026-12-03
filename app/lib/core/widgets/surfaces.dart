@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 
 /// Carte du style « Clarté » : fond blanc, coins arrondis, ombre très
@@ -42,7 +43,7 @@ class SoftCard extends StatelessWidget {
   }
 }
 
-/// Bloc titré posé sur le fond de page : titre en Poppins, puis le
+/// Bloc titré posé sur le fond de page : titre en gras, puis le
 /// contenu (vignettes, cartes).
 class SectionBlock extends StatelessWidget {
   const new({required this.title, required this.children, super.key});
@@ -70,6 +71,26 @@ class SectionBlock extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Titre de section en gras (« Plus rapide », « Pourquoi ? »).
+class SectionTitle extends StatelessWidget {
+  const new(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 10),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontSize: 17, fontWeight: FontWeight.w800),
+      ),
+    ),
+  );
 }
 
 /// Petit titre gris au-dessus d'un groupe (« Plus rapide », « Aujourd'hui »).
@@ -145,7 +166,10 @@ class CardRow extends StatelessWidget {
         (onTap == null
             ? null
             : ExcludeSemantics(
-                child: Icon(Icons.chevron_right, color: colors.textSecondary),
+                child: Icon(
+                  SafeIcons.chevronRight,
+                  color: colors.textSecondary,
+                ),
               ));
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 64),
@@ -281,10 +305,68 @@ class HaloIcon extends StatelessWidget {
                     color: Theme.of(context).colorScheme.surface,
                   ),
                   padding: const EdgeInsets.all(2),
-                  child: Icon(Icons.block, color: colors.danger, size: 30),
+                  child: Icon(SafeIcons.block, color: colors.danger, size: 30),
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tuile touchable d'une grille de deux colonnes (« Plus rapide ») :
+/// pastille en haut, titre, précision.
+class TileButton extends StatelessWidget {
+  const new({
+    required this.leading,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    super.key,
+  });
+
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final subtitle = this.subtitle;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: SoftCard(
+          radius: 22,
+          padding: const EdgeInsets.all(14),
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              leading,
+              const SizedBox(height: 10),
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontSize: 15,
+                  height: 1.25,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: SafeLinkColors.of(context).textSecondary,
+                    fontSize: 12.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

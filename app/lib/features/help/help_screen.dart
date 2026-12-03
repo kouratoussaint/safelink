@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/features/help/help_widgets.dart';
 import 'package:safelink/features/results/listen_button.dart';
@@ -35,23 +36,23 @@ class HelpScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     final steps = [
-      (Icons.content_copy_rounded, l10n.helpStep1),
-      (Icons.content_paste_rounded, l10n.helpStep2),
-      (Icons.volume_up_rounded, l10n.helpStep3),
+      (SafeIcons.copy, l10n.helpStep1),
+      (SafeIcons.paste, l10n.helpStep2),
+      (SafeIcons.volumeUp, l10n.helpStep3),
     ];
     final share = [
-      (Icons.touch_app_outlined, l10n.helpShare1),
-      (Icons.share_rounded, l10n.helpShare2),
-      (Icons.text_fields_rounded, l10n.helpShareSelect),
-      (Icons.swipe_down_alt_rounded, l10n.helpShareTile),
-      (Icons.bubble_chart_outlined, l10n.helpShareBubble),
-      (Icons.content_copy_rounded, l10n.helpShare3),
+      (SafeIcons.touch, l10n.helpShare1),
+      (SafeIcons.share, l10n.helpShare2),
+      (SafeIcons.textFields, l10n.helpShareSelect),
+      (SafeIcons.swipeDown, l10n.helpShareTile),
+      (SafeIcons.bubbles, l10n.helpShareBubble),
+      (SafeIcons.copy, l10n.helpShare3),
     ];
     final limits = [
-      (Icons.gpp_maybe_outlined, l10n.helpLimit1),
-      (Icons.person_off_outlined, l10n.helpLimit2),
-      (Icons.photo_camera_outlined, l10n.helpLimit3),
-      (Icons.translate, l10n.helpLimit4),
+      (SafeIcons.shieldWarning, l10n.helpLimit1),
+      (SafeIcons.personOff, l10n.helpLimit2),
+      (SafeIcons.camera, l10n.helpLimit3),
+      (SafeIcons.translate, l10n.helpLimit4),
     ];
     final speech = [
       l10n.helpHowTitle,
@@ -114,12 +115,12 @@ class HelpScreen extends StatelessWidget {
               title: l10n.helpMoreTitle,
               children: [
                 _LinkTile(
-                  icon: Icons.lightbulb_outline,
+                  icon: SafeIcons.lightbulb,
                   label: l10n.helpTipsLink,
                   onTap: () => context.goBelow(AppRoutes.tipsSegment),
                 ),
                 _LinkTile(
-                  icon: Icons.lock_outline,
+                  icon: SafeIcons.lock,
                   label: l10n.helpPrivacyLink,
                   onTap: () => context.goBelow(AppRoutes.privacySegment),
                 ),
@@ -144,7 +145,7 @@ class _LinkTile extends StatelessWidget {
     contentPadding: EdgeInsets.zero,
     leading: Icon(icon),
     title: Text(label),
-    trailing: const Icon(Icons.chevron_right),
+    trailing: const Icon(SafeIcons.chevronRight),
     onTap: onTap,
   );
 }

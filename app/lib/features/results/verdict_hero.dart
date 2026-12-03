@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/speech/voice.dart';
+import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/pictograms.dart';
@@ -14,9 +16,9 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 /// Verdict en grand, sur une carte teintée de la couleur du niveau :
-/// pictogramme entouré d'un halo, mot d'alerte, phrase simple, barre de
-/// niveau en quatre couleurs et bouton « Écouter ». Le téléphone vibre en
-/// cas de danger ou d'alerte.
+/// illustration du niveau, mot d'alerte dans une pastille, phrase simple,
+/// barre de niveau en quatre couleurs et bouton « Écouter ». Le téléphone
+/// vibre en cas de danger ou d'alerte.
 class VerdictHero extends StatefulWidget {
   const new({
     required this.presentation,
@@ -50,6 +52,14 @@ class VerdictHero extends StatefulWidget {
     RiskLevel.attention => 2,
     RiskLevel.danger => 3,
     RiskLevel.notAnalyzable => null,
+  };
+
+  /// Illustration du niveau ; « Non analysable » reprend celle de la loupe.
+  static Illustrations illustrationOf(RiskLevel level) => switch (level) {
+    RiskLevel.danger => Illustrations.danger,
+    RiskLevel.attention => Illustrations.warning,
+    RiskLevel.uncertain || RiskLevel.notAnalyzable => Illustrations.unknown,
+    RiskLevel.nothingObvious => Illustrations.ok,
   };
 
   @override
@@ -111,28 +121,23 @@ class _VerdictHeroState extends State<VerdictHero>
         : VerdictPresentation.confidenceLabel(l10n, widget.confidence!);
     final index = VerdictHero.gaugeIndex(p.level);
     final compact = widget.compact;
-    final badge = _HaloBadge(
-      animation: _controller,
-      level: p.level,
-      color: color,
-      icon: p.icon,
-    );
+    final onColor = PictoBadge.onColor(color);
     return Container(
       decoration: BoxDecoration(
         color: VerdictPresentation.softColorOf(context, p.level),
         borderRadius: BorderRadius.circular(compact ? 24 : 28),
       ),
       padding: compact
-          ? const EdgeInsets.fromLTRB(16, 14, 16, 14)
-          : const EdgeInsets.fromLTRB(20, 24, 20, 20),
+          ? const EdgeInsets.fromLTRB(16, 8, 16, 14)
+          : const EdgeInsets.fromLTRB(18, 6, 18, 20),
       child: Column(
         children: [
-          ExcludeSemantics(
-            child: compact
-                ? SizedBox.square(dimension: 88, child: FittedBox(child: badge))
-                : badge,
+          _VerdictArt(
+            animation: _controller,
+            level: p.level,
+            width: compact ? 170 : 270,
           ),
-          SizedBox(height: compact ? 8 : 14),
+          SizedBox(height: compact ? 6 : 10),
           Semantics(
             container: true,
             header: true,
@@ -150,41 +155,66 @@ class _VerdictHeroState extends State<VerdictHero>
                       parent: _controller,
                       curve: const Interval(0.25, 0.6),
                     ),
-                    child: Text(
-                      word,
-                      textAlign: TextAlign.center,
-                      style:
-                          (compact
-                                  ? theme.textTheme.headlineMedium
-                                  : theme.textTheme.headlineLarge)
-                              ?.copyWith(
-                                color: color,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.5,
-                              ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: compact ? 14 : 18,
+                          vertical: compact ? 5 : 7,
+                        ),
+                        child: Text(
+                          word,
+                          textAlign: TextAlign.center,
+                          style:
+                              (compact
+                                      ? theme.textTheme.titleMedium
+                                      : theme.textTheme.titleLarge)
+                                  ?.copyWith(
+                                    color: onColor,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.2,
+                                  ),
+                        ),
+                      ),
                     ),
                   ),
                   if (widget.expert) ...[
-                    const SizedBox(height: 2),
+                    SizedBox(height: compact ? 6 : 10),
                     Text(
                       p.label,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium,
+                      style:
+                          (compact
+                                  ? theme.textTheme.titleLarge
+                                  : theme.textTheme.headlineSmall)
+                              ?.copyWith(height: 1.2),
                     ),
                   ],
                   if (sentence.isNotEmpty) ...[
-                    const SizedBox(height: 6),
+                    SizedBox(height: widget.expert ? 4 : (compact ? 6 : 10)),
                     Text(
                       sentence,
                       textAlign: TextAlign.center,
-                      style:
-                          (compact
-                                  ? theme.textTheme.bodyLarge
-                                  : theme.textTheme.titleMedium)
-                              ?.copyWith(
-                                fontWeight: FontWeight.w500,
-                                height: 1.4,
-                              ),
+                      style: widget.expert
+                          ? (compact
+                                    ? theme.textTheme.bodyLarge
+                                    : theme.textTheme.titleMedium)
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.45,
+                                )
+                          : (compact
+                                    ? theme.textTheme.titleMedium
+                                    : theme.textTheme.titleLarge)
+                                ?.copyWith(
+                                  fontFamily: AppTheme.headingFont,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.2,
+                                  height: 1.3,
+                                ),
                     ),
                   ],
                   if (widget.expert && confidence != null) ...[
@@ -233,86 +263,62 @@ class _VerdictHeroState extends State<VerdictHero>
   }
 }
 
-/// Pictogramme du verdict dans un disque plein, entouré de deux halos qui
-/// s'ouvrent ; il tremble un instant en cas de danger.
-class _HaloBadge extends StatelessWidget {
+/// Illustration du niveau ; elle apparaît en grandissant et tremble un
+/// instant en cas de danger.
+class _VerdictArt extends StatelessWidget {
   const new({
     required this.animation,
     required this.level,
-    required this.color,
-    required this.icon,
+    required this.width,
   });
 
   final Animation<double> animation;
   final RiskLevel level;
-  final Color color;
-  final IconData icon;
-
-  static const size = 132.0;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
     final pop = CurvedAnimation(
       parent: animation,
-      curve: const Interval(0, 0.55, curve: Curves.elasticOut),
+      curve: const Interval(0, 0.55, curve: Curves.easeOutBack),
     );
-    final halo = CurvedAnimation(
+    final fade = CurvedAnimation(
       parent: animation,
-      curve: const Interval(0.15, 0.85, curve: Curves.easeOutCubic),
+      curve: const Interval(0, 0.3),
     );
     final shake = CurvedAnimation(
       parent: animation,
       curve: const Interval(0.6, 1),
     );
-    final onColor = PictoBadge.onColor(color);
-    return SizedBox.square(
-      dimension: size,
-      child: AnimatedBuilder(
-        animation: animation,
-        builder: (context, _) {
-          final dx = level == RiskLevel.danger
-              ? math.sin(shake.value * math.pi * 8) * 5 * (1 - shake.value)
-              : 0.0;
-          Widget ring(double diameter, double alpha) => Container(
-            width: diameter * (0.7 + 0.3 * halo.value),
-            height: diameter * (0.7 + 0.3 * halo.value),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color.withValues(alpha: alpha * halo.value),
-            ),
-          );
-          return Stack(
-            alignment: Alignment.center,
-            children: [
-              ring(size, 0.08),
-              ring(100, 0.14),
-              Transform.translate(
-                offset: Offset(dx, 0),
-                child: Transform.scale(
-                  scale: pop.value.clamp(0, 1.2),
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: color,
-                      boxShadow: [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.35),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(icon, color: onColor, size: 38),
+    final art = VerdictHero.illustrationOf(level);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = math.min(width, constraints.maxWidth);
+        final image = Illustration(art, width: w);
+        return SizedBox(
+          width: w,
+          height: w * art.height / art.width,
+          child: AnimatedBuilder(
+            animation: animation,
+            child: image,
+            builder: (context, child) {
+              final dx = level == RiskLevel.danger
+                  ? math.sin(shake.value * math.pi * 8) * 5 * (1 - shake.value)
+                  : 0.0;
+              return Opacity(
+                opacity: fade.value,
+                child: Transform.translate(
+                  offset: Offset(dx, 0),
+                  child: Transform.scale(
+                    scale: 0.82 + 0.18 * pop.value,
+                    child: child,
                   ),
                 ),
-              ),
-            ],
-          );
-        },
-      ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
@@ -337,7 +343,7 @@ class _LevelBar extends StatelessWidget {
       curve: const Interval(0.35, 0.9, curve: Curves.easeOutCubic),
     );
     return SizedBox(
-      width: 220,
+      width: double.infinity,
       height: 8,
       child: AnimatedBuilder(
         animation: fill,

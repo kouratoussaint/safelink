@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
+import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/share/shared_content.dart';
@@ -287,7 +288,12 @@ void main() {
         tester,
         preferences: {ThemeModeController.storageKey: theme},
       );
-      final picture = tester.widget<SvgPicture>(find.byType(SvgPicture).first);
+      final picture = tester.widget<SvgPicture>(
+        find.descendant(
+          of: find.byType(SafeLinkMark),
+          matching: find.byType(SvgPicture),
+        ),
+      );
       final loader = picture.bytesLoader as SvgAssetLoader;
       expect(loader.assetName, asset);
     });

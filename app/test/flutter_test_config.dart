@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Configuration commune à tous les tests de l'application.
 ///
-/// Charge les vraies polices déclarées (Poppins, Inter, icônes Material) au
+/// Charge les vraies polices déclarées (Plus Jakarta Sans, icônes) au
 /// lieu de la police de test par défaut, qui dessine chaque caractère comme
 /// un carré plein. Les mesures de contraste et de débordement portent ainsi
 /// sur un rendu proche de celui du téléphone.

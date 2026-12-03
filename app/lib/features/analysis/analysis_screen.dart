@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/analysis/analysis_steps.dart';
@@ -34,7 +35,7 @@ class AnalysisScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.analysisTitle)),
         body: _Message(
-          icon: Icons.search_off,
+          icon: SafeIcons.searchOff,
           title: l10n.analysisMissing,
           action: FilledButton(
             onPressed: () => context.go(AppRoutes.home),
@@ -84,11 +85,11 @@ class AnalysisScreen extends ConsumerWidget {
             ),
           },
           AsyncError() => _Message(
-            icon: Icons.error_outline,
+            icon: SafeIcons.error,
             title: l10n.analysisErrorTitle,
             body: l10n.analysisErrorBody,
             action: FilledButton.icon(
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(SafeIcons.refresh),
               label: Text(l10n.analysisRetry),
               onPressed: () => ref.invalidate(analysisProvider(request)),
             ),
@@ -131,7 +132,7 @@ class LinkResultScreen extends StatelessWidget {
       body: SafeArea(
         child: result == null
             ? _Message(
-                icon: Icons.search_off,
+                icon: SafeIcons.searchOff,
                 title: l10n.analysisMissing,
                 action: FilledButton(
                   onPressed: () => context.go(AppRoutes.home),
@@ -255,9 +256,7 @@ class _ScannerState extends State<Scanner> with SingleTickerProviderStateMixin {
             transitionBuilder: (child, animation) =>
                 ScaleTransition(scale: animation, child: child),
             child: Icon(
-              widget.online
-                  ? Icons.travel_explore_rounded
-                  : Icons.shield_rounded,
+              widget.online ? SafeIcons.travelExplore : SafeIcons.shield,
               key: ValueKey(widget.online),
               size: 56,
               color: scheme.primary,

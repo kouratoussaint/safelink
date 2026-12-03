@@ -142,5 +142,6 @@ n'ouvrez pas d'issue publique.
 ## Licence
 
 Code sous licence [GNU GPL v3.0 ou ultérieure](LICENSE) : toute version
-modifiée et redistribuée de SafeLink doit rester libre. Polices Poppins et
-Inter sous SIL Open Font License 1.1.
+modifiée et redistribuée de SafeLink doit rester libre. Police Plus
+Jakarta Sans sous SIL Open Font License 1.1 ; icônes Phosphor sous
+licence MIT.

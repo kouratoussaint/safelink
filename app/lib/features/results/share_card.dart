@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
@@ -319,7 +320,7 @@ class VerdictShareCard extends StatelessWidget {
                   )
                 else
                   line(
-                    Icons.check_circle_outline,
+                    SafeIcons.checkCircle,
                     theme.colorScheme.primary,
                     action.description,
                   ),
@@ -514,7 +515,7 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
-            icon: const Icon(Icons.share_outlined),
+            icon: const Icon(SafeIcons.share),
             label: Text(l10n.shareImageAction),
             onPressed: _sharing ? null : _share,
           ),

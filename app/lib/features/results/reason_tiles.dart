@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/duo_icon.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
@@ -41,6 +43,9 @@ class PictoBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final danger = SafeLinkColors.of(context).danger;
+    final ink = filled
+        ? onColor(color)
+        : Theme.of(context).colorScheme.onSurface;
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
@@ -49,16 +54,21 @@ class PictoBadge extends StatelessWidget {
           children: [
             Container(
               decoration: BoxDecoration(
-                color: filled ? color : color.withValues(alpha: 0.12),
+                color: filled ? color : color.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(
-                  round ? size / 2 : size * 0.3,
+                  round ? size / 2 : size * 0.32,
                 ),
               ),
               alignment: Alignment.center,
-              child: Icon(
+              // Trait sombre (ou clair sur une couleur pleine), aplat de la
+              // couleur de la pastille.
+              child: DuoIcon(
                 icon,
-                color: filled ? onColor(color) : color,
-                size: size * 0.5,
+                color: ink,
+                accent: filled
+                    ? ink.withValues(alpha: 0.3)
+                    : color.withValues(alpha: 0.55),
+                size: size * 0.56,
               ),
             ),
             if (forbid)
@@ -70,7 +80,7 @@ class PictoBadge extends StatelessWidget {
                     color: Theme.of(context).colorScheme.surface,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.block, color: danger, size: size * 0.4),
+                  child: Icon(SafeIcons.block, color: danger, size: size * 0.4),
                 ),
               ),
           ],
@@ -157,7 +167,7 @@ class _ExplainTileState extends State<ExplainTile> {
         turns: _open ? 0.5 : 0,
         duration: duration,
         child: Icon(
-          Icons.expand_more,
+          SafeIcons.expandMore,
           color: SafeLinkColors.of(context).textSecondary,
         ),
       ),
@@ -239,7 +249,7 @@ class ReasonList extends StatelessWidget {
         child: Row(
           children: [
             PictoBadge(
-              icon: Icons.check_rounded,
+              icon: SafeIcons.check,
               color: SafeLinkColors.of(context).success,
             ),
             const SizedBox(width: 12),
@@ -398,7 +408,7 @@ class ActionGrid extends StatelessWidget {
                 initiallyOpen: expert,
                 flat: true,
                 badge: PictoBadge(
-                  icon: picto?.icon ?? Icons.check_circle_outline,
+                  icon: picto?.icon ?? SafeIcons.checkCircle,
                   color: color,
                   forbid: forbid,
                   filled: forbid && i == 0,
@@ -454,7 +464,7 @@ class _MoreSectionState extends State<MoreSection> {
             icon: AnimatedRotation(
               turns: _open ? 0.5 : 0,
               duration: duration,
-              child: const Icon(Icons.expand_more),
+              child: const Icon(SafeIcons.expandMore),
             ),
             label: Text(_open ? l10n.moreHide : l10n.moreShow),
             onPressed: () => setState(() => _open = !_open),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/help/help_widgets.dart';
@@ -30,32 +31,32 @@ class PrivacyScreen extends ConsumerWidget {
               title: l10n.privacyPhoneTitle,
               children: [
                 PictoRow(
-                  icon: Icons.sms_outlined,
+                  icon: SafeIcons.sms,
                   color: colors.success,
                   text: l10n.privacyPhone1,
                 ),
                 PictoRow(
-                  icon: Icons.history,
+                  icon: SafeIcons.history,
                   color: colors.success,
                   text: l10n.privacyPhone2,
                 ),
                 PictoRow(
-                  icon: Icons.tune,
+                  icon: SafeIcons.tune,
                   color: colors.success,
                   text: l10n.privacyPhone3,
                 ),
                 PictoRow(
-                  icon: Icons.qr_code_scanner_rounded,
+                  icon: SafeIcons.qrCode,
                   color: colors.success,
                   text: l10n.privacyPhoneCamera,
                 ),
                 PictoRow(
-                  icon: Icons.screenshot_outlined,
+                  icon: SafeIcons.screenshot,
                   color: colors.success,
                   text: l10n.privacyPhoneCapture,
                 ),
                 PictoRow(
-                  icon: Icons.android_outlined,
+                  icon: SafeIcons.android,
                   color: colors.success,
                   text: l10n.privacyPhoneApk,
                 ),
@@ -65,35 +66,35 @@ class PrivacyScreen extends ConsumerWidget {
               title: l10n.privacySentTitle,
               children: [
                 PictoRow(
-                  icon: Icons.dns_outlined,
+                  icon: SafeIcons.dns,
                   color: primary,
                   text: l10n.privacySentDns,
                 ),
                 PictoRow(
-                  icon: Icons.event_outlined,
+                  icon: SafeIcons.event,
                   color: primary,
                   text: l10n.privacySentRegistry,
                 ),
                 if (google) ...[
                   PictoRow(
-                    icon: Icons.fingerprint,
+                    icon: SafeIcons.fingerprint,
                     color: primary,
                     text: l10n.privacySentSafeBrowsing,
                   ),
                   PictoRow(
-                    icon: Icons.photo_camera_outlined,
+                    icon: SafeIcons.camera,
                     color: primary,
                     text: l10n.privacySentPhoto,
                   ),
                 ],
                 PictoRow(
-                  icon: Icons.alt_route,
+                  icon: SafeIcons.route,
                   color: primary,
                   text: l10n.privacySentShort,
                 ),
                 if (ref.watch(dataPublicKeyProvider).isNotEmpty)
                   PictoRow(
-                    icon: Icons.system_update_alt,
+                    icon: SafeIcons.systemUpdate,
                     color: primary,
                     text: l10n.privacySentData,
                   ),
@@ -117,25 +118,25 @@ class PrivacyScreen extends ConsumerWidget {
               title: l10n.privacyNeverTitle,
               children: [
                 PictoRow(
-                  icon: Icons.person_off_outlined,
+                  icon: SafeIcons.personOff,
                   color: colors.danger,
                   forbid: true,
                   text: l10n.privacyNever1,
                 ),
                 PictoRow(
-                  icon: Icons.sms_outlined,
+                  icon: SafeIcons.sms,
                   color: colors.danger,
                   forbid: true,
                   text: l10n.privacyNever2,
                 ),
                 PictoRow(
-                  icon: Icons.sell_outlined,
+                  icon: SafeIcons.tag,
                   color: colors.danger,
                   forbid: true,
                   text: l10n.privacyNever3,
                 ),
                 PictoRow(
-                  icon: Icons.flag_outlined,
+                  icon: SafeIcons.flag,
                   color: colors.danger,
                   forbid: true,
                   text: l10n.privacyNever4,
@@ -146,20 +147,20 @@ class PrivacyScreen extends ConsumerWidget {
               title: l10n.privacyPermissionTitle,
               children: [
                 PictoRow(
-                  icon: Icons.wifi,
+                  icon: SafeIcons.wifi,
                   color: primary,
                   text: l10n.privacyPermission,
                 ),
                 PictoRow(
-                  icon: Icons.code,
+                  icon: SafeIcons.code,
                   color: primary,
                   text: l10n.privacyOpenSource,
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.info_outline),
+                  leading: const Icon(SafeIcons.info),
                   title: Text(l10n.settingsAboutTile),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(SafeIcons.chevronRight),
                   onTap: () => context.goBelow(AppRoutes.aboutSegment),
                 ),
               ],

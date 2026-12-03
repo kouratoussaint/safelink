@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -102,7 +103,7 @@ class _StepRow extends StatelessWidget {
     };
     final indicator = switch (state) {
       StepStatus.pending => Icon(
-        Icons.radio_button_unchecked_rounded,
+        SafeIcons.radioUnchecked,
         key: const ValueKey(StepStatus.pending),
         size: 24,
         color: colors.textSecondary,
@@ -119,7 +120,7 @@ class _StepRow extends StatelessWidget {
         ),
       ),
       StepStatus.done => Icon(
-        Icons.check_circle_rounded,
+        SafeIcons.checkCircle,
         key: const ValueKey(StepStatus.done),
         size: 24,
         color: colors.success,

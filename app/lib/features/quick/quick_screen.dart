@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/speech/speaker.dart';
@@ -266,7 +267,7 @@ class _Panel extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(SafeIcons.close),
                     tooltip: l10n.quickClose,
                     onPressed: onClose,
                   ),
@@ -353,10 +354,10 @@ class _QuickRefusal extends StatelessWidget {
     final colors = SafeLinkColors.of(context);
     final (icon, body) = switch (content) {
       SharedNothing(sensitive: true) => (
-        Icons.lock_outline,
+        SafeIcons.lock,
         l10n.shareClipboardSecret,
       ),
-      _ => (Icons.content_paste_off_outlined, l10n.shareClipboardEmpty),
+      _ => (SafeIcons.pasteEmpty, l10n.shareClipboardEmpty),
     };
     final title = l10n.shareEmptyTitle;
     return _Blocks(
@@ -431,7 +432,7 @@ class _QuickAnalysis extends ConsumerWidget {
         children: [
           ExcludeSemantics(
             child: Icon(
-              Icons.error_outline,
+              SafeIcons.error,
               size: 48,
               color: theme.colorScheme.primary,
             ),
@@ -449,7 +450,7 @@ class _QuickAnalysis extends ConsumerWidget {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(SafeIcons.refresh),
             label: Text(l10n.analysisRetry),
             onPressed: retry,
           ),
@@ -645,7 +646,7 @@ class _QuickResult extends ConsumerWidget {
           ),
         FilledButton.tonalIcon(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          icon: const Icon(Icons.open_in_full_rounded),
+          icon: const Icon(SafeIcons.openInFull),
           label: Text(l10n.quickOpenInApp),
           onPressed: onOpenInApp,
         ),
@@ -694,7 +695,7 @@ class _Destination extends StatelessWidget {
         child: Row(
           children: [
             PictoBadge(
-              icon: Icons.visibility_off_outlined,
+              icon: SafeIcons.visibilityOff,
               color: theme.colorScheme.primary,
             ),
             const SizedBox(width: 12),
@@ -712,7 +713,7 @@ class _Destination extends StatelessWidget {
       child: MergeSemantics(
         child: Row(
           children: [
-            PictoBadge(icon: Icons.alt_route, color: color),
+            PictoBadge(icon: SafeIcons.route, color: color),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

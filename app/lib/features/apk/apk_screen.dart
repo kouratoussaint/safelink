@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
@@ -60,11 +62,11 @@ class _ApkScreenState extends ConsumerState<ApkScreen> {
             : switch (ref.watch(apkCheckProvider(request))) {
                 AsyncData(:final value) => switch (value) {
                   ApkCheckOutcome(inspection: ApkTooLarge()) => _ApkMessage(
-                    icon: Icons.sd_card_alert_outlined,
+                    icon: SafeIcons.sdCardAlert,
                     title: l10n.apkTooLargeTitle,
                     body: l10n.apkTooLargeBody,
                     action: FilledButton.icon(
-                      icon: const Icon(Icons.folder_open_outlined),
+                      icon: const Icon(SafeIcons.folderOpen),
                       label: Text(l10n.apkPickAnother),
                       onPressed: _pick,
                     ),
@@ -79,22 +81,22 @@ class _ApkScreenState extends ConsumerState<ApkScreen> {
                       onPickAnother: _pick,
                     ),
                   ApkCheckOutcome() => _ApkMessage(
-                    icon: Icons.error_outline,
+                    icon: SafeIcons.error,
                     title: l10n.analysisErrorTitle,
                     body: l10n.analysisErrorBody,
                     action: FilledButton.icon(
-                      icon: const Icon(Icons.folder_open_outlined),
+                      icon: const Icon(SafeIcons.folderOpen),
                       label: Text(l10n.apkPickAnother),
                       onPressed: _pick,
                     ),
                   ),
                 },
                 AsyncError() => _ApkMessage(
-                  icon: Icons.error_outline,
+                  icon: SafeIcons.error,
                   title: l10n.analysisErrorTitle,
                   body: l10n.analysisErrorBody,
                   action: FilledButton.icon(
-                    icon: const Icon(Icons.refresh),
+                    icon: const Icon(SafeIcons.refresh),
                     label: Text(l10n.analysisRetry),
                     onPressed: () => ref.invalidate(apkCheckProvider(request)),
                   ),
@@ -120,14 +122,8 @@ class _ApkIntro extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Center(
-          child: PictoBadge(
-            icon: Icons.android_outlined,
-            color: theme.colorScheme.primary,
-            size: 72,
-          ),
-        ),
-        const SizedBox(height: 16),
+        const Center(child: Illustration(Illustrations.fakeApp, width: 132)),
+        const SizedBox(height: 12),
         Semantics(
           header: true,
           child: Text(
@@ -145,7 +141,7 @@ class _ApkIntro extends StatelessWidget {
         const SizedBox(height: 24),
         Center(
           child: FilledButton.icon(
-            icon: const Icon(Icons.folder_open_outlined),
+            icon: const Icon(SafeIcons.folderOpen),
             label: Text(l10n.apkPickButton),
             onPressed: onPick,
           ),
@@ -268,7 +264,7 @@ class ApkResultView extends ConsumerWidget {
       title: l10n.sectionNotChecked,
       children: [
         BulletList(
-          icon: Icons.info_outline,
+          icon: SafeIcons.info,
           items: [for (final l in result.limitations) l.description],
         ),
       ],
@@ -319,7 +315,7 @@ class ApkResultView extends ConsumerWidget {
           MoreSection(children: [limits]),
         if (facts != null)
           OutlinedButton.icon(
-            icon: const Icon(Icons.share_outlined),
+            icon: const Icon(SafeIcons.share),
             label: Text(l10n.shareImageButton),
             onPressed: () =>
                 showShareCardSheet(context, ShareCardData.ofApk(result, l10n)),
@@ -327,7 +323,7 @@ class ApkResultView extends ConsumerWidget {
         if (onPickAnother case final pick?)
           Center(
             child: OutlinedButton.icon(
-              icon: const Icon(Icons.folder_open_outlined),
+              icon: const Icon(SafeIcons.folderOpen),
               label: Text(l10n.apkPickAnother),
               onPressed: pick,
             ),
@@ -360,7 +356,7 @@ class ApkIdentityCard extends StatelessWidget {
       if (facts.versionName case final version?) l10n.apkVersion(version),
       if (size != null) l10n.apkSizeMb(apkMegabytes(size)),
     ].join(' · ');
-    final fallback = PictoBadge(icon: Icons.android_outlined, color: color);
+    final fallback = PictoBadge(icon: SafeIcons.android, color: color);
     final icon = this.icon;
     return SoftCard(
       child: Semantics(

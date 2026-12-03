@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
@@ -173,7 +174,7 @@ class SignalTile extends StatelessWidget {
 
 /// Liste à puces simple.
 class BulletList extends StatelessWidget {
-  const new({required this.items, this.icon = Icons.circle, super.key});
+  const new({required this.items, this.icon = SafeIcons.circle, super.key});
 
   final List<String> items;
   final IconData icon;
@@ -195,7 +196,7 @@ class BulletList extends StatelessWidget {
                   child: ExcludeSemantics(
                     child: Icon(
                       icon,
-                      size: icon == Icons.circle ? 8 : 20,
+                      size: icon == SafeIcons.circle ? 8 : 20,
                       color: theme.colorScheme.primary,
                     ),
                   ),
@@ -251,7 +252,7 @@ class TechnicalDetailsSection extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         title: Text(l10n.sectionTechnical),
-        leading: const ExcludeSemantics(child: Icon(Icons.code)),
+        leading: const ExcludeSemantics(child: Icon(SafeIcons.code)),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         // Valeurs copiables par appui long, sans transformer chaque ligne
