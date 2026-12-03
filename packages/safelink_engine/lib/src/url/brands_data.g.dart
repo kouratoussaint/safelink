@@ -833,6 +833,10 @@ const embeddedBrands = <Brand>[
     ],
     keywords: ['google'],
     tokens: [],
+    androidApps: [
+      'com.google.android.gms',
+      'com.google.android.googlequicksearchbox',
+    ],
     sources: [
       BrandSource(
         kind: BrandSourceKind.wikidata,
@@ -854,6 +858,16 @@ const embeddedBrands = <Brand>[
           'google.it',
           'google.nl',
         ],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=com.google.android.gms',
+        domains: ['google.com'],
+      ),
+      BrandSource(
+        kind: BrandSourceKind.googlePlay,
+        url: 'https://play.google.com/store/apps/details?id=com.google.android.googlequicksearchbox',
+        domains: ['google.com'],
       ),
     ],
     verifiedOn: '2026-11-27',

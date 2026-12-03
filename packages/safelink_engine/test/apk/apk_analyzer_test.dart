@@ -334,6 +334,9 @@ void main() {
           ('Orange Money Bonus Gratuit', 'com.bonus.gratuit', 'orange'),
           ('Moov Money', 'bf.moov.bonus', 'moov_africa'),
           ('Coris Money V2', 'com.coris.money', 'coris_bank'),
+          // Déguisement relevé par la BCLCC le 02/12/2026.
+          ('Google Play Service', 'com.android.play.update', 'google'),
+          ('Google Play Services', 'com.google.services.sys', 'google'),
           // « ρ » grec à la place du « p ».
           ('WhatsAρp', 'com.wa', 'whatsapp'),
         ]) {
@@ -364,6 +367,8 @@ void main() {
           ('Orange Max it', 'com.orange.myorange.ocm'),
           ('MOOV MONEY BF', 'bf.moovmoney.hwmm'),
           ('Coris Money V2', 'com.m2i.corismoney'),
+          ('Google Play services', 'com.google.android.gms'),
+          ('Google', 'com.google.android.googlequicksearchbox'),
         ]) {
           final r = analyze(named(label, packageName));
           expect(r.verdict, ApkVerdict.suspiciousApk, reason: label);
@@ -385,6 +390,8 @@ void main() {
           named('Orange Max it', 'com.orange.faux'),
           named('Moov Money TG', 'com.tlc.moovmoney.tg'),
           named('Moov Money Agent', 'bf.moov.agent'),
+          named('Google Play Store', 'com.android.vending'),
+          named('Google Maps', 'com.google.android.apps.maps'),
           // Marque sans applis connues.
           named('Ecobank Mobile', 'com.ecobank.faux'),
           // Marque citée par le seul nom du fichier, souvent changé.

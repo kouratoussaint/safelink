@@ -1,6 +1,20 @@
 {
   "scams": [
     {
+      "id": "fausses-applis-films",
+      "title": "Fausses applis de films ou de « Google Play Service »",
+      "summary": "Des applis reçues par Xender, Bluetooth ou une publicité se font passer pour des applis de films gratuits ou pour un service Google. Une fois installées, elles lisent vos SMS et vos codes, voient votre écran et vident votre compte Mobile Money à distance. Plus de 100 victimes et plus de 44 millions F CFA perdus. Installez seulement depuis le Play Store ; en cas de doute, mode avion puis BCLCC.",
+      "signs": [
+        "L’appli demande l’accès à vos SMS",
+        "Un SMS est annoncé mais n’apparaît pas dans la boîte",
+        "La batterie se vide vite et le téléphone chauffe",
+        "Des opérations que vous n’avez pas faites",
+        "Les réglages se ferment tout seuls"
+      ],
+      "since": "2026-12-02",
+      "source": "BCLCC, 2 décembre 2026"
+    },
+    {
       "id": "fausse-video-investissement",
       "title": "Fausse vidéo d’une ministre pour un investissement",
       "summary": "Une vidéo truquée par intelligence artificielle imite une ministre : elle présente une plateforme d’investissement comme soutenue par l’État et promet des gains en une semaine. C’est faux : le but est de prendre votre argent.",

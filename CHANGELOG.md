@@ -6,6 +6,16 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Alerte « applis malveillantes » et fausses applis Google
+
+- Arnaque du moment (BCLCC, 2 décembre 2026, validée par le porteur) :
+  fausses applis de films ou de « Google Play Service » reçues par Xender,
+  Bluetooth ou une publicité, qui lisent les SMS et vident les comptes
+  Mobile Money (plus de 100 victimes, plus de 44 millions F CFA).
+- Une appli nommée « Google Play Service(s) » ou « Google » sans
+  l'identifiant des services Google Play ou de l'appli Google est une
+  « Fausse appli de marque ».
+
 ### Ajouté — Fausses applis d'Orange, Moov Africa et Coris Bank
 
 - Applis officielles ajoutées, d'après les fiches Google Play données par
