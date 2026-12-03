@@ -103,13 +103,64 @@ void main() {
         l10n.verdictNoObviousSignals,
         l10n.verdictInconclusiveMessage,
         l10n.verdictInvalidMessage,
+        l10n.verdictCautionApk,
         l10n.subtitleNoKnownThreat,
         l10n.subtitleNoObviousSignals,
+        l10n.heroNothingObvious,
+        l10n.heroWellDone,
+        l10n.simpleNoKnownThreat,
+        l10n.simpleNoObviousSignals,
+        l10n.simpleCombinedNothingObvious,
+        l10n.simpleCautionApk,
+        l10n.voiceLevelNothing,
+        l10n.helpLegendNothing,
+        l10n.homeSubtitle,
+        l10n.onboardingMissionBody,
+        l10n.onboardingLimitsTitle,
+        l10n.onboardingLimitsBody,
+        l10n.aboutDisclaimer,
+        l10n.summaryFooter,
+        l10n.cardTagline,
       ].join(' ').toLowerCase();
-      for (final forbidden in ['100 %', 'sans danger', 'fiable', 'sécurisé']) {
+      for (final forbidden in [
+        '100 %',
+        '100%',
+        'sans danger',
+        'sans risque',
+        'aucun risque',
+        'fiable',
+        'sécurisé',
+        'en sécurité',
+        'protégé',
+      ]) {
         expect(all, isNot(contains(forbidden)), reason: forbidden);
       }
-      expect(l10n.subtitleNoKnownThreat, contains('ne garantit pas'));
+      // Quand rien n'est trouvé, la phrase dit aussi sa limite.
+      for (final text in [
+        l10n.subtitleNoKnownThreat,
+        l10n.subtitleNoObviousSignals,
+        l10n.simpleNoKnownThreat,
+        l10n.simpleNoObviousSignals,
+        l10n.simpleCombinedNothingObvious,
+        l10n.simpleCautionApk,
+        l10n.voiceLevelNothing,
+        l10n.helpLegendNothing,
+      ]) {
+        expect(
+          text,
+          anyOf([
+            contains('garantie'),
+            contains('ne prouve pas'),
+            contains('vérifiez d’abord'),
+            contains('arrêtez-vous'),
+            contains('attentif'),
+            contains('seulement si'),
+          ]),
+          reason: text,
+        );
+      }
+      expect(l10n.aboutDisclaimer, contains('ne garantit pas'));
+      expect(l10n.onboardingLimitsTitle, contains('pas une garantie'));
     });
 
     test('chaque niveau a une icône et un libellé distincts', () {

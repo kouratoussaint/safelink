@@ -102,6 +102,7 @@ void main() {
     );
     await history.analyzeLink(tester, 'https://lefaso.net/');
     expect(find.text('Menace connue détectée'), findsOneWidget);
+    await flow.scrollTo(tester, find.text('Faux site probable'));
     expect(find.text('Faux site probable'), findsOneWidget);
     await flow.scrollTo(tester, find.text('Google Safe Browsing'));
     expect(find.text('Signalé comme dangereux'), findsOneWidget);

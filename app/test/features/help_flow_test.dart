@@ -135,10 +135,7 @@ void main() {
       ]) {
         await flow.scrollTo(tester, find.text(word));
       }
-      await flow.scrollTo(
-        tester,
-        find.text('Ce que SafeLink ne peut pas faire'),
-      );
+      await flow.scrollTo(tester, find.text('Bon à savoir : ses limites'));
       // Plus d'exemples inventés, ni dans l'aide ni sur l'accueil.
       expect(find.textContaining('xemple'), findsNothing);
       await flow.pressBack(tester);

@@ -367,7 +367,7 @@ void main() {
         shareSource: FakeShareSource([const SharedFiles(SharedFileKind.other)]),
       );
       expect(
-        find.text('SafeLink ne vérifie pas encore les fichiers.'),
+        find.text('SafeLink ne vérifie pas encore ce type de fichier.'),
         findsOneWidget,
       );
     });

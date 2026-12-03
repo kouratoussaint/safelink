@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/duo_icon.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
+import 'package:safelink/core/theme/brand_palette.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/onboarding/onboarding_controller.dart';
 import 'package:safelink/features/online/online_controller.dart';
@@ -54,7 +56,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         illustration: Illustrations.hero,
         title: l10n.onboardingMissionTitle,
         body: l10n.onboardingMissionBody,
-        points: [l10n.onboardingMissionPoint1, l10n.onboardingMissionPoint2],
+        points: [
+          l10n.onboardingMissionPoint1,
+          l10n.onboardingMissionPoint2,
+          l10n.onboardingMissionPoint3,
+        ],
+        footnote: l10n.onboardingByline,
       ),
       _OnboardingPage(
         illustration: Illustrations.unknown,
@@ -216,6 +223,7 @@ class _OnboardingPage extends StatelessWidget {
     required this.title,
     required this.body,
     required this.points,
+    this.footnote,
   });
 
   final Illustrations illustration;
@@ -223,12 +231,21 @@ class _OnboardingPage extends StatelessWidget {
   final String body;
   final List<String> points;
 
+  /// Petite ligne sous les points (développeur, gratuité).
+  final String? footnote;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
     final primary = theme.colorScheme.primary;
-    final speech = [title, body, ...points].map(spokenSentence).join(' ');
+    final footnote = this.footnote;
+    final speech = [
+      title,
+      body,
+      ...points,
+      ?footnote,
+    ].map(spokenSentence).join(' ');
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
       children: [
@@ -301,6 +318,33 @@ class _OnboardingPage extends StatelessWidget {
             ],
           ),
         ),
+        if (footnote != null) ...[
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ExcludeSemantics(
+                child: DuoIcon(
+                  SafeIcons.verifiedUser,
+                  size: 18,
+                  color: colors.textSecondary,
+                  accent: BrandPalette.turquoise.withValues(alpha: 0.5),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  footnote,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

@@ -53,50 +53,24 @@ void main() {
     expect(group.groupValue, ThemeMode.system);
   });
 
-  testWidgets('« À propos » affiche version, licence et dépôt', (tester) async {
+  testWidgets('« À propos » : FasoSoft, version, licence, sans le dépôt', (
+    tester,
+  ) async {
     await pumpSafeLinkApp(tester);
     await openAbout(tester);
 
     expect(appBarTitle('À propos'), findsOneWidget);
+    expect(find.text('Développeur'), findsOneWidget);
+    expect(find.text('FasoSoft'), findsOneWidget);
     expect(find.text('0.0.1 (1)'), findsOneWidget);
     expect(find.text('Build local'), findsOneWidget);
     expect(find.text('GPL-3.0-or-later (logiciel libre)'), findsOneWidget);
+    expect(find.textContaining('github.com'), findsNothing);
+    expect(find.text('Code source'), findsNothing);
     expect(
-      find.text('https://github.com/kouratoussaint/safelink'),
+      find.textContaining('ne garantit pas', findRichText: true),
       findsOneWidget,
     );
-    expect(
-      find.textContaining('ne garantit jamais', findRichText: true),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('l’adresse du dépôt est copiée, jamais ouverte', (tester) async {
-    final copied = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          final args = call.arguments as Map<Object?, Object?>;
-          copied.add(args['text']! as String);
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-
-    await pumpSafeLinkApp(tester);
-    await openAbout(tester);
-    await tester.tap(find.byTooltip('Copier l’adresse du code source'));
-    await tester.pumpAndSettle();
-
-    expect(copied, ['https://github.com/kouratoussaint/safelink']);
-    expect(find.text('Adresse copiée.'), findsOneWidget);
   });
 
   testWidgets('« À propos » : adresse de contact du projet, copiable', (

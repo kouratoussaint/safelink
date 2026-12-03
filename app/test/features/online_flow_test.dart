@@ -44,10 +44,7 @@ void main() {
       await history.analyzeLink(tester, 'https://lefaso.net/actualites');
 
       expect(find.text('Aucun danger connu détecté'), findsOneWidget);
-      expect(
-        find.text('Cela ne garantit pas que le lien soit sûr.'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Ce n’est pas une garantie'), findsOneWidget);
       await flow.scrollTo(tester, find.text('Vérifications en ligne'));
       expect(find.text('Quad9'), findsOneWidget);
       expect(find.text('Cloudflare'), findsOneWidget);
@@ -81,6 +78,10 @@ void main() {
       );
       await history.analyzeLink(tester, 'https://piege.example.com/');
       expect(find.text('Menace connue détectée'), findsOneWidget);
+      await flow.scrollTo(
+        tester,
+        find.textContaining('signalé comme site malveillant'),
+      );
       expect(
         find.textContaining('signalé comme site malveillant'),
         findsOneWidget,
@@ -104,6 +105,7 @@ void main() {
       );
       await history.analyzeLink(tester, 'https://promo-neuve.com/');
       expect(find.text('Lien suspect'), findsOneWidget);
+      await flow.scrollTo(tester, find.text('Création du domaine'));
       expect(find.textContaining('(il y a 2 jours)'), findsWidgets);
     });
 

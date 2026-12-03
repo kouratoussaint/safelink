@@ -46,7 +46,7 @@ TILE = f'{PKG}/.ClipboardTileService'
 # insécables et apostrophes typographiques normalisées par norm()).
 # L'Accueil : phrase d'accroche en haut, « Plus rapide » quand il a défilé
 # (l'illustration pousse les raccourcis plus bas).
-HOME = ('SafeLink vous dit', 'Plus rapide')
+HOME = ('SafeLink cherche les signes', 'Plus rapide')
 REAL_SITE = 'Le vrai site'
 CONTENTS = 'Dans ce message'
 

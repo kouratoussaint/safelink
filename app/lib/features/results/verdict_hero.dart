@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/duo_icon.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
@@ -215,6 +217,35 @@ class _VerdictHeroState extends State<VerdictHero>
                                   letterSpacing: -0.2,
                                   height: 1.3,
                                 ),
+                    ),
+                  ],
+                  // Danger ou alerte : rassurer sur le bon réflexe.
+                  if (p.level == RiskLevel.danger ||
+                      p.level == RiskLevel.attention) ...[
+                    SizedBox(height: compact ? 6 : 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ExcludeSemantics(
+                          child: DuoIcon(
+                            SafeIcons.verifiedUser,
+                            size: 18,
+                            color: colors.textSecondary,
+                            accent: colors.success.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            l10n.heroWellDone,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                   if (widget.expert && confidence != null) ...[
