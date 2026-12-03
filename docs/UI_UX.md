@@ -244,6 +244,32 @@ montrés qu'à qui le demande.
   boutons « Coller » et « Vérifier » (les vignettes « Lien » et « Message »
   ont été remplacées par ce champ unique le 02/12/2026).
 
+## Ton des textes : rassurer sans promettre (03/12/2026)
+
+Demande du porteur du projet : des textes « plus rassurants, sans
+affirmation de sécurité à 100 % », et une présentation où cela se sent.
+
+- **SafeLink est un deuxième avis** : il aide à décider, la personne garde
+  la main. Jamais « sûr », « sans danger », « sans risque », « fiable »,
+  « protégé » ni « 100 % » pour qualifier un lien, un message ou une appli.
+- **Rien trouvé = une phrase calme, puis une limite concrète** : « Aucun
+  signe d'arnaque trouvé. Si on vous demande un code ou de l'argent,
+  vérifiez d'abord. » plutôt qu'un vague « Restez prudent quand même ».
+- **Danger ou Attention : féliciter le bon réflexe** (« Vous avez bien
+  fait de vérifier avant d'agir. ») et donner un geste simple, sans
+  affoler.
+- **« SafeLink ne peut pas conclure »** plutôt que « Impossible de
+  savoir ».
+- **Victime** : « Ce n'est pas votre faute » avant « Agissez vite ».
+- **Présentation** : « Un deuxième avis, pas une garantie » (au lieu de
+  « Ce que SafeLink ne peut pas promettre »), « vérifier, ce n'est pas
+  cliquer », « Vos messages restent chez vous », et « Gratuit et sans
+  publicité · Une appli de FasoSoft ».
+- Contrôle automatique : `result_summary_test.dart` (« aucun libellé ne
+  promet la sécurité ») refuse ces mots dans les verdicts, phrases simples,
+  voix, aide, présentation et « À propos », et exige une limite dans chaque
+  phrase « rien trouvé ».
+
 ## Analyse et résultats
 
 - Première ouverture : trois étapes (mission, limites, confidentialité),

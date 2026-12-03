@@ -48,9 +48,9 @@ elle veut être citée dans « À propos », et sous quel nom.
 | 3 | `hero_attention` | Attention ! |
 | 4 | `level_attention` | SafeLink a trouvé des signes suspects. |
 | 5 | `hero_uncertain` | Prudence |
-| 6 | `level_uncertain` | SafeLink ne peut pas savoir si c’est sûr. |
+| 6 | `level_uncertain` | SafeLink ne peut pas conclure. |
 | 7 | `hero_nothing` | Rien de suspect |
-| 8 | `level_nothing` | SafeLink n’a rien trouvé de mauvais, mais ce n’est jamais une garantie. |
+| 8 | `level_nothing` | SafeLink n’a trouvé aucun signe d’arnaque. Restez attentif à ce qu’on vous demande. |
 | 9 | `hero_unreadable` | Illisible |
 | 10 | `level_unreadable` | SafeLink ne sait pas vérifier ceci. |
 
@@ -69,7 +69,7 @@ elle veut être citée dans « À propos », et sous quel nom.
 | 19 | `act_do_not_dial` | Ne composez pas le code |
 | 20 | `act_do_not_pay` | Ne payez rien |
 | 21 | `act_report_and_block` | Bloquez l’envoyeur |
-| 22 | `act_stay_alert` | Restez prudent |
+| 22 | `act_stay_alert` | Restez attentif |
 | 23 | `act_stay_official` | Restez sur l’application officielle |
 | 24 | `act_paste_message` | Collez le message reçu |
 | 25 | `act_apk_do_not_install` | N’installez pas |

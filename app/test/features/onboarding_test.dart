@@ -39,23 +39,26 @@ void main() {
     expect(find.text('Vérifiez avant de cliquer'), findsOneWidget);
     expect(find.text('Étape 1 sur 4'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-
-    await tapButton(tester, 'Suivant');
-    expect(find.text('Ce que SafeLink ne peut pas promettre'), findsOneWidget);
     expect(
-      find.textContaining(
-        'Un résultat sans signalement n’est pas une preuve de fiabilité',
-      ),
+      find.text('Gratuit et sans publicité · Une appli de FasoSoft'),
       findsOneWidget,
     );
 
     await tapButton(tester, 'Suivant');
+    expect(find.text('Un deuxième avis, pas une garantie'), findsOneWidget);
     expect(
-      find.text('Vos données restent sur votre téléphone'),
+      find.textContaining('Une arnaque toute nouvelle peut passer inaperçue'),
       findsOneWidget,
     );
     expect(
-      find.textContaining('seul ce qui est utile est envoyé'),
+      find.textContaining('vérifier, ce n’est pas cliquer'),
+      findsOneWidget,
+    );
+
+    await tapButton(tester, 'Suivant');
+    expect(find.text('Vos messages restent chez vous'), findsOneWidget);
+    expect(
+      find.textContaining('seul le strict nécessaire est envoyé'),
       findsOneWidget,
     );
 

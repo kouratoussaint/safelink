@@ -206,7 +206,10 @@ void main() {
       expect(inCard, isNot(contains('21 43')));
       expect(inCard, isNot(contains('Envoyez le code')));
       expect(inCard, isNot(contains('login')));
-      expect(inCard, contains('SafeLink, gratuit et sans publicité.'));
+      expect(
+        inCard,
+        contains('SafeLink par FasoSoft, gratuit et sans publicité.'),
+      );
     });
 
     testWidgets('menu de partage indisponible : expliqué', (tester) async {

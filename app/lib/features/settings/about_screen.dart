@@ -11,10 +11,9 @@ import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart' show DataBundle;
 
-/// « À propos » : version, révision, contact, licence et code source.
-///
-/// L'adresse du dépôt est affichée et copiable, mais jamais ouverte
-/// automatiquement.
+/// « À propos » : développeur, version, révision, données, licence, contact
+/// et licences des composants. L'adresse du dépôt n'est pas affichée
+/// (demande du porteur du projet, 03/12/2026).
 class AboutScreen extends ConsumerWidget {
   const new({super.key});
 
@@ -57,6 +56,10 @@ class AboutScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             GroupedCard(
               children: [
+                _InfoTile(
+                  label: l10n.aboutDeveloperLabel,
+                  value: l10n.aboutDeveloperValue,
+                ),
                 _InfoTile(label: l10n.aboutVersionLabel, value: version),
                 _InfoTile(label: l10n.aboutRevisionLabel, value: revision),
                 _InfoTile(
@@ -71,23 +74,6 @@ class AboutScreen extends ConsumerWidget {
                 _InfoTile(
                   label: l10n.aboutLicenseLabel,
                   value: l10n.aboutLicenseValue,
-                ),
-                ListTile(
-                  title: Text(l10n.aboutSourceLabel),
-                  subtitle: const SelectableText(sourceRepositoryUrl),
-                  trailing: IconButton(
-                    icon: const Icon(SafeIcons.copy),
-                    tooltip: l10n.aboutCopySource,
-                    onPressed: () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      await Clipboard.setData(
-                        const ClipboardData(text: sourceRepositoryUrl),
-                      );
-                      messenger.showSnackBar(
-                        SnackBar(content: Text(l10n.aboutSourceCopied)),
-                      );
-                    },
-                  ),
                 ),
                 if (ref.watch(contactAddressProvider) case final contact?)
                   ListTile(

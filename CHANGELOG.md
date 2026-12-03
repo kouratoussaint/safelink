@@ -6,6 +6,21 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — Textes plus rassurants, développeur FasoSoft
+
+- Ton des textes : rassurer sans jamais promettre la sécurité. Présentation
+  (« Un deuxième avis, pas une garantie », « vérifier, ce n'est pas
+  cliquer », « Vos messages restent chez vous »), Accueil, verdicts
+  (« Aucun signe d'arnaque trouvé » suivi d'une limite concrète), aide,
+  fiche « Déjà piégé ? » (« Ce n'est pas votre faute »).
+- Sous un verdict Danger ou Attention : « Vous avez bien fait de vérifier
+  avant d'agir. »
+- « À propos » : développeur FasoSoft ; l'adresse du dépôt n'est plus
+  affichée. Présentation et image partagée : « Une appli de FasoSoft ».
+- Corrigé : « À propos » citait encore les polices Poppins et Inter ;
+  l'aide parlait d'un bouton « Analyser » (c'est « Vérifier ») ; le
+  partage d'un fichier disait que SafeLink ne vérifie aucun fichier.
+
 ### Modifié — Nouveau design « Lumière illustrée »
 
 - Illustrations dessinées pour SafeLink : Accueil, verdict (une par

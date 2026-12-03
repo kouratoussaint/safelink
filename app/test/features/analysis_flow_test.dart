@@ -341,7 +341,10 @@ void main() {
       await analyze(tester, 'Vérifier');
       expect(find.text('Aucun indice évident relevé'), findsOneWidget);
       expect(
-        find.text('Cela ne prouve pas que le message soit honnête.'),
+        find.text(
+          'Aucun procédé d’arnaque courant n’a été repéré, ce qui ne prouve '
+          'pas que le message soit honnête.',
+        ),
         findsOneWidget,
       );
       await scrollTo(tester, find.text('Aucun lien dans ce message.'));

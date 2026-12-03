@@ -133,7 +133,13 @@ void main() {
     await tester.tap(find.text('Choisir le fichier APK'));
     await tester.pumpAndSettle();
     // Mode simple : la phrase simple, jamais « sûr ».
-    expect(find.text('Rien de grave vu, mais restez prudent.'), findsOneWidget);
+    expect(
+      find.text(
+        'Aucun pouvoir dangereux trouvé. Installez-la seulement si vous '
+        'savez d’où elle vient.',
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('sûr'), findsNothing);
     await flow.scrollTo(tester, find.text('Hors du Play Store'));
     await flow.scrollTo(tester, find.text('Passez par le Play Store'));
