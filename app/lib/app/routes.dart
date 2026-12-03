@@ -14,6 +14,9 @@ abstract final class AppRoutes {
   /// Vérification d'un fichier APK reçu.
   static const apk = '/accueil/apk';
 
+  /// Vérification des applis installées (« Mes applis »).
+  static const apps = '/accueil/applis';
+
   /// Lecture d'une capture d'écran.
   static const capture = '/accueil/capture';
 

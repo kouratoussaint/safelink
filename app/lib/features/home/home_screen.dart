@@ -353,6 +353,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  GroupedCard(
+                    children: [
+                      CardRow(
+                        leading: const PictoBadge(
+                          icon: SafeIcons.apps,
+                          color: BrandPalette.turquoise,
+                          size: 46,
+                        ),
+                        title: l10n.homeAppsTitle,
+                        subtitle: l10n.homeAppsSubtitle,
+                        onTap: () => context.go(AppRoutes.apps),
+                      ),
+                    ],
+                  ),
                   const LatestScamAlert(),
                 ],
               ),

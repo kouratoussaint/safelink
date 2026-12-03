@@ -46,6 +46,16 @@
       dans « Installer des applis inconnues ».
     -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!--
+      « Mes applis » (ADR 0024) : voir les applis installées pour dire d'où
+      elles viennent et quels pouvoirs elles ont, seulement quand
+      l'utilisateur lance la vérification. Rien n'est envoyé. Google Play
+      réserve cette permission aux applis de sécurité (déclaration à faire
+      dans la Play Console).
+    -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
     <uses-feature
         android:name="android.hardware.camera.any"
         android:required="false"

@@ -6,6 +6,19 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — « Mes applis » : vérification des applis installées (ADR 0024)
+
+- Accueil › « Vérifier mes applis » : SafeLink regarde d'où vient chaque
+  appli installée (Google Play, magasin du fabricant, ou fichier reçu, et
+  par quelle appli) et quels pouvoirs sont actifs (accessibilité,
+  administrateur, lecture des SMS et des notifications). Rapport :
+  « Dangereuses probables », « Suspectes », « À vérifier », « Sans signe
+  d'arnaque » ; fiche de chaque appli avec ses raisons et les réglages
+  Android à ouvrir (désinstaller, couper l'accessibilité, retirer
+  l'administration).
+- Tout reste sur le téléphone ; rien n'est enregistré. Permission ajoutée :
+  `QUERY_ALL_PACKAGES`. Moteur : règles `apps-1.0.0`.
+
 ### Modifié — Textes plus rassurants, développeur FasoSoft
 
 - Ton des textes : rassurer sans jamais promettre la sécurité. Présentation

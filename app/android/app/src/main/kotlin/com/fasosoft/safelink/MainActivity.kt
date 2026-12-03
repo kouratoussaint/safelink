@@ -107,6 +107,24 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(messenger, APPS_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "scan" -> fileWorker.execute {
+                    val report = try {
+                        AppScanner.scan(this)
+                    } catch (e: RuntimeException) {
+                        null
+                    }
+                    mainThread.post { result.success(report) }
+                }
+                "openApp" -> result.success(
+                    call.argument<String>("package")?.let { AppScanner.openAppSettings(this, it) } ?: false,
+                )
+                "openAccessibility" -> result.success(AppScanner.openAccessibilitySettings(this))
+                "openSecurity" -> result.success(AppScanner.openSecuritySettings(this))
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(messenger, CAPTURE_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "pick" -> pickImage(result)
@@ -569,6 +587,7 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_NOTIFICATIONS = 42
         private const val REQUEST_PICK_APK = 43
         private const val APK_CHANNEL = "com.fasosoft.safelink/apk"
+        private const val APPS_CHANNEL = "com.fasosoft.safelink/applis"
         private const val REQUEST_PICK_IMAGE = 44
         private const val CAPTURE_CHANNEL = "com.fasosoft.safelink/capture"
         private const val OUTGOING_CHANNEL = "com.fasosoft.safelink/outgoing"

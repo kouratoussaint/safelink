@@ -29,3 +29,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0021](0021-messages-anglais.md) | Messages en anglais | Accepté (lot H) |
 | [0022](0022-voix-langues-nationales.md) | Voix en langues nationales | Accepté (lot H) |
 | [0023](0023-mises-a-jour.md) | Mises à jour de SafeLink depuis l'appli | Accepté |
+| [0024](0024-mes-applis.md) | « Mes applis » : vérification des applis installées | Accepté |
