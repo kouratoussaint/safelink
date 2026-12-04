@@ -281,7 +281,14 @@ void main() {
     await scrollSheet(tester, find.text('CN=Movie, O=Box'));
     expect(find.textContaining('ab12cd34'), findsOneWidget);
     await scrollSheet(tester, find.text('Autorisations accordées (2)'));
-    expect(find.text('READ_SMS\nRECEIVE_SMS'), findsOneWidget);
+    // Mot simple d'abord, nom Android entre parenthèses.
+    expect(
+      find.text(
+        'Lire vos SMS, donc vos codes (READ_SMS)\n'
+        'Lire vos SMS, donc vos codes (RECEIVE_SMS)',
+      ),
+      findsOneWidget,
+    );
 
     await scrollSheet(tester, find.text('Copier la fiche'));
     await tester.tap(find.text('Copier la fiche'));
@@ -289,7 +296,7 @@ void main() {
     expect(find.text('Fiche de l’appli copiée.'), findsOneWidget);
     expect(copied.single, startsWith('Movie Box\n'));
     expect(copied.single, contains('Identifiant$_nbsp: com.movie.box.free'));
-    expect(copied.single, contains('READ_SMS, RECEIVE_SMS'));
+    expect(copied.single, contains('(READ_SMS)'));
   });
 
   testWidgets('copie de Wave signée par quelqu’un d’autre : dangereuse, '

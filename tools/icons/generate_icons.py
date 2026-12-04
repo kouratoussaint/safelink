@@ -38,6 +38,7 @@ ICONS = {
     "assignment": "clipboardText",
     "attachment": "paperclip",
     "magic": "magicWand",
+    "mic": "microphone",
     "badge": "identificationBadge",
     "block": "prohibit",
     "brokenImage": "imageBroken",

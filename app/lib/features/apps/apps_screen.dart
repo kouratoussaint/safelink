@@ -10,6 +10,7 @@ import 'package:safelink/features/apk/apk_screen.dart' show apkMegabytes;
 import 'package:safelink/features/apps/apps_history_views.dart';
 import 'package:safelink/features/apps/apps_scan.dart';
 import 'package:safelink/features/history/history_controller.dart';
+import 'package:safelink/features/results/permissions_view.dart';
 import 'package:safelink/features/results/pictograms.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/result_widgets.dart';
@@ -759,6 +760,8 @@ class _AppDetail extends ConsumerWidget {
               ),
             ),
         const SizedBox(height: 10),
+        SoftCard(child: PermissionsView(permissions: app.grantedPermissions)),
+        const SizedBox(height: 18),
         SectionTitle(l10n.appsWhatToDo),
         if (codes.contains(InstalledAppSignalCodes.accessibilityOn)) ...[
           OutlinedButton.icon(
@@ -848,14 +851,6 @@ String _android(int? api, AppLocalizations l10n) {
       : l10n.appsFileAndroid('$api', release);
 }
 
-/// Permission d'Android sans son préfixe ; les autres restent entières.
-String _shortPermission(String permission) {
-  const prefix = 'android.permission.';
-  return permission.startsWith(prefix)
-      ? permission.substring(prefix.length)
-      : permission;
-}
-
 /// Fiche de l'appli, toujours visible : identifiant, version, taille,
 /// dates et pouvoirs actifs.
 List<DetailRow> appFileRows(
@@ -925,7 +920,7 @@ List<DetailRow> appTechnicalRows(InstalledAppFacts app, AppLocalizations l10n) {
   final unknown = l10n.apkDetailUnknown;
   final granted = [
     for (final p in app.grantedPermissions.toList()..sort())
-      _shortPermission(p),
+      permissionDetail(p, l10n),
   ];
   final sha = app.certificateSha256;
   return [
