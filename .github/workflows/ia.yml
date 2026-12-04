@@ -1,0 +1,58 @@
+name: Relais IA
+
+# Relais « Avis de l'IA » (services/ia, ADR 0028) : tests à chaque
+# changement ; déploiement sur Cloudflare Workers depuis main, seulement si
+# les secrets CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID existent (créés
+# par le porteur). Sans eux, rien n'est déployé et l'appli n'affiche pas
+# d'avis de l'IA.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - services/ia/**
+      - .github/workflows/ia.yml
+  pull_request:
+    paths:
+      - services/ia/**
+      - .github/workflows/ia.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ia-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  relais:
+    name: Relais IA (tests et déploiement)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/ia
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Node.js est déjà présent sur les machines Ubuntu de GitHub.
+      - name: Tests
+        run: node --test
+
+      - name: Déployer sur Cloudflare
+        if: >-
+          github.event_name != 'pull_request' &&
+          github.ref == 'refs/heads/main' &&
+          github.repository == 'kouratoussaint/safelink'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Secrets Cloudflare absents : relais non déployé."
+            exit 0
+          fi
+          npx --yes wrangler@4 deploy

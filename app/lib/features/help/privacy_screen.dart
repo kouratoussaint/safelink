@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/help/help_widgets.dart';
 import 'package:safelink/features/online/online_controller.dart';
@@ -23,6 +24,8 @@ class PrivacyScreen extends ConsumerWidget {
     final colors = SafeLinkColors.of(context);
     final primary = theme.colorScheme.primary;
     final google = ref.watch(googleEnabledProvider);
+    // Avis de l’IA possible dans cette version (ADR 0028).
+    final ai = ref.watch(aiRelayUrlProvider).isNotEmpty;
     final fromPlayStore = ref.watch(installedBuildProvider).fromPlayStore;
     final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
     return Scaffold(
@@ -37,7 +40,7 @@ class PrivacyScreen extends ConsumerWidget {
                 PictoRow(
                   icon: SafeIcons.sms,
                   color: colors.success,
-                  text: l10n.privacyPhone1,
+                  text: ai ? l10n.privacyPhone1Ai : l10n.privacyPhone1,
                 ),
                 PictoRow(
                   icon: SafeIcons.history,
@@ -72,7 +75,7 @@ class PrivacyScreen extends ConsumerWidget {
               ],
             ),
             HelpSection(
-              title: l10n.privacySentTitle,
+              title: ai ? l10n.privacySentTitleAi : l10n.privacySentTitle,
               children: [
                 PictoRow(
                   icon: SafeIcons.dns,
@@ -101,6 +104,12 @@ class PrivacyScreen extends ConsumerWidget {
                   color: primary,
                   text: l10n.privacySentShort,
                 ),
+                if (ai)
+                  PictoRow(
+                    icon: SafeIcons.magic,
+                    color: primary,
+                    text: l10n.privacySentAi,
+                  ),
                 if (ref.watch(dataPublicKeyProvider).isNotEmpty)
                   PictoRow(
                     icon: SafeIcons.systemUpdate,

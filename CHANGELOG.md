@@ -6,6 +6,16 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Avis de l'IA (ADR 0028)
+
+- Après la vérification d'un lien ou d'un message (et d'une capture), une
+  IA (Gemma de Google, sur Cloudflare Workers AI) donne un deuxième avis :
+  résumé, ce qu'elle remarque, ce qu'elle conseille. Activé par défaut,
+  mais rien n'est envoyé avant « D'accord » sur l'information ; numéros,
+  codes et valeurs privées masqués ; jamais plus doux que l'analyse ;
+  réglage « Avis de l'IA ». Relais `services/ia`, déployé par le workflow
+  « Relais IA » quand les secrets Cloudflare existent.
+
 ### Corrigé — « Vérifier mes applis » qui semblait ne rien faire
 
 - « Vérification des applis… » s'affiche dès l'appui : le dernier rapport

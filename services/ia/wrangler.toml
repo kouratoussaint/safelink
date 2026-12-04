@@ -1,0 +1,23 @@
+# Relais « Avis de l'IA » de SafeLink (ADR 0028). Déployé par la CI
+# (.github/workflows/ia.yml) quand les secrets CLOUDFLARE_API_TOKEN et
+# CLOUDFLARE_ACCOUNT_ID existent ; jamais à la main avec une clé copiée.
+name = "safelink-ia"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Aucun journal : ni contenu, ni adresse IP, ni réponse.
+[observability]
+enabled = false
+
+[ai]
+binding = "AI"
+
+[vars]
+MODEL = "@cf/google/gemma-4-26b-a4b-it"
+
+# 10 avis par minute et par adresse IP au plus (protection du quota gratuit).
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "2026120401"
+simple = { limit = 10, period = 60 }

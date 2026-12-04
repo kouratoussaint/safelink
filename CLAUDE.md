@@ -16,7 +16,8 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 3. Contrôles locaux avant chaque PR :
    - `cd app && flutter gen-l10n && flutter analyze --fatal-infos && dart format --set-exit-if-changed lib test && flutter test` ;
    - `cd packages/safelink_engine && dart analyze --fatal-infos && dart test` ;
-   - `python3 tools/generate_brands.py --check`.
+   - `python3 tools/generate_brands.py --check` ;
+   - `cd services/ia && node --test` (relais « Avis de l'IA »).
 4. Le code utilise la syntaxe Dart récente : constructeurs `const new(...)`, éléments null-aware `?x`, raccourcis par point. Riverpod 3.5, go_router 18, material_ui.
 
 ## 3. Façon de travailler (consignes du porteur, toujours valables)
@@ -41,12 +42,12 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 
 ## 5. État au 04/12/2026
 - Version `0.1.0` (pubspec) ; règles de confidentialité en ligne : https://fasosoft.com/projets/safelink/confidentialite.html (lien dans l'écran Confidentialité, page autorisée dans `OfficialPages` et `OutgoingShare.kt`).
-- `main` : PR n° 124 « Vérifier mes applis réactif » ; avant : n° 123 « Autorisations en mots simples » ; avant : n° 122 « Fausse alerte de virus » (`MSG_FAKE_ALERT`) ; avant : n° 121 « Cadres précis sur les captures » ; avant : n° 120 « Historique de Mes applis, capture annotée, partage » (ADR 0027) ; avant : n° 119 « Recherche épinglée dans Mes applis » ; avant : n° 118 « Signature de Coris Money » ; avant : n° 117 « Recherche dans Mes applis, signatures relevées » ; avant : n° 116 « Signature comparée aux applis officielles » (ADR 0026) ; avant : n° 115 « Fiche détaillée dans Mes applis » ; avant : n° 114 « Adresse de confidentialité corrigée (projets) » ; avant : n° 113 « Confidentialité en ligne et version 0.1.0 » ; avant : n° 112 « Version du Play Store » (ADR 0025). Avant : n° 111 mémoire de reprise ; n° 110 « Mes applis » (ADR 0024, `QUERY_ALL_PACKAGES`) ; n° 109 textes rassurants et FasoSoft ; n° 108 design « Lumière illustrée ».
+- `main` : PR n° 125 « Avis de l'IA » (ADR 0028, Gemma sur Cloudflare) ; avant : n° 124 « Vérifier mes applis réactif » ; avant : n° 123 « Autorisations en mots simples » ; avant : n° 122 « Fausse alerte de virus » (`MSG_FAKE_ALERT`) ; avant : n° 121 « Cadres précis sur les captures » ; avant : n° 120 « Historique de Mes applis, capture annotée, partage » (ADR 0027) ; avant : n° 119 « Recherche épinglée dans Mes applis » ; avant : n° 118 « Signature de Coris Money » ; avant : n° 117 « Recherche dans Mes applis, signatures relevées » ; avant : n° 116 « Signature comparée aux applis officielles » (ADR 0026) ; avant : n° 115 « Fiche détaillée dans Mes applis » ; avant : n° 114 « Adresse de confidentialité corrigée (projets) » ; avant : n° 113 « Confidentialité en ligne et version 0.1.0 » ; avant : n° 112 « Version du Play Store » (ADR 0025). Avant : n° 111 mémoire de reprise ; n° 110 « Mes applis » (ADR 0024, `QUERY_ALL_PACKAGES`) ; n° 109 textes rassurants et FasoSoft ; n° 108 design « Lumière illustrée ».
 - Version Play : canal `play` + `SAFELINK_STORE=play` → ni mise à jour intégrée ni `REQUEST_INSTALL_PACKAGES` ; workflow « Paquet Play Store » (`play.yml`) produit l'AAB en artefact. Les APK de développement gardent la mise à jour.
 - Dossier de publication Google Play : doc Claude https://claude.ai/artifact/3Pue9dV958qvGsmLXiHWhG. Liste des phrases des voix (à jour) : https://claude.ai/artifact/3Xj9GXx3HRxrcomeDckrJc.
 - Google Play : version 0.1.0 (build 8) **envoyée en examen le 04/12/2026** ; secrets de la clé d'envoi en place, le workflow « Paquet Play Store » produit un AAB `-envoi`. Les changements suivants iront dans la prochaine version Play (numéro de version à augmenter avant l'envoi : 0.1.1 ou 0.2.0).
 - Certificats officiels (ADR 0026) : WhatsApp, WhatsApp Business, Facebook, Facebook Lite (APKMirror) ; Orange Max it, MOOV MONEY BF, MyMOOV, Coris Money, Wave (ancienne clé APKMirror + nouvelle relevée) relevés sur le téléphone du porteur le 04/12/2026. Manque : Wave Business (« Copier la fiche », appli installée depuis Google Play).
-- Tests : appli 669, moteur 1079. Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
+- Tests : appli 680, moteur 1079, relais IA 11 (`cd services/ia && node --test`). Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
 - Règle de ton, contrôlée par `result_summary_test` : jamais « sûr / sans danger / sans risque / fiable / protégé / 100 % ». Quand rien n'est trouvé, la phrase dit aussi sa limite.
 
 ## 6. En cours / à faire
@@ -64,5 +65,6 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 4. **Idées gardées pour plus tard (porteur, 04/12/2026)** : rappel mensuel « Vérifier mes applis » (notification en option) ; quiz « Repérer l'arnaque » (une question par semaine). Autres idées proposées, sans décision : bilan du téléphone, « Qui m'appelle ? », surveillance des messages reçus (en option), notes vocales.
 5. Alerte « Arnaques du moment » `fausse-alerte-virus` rédigée le 04/12/2026 (règle `MSG_FAKE_ALERT` livrée, PR n° 122) : en attente de la validation du porteur avant publication dans `scams.json`.
 6. Autres pistes : signature de Wave Business (voir section 5) ; documentation et Data safety (#32) ; audit et accessibilité (#33) ; contrôle « Licences (pub.dev) » en échec (non requis).
-7. Page de confidentialité en ligne à mettre à jour par le porteur (historique de Mes applis, image partagée) avant la prochaine version Play (ADR 0027).
+7. Page de confidentialité en ligne à mettre à jour par le porteur (historique de Mes applis, image partagée, avis de l'IA) avant la prochaine version Play (ADR 0027, 0028) ; Data safety : déclarer messages et liens envoyés (masqués) au prestataire, traités temporairement.
+9. **Avis de l'IA (ADR 0028)** : en attente du porteur — compte Cloudflare, secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`, variable `SAFELINK_AI_URL` (procédure `services/ia/README.md`), puis workflow « Relais IA ». Sans eux, la fonction reste éteinte.
 8. Rappels Play Store : déclarer `QUERY_ALL_PACKAGES` (appli de sécurité) et le service au premier plan de la bulle ; Safe Browsing réservé à un usage non commercial.

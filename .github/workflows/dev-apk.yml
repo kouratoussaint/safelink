@@ -85,10 +85,14 @@ jobs:
           # Clé d'API Google (Safe Browsing, photo des pages). Absente : ces
           # services sont simplement désactivés dans l'APK (ADR 0011).
           SAFELINK_GOOGLE_API_KEY: ${{ secrets.SAFELINK_GOOGLE_API_KEY }}
+          # Adresse du relais « Avis de l'IA » (ADR 0028), variable du dépôt
+          # (pas un secret). Absente : pas d'avis de l'IA dans l'APK.
+          SAFELINK_AI_URL: ${{ vars.SAFELINK_AI_URL }}
         run: |
           flutter pub get --enforce-lockfile
           flutter build apk --release --split-per-abi \
             --dart-define=SAFELINK_GOOGLE_API_KEY="$SAFELINK_GOOGLE_API_KEY" \
+            --dart-define=SAFELINK_AI_URL="$SAFELINK_AI_URL" \
             --target-platform android-arm,android-arm64 \
             --dart-define=SAFELINK_GIT_SHA="${GITHUB_SHA::7}" \
             --dart-define=SAFELINK_CHANNEL=dev \

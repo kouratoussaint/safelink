@@ -65,6 +65,17 @@ HTTPS.
   passe, code) n'est jamais lu. Un fichier partagé n'est jamais ouvert,
   sauf un APK, lu sans être installé ni exécuté, et une image, dont le
   texte est lu sur le téléphone.
+- **Avis de l'IA** (si la version en dispose et que la vérification en
+  ligne est activée ; activé par défaut, mais rien n'est envoyé avant que
+  vous ayez lu l'information et répondu « D'accord ») : le lien ou le
+  message vérifié est envoyé au relais de SafeLink chez Cloudflare, où le
+  modèle Gemma (Google) donne un deuxième avis. Les numéros de téléphone,
+  codes, adresses e-mail et valeurs privées des liens sont masqués avant
+  l'envoi ; les indices trouvés par SafeLink sont joints. Cloudflare ne
+  garde pas le contenu et ne s'en sert pas pour entraîner une IA ; le
+  relais n'écrit rien dans ses journaux. L'avis n'est pas enregistré dans
+  l'historique. Réglage « Avis de l'IA » pour l'arrêter
+  ([ADR 0028](adr/0028-avis-ia.md)).
 - Aucune vente ni aucun partage de vos données. Quand vous partagez
   vous-même l'image d'un résultat, elle montre le verdict, les raisons, les
   gestes et ce qui a été vérifié : le lien (valeurs privées de ses

@@ -9,6 +9,7 @@ import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/speech/voice.dart';
+import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/apps/apps_scan.dart';
@@ -34,6 +35,7 @@ import 'package:safelink/features/update/update_platform.dart';
 import 'package:safelink_engine/safelink_engine.dart' show DataBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_ai.dart';
 import 'fake_apk.dart';
 import 'fake_apps.dart';
 import 'fake_capture.dart';
@@ -100,6 +102,8 @@ Future<SharedPreferences> pumpSafeLinkApp(
   FakeQrScanner? qrScanner,
   ApkPlatform? apkPlatform,
   AppsPlatform? appsPlatform,
+  AiTransport? aiTransport,
+  String aiRelayUrl = '',
   DateTime Function()? appsClock,
   CapturePlatform? capturePlatform,
   QrImageReader? captureQrReader,
@@ -149,6 +153,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
               ),
         ),
         googleApiKeyProvider.overrideWithValue(googleKey),
+        // Pas d'avis de l'IA sauf demande, jamais de vraie connexion.
+        aiRelayUrlProvider.overrideWithValue(aiRelayUrl),
+        aiTransportProvider.overrideWithValue(aiTransport ?? FakeAiTransport()),
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
         voicePlayerProvider.overrideWithValue(voicePlayer ?? FakeVoicePlayer()),
         voiceRecordingsProvider.overrideWith(
