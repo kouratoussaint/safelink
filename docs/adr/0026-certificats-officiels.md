@@ -31,8 +31,9 @@ certificat à celle de l'appli officielle tranche dans les deux sens.
   (`d6388837…91e9`), et la clé actuelle de Wave (`d85ddd07…ce26`) : Wave a
   changé de clé, l'ancienne (APKMirror) est dans l'historique de
   signature ; les deux sont gardées, car un fichier APK récent ne montre
-  que la nouvelle. Sans données pour l'instant : Wave Business,
-  Coris Money, Telegram (plusieurs signatures officielles), Google
+  que la nouvelle. Coris Money (`a6a8c183…653a`) relevé de la même façon
+  plus tard le même jour. Sans données pour l'instant : Wave Business,
+  Telegram (plusieurs signatures officielles), Google
   (applis du système).
 - **Comparaison** : `Brand.signatureOf` → `unknown`, `official` ou
   `different`. Une appli installée compare son certificat actuel et ses

@@ -227,6 +227,16 @@
       "android_apps": [
         "com.m2i.corismoney"
       ],
+      "android_certificates": {
+        "com.m2i.corismoney": [
+          {
+            "sha256": "a6a8c183b3f2e46ebf5b1019c25a63dfad9452a463b109fab7df061c7633653a",
+            "source": "https://play.google.com/store/apps/details?id=com.m2i.corismoney",
+            "method": "relevé sur un téléphone, appli installée depuis Google Play (« Copier la fiche » de Mes applis)",
+            "verified_on": "2026-12-04"
+          }
+        ]
+      },
       "sources": [
         {
           "url": "https://www.brvm.org/fr/emetteurs/societes-cotees/coris-bank-international",

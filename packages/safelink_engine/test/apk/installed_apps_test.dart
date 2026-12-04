@@ -125,7 +125,7 @@ void main() {
     });
 
     group('signature comparée à l’appli officielle', () {
-      test('relevés du téléphone du porteur : Max it, Moov, MyMOOV', () {
+      test('relevés du téléphone du porteur : Max it, Moov, MyMOOV, Coris', () {
         for (final (package, sha) in [
           (
             'com.orange.myorange.ocm',
@@ -138,6 +138,10 @@ void main() {
           (
             'com.mobiblanc.myonatel',
             'd6388837e2b0487b2c878946e9ffa275a0fbebf914520b6821515637976891e9',
+          ),
+          (
+            'com.m2i.corismoney',
+            'a6a8c183b3f2e46ebf5b1019c25a63dfad9452a463b109fab7df061c7633653a',
           ),
         ]) {
           final r = check(
@@ -228,8 +232,8 @@ void main() {
       test('signature inconnue de SafeLink : comme avant', () {
         final r = check(
           const InstalledAppFacts(
-            packageName: 'com.m2i.corismoney',
-            label: 'Coris Money',
+            packageName: 'com.wave.business',
+            label: 'Wave Business',
             certificateSha256: other,
           ),
         );
