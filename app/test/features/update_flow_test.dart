@@ -72,6 +72,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Installer des applis inconnues'), findsNothing);
     expect(find.textContaining('annonce des mises à jour'), findsNothing);
+    await flow.scrollTo(tester, find.textContaining('signées par le projet'));
     expect(find.textContaining('signées par le projet'), findsOneWidget);
   });
 

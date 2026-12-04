@@ -100,6 +100,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   FakeQrScanner? qrScanner,
   ApkPlatform? apkPlatform,
   AppsPlatform? appsPlatform,
+  DateTime Function()? appsClock,
   CapturePlatform? capturePlatform,
   QrImageReader? captureQrReader,
   OutgoingSharePlatform? outgoingShare,
@@ -167,7 +168,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
         appsPlatformProvider.overrideWithValue(
           appsPlatform ?? FakeAppsPlatform(),
         ),
-        appsClockProvider.overrideWithValue(() => DateTime(2026, 12, 3, 22)),
+        appsClockProvider.overrideWithValue(
+          appsClock ?? () => DateTime(2026, 12, 3, 22),
+        ),
         capturePlatformProvider.overrideWithValue(
           capturePlatform ?? FakeCapturePlatform(),
         ),

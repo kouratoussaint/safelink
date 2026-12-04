@@ -23,7 +23,11 @@ import java.io.IOException
  *
  * Réponse : `status` (`ok`, `unreadable`, `tooLarge`) et, si `ok`, `text`
  * (texte brut lu, peut-être vide), `confidence` (0 à 100), `path` (copie
- * de l'image), `width`, `height`. Rien n'est écrit dans les journaux.
+ * de l'image), `width`, `height` et `words` : chaque mot lu, dans l'ordre
+ * de lecture, avec sa ligne et sa position dans l'image (`l`, `t`, `r`, `b`
+ * en pixels de l'image lue, qui peut être réduite : `width` et `height`
+ * sont ceux de cette image). SafeLink s'en sert pour marquer les passages
+ * suspects sur la capture. Rien n'est écrit dans les journaux.
  */
 internal object CaptureReader {
     /** Taille maximale copiée : une capture pèse quelques centaines de Ko. */
@@ -31,6 +35,9 @@ internal object CaptureReader {
 
     /** Plus grand côté lu : au-delà, l'image est réduite. */
     private const val MAX_SIDE = 3200
+
+    /** Mots placés au plus : une capture en compte quelques centaines. */
+    private const val MAX_WORDS = 3000
 
     private const val DIRECTORY = "capture"
     private const val LANGUAGE = "fra"
@@ -57,12 +64,13 @@ internal object CaptureReader {
                 ?: return mapOf("status" to "tooLarge")
             val bitmap = decode(file) ?: return mapOf("status" to "unreadable")
             try {
-                val (text, confidence) = recognize(context, bitmap)
+                val (text, confidence, words) = recognize(context, bitmap)
                 keep = true
                 return mapOf(
                     "status" to "ok",
                     "text" to text,
                     "confidence" to confidence,
+                    "words" to words,
                     "path" to file.absolutePath,
                     "width" to bitmap.width,
                     "height" to bitmap.height,
@@ -97,8 +105,11 @@ internal object CaptureReader {
         return BitmapFactory.decodeFile(file.path, options)
     }
 
-    /** Texte lu et confiance moyenne de Tesseract. */
-    private fun recognize(context: Context, bitmap: Bitmap): Pair<String, Int> {
+    /** Texte lu, confiance moyenne de Tesseract et mots placés. */
+    private fun recognize(
+        context: Context,
+        bitmap: Bitmap,
+    ): Triple<String, Int, List<Map<String, Any>>> {
         val api = TessBaseAPI()
         try {
             if (!api.init(modelFolder(context).path, LANGUAGE, TessBaseAPI.OEM_LSTM_ONLY)) {
@@ -107,10 +118,47 @@ internal object CaptureReader {
             api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
             api.setImage(bitmap)
             val text = api.getUTF8Text() ?: ""
-            return text to api.meanConfidence().coerceIn(0, 100)
+            return Triple(text, api.meanConfidence().coerceIn(0, 100), words(api))
         } finally {
             api.recycle()
         }
+    }
+
+    /**
+     * Mots lus, dans l'ordre de lecture : texte, numéro de ligne, position
+     * et confiance. Liste vide si Tesseract ne donne pas le détail.
+     */
+    private fun words(api: TessBaseAPI): List<Map<String, Any>> {
+        val iterator = api.resultIterator ?: return emptyList()
+        val words = ArrayList<Map<String, Any>>()
+        try {
+            iterator.begin()
+            var line = -1
+            do {
+                if (iterator.isAtBeginningOf(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)) line++
+                val word = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_WORD)
+                    ?.trim().orEmpty()
+                if (word.isEmpty() || words.size >= MAX_WORDS) continue
+                val box = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_WORD)
+                words.add(
+                    mapOf(
+                        "text" to word,
+                        "line" to maxOf(line, 0),
+                        "l" to box.left,
+                        "t" to box.top,
+                        "r" to box.right,
+                        "b" to box.bottom,
+                        "c" to iterator.confidence(TessBaseAPI.PageIteratorLevel.RIL_WORD)
+                            .toInt().coerceIn(0, 100),
+                    ),
+                )
+            } while (iterator.next(TessBaseAPI.PageIteratorLevel.RIL_WORD))
+        } catch (e: RuntimeException) {
+            return emptyList()
+        } finally {
+            iterator.delete()
+        }
+        return words
     }
 
     /**

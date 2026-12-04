@@ -9,6 +9,7 @@ import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/capture/annotated_capture.dart';
 import 'package:safelink/features/feedback/false_result.dart';
 import 'package:safelink/features/online/short_links.dart';
 import 'package:safelink/features/results/checklist.dart';
@@ -292,6 +293,7 @@ class MessageResultView extends ConsumerWidget {
     this.online = OnlineStatus.notRequested,
     this.onRetry,
     this.header = const [],
+    this.afterVerdict = const [],
     this.footer = const [],
     super.key,
   });
@@ -301,6 +303,9 @@ class MessageResultView extends ConsumerWidget {
 
   /// Éléments ajoutés en haut.
   final List<Widget> header;
+
+  /// Éléments ajoutés juste sous le verdict (capture annotée).
+  final List<Widget> afterVerdict;
 
   final CombinedResult result;
 
@@ -363,6 +368,7 @@ class MessageResultView extends ConsumerWidget {
         ),
       ),
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
+      ...afterVerdict,
       if (extraction != null &&
           message.verdict != MessageVerdict.invalidMessage)
         MessageContentsCard(extraction: extraction),
@@ -519,9 +525,13 @@ class _LinkTile extends StatelessWidget {
 /// Actions en bas d'un résultat : copier le résumé expurgé, nouvelle
 /// analyse.
 class ResultActions extends StatelessWidget {
-  const new({required this.outcome, super.key});
+  const new({required this.outcome, this.request, super.key});
 
   final AnalysisOutcome outcome;
+
+  /// Demande vérifiée : son texte et sa capture vont dans l'image à
+  /// partager.
+  final AnalysisRequest? request;
 
   @override
   Widget build(BuildContext context) {
@@ -534,10 +544,21 @@ class ResultActions extends StatelessWidget {
           OutlinedButton.icon(
             icon: const Icon(SafeIcons.share),
             label: Text(l10n.shareImageButton),
-            onPressed: () => showShareCardSheet(
-              context,
-              ShareCardData.ofOutcome(outcome, l10n),
-            ),
+            onPressed: () {
+              final outcome = this.outcome;
+              final capture = request?.capture;
+              showShareCardSheet(
+                context,
+                ShareCardData.ofOutcome(
+                  outcome,
+                  l10n,
+                  text: request?.text,
+                  capture: capture != null && outcome is MessageOutcome
+                      ? annotateCapture(capture, request!.text, outcome, l10n)
+                      : null,
+                ),
+              ).ignore();
+            },
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(

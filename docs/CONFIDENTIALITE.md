@@ -19,9 +19,12 @@ l'écran Confidentialité).
 - **Les captures d'écran** que vous faites vérifier (choisies dans
   « Vérifier une capture d'écran » ou partagées vers SafeLink) : copiées
   dans un dossier privé, leur texte est lu sur le téléphone (Tesseract,
-  sans ML Kit, [ADR 0017](adr/0017-lecture-captures.md)), puis la copie est
-  effacée. Le texte lu vous est montré ; il n'est vérifié que si vous le
-  demandez, comme un message collé.
+  sans ML Kit, [ADR 0017](adr/0017-lecture-captures.md)), avec la place de
+  chaque mot, puis la copie est effacée. Le texte lu est vérifié comme un
+  message collé et le résultat montre la capture, passages suspects
+  marqués ; vous pouvez corriger le texte lu. L'image reste en mémoire le
+  temps du résultat : elle n'est ni enregistrée ni envoyée
+  ([ADR 0027](adr/0027-capture-annotee-partage-historique-applis.md)).
 - **Les fichiers APK** que vous faites vérifier (choisis dans « Vérifier un
   fichier APK » ou partagés vers SafeLink) : copiés dans un dossier privé
   de SafeLink, lus par Android sans être installés, puis effacés aussitôt.
@@ -29,9 +32,13 @@ l'écran Confidentialité).
   ([ADR 0016](adr/0016-verification-apk.md)).
 - **La liste de vos applis**, lue seulement quand vous touchez « Vérifier
   mes applis » : d'où vient chaque appli, quels pouvoirs elle a, sa
-  version, sa taille et l'empreinte de son certificat de signature. Le
-  rapport reste en mémoire jusqu'à la fermeture de SafeLink ; rien n'est
-  envoyé ni enregistré ([ADR 0024](adr/0024-mes-applis.md)).
+  version, sa taille et l'empreinte de son certificat de signature. Rien
+  n'est envoyé ([ADR 0024](adr/0024-mes-applis.md)). Si l'historique est
+  activé, chaque vérification y est enregistrée, chiffrée sur le
+  téléphone : applis signalées et changements depuis la précédente ; seul
+  le dernier rapport complet est gardé, pour être rouvert et comparé au
+  suivant. « Effacer l'historique » efface tout
+  ([ADR 0027](adr/0027-capture-annotee-partage-historique-applis.md)).
 
 ## Ce qui est envoyé pour vérifier un lien
 
@@ -59,9 +66,11 @@ HTTPS.
   sauf un APK, lu sans être installé ni exécuté, et une image, dont le
   texte est lu sur le téléphone.
 - Aucune vente ni aucun partage de vos données. Quand vous partagez
-  vous-même l'image d'un résultat, elle ne contient ni le texte du message,
-  ni le chemin d'un lien, ni un numéro complet : seulement le verdict, le
-  nom du site ou de l'appli, les raisons et les gestes.
+  vous-même l'image d'un résultat, elle montre le verdict, les raisons, les
+  gestes et ce qui a été vérifié : le lien (valeurs privées de ses
+  paramètres masquées), le message, la capture annotée ou l'identifiant de
+  l'appli. L'image n'a aucun lien cliquable, et vous pouvez retirer ce qui
+  a été vérifié avant de partager (« Montrer ce qui a été vérifié »).
 - Rien n'est signalé à votre place. « Signaler l'arnaque » ouvre, après
   confirmation, la page officielle de Google ou d'Alerte-BCLCC dans votre
   navigateur, avec l'adresse du lien sans ses paramètres : c'est vous qui

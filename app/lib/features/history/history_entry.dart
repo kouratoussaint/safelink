@@ -85,11 +85,35 @@ UrlVerdict urlVerdictOf(String code) =>
 MessageVerdict messageVerdictOf(String code) =>
     MessageVerdict.values.firstWhere((verdict) => verdict.code == code);
 
-/// Partie chiffrée d'une vérification : domaine, liens et raisons.
+/// Nature d'une vérification enregistrée.
+enum HistoryKind {
+  /// Un lien.
+  link,
+
+  /// Un message (ou une capture lue) et ses liens.
+  message,
+
+  /// Les applis installées (« Mes applis »).
+  apps;
+
+  /// Nature d'une demande d'analyse.
+  static HistoryKind of(AnalysisKind kind) => switch (kind) {
+    AnalysisKind.link => link,
+    AnalysisKind.message => message,
+  };
+}
+
+/// Partie chiffrée d'une vérification : domaine, liens et raisons ; pour
+/// « Mes applis », le résumé du rapport.
 @immutable
 final class HistoryDetails {
   /// Crée le détail.
-  const new({required this.domain, required this.links, required this.signals});
+  const new({
+    required this.domain,
+    required this.links,
+    required this.signals,
+    this.apps,
+  });
 
   /// Détail relu depuis le stockage.
   factory decode(String source) {
@@ -106,6 +130,10 @@ final class HistoryDetails {
             in (json['signals']! as List).cast<Map<String, Object?>>())
           StoredSignal.fromJson(signal),
       ],
+      apps: switch (json['apps']) {
+        final Map<String, Object?> apps => AppsSummary.fromJson(apps),
+        _ => null,
+      },
     );
   }
 
@@ -118,10 +146,14 @@ final class HistoryDetails {
   /// Indices relevés, sans extraits.
   final List<StoredSignal> signals;
 
+  /// Résumé d'une vérification des applis.
+  final AppsSummary? apps;
+
   /// Tous les domaines cités, pour la recherche.
   Iterable<String> get domains => [
     ?domain,
     for (final link in links) ?link.domain,
+    if (apps case final apps?) ...apps.names,
   ];
 
   /// Forme JSON du détail.
@@ -129,6 +161,7 @@ final class HistoryDetails {
     'domain': domain,
     'links': [for (final link in links) link.toJson()],
     'signals': [for (final signal in signals) signal.toJson()],
+    if (apps case final apps?) 'apps': apps.toJson(),
   });
 
   @override
@@ -136,11 +169,12 @@ final class HistoryDetails {
       other is HistoryDetails &&
       other.domain == domain &&
       listEquals(other.links, links) &&
-      listEquals(other.signals, signals);
+      listEquals(other.signals, signals) &&
+      other.apps == apps;
 
   @override
   int get hashCode =>
-      Object.hash(domain, Object.hashAll(links), Object.hashAll(signals));
+      Object.hash(domain, Object.hashAll(links), Object.hashAll(signals), apps);
 }
 
 /// Vérification enregistrée.
@@ -170,7 +204,7 @@ final class HistoryEntry {
         final technical = result.technicalDetails;
         return HistoryEntry(
           id: id,
-          kind: AnalysisKind.link,
+          kind: HistoryKind.link,
           level: outcome.level,
           verdictCode: result.verdict.code,
           analyzedAt: result.analyzedAt,
@@ -186,7 +220,7 @@ final class HistoryEntry {
         final message = result.message;
         return HistoryEntry(
           id: id,
-          kind: AnalysisKind.message,
+          kind: HistoryKind.message,
           level: outcome.level,
           verdictCode: message.verdict.code,
           analyzedAt: result.analyzedAt,
@@ -211,8 +245,8 @@ final class HistoryEntry {
   /// Identifiant aléatoire.
   final String id;
 
-  /// Lien ou message.
-  final AnalysisKind kind;
+  /// Lien, message ou applis.
+  final HistoryKind kind;
 
   /// Niveau de synthèse (le plus sévère pour un message et ses liens).
   final RiskLevel level;
@@ -232,7 +266,8 @@ final class HistoryEntry {
   /// Détail déchiffré ; `null` s'il ne peut plus être déchiffré.
   final HistoryDetails? details;
 
-  /// Lien complet ou texte du message, conservé seulement sur demande.
+  /// Lien complet ou texte du message, conservé seulement sur demande ;
+  /// pour « Mes applis », le rapport complet de la dernière vérification.
   final String? content;
 
   /// Vrai si le détail ne peut plus être déchiffré.
@@ -280,4 +315,311 @@ final class HistoryEntry {
   /// Ni domaine ni contenu : ils peuvent être privés.
   @override
   String toString() => 'HistoryEntry($id, ${kind.name}, $verdictCode)';
+}
+
+/// Appli signalée dans une vérification des applis.
+@immutable
+final class StoredApp {
+  /// Crée l'appli enregistrée.
+  const new({
+    required this.packageName,
+    required this.verdict,
+    this.label,
+    this.codes = const [],
+  });
+
+  /// Appli relue depuis le stockage.
+  factory fromJson(Map<String, Object?> json) => StoredApp(
+    packageName: json['package']! as String,
+    label: json['label'] as String?,
+    verdict: InstalledAppVerdict.values.firstWhere(
+      (v) => v.code == json['verdict'],
+      orElse: () => InstalledAppVerdict.toCheck,
+    ),
+    codes: [...(json['codes'] as List? ?? const []).cast<String>()],
+  );
+
+  /// Identifiant Android.
+  final String packageName;
+
+  /// Nom affiché.
+  final String? label;
+
+  /// Verdict de l'appli.
+  final InstalledAppVerdict verdict;
+
+  /// Codes des indices relevés.
+  final List<String> codes;
+
+  /// Nom à montrer : le nom de l'appli, ou son identifiant.
+  String get name => label ?? packageName;
+
+  /// Forme JSON.
+  Map<String, Object?> toJson() => {
+    'package': packageName,
+    'label': label,
+    'verdict': verdict.code,
+    'codes': codes,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is StoredApp &&
+      other.packageName == packageName &&
+      other.label == label &&
+      other.verdict == verdict &&
+      listEquals(other.codes, codes);
+
+  @override
+  int get hashCode =>
+      Object.hash(packageName, label, verdict, Object.hashAll(codes));
+}
+
+/// Nature d'un changement entre deux vérifications des applis.
+enum AppChangeKind {
+  /// Appli installée depuis la vérification précédente.
+  added,
+
+  /// Appli désinstallée depuis.
+  removed,
+
+  /// Appli dont la signature a changé : elle a été remplacée par une
+  /// autre copie (désinstallée puis réinstallée d'ailleurs).
+  signature,
+}
+
+/// Changement entre deux vérifications des applis.
+@immutable
+final class AppChange {
+  /// Crée le changement.
+  const new(this.kind, this.packageName, {this.label});
+
+  /// Changement relu depuis le stockage.
+  factory fromJson(Map<String, Object?> json) => AppChange(
+    AppChangeKind.values.byName(json['kind']! as String),
+    json['package']! as String,
+    label: json['label'] as String?,
+  );
+
+  /// Nature du changement.
+  final AppChangeKind kind;
+
+  /// Identifiant Android.
+  final String packageName;
+
+  /// Nom affiché.
+  final String? label;
+
+  /// Nom à montrer.
+  String get name => label ?? packageName;
+
+  /// Forme JSON.
+  Map<String, Object?> toJson() => {
+    'kind': kind.name,
+    'package': packageName,
+    'label': label,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppChange &&
+      other.kind == kind &&
+      other.packageName == packageName &&
+      other.label == label;
+
+  @override
+  int get hashCode => Object.hash(kind, packageName, label);
+}
+
+/// Changements depuis la vérification précédente des applis.
+@immutable
+final class AppsChanges {
+  /// Crée les changements.
+  const new({required this.since, this.changes = const [], this.updated = 0});
+
+  /// Changements relus depuis le stockage.
+  factory fromJson(Map<String, Object?> json) => AppsChanges(
+    since: DateTime.fromMillisecondsSinceEpoch(
+      json['since']! as int,
+      isUtc: true,
+    ),
+    changes: [
+      for (final c in (json['changes'] as List? ?? const []))
+        AppChange.fromJson((c as Map).cast<String, Object?>()),
+    ],
+    updated: json['updated'] as int? ?? 0,
+  );
+
+  /// Compare deux listes d'applis : installées, désinstallées, signature
+  /// changée (sans rotation de clé déclarée), mises à jour (comptées).
+  factory between(
+    List<InstalledAppFacts> previous,
+    List<InstalledAppFacts> current, {
+    required DateTime since,
+  }) {
+    final before = {for (final app in previous) app.packageName: app};
+    final now = {for (final app in current) app.packageName: app};
+    final changes = <AppChange>[];
+    var updated = 0;
+    for (final app in current) {
+      final old = before[app.packageName];
+      if (old == null) {
+        changes.add(
+          AppChange(AppChangeKind.added, app.packageName, label: app.label),
+        );
+        continue;
+      }
+      final was = old.certificateSha256;
+      final cert = app.certificateSha256;
+      if (was != null &&
+          cert != null &&
+          was != cert &&
+          !app.previousCertificatesSha256.contains(was)) {
+        changes.add(
+          AppChange(AppChangeKind.signature, app.packageName, label: app.label),
+        );
+      } else if (old.versionCode != app.versionCode ||
+          old.versionName != app.versionName) {
+        updated++;
+      }
+    }
+    for (final app in previous) {
+      if (!now.containsKey(app.packageName)) {
+        changes.add(
+          AppChange(AppChangeKind.removed, app.packageName, label: app.label),
+        );
+      }
+    }
+    // Signature changée d'abord, puis installées, puis désinstallées.
+    changes.sort((a, b) => _order(a.kind).compareTo(_order(b.kind)));
+    return AppsChanges(since: since, changes: changes, updated: updated);
+  }
+
+  static int _order(AppChangeKind kind) => switch (kind) {
+    AppChangeKind.signature => 0,
+    AppChangeKind.added => 1,
+    AppChangeKind.removed => 2,
+  };
+
+  /// Date de la vérification précédente, en UTC.
+  final DateTime since;
+
+  /// Applis installées, désinstallées ou à la signature changée.
+  final List<AppChange> changes;
+
+  /// Nombre d'applis mises à jour.
+  final int updated;
+
+  /// Vrai si rien n'a changé, mises à jour comprises.
+  bool get isEmpty => changes.isEmpty && updated == 0;
+
+  /// Changements de la nature [kind].
+  List<AppChange> of(AppChangeKind kind) => [
+    for (final c in changes)
+      if (c.kind == kind) c,
+  ];
+
+  /// Forme JSON.
+  Map<String, Object?> toJson() => {
+    'since': since.toUtc().millisecondsSinceEpoch,
+    'changes': [for (final c in changes) c.toJson()],
+    'updated': updated,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppsChanges &&
+      other.since == since &&
+      listEquals(other.changes, changes) &&
+      other.updated == updated;
+
+  @override
+  int get hashCode => Object.hash(since, Object.hashAll(changes), updated);
+}
+
+/// Résumé chiffré d'une vérification des applis : nombre d'applis,
+/// applis signalées et changements depuis la précédente.
+@immutable
+final class AppsSummary {
+  /// Crée le résumé.
+  const new({
+    required this.checked,
+    this.systemSkipped = 0,
+    this.flagged = const [],
+    this.changes,
+  });
+
+  /// Résumé relu depuis le stockage.
+  factory fromJson(Map<String, Object?> json) => AppsSummary(
+    checked: json['checked']! as int,
+    systemSkipped: json['system'] as int? ?? 0,
+    flagged: [
+      for (final a in (json['flagged'] as List? ?? const []))
+        StoredApp.fromJson((a as Map).cast<String, Object?>()),
+    ],
+    changes: switch (json['changes']) {
+      final Map<Object?, Object?> c => AppsChanges.fromJson(
+        c.cast<String, Object?>(),
+      ),
+      _ => null,
+    },
+  );
+
+  /// Résumé d'un rapport, avec les changements [changes].
+  factory ofReport(InstalledAppsReport report, {AppsChanges? changes}) =>
+      AppsSummary(
+        checked: report.results.length,
+        systemSkipped: report.systemAppsSkipped,
+        flagged: [
+          for (final r in report.results)
+            if (r.verdict != InstalledAppVerdict.nothingFound)
+              StoredApp(
+                packageName: r.facts.packageName,
+                label: r.facts.label,
+                verdict: r.verdict,
+                codes: [for (final s in r.signals) s.code],
+              ),
+        ],
+        changes: changes,
+      );
+
+  /// Applis vérifiées.
+  final int checked;
+
+  /// Applis du système, non examinées.
+  final int systemSkipped;
+
+  /// Applis signalées, les plus graves d'abord.
+  final List<StoredApp> flagged;
+
+  /// Changements depuis la vérification précédente ; `null` si c'était la
+  /// première.
+  final AppsChanges? changes;
+
+  /// Noms et identifiants cités, pour la recherche.
+  Iterable<String> get names => [
+    for (final a in flagged) ...[a.packageName, ?a.label],
+    if (changes case final c?)
+      for (final a in c.changes) ...[a.packageName, ?a.label],
+  ];
+
+  /// Forme JSON.
+  Map<String, Object?> toJson() => {
+    'checked': checked,
+    'system': systemSkipped,
+    'flagged': [for (final a in flagged) a.toJson()],
+    if (changes case final c?) 'changes': c.toJson(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppsSummary &&
+      other.checked == checked &&
+      other.systemSkipped == systemSkipped &&
+      listEquals(other.flagged, flagged) &&
+      other.changes == changes;
+
+  @override
+  int get hashCode =>
+      Object.hash(checked, systemSkipped, Object.hashAll(flagged), changes);
 }

@@ -2,6 +2,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:safelink/features/capture/capture_layout.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
@@ -24,7 +25,7 @@ enum AnalysisKind {
 @immutable
 final class AnalysisRequest {
   /// Crée une demande.
-  new(this.kind, this.text, {int? id, this.historyId})
+  new(this.kind, this.text, {int? id, this.historyId, this.capture})
     : id = id ?? DateTime.now().microsecondsSinceEpoch;
 
   /// Nature du contenu.
@@ -40,6 +41,10 @@ final class AnalysisRequest {
   /// enregistrée sous ce nom (par le panneau rapide) et ce nouvel
   /// enregistrement la remplace, sans doublon.
   final String? historyId;
+
+  /// Capture d'où le texte a été lu, pour la montrer annotée ; gardée en
+  /// mémoire seulement.
+  final CaptureAttachment? capture;
 
   @override
   bool operator ==(Object other) => other is AnalysisRequest && other.id == id;

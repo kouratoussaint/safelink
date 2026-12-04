@@ -2,7 +2,6 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
-import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/history/history_crypto.dart';
 import 'package:safelink/features/history/history_entry.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -169,7 +168,7 @@ final class SqfliteHistoryStore implements HistoryStore {
     final codes = row['signal_codes']! as String;
     return HistoryEntry(
       id: id,
-      kind: AnalysisKind.values.byName(row['content_type']! as String),
+      kind: HistoryKind.values.byName(row['content_type']! as String),
       level: RiskLevel.values.byName(row['level']! as String),
       verdictCode: row['verdict']! as String,
       analyzedAt: DateTime.fromMillisecondsSinceEpoch(

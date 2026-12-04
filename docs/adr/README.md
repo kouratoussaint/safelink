@@ -32,3 +32,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0024](0024-mes-applis.md) | « Mes applis » : vérification des applis installées | Accepté |
 | [0025](0025-version-play-store.md) | Version du Play Store sans mise à jour intégrée | Accepté |
 | [0026](0026-certificats-officiels.md) | Comparer la signature aux applis officielles | Accepté |
+| [0027](0027-capture-annotee-partage-historique-applis.md) | Capture annotée, partage de ce qui a été vérifié, historique de « Mes applis » | Accepté |

@@ -73,9 +73,41 @@ void main() {
       final ranks = [for (final r in card.reasons) r.severity.rank];
       expect(ranks, [...ranks]..sort((a, b) => b.compareTo(a)));
       expect(card.actions.length, lessThanOrEqualTo(ShareCardData.maxActions));
+      // Ce qui a été vérifié : le lien, valeurs des paramètres masquées.
+      expect(card.checkedTitle, 'Lien vérifié');
+      expect(card.checkedText, contains('orange-verif.top/login?id='));
+      expect(card.checkedText, isNot(contains('secret')));
+      expect(card.withoutChecked().hasChecked, isFalse);
     });
 
-    test('message : ni texte ni numéro complet, domaines et numéro masqué', () {
+    test('message : texte vérifié montré, valeurs des liens masquées', () {
+      final outcome = DeviceAnalysisService.analyzeNow(
+        AnalysisKind.message,
+        _scam,
+      );
+      final card = ShareCardData.ofOutcome(outcome, l10n, text: _scam);
+      expect(card.checkedTitle, 'Message vérifié');
+      expect(card.checkedText, contains('Envoyez le code reçu'));
+      expect(card.checkedText, contains('https://orange-verif.top/login'));
+      const link = 'https://orange-verif.top/login?token=abcdef123456';
+      const withToken = 'Confirmez votre compte sur $link avant ce soir.';
+      final masked = ShareCardData.ofOutcome(
+        DeviceAnalysisService.analyzeNow(AnalysisKind.message, withToken),
+        l10n,
+        text: withToken,
+      ).checkedText!;
+      expect(masked, startsWith('Confirmez votre compte sur'));
+      expect(masked, isNot(contains('abcdef123456')));
+      final long = ShareCardData.ofOutcome(
+        outcome,
+        l10n,
+        text: 'a' * 2000,
+      ).checkedText!;
+      expect(long.length, ShareCardData.maxCheckedLength + 1);
+      expect(long, endsWith('…'));
+    });
+
+    test('message : domaines et numéro masqué dans les détails', () {
       final outcome = DeviceAnalysisService.analyzeNow(
         AnalysisKind.message,
         _scam,
@@ -103,6 +135,8 @@ void main() {
         const AnalysisContext(),
       );
       final card = ShareCardData.ofApk(result, l10n);
+      expect(card.checkedTitle, 'Fichier vérifié');
+      expect(card.checkedText, contains(stealer.facts.packageName));
       expect(card.subjectTitle, 'L’appli');
       expect(card.subject, 'Orange Money Mise à jour');
       expect(card.presentation.label, 'Appli dangereuse probable');
@@ -172,8 +206,9 @@ void main() {
       await openSheet(tester);
       final texts = _texts();
       expect(texts, contains('orange-verif.top'));
-      expect(texts.join(' '), isNot(contains('token')));
-      expect(texts.join(' '), isNot(contains('login')));
+      expect(texts, contains('Lien vérifié'));
+      expect(texts.join(' '), contains('orange-verif.top/login?id='));
+      expect(texts.join(' '), isNot(contains('secret')));
       expect(find.byType(VerdictShareCard), findsOneWidget);
 
       await shareNow(tester);
@@ -186,7 +221,7 @@ void main() {
       expect(find.text('Image à partager'), findsNothing);
     });
 
-    testWidgets('message : ni texte du message ni numéro complet', (
+    testWidgets('message : texte vérifié montré, puis retiré au choix', (
       tester,
     ) async {
       await pumpSafeLinkApp(tester);
@@ -203,9 +238,21 @@ void main() {
       ].join(' | ');
       expect(inCard, contains('Message reçu'));
       expect(inCard, contains('70 •• •• 65'));
-      expect(inCard, isNot(contains('21 43')));
-      expect(inCard, isNot(contains('Envoyez le code')));
-      expect(inCard, isNot(contains('login')));
+      expect(inCard, contains('Message vérifié'));
+      expect(inCard, contains('Envoyez le code'));
+      // L'utilisateur peut retirer le message de l'image.
+      await tester.tap(find.text('Montrer ce qui a été vérifié'));
+      await tester.pumpAndSettle();
+      final without = [
+        for (final e
+            in find
+                .descendant(of: card, matching: find.byType(Text))
+                .evaluate())
+          ?(e.widget as Text).data,
+      ].join(' | ');
+      expect(without, isNot(contains('Envoyez le code')));
+      expect(without, isNot(contains('21 43')));
+      expect(without, contains('70 •• •• 65'));
       expect(
         inCard,
         contains('SafeLink par FasoSoft, gratuit et sans publicité.'),

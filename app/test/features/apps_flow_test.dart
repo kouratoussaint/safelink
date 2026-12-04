@@ -122,7 +122,18 @@ void main() {
       find.textContaining('84 applis du système n’ont pas été examinées'),
     );
 
-    await flow.scrollTo(tester, find.text('Movie Box'));
+    // Retour vers le haut de la liste.
+    await tester.scrollUntilVisible(
+      find.text('Movie Box'),
+      -200,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Movie Box'));
     await tester.pumpAndSettle();
     expect(

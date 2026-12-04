@@ -93,3 +93,11 @@ alignées (segments LOAD à 0x4000), contrôle de la CI inchangé.
 - Limites : français seulement (l'anglais attend le lot H) ; écriture
   manuscrite et photos floues mal lues ; texte des interfaces (heure,
   noms) lu avec le message, d'où le champ modifiable.
+
+## Complément du 04/12/2026 (ADR 0027)
+
+Le texte lu n'est plus montré dans une zone à relire avant la
+vérification : il est vérifié aussitôt, et le résultat montre la capture
+avec les passages suspects marqués (positions des mots données par
+Tesseract). « Corriger le texte lu » reste possible depuis le résultat.
+Voir [ADR 0027](0027-capture-annotee-partage-historique-applis.md).

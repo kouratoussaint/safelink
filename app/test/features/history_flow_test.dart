@@ -106,7 +106,7 @@ void main() {
 
       final entries = await backend.entries();
       expect(entries, hasLength(1));
-      expect(entries.single.kind, AnalysisKind.link);
+      expect(entries.single.kind, HistoryKind.link);
       expect(entries.single.content, isNull);
       expect(entries.single.details!.encode(), isNot(contains('token')));
     });
@@ -123,7 +123,7 @@ void main() {
       await analyzeMessage(tester, flow.scamMessage);
 
       final entry = (await backend.entries()).single;
-      expect(entry.kind, AnalysisKind.message);
+      expect(entry.kind, HistoryKind.message);
       expect(entry.level, RiskLevel.danger);
       expect(entry.content, isNull);
       expect(entry.details!.links.single.domain, 'orange-gain.xyz');

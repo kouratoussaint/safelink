@@ -6,7 +6,6 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
-import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_dialogs.dart';
 import 'package:safelink/features/history/history_entry.dart';
@@ -186,20 +185,33 @@ class _FilterBar extends StatelessWidget {
           Semantics(
             label: l10n.historyFilterKindLabel,
             container: true,
-            child: SegmentedButton<AnalysisKind?>(
+            child: SegmentedButton<HistoryKind?>(
               segments: [
-                ButtonSegment(value: null, label: Text(l10n.historyFilterAll)),
                 ButtonSegment(
-                  value: AnalysisKind.link,
-                  label: Text(l10n.historyFilterLinks),
+                  value: null,
+                  label: _SegmentLabel(l10n.historyFilterAll),
                 ),
                 ButtonSegment(
-                  value: AnalysisKind.message,
-                  label: Text(l10n.historyFilterMessages),
+                  value: HistoryKind.link,
+                  label: _SegmentLabel(l10n.historyFilterLinks),
+                ),
+                ButtonSegment(
+                  value: HistoryKind.message,
+                  label: _SegmentLabel(l10n.historyFilterMessages),
+                ),
+                ButtonSegment(
+                  value: HistoryKind.apps,
+                  label: _SegmentLabel(l10n.historyFilterApps),
                 ),
               ],
               selected: {filter.kind},
               showSelectedIcon: false,
+              // Quatre choix sur une ligne, même sur un petit écran.
+              style: const ButtonStyle(
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 4),
+                ),
+              ),
               onSelectionChanged: (selection) => onChanged(
                 (filter) => filter.copyWith(kind: () => selection.single),
               ),
@@ -276,6 +288,19 @@ class _FilterBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Libellé d'un choix de nature, sur une seule ligne (réduit si besoin).
+class _SegmentLabel extends StatelessWidget {
+  const new(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, softWrap: false),
+  );
 }
 
 class _EntryTile extends StatelessWidget {

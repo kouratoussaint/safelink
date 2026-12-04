@@ -85,3 +85,10 @@ activée, lecture des notifications activée, administrateur actif).
 - Un fabricant peut préinstaller des applis hors partition système (elles
   apparaissent comme installées par fichier) : « à vérifier » au pire.
 - Aucune taille ajoutée notable : le code d'analyse existait.
+
+## Complément du 04/12/2026 (ADR 0027)
+
+À la demande du porteur, le rapport est désormais gardé dans l'historique
+s'il est activé (chiffré, dernier rapport complet seulement), avec les
+changements depuis la vérification précédente. Voir
+[ADR 0027](0027-capture-annotee-partage-historique-applis.md).

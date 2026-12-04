@@ -1,12 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart';
+import 'package:safelink/features/capture/annotated_capture.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/capture/capture_screen.dart';
 import 'package:safelink/features/home/home_screen.dart';
 import 'package:safelink/features/results/result_views.dart';
 import 'package:safelink/features/share/share_screen.dart';
 import 'package:safelink/features/share/shared_content.dart';
+import 'package:safelink_engine/safelink_engine.dart' show RiskLevel;
 
 import '../capture/capture_reader_test.dart' show tesseractOutput;
 import '../helpers/fake_capture.dart';
@@ -17,8 +19,13 @@ import 'analysis_flow_test.dart' as flow;
 const _image = 'test/fixtures/capture/sms.png';
 const _nbsp = ' ';
 
-/// Capture d'un SMS d'arnaque, lue avec une bonne confiance.
-const sms = CaptureRead(text: tesseractOutput, confidence: 91, path: _image);
+/// Capture d'un SMS d'arnaque, lue avec une bonne confiance, mots placés.
+final sms = CaptureRead(
+  text: tesseractOutput,
+  confidence: 91,
+  path: _image,
+  layout: fakeLayout(tesseractOutput),
+);
 
 /// Ouvre la lecture d'une capture depuis l'accueil.
 Future<void> openCapture(WidgetTester tester) async {
@@ -42,7 +49,7 @@ Future<void> pickCapture(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('accueil → choix → texte montré, corrigé, puis vérifié', (
+  testWidgets('accueil → choix → vérifiée tout de suite, capture annotée', (
     tester,
   ) async {
     final capture = FakeCapturePlatform(images: {'content://a': sms});
@@ -62,18 +69,43 @@ void main() {
     capture.picked = 'content://a';
     await pickCapture(tester);
     expect(capture.reads, ['content://a']);
-    // Le texte lu est montré avant tout verdict.
-    expect(find.text('Texte lu dans l’image'), findsWidgets);
-    expect(
-      find.text('Corrigez une lettre mal lue avant de vérifier.'),
-      findsOneWidget,
-    );
-    expect(find.byType(MessageResultView), findsNothing);
-    expect(find.textContaining('orange-money-bonus.xyz'), findsOneWidget);
     // La copie de l'image est effacée dès la lecture.
     expect(capture.discarded, [_image]);
+    // Pas de zone de texte : le résultat s'ouvre, avec la capture annotée.
+    expect(find.byType(AnalysisScreen), findsOneWidget);
+    expect(find.byType(MessageResultView), findsOneWidget);
+    expect(find.text('Danger$_nbsp!'), findsOneWidget);
+    expect(find.text('Sur la capture'), findsOneWidget);
+    expect(find.byType(AnnotatedCapture), findsOneWidget);
+    final legend = tester.widget<CaptureMarkLegend>(
+      find.byType(CaptureMarkLegend),
+    );
+    expect(legend.marks, isNotEmpty);
+    expect(
+      [for (final m in legend.marks) m.number],
+      [for (var i = 1; i <= legend.marks.length; i++) i],
+    );
+    expect(legend.marks.map((m) => m.level), contains(RiskLevel.danger));
 
-    // Correction d'une lettre, puis vérification.
+    // Touche d'un numéro : son explication.
+    await tester.ensureVisible(find.byType(AnnotatedCapture));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(AnnotatedCapture),
+            matching: find.text('1'),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Fermer'), findsOneWidget);
+    await tester.tap(find.text('Fermer'));
+    await tester.pumpAndSettle();
+
+    // Correction du texte lu, puis nouvelle vérification avec la capture.
+    await showAndTap(tester, 'Corriger le texte lu');
+    expect(find.text('Texte lu sur la capture'), findsOneWidget);
     await tester.enterText(
       find.byType(EditableText),
       'Service client Orange : votre compte sera suspendu. Envoyez le code '
@@ -82,12 +114,12 @@ void main() {
     await tester.pumpAndSettle();
     await showAndTap(tester, 'Vérifier ce texte');
     await tester.pumpAndSettle();
-    expect(find.byType(AnalysisScreen), findsOneWidget);
     expect(find.byType(MessageResultView), findsOneWidget);
+    expect(find.text('Sur la capture'), findsOneWidget);
     expect(find.text('Danger$_nbsp!'), findsOneWidget);
   });
 
-  testWidgets('plusieurs liens : choix, titre « Capture d’écran lue »', (
+  testWidgets('plusieurs liens : vérifiés ensemble, comme un message', (
     tester,
   ) async {
     final capture = FakeCapturePlatform(
@@ -105,10 +137,10 @@ void main() {
     await pumpSafeLinkApp(tester, capturePlatform: capture);
     await openCapture(tester);
     await pickCapture(tester);
-    await showAndTap(tester, 'Vérifier ce texte');
-    await tester.pumpAndSettle();
-    expect(find.byType(ShareScreen), findsOneWidget);
-    expect(appBarTitle('Capture d’écran lue'), findsOneWidget);
+    expect(find.byType(MessageResultView), findsOneWidget);
+    // Sans mots placés, la capture est montrée sans marque.
+    expect(find.text('Sur la capture'), findsOneWidget);
+    expect(find.byType(ShareScreen), findsNothing);
   });
 
   testWidgets('QR code dans l’image : vérifié à part', (tester) async {
@@ -149,17 +181,19 @@ void main() {
     );
     await openCapture(tester);
     await pickCapture(tester);
-    expect(
+    await flow.scrollTo(
+      tester,
       find.text(
         'Ce QR code donne accès à un réseau Wi-Fi$_nbsp: rien à vérifier.',
       ),
-      findsOneWidget,
     );
     expect(find.textContaining('secret'), findsNothing);
     expect(find.text('Vérifier le QR code'), findsNothing);
   });
 
-  testWidgets('lecture difficile : invitation à relire', (tester) async {
+  testWidgets('lecture difficile : invitation à relire et corriger', (
+    tester,
+  ) async {
     final capture = FakeCapturePlatform(
       picked: 'content://flou',
       images: {
@@ -173,10 +207,14 @@ void main() {
     await pumpSafeLinkApp(tester, capturePlatform: capture);
     await openCapture(tester);
     await pickCapture(tester);
-    expect(
-      find.text('Lecture difficile$_nbsp: relisez le texte avant de vérifier.'),
-      findsOneWidget,
+    await flow.scrollTo(
+      tester,
+      find.text(
+        'Lecture difficile$_nbsp: certains mots ont peut-être été mal lus. '
+        'Comparez avec l’image et corrigez le texte si besoin.',
+      ),
     );
+    expect(find.text('Corriger le texte lu'), findsOneWidget);
   });
 
   testWidgets('rien lu, trop lourde, illisible : expliqué, autre image', (
@@ -212,7 +250,7 @@ void main() {
     capture.picked = 'content://a';
     await showAndTap(tester, 'Choisir une autre image');
     await tester.pumpAndSettle();
-    expect(find.text('Vérifier ce texte'), findsOneWidget);
+    expect(find.byType(MessageResultView), findsOneWidget);
   });
 
   testWidgets('erreur inattendue : « Réessayer »', (tester) async {
@@ -227,7 +265,7 @@ void main() {
     expect(find.text('L’analyse n’a pas abouti'), findsOneWidget);
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
-    expect(find.text('Vérifier ce texte'), findsOneWidget);
+    expect(find.byType(MessageResultView), findsOneWidget);
   });
 
   testWidgets('capture partagée depuis la galerie : lue tout de suite', (
@@ -236,8 +274,8 @@ void main() {
     final capture = FakeCapturePlatform(images: {'content://g': sms});
     final share = FakeShareSource([const SharedImage('content://g')]);
     await pumpSafeLinkApp(tester, capturePlatform: capture, shareSource: share);
-    expect(find.byType(CaptureScreen), findsOneWidget);
-    expect(find.text('Vérifier ce texte'), findsOneWidget);
+    expect(find.byType(AnalysisScreen), findsOneWidget);
+    expect(find.text('Sur la capture'), findsOneWidget);
     expect(capture.picks, 0);
     // Retour : l'accueil.
     await flow.pressBack(tester);
@@ -252,9 +290,13 @@ void main() {
       tester,
     ) async {
       final capture = FakeCapturePlatform(
-        picked: 'content://a',
+        picked: 'content://vide',
         images: {
-          'content://a': sms,
+          'content://vide': const CaptureRead(
+            text: '',
+            confidence: 0,
+            path: _image,
+          ),
           'content://lourde': const CaptureTooLarge(),
         },
       );
