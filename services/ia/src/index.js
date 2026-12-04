@@ -6,7 +6,7 @@
 // qu'à cette réponse (Workers AI : pas de conservation, pas
 // d'entraînement).
 
-import { avisDe, lireDemande, messagesPour, texteDe } from './avis.js';
+import { avisDe, formeDe, lireDemande, messagesPour, texteDe } from './avis.js';
 
 const TAILLE_MAX = 16 * 1024;
 
@@ -40,7 +40,9 @@ export default {
     try {
       sortie = await env.AI.run(env.MODEL, {
         messages: messagesPour(lu.demande),
-        max_completion_tokens: 500,
+        // Gemma 4 peut réfléchir avant de répondre : de la marge pour que
+        // la réponse elle-même ne soit pas coupée.
+        max_completion_tokens: 2000,
         temperature: 0.2,
       });
     } catch {
@@ -49,7 +51,10 @@ export default {
       return reponse(503, { erreur: 'INDISPONIBLE' });
     }
     const avis = avisDe(texteDe(sortie), lu.demande.moteur.niveau);
-    if (avis === null) return reponse(502, { erreur: 'REPONSE' });
+    if (avis === null) {
+      // Forme seulement, jamais le texte : aide à corriger le relais.
+      return reponse(502, { erreur: 'REPONSE', forme: formeDe(sortie) });
+    }
     return reponse(200, { v: 1, ...avis });
   },
 };
