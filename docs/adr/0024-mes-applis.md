@@ -58,6 +58,13 @@ activée, lecture des notifications activée, administrateur actif).
   accordées (liste) et déclarées (nombre). Bouton « Copier la fiche »
   (texte sans donnée personnelle, pour un signalement ou le support).
   Tout est lu sur le téléphone, comme le reste du rapport.
+- **Recherche** (ajout du 04/12/2026, demande du porteur : « Ajoute une
+  barre de recherche au niveau des scans des applis ») : champ « Chercher
+  une appli » sous le résumé du rapport ; cherche dans le nom et
+  l'identifiant, sans tenir compte des majuscules ni des accents, parmi
+  toutes les applis (y compris celles repliées dans « Sans signe
+  d'arnaque »), les plus graves d'abord ; « Aucune appli ne correspond » ;
+  bouton pour effacer, qui rend les sections.
 - **Permission** `QUERY_ALL_PACKAGES` (Android 11+), sans demande à
   l'utilisateur. Google Play la réserve aux applis dont c'est la fonction
   principale (antivirus, sécurité) : à déclarer dans la Play Console et à

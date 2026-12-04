@@ -337,6 +337,64 @@ void main() {
     );
   });
 
+  testWidgets('recherche : nom ou identifiant, applis repliées comprises, '
+      'aucun résultat, effacer', (tester) async {
+    final apps = FakeAppsPlatform(
+      inventory: const AppsInventory(
+        apps: [wave, movieBox, lefaso, torch],
+        systemApps: 84,
+      ),
+    );
+    await pumpSafeLinkApp(tester, appsPlatform: apps);
+    await openApps(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Vérifier mes applis'));
+    await tester.pumpAndSettle();
+
+    final field = find.widgetWithText(TextField, 'Chercher une appli');
+    await flow.scrollTo(tester, field);
+    // Lefaso.net est repliée dans « Sans signe d’arnaque » : la recherche
+    // la montre quand même.
+    expect(find.text('Lefaso.net'), findsNothing);
+    await tester.enterText(field, 'LEFASO');
+    await tester.pumpAndSettle();
+    expect(find.text('1 appli trouvée'), findsOneWidget);
+    expect(find.text('Lefaso.net'), findsOneWidget);
+    expect(find.text('Movie Box'), findsNothing);
+    expect(find.textContaining('Dangereuses probables'), findsNothing);
+
+    await tester.enterText(field, 'com.');
+    await tester.pumpAndSettle();
+    expect(find.text('3 applis trouvées'), findsOneWidget);
+
+    await tester.enterText(field, 'calculette');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Aucune appli ne correspond à «${_nbsp}calculette$_nbsp».'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Effacer la recherche'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dangereuses probables (1)'), findsOneWidget);
+    expect(find.textContaining('trouvée'), findsNothing);
+  });
+
+  test('recherche sans majuscules ni accents', () {
+    final report = InstalledAppAnalyzer().report(
+      const [
+        InstalledAppFacts(packageName: 'bf.meteo', label: 'Météo Faso'),
+        InstalledAppFacts(packageName: 'com.torch', label: 'Lampe'),
+      ],
+      systemAppsSkipped: 0,
+      scannedAt: DateTime.utc(2026, 12, 4),
+    );
+    expect(appsMatching(report.results, '  '), isNull);
+    expect(appsMatching(report.results, 'METEO')!.map((r) => r.facts.label), [
+      'Météo Faso',
+    ]);
+    expect(appsMatching(report.results, 'ampe')!.single.facts.label, 'Lampe');
+  });
+
   test('versions d’Android connues et inconnues', () {
     expect(androidRelease(24), '7.0');
     expect(androidRelease(36), '16');

@@ -25,10 +25,15 @@ certificat à celle de l'appli officielle tranche dans les deux sens.
 - **Premières données** (04/12/2026, pages de téléchargement
   d'APKMirror) : WhatsApp et WhatsApp Business (`3987d043…5d44`),
   Facebook et Facebook Lite (`e3f9e1e0…fdc1`), Wave (`d9657fa6…1339`).
-  Sans données pour l'instant : Orange Max it, MOOV MONEY BF, Moov Africa,
-  Wave Business, Coris Money (absents d'APKMirror), Telegram (plusieurs
-  signatures officielles), Google (applis du système). À compléter par
-  relevé sur un téléphone, applis installées depuis Google Play.
+  Relevés le même jour par le porteur sur son téléphone (applis
+  installées depuis Google Play, « Copier la fiche ») : Orange Max it
+  (`b67affcd…310d`), MOOV MONEY BF (`64b32cfb…d320`), MyMOOV
+  (`d6388837…91e9`), et la clé actuelle de Wave (`d85ddd07…ce26`) : Wave a
+  changé de clé, l'ancienne (APKMirror) est dans l'historique de
+  signature ; les deux sont gardées, car un fichier APK récent ne montre
+  que la nouvelle. Sans données pour l'instant : Wave Business,
+  Coris Money, Telegram (plusieurs signatures officielles), Google
+  (applis du système).
 - **Comparaison** : `Brand.signatureOf` → `unknown`, `official` ou
   `different`. Une appli installée compare son certificat actuel et ses
   certificats précédents (rotation de clé, Android 9+ :
