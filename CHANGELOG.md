@@ -9,7 +9,7 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 ### Ajouté — Règles de confidentialité en ligne, version 0.1.0
 
 - Écran Confidentialité : « Règles de confidentialité complètes » ouvre
-  https://fasosoft.com/projet/safelink/confidentialite.html dans le
+  https://fasosoft.com/projets/safelink/confidentialite.html dans le
   navigateur (seule cette adresse est autorisée).
 - Version 0.1.0, avant le premier envoi au Play Store.
 

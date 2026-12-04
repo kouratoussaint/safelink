@@ -35,7 +35,7 @@ abstract final class OfficialPages {
   /// Règles de confidentialité en ligne, demandées par Google Play
   /// (adresse donnée par le porteur le 04/12/2026, ADR 0025).
   static final Uri privacyPolicy = Uri.parse(
-    'https://fasosoft.com/projet/safelink/confidentialite.html',
+    'https://fasosoft.com/projets/safelink/confidentialite.html',
   );
 
   /// Page de signalement de Google, avec l'adresse à signaler.
