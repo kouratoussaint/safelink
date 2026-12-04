@@ -1,7 +1,7 @@
 # Règles d'analyse des messages
 
-Règles `message-1.2.0`, dictionnaires `fr-1.0.0` (`MessageDictionary.french`)
-et `en-1.0.0` (`MessageDictionary.english`), moteur `safelink_engine`, plan de
+Règles `message-1.3.0`, dictionnaires `fr-1.1.0` (`MessageDictionary.french`)
+et `en-1.1.0` (`MessageDictionary.english`), moteur `safelink_engine`, plan de
 numérotation `bf-2023-05-04`. Tout se passe sur l'appareil : SafeLink ne lit jamais
 les SMS, notifications ou conversations ; il n'analyse que le texte collé,
 saisi ou partagé volontairement.
@@ -41,6 +41,7 @@ Un indice relevé seulement dans un passage cité descend au niveau faible.
 | `MSG_SECRET_ENTRY` | forte | Identifiants ou code | Saisir un PIN, un code secret, un mot de passe, un numéro de carte ou un CVV. Saisir un code à usage unique sur un site n'est pas un indice |
 | `MSG_MISTAKEN_TRANSFER` | forte | Variante locale | Transfert « par erreur » avec demande de le renvoyer (moyenne sans demande) |
 | `MSG_USSD_TRANSFER` | forte | Variante locale | Instruction de composer un code USSD contenant un numéro ou un montant (moyenne sans instruction). `*144#` seul n'est pas un indice |
+| `MSG_FAKE_ALERT` | forte | Fausse alerte | Le message affirme que le téléphone est piraté ou infecté (« votre Android a été piraté », « nous avons détecté 3 virus ») et ordonne de le « nettoyer » tout de suite : supprimer les virus, installer un antivirus, appeler un « support » (moyenne sans cet ordre). Une mise en garde (« méfiez-vous des fausses alertes ») ne compte pas ; « Attention ! » en tête de l'alerte n'en fait pas une mise en garde |
 | `MSG_PAYMENT_REQUEST` | moyenne | Paiement ou frais anticipés | Payer ou envoyer de l'argent avec des frais (dossier, déblocage, taxe, amende, caution…), un but (recevoir, débloquer, éviter…), un numéro destinataire ou une menace. Une facture, un reçu ou « sans frais » ne comptent pas |
 | `MSG_PRIZE` | moyenne | Gain ou cadeau | « vous avez gagné » suivi d'un objet ou d'une somme, gagnant, tirage au sort, loterie, « doublez votre argent », somme « en attente »… |
 | `MSG_ACCOUNT_THREAT` | moyenne | Menace de blocage | Compte, carte, ligne ou SIM qui « sera suspendu », « bloqué »… |
@@ -105,7 +106,7 @@ et n'entrent dans aucune combinaison forte. SafeLink n'affiche jamais
 ## Messages en anglais
 
 Mêmes indices, mêmes gravités et même verdict qu'en français ; seuls les
-mots changent (dictionnaire `en-1.0.0`, `MessageGrammar.english`). Les
+mots changent (dictionnaire `en-1.1.0`, `MessageGrammar.english`). Les
 explications restent en français. Tournures propres aux arnaques en
 anglais :
 

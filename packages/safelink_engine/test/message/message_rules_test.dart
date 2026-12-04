@@ -566,7 +566,7 @@ void main() {
     });
 
     test('dictionnaire anglais', () {
-      expect(MessageDictionary.english.version, 'en-1.0.0');
+      expect(MessageDictionary.english.version, 'en-1.1.0');
       expect(
         MessageDictionary.english.grammar.language,
         MessageLanguage.english,

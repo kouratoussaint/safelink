@@ -143,6 +143,18 @@ elle veut être citée dans « À propos », et sous quel nom.
 | 78 | `sig_apk_old_target` | Évite les autorisations |
 | 79 | `sig_apk_stealer` | Vole l’argent mobile |
 
+## Indices des messages
+
+| N° | Fichier | Texte français |
+| --- | --- | --- |
+| 80 | `sig_fake_alert` | Fausse alerte de virus |
+
+## Que faire
+
+| N° | Fichier | Texte français |
+| --- | --- | --- |
+| 81 | `act_ignore_fake_alert` | N’installez rien, fermez la page |
+
 ## Langues
 
 | Dossier | Langue |

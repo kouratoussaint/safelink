@@ -168,6 +168,10 @@ final List<VoiceClip> voiceCatalog = [
   VoiceClip('sig_apk_debug', .appSignal, (l) => l.sigApkDebug),
   VoiceClip('sig_apk_old_target', .appSignal, (l) => l.sigApkOldTarget),
   VoiceClip('sig_apk_stealer', .appSignal, (l) => l.sigApkStealer),
+  // Ajoutées le 04/12/2026 à la fin, pour ne pas renuméroter la liste
+  // déjà remise aux personnes qui enregistrent.
+  VoiceClip('sig_fake_alert', .messageSignal, (l) => l.sigFakeAlert),
+  VoiceClip('act_ignore_fake_alert', .advice, (l) => l.actIgnoreFakeAlert),
 ];
 
 /// Identifiant de l'enregistrement dont le texte français est [french]

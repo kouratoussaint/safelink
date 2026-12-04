@@ -146,10 +146,16 @@ void main() {
         l10n,
       );
       expect(data.marks, isNotEmpty);
-      // Chaque marque tient sur une ligne : le nom « Google », le lien.
+      // Chaque marque tient sur une ou deux lignes (le nom « Google », le
+      // lien, « Android a été piraté » coupé en fin de ligne), jamais toute
+      // la page.
       for (final mark in data.marks) {
-        expect(mark.boxes, hasLength(1));
+        expect(mark.boxes.length, lessThanOrEqualTo(2));
       }
+      expect(
+        data.marks.expand((m) => m.labels),
+        contains('Fausse alerte de virus'),
+      );
       expect(
         data.marks.expand((m) => m.labels),
         contains('Se présente comme une société'),

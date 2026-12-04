@@ -60,10 +60,19 @@ abstract final class MessageSignalCodes {
   /// Lien écrit sous une forme déguisée.
   static const defangedLink = 'MSG_DEFANGED_LINK';
 
+  /// Fausse alerte : l'appareil serait piraté ou infecté (et il faudrait
+  /// le « nettoyer » tout de suite).
+  static const fakeAlert = 'MSG_FAKE_ALERT';
+
   /// Tous les codes, dans l'ordre de `docs/MESSAGE_RULES.md`.
   static const List<String> all = [
     credentialsRequest, secretEntry, mistakenTransfer, ussdTransfer, //
-    paymentRequest, prize, accountThreat, offChannel, linkBrandMismatch,
+    fakeAlert,
+    paymentRequest,
+    prize,
+    accountThreat,
+    offChannel,
+    linkBrandMismatch,
     phoneBrandMismatch, selection, impersonation, callNumber, linkAction,
     urgency, defangedLink,
   ];
@@ -74,6 +83,7 @@ abstract final class MessageSignalCodes {
     secretEntry: MessageSignalCategory.credentials,
     mistakenTransfer: MessageSignalCategory.mistakenTransfer,
     ussdTransfer: MessageSignalCategory.ussdTransfer,
+    fakeAlert: MessageSignalCategory.fakeAlert,
     paymentRequest: MessageSignalCategory.payment,
     prize: MessageSignalCategory.prize,
     selection: MessageSignalCategory.prize,
@@ -261,6 +271,7 @@ final class MessageRules {
       'une ligne pour pousser à agir vite.',
     );
     _offChannelRules(context);
+    _fakeAlert(context);
     _linkRules(context);
     _patterns(
       context,
@@ -574,6 +585,70 @@ final class MessageRules {
       );
     }
   }
+
+  /// Fausse alerte de virus : l'appareil serait piraté ou infecté (indice
+  /// moyen) ; avec un ordre de le « nettoyer » (supprimer les virus,
+  /// installer un antivirus, appeler un « support »), indice fort. Une
+  /// mise en garde (« méfiez-vous des fausses alertes… ») ne compte pas.
+  void _fakeAlert(_Context c) {
+    List<MessageSpan> found(List<PhrasePattern> patterns) => [
+      for (final pattern in patterns)
+        for (final match in pattern.regex.allMatches(c.text))
+          if (MessageSpan(match.start, match.end) case final span
+              when !c.isNegated(span) &&
+                  !_aboutFakeAlerts(c, span) &&
+                  (!pattern.addressed ||
+                      grammar.addressee.hasMatch(
+                        c.message.sentenceAt(span.start).of(c.text),
+                      )))
+            span,
+    ];
+    final claims = found(dictionary.infectionClaims);
+    if (claims.isEmpty) return;
+    final actions = found(dictionary.cleanupActions);
+    if (actions.isEmpty) {
+      for (final span in claims) {
+        c.add(
+          MessageSignalCodes.fakeAlert,
+          Severity.medium,
+          Confidence.medium,
+          'Le message affirme que votre téléphone est piraté ou infecté. Un '
+          'message ou une page web ne peut pas le savoir : c’est le procédé '
+          'des fausses alertes de virus.',
+          span,
+        );
+      }
+      return;
+    }
+    for (final span in [...claims, ...actions]) {
+      c.add(
+        MessageSignalCodes.fakeAlert,
+        Severity.high,
+        Confidence.high,
+        'Fausse alerte de virus : le message affirme que votre téléphone est '
+        'piraté et demande d’agir tout de suite (supprimer des virus, '
+        'installer une appli, appeler un « support »). Les vraies alertes '
+        'viennent des réglages du téléphone, jamais d’un message ou d’une '
+        'page web.',
+        span,
+      );
+    }
+  }
+
+  /// Mise en garde contre les fausses alertes, juste avant [span] :
+  /// « méfiez-vous des pages qui disent que votre téléphone est infecté ».
+  /// Seulement les mots de la mise en garde, et seulement tout près : une
+  /// fausse alerte commence souvent par « Attention ! ».
+  bool _aboutFakeAlerts(_Context c, MessageSpan span) {
+    final start = span.start > 80 ? span.start - 80 : 0;
+    return _fakeAlertWarning.hasMatch(c.text.substring(start, span.end));
+  }
+
+  static final _fakeAlertWarning = RegExp(
+    r'(?<![a-z])(?:arnaque\w*|escroc\w*|mefie[rz]?\w*|fausses? '
+    '(?:alertes?|messages?|pages?|notifications?)|scams?|scammers?|'
+    'beware|fake (?:alerts?|messages?|pages?|warnings?))(?![a-z])',
+  );
 
   void _impersonation(_Context c) {
     final names = <String>{

@@ -186,7 +186,7 @@ final class MessageAnalyzer
   static const defaultMaxLength = 10000;
 
   /// Version des règles d'analyse des messages.
-  static const rulesVersion = 'message-1.2.0';
+  static const rulesVersion = 'message-1.3.0';
 
   /// Taille maximale acceptée, en caractères.
   final int maxLength;
@@ -366,6 +366,14 @@ final class MessageAnalyzer
           'Vérifiez votre solde dans l’application ou par le code officiel '
               'de votre opérateur. Ne renvoyez rien vous-même : un vrai '
               'transfert par erreur se règle avec l’opérateur.',
+        ),
+      if (categories.contains(MessageSignalCategory.fakeAlert))
+        action(
+          'IGNORE_FAKE_ALERT',
+          'Fermez la page ou supprimez le message : n’installez rien, '
+              'n’appelez aucun « support ». Pour vérifier votre téléphone, '
+              'utilisez Play Protect dans le Play Store, ou « Mes applis » '
+              'dans SafeLink.',
         ),
       if (categories.contains(MessageSignalCategory.payment) ||
           categories.contains(MessageSignalCategory.prize))

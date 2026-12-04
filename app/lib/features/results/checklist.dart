@@ -140,6 +140,7 @@ final Map<MessageSignalCategory, CheckFamily> messageCheckFamilies = {
         MessageSignalCategory.deceptiveLink => l10n.checkDeceptiveLinkOk,
         MessageSignalCategory.mistakenTransfer => l10n.checkMistakenTransferOk,
         MessageSignalCategory.ussdTransfer => l10n.checkUssdOk,
+        MessageSignalCategory.fakeAlert => l10n.checkFakeAlertOk,
       },
       (l10n) => switch (category) {
         MessageSignalCategory.credentials => l10n.checkCredentialsIssue,
@@ -153,6 +154,7 @@ final Map<MessageSignalCategory, CheckFamily> messageCheckFamilies = {
         MessageSignalCategory.mistakenTransfer =>
           l10n.checkMistakenTransferIssue,
         MessageSignalCategory.ussdTransfer => l10n.checkUssdIssue,
+        MessageSignalCategory.fakeAlert => l10n.checkFakeAlertIssue,
       },
     ),
 };
