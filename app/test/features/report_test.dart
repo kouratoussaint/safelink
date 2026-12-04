@@ -28,6 +28,39 @@ Future<void> _tapRow(WidgetTester tester, String title) async {
 }
 
 void main() {
+  group('règles de confidentialité en ligne', () {
+    test('seule l’adresse exacte est autorisée', () {
+      expect(OfficialPages.allows(OfficialPages.privacyPolicy), isTrue);
+      for (final other in [
+        'http://fasosoft.com/projet/safelink/confidentialite.html',
+        'https://fasosoft.com/projet/safelink/confidentialite.html?x=1',
+        'https://fasosoft.com/',
+        'https://fasosoft.com.example/projet/safelink/confidentialite.html',
+      ]) {
+        expect(OfficialPages.allows(Uri.parse(other)), isFalse, reason: other);
+      }
+    });
+
+    testWidgets('Confidentialité → la page s’ouvre dans le navigateur', (
+      tester,
+    ) async {
+      final share = FakeOutgoingShare();
+      await pumpSafeLinkApp(tester, outgoingShare: share);
+      await tapDestination(tester, 'Paramètres');
+      await flow.scrollTo(tester, find.text('Confidentialité'));
+      await tester.tap(find.text('Confidentialité'));
+      await tester.pumpAndSettle();
+      await flow.scrollTo(
+        tester,
+        find.text('Règles de confidentialité complètes'),
+      );
+      expect(find.text('fasosoft.com'), findsOneWidget);
+      await tester.tap(find.text('Règles de confidentialité complètes'));
+      await tester.pumpAndSettle();
+      expect(share.opened, [OfficialPages.privacyPolicy]);
+    });
+  });
+
   group('pages officielles', () {
     test('seulement Google Safe Browsing et Alerte-BCLCC, en https', () {
       expect(OfficialPages.allows(OfficialPages.alerteBclcc), isTrue);

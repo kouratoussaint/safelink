@@ -32,12 +32,19 @@ abstract final class OfficialPages {
   /// une arnaque, et seulement pour cela.
   static const bclccMail = 'cybercrime@securite.gov.bf';
 
+  /// Règles de confidentialité en ligne, demandées par Google Play
+  /// (adresse donnée par le porteur le 04/12/2026, ADR 0025).
+  static final Uri privacyPolicy = Uri.parse(
+    'https://fasosoft.com/projet/safelink/confidentialite.html',
+  );
+
   /// Page de signalement de Google, avec l'adresse à signaler.
   static Uri googleReport(String address) =>
       Uri.parse(googlePhishingReport)
           .replace(queryParameters: {'hl': 'fr', 'url': address});
 
-  /// Vrai si [uri] est l'une des pages officielles ci-dessus.
+  /// Vrai si [uri] est l'une des pages officielles ci-dessus (ou les
+  /// règles de confidentialité).
   static bool allows(Uri uri) =>
       uri.scheme == 'https' &&
       uri.userInfo.isEmpty &&
@@ -45,7 +52,10 @@ abstract final class OfficialPages {
       uri.fragment.isEmpty &&
       ((uri.host == 'www.google.com' &&
               uri.path == '/safebrowsing/report_phish/') ||
-          (uri.host == alerteBclcc.host && uri.path == alerteBclcc.path));
+          (uri.host == alerteBclcc.host && uri.path == alerteBclcc.path) ||
+          (uri.host == privacyPolicy.host &&
+              uri.path == privacyPolicy.path &&
+              !uri.hasQuery));
 
   /// Adresse à signaler : protocole, nom du site et chemin, sans paramètres
   /// ni fragment (ils peuvent identifier la personne visée) ; `null` si le

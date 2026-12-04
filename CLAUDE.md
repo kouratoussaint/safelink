@@ -25,12 +25,12 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
   - Si les workflows ne démarrent pas, fermer puis rouvrir la PR.
   - Pour relancer un job : `gh api -X POST .../actions/jobs/<id>/rerun`.
 - **À chaque mise à jour, donner les liens GitHub directs des APK avec la taille de chacun** :
-  - `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.0.1-dev-<sha7>-arm64-v8a.apk`
-  - `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.0.1-dev-<sha7>-armeabi-v7a.apk`
+  - `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.1.0-dev-<sha7>-arm64-v8a.apk`
+  - `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.1.0-dev-<sha7>-armeabi-v7a.apk`
 - Garder la signature **`safelink-dev`**. Ne jamais bloquer la génération des APK.
 - Vérification en ligne activée par défaut. Ne pas afficher « Sur le téléphone / En ligne » à l'écran. Pas d'adresse du dépôt GitHub dans l'appli.
 - Les alertes « Arnaques du moment » sont rédigées par Claude puis **validées par le porteur** avant publication (`packages/safelink_engine/data/scams.json`).
-- Publication en production (Play Store, v0.1.0-alpha) : **reportée**.
+- Publication Google Play : **en préparation** (compte FasoSoft, organisation déjà vérifiée : pas de test fermé). Paquet de publication (textes, images, déclarations, page de confidentialité) remis au porteur le 04/12/2026.
 - Après chaque PR : mettre à jour `docs/ETAT_ET_DECISIONS.md` et la section 5 de ce fichier (et le doc du projet claude.ai « SAFELINK » s'il est accessible).
 
 ## 4. Sécurité (à respecter strictement)
@@ -40,16 +40,17 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - Les clés privées (distribution, signature des données `SAFELINK_DATA_SIGNING_KEY`) sont gardées par le porteur. Seule une clé publique peut passer par la conversation.
 
 ## 5. État au 04/12/2026
-- `main` : PR n° 112 « Version du Play Store » (ADR 0025) fusionnée. Avant : n° 111 mémoire de reprise ; n° 110 « Mes applis » (ADR 0024, `QUERY_ALL_PACKAGES`) ; n° 109 textes rassurants et FasoSoft ; n° 108 design « Lumière illustrée ».
+- Version `0.1.0` (pubspec) ; règles de confidentialité en ligne : https://fasosoft.com/projet/safelink/confidentialite.html (lien dans l'écran Confidentialité, page autorisée dans `OfficialPages` et `OutgoingShare.kt`).
+- `main` : PR n° 113 « Confidentialité en ligne et version 0.1.0 » ; avant : n° 112 « Version du Play Store » (ADR 0025). Avant : n° 111 mémoire de reprise ; n° 110 « Mes applis » (ADR 0024, `QUERY_ALL_PACKAGES`) ; n° 109 textes rassurants et FasoSoft ; n° 108 design « Lumière illustrée ».
 - Version Play : canal `play` + `SAFELINK_STORE=play` → ni mise à jour intégrée ni `REQUEST_INSTALL_PACKAGES` ; workflow « Paquet Play Store » (`play.yml`) produit l'AAB en artefact. Les APK de développement gardent la mise à jour.
 - Dossier de publication Google Play : doc Claude https://claude.ai/artifact/3Pue9dV958qvGsmLXiHWhG. Liste des phrases des voix (à jour) : https://claude.ai/artifact/3Xj9GXx3HRxrcomeDckrJc.
-- Tests : appli 640, moteur 1062. Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
+- Tests : appli 642, moteur 1062. Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
 - Règle de ton, contrôlée par `result_summary_test` : jamais « sûr / sans danger / sans risque / fiable / protégé / 100 % ». Quand rien n'est trouvé, la phrase dit aussi sa limite.
 
 ## 6. En cours / à faire
 1. **Tableau de bord administrateur, option A (gérer le contenu)** : arnaques du moment, marques et applis officielles. Rien de collecté auprès des utilisateurs ; les retours « Ce résultat est faux ? » restent par e-mail.
    - **Choix du porteur (04/12/2026) : pour lui seul** — page web privée qui propose les changements sur GitHub, accès GitHub limité gardé dans son navigateur, la CI vérifie et signe. À construire.
-2. **Publication Google Play** (dossier ci-dessus), côté porteur : type de compte (personnel ou FasoSoft/D-U-N-S), compte et identité, clé d'envoi + secrets `SAFELINK_UPLOAD_KEYSTORE_BASE64` / `_PASSWORD` / `SAFELINK_UPLOAD_KEY_ALIAS`, page de confidentialité en ligne, icône et image de présentation (ou logo SVG), vidéos des déclarations, 15 à 20 testeurs, restriction de la clé Google API. Côté Claude, quand ce sera prêt : captures d'écran de la fiche, version `0.1.0` dans pubspec.
+2. **Publication Google Play** (dossier ci-dessus ; compte **FasoSoft**, organisation déjà vérifiée, donc ni test fermé ni vérification d'appareil). Paquet remis au porteur : `SafeLink-PlayStore-2026-12-04.zip` (fiche, icône 512, image 1024×500, 5 captures 1080×1920 rendues par un test Flutter jetable, déclarations, page `confidentialite.html`, procédure de la clé d'envoi, PDF du dossier). Côté porteur : mettre la page en ligne à https://fasosoft.com/projet/safelink/confidentialite.html, créer la clé d'envoi + secrets `SAFELINK_UPLOAD_KEYSTORE_BASE64` / `SAFELINK_UPLOAD_KEYSTORE_PASSWORD` / `SAFELINK_UPLOAD_KEY_ALIAS`, filmer les 2 vidéos (« Mes applis », bulle), créer l'appli dans la Play Console, test interne, production (Burkina Faso), puis restreindre la clé Google API. Nom de repli si « SafeLink » est refusé (proche de « My SafeLink ») : « SafeLink BF : liens, arnaques ».
 3. Côté porteur :
    - envoyer la demande PhishTank (rédigée) ;
    - enregistrements des voix en mooré, dioula et fulfuldé (accord CC BY 4.0) ;
@@ -58,5 +59,6 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
    - ménage : fichiers de clé, branches fusionnées, logo SVG ;
    - confirmer s'il faut écrire « conçue au Burkina Faso » à côté de FasoSoft ;
    - dire s'il veut rendre le dépôt privé (impact : mention « logiciel libre », écran Confidentialité, mises à jour téléchargées depuis GitHub).
-4. Autres pistes : comparer identifiant et certificat d'un APK aux applis officielles ; documentation et Data safety (#32) ; audit et accessibilité (#33) ; contrôle « Licences (pub.dev) » en échec (non requis).
-5. Rappels Play Store : déclarer `QUERY_ALL_PACKAGES` (appli de sécurité) et le service au premier plan de la bulle ; Safe Browsing réservé à un usage non commercial.
+4. **Idées gardées pour plus tard (porteur, 04/12/2026)** : rappel mensuel « Vérifier mes applis » (notification en option) ; quiz « Repérer l'arnaque » (une question par semaine). Autres idées proposées, sans décision : bilan du téléphone, « Qui m'appelle ? », surveillance des messages reçus (en option), notes vocales.
+5. Autres pistes : comparer identifiant et certificat d'un APK aux applis officielles ; documentation et Data safety (#32) ; audit et accessibilité (#33) ; contrôle « Licences (pub.dev) » en échec (non requis).
+6. Rappels Play Store : déclarer `QUERY_ALL_PACKAGES` (appli de sécurité) et le service au premier plan de la bulle ; Safe Browsing réservé à un usage non commercial.
