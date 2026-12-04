@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Version du Play Store (ADR 0025), ajoutée au manifeste quand la variable
+  d'environnement SAFELINK_STORE vaut « play » (build.gradle.kts). Google
+  Play interdit à une appli de se mettre à jour elle-même : la permission
+  des mises à jour depuis GitHub (ADR 0023) est retirée. Les APK de
+  développement la gardent.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+
+</manifest>

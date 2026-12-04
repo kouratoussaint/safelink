@@ -152,7 +152,9 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: l10n.settingsAboutSubtitle,
                   onTap: () => context.go(AppRoutes.about),
                 ),
-                const _UpdateRow(),
+                // Version du Play Store : il la met à jour lui-même.
+                if (!ref.watch(installedBuildProvider).fromPlayStore)
+                  const _UpdateRow(),
                 // Caché tant que l'adresse de contact n'est pas choisie.
                 if (ref.watch(contactAddressProvider) != null)
                   const ReportProblemRow(),

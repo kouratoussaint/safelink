@@ -184,6 +184,17 @@ void main() {
       );
       expect(UpdateChannel.parse('dev'), UpdateChannel.dev);
       expect(UpdateChannel.parse(''), UpdateChannel.none);
+      // Version du Play Store : jamais de mise à jour depuis l'appli
+      // (ADR 0025).
+      expect(UpdateChannel.parse('play'), UpdateChannel.play);
+      const play = InstalledBuild(
+        channel: UpdateChannel.play,
+        revision: '1234567',
+        commitTime: 100,
+      );
+      expect(play.canUpdate, isFalse);
+      expect(play.fromPlayStore, isTrue);
+      expect(build.fromPlayStore, isFalse);
     });
 
     test('comparaison des numéros de version', () {

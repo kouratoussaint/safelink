@@ -10,8 +10,8 @@ import 'package:safelink/core/build_info.dart';
 // propose la version si elle est plus récente que celle installée.
 
 /// Canal de mise à jour de l'APK, choisi à la compilation
-/// (`--dart-define=SAFELINK_CHANNEL=dev|release`) ; absent pour un build
-/// local ou de test : pas de mise à jour.
+/// (`--dart-define=SAFELINK_CHANNEL=dev|release|play`) ; absent pour un
+/// build local ou de test : pas de mise à jour.
 enum UpdateChannel {
   /// Pas de mise à jour.
   none,
@@ -20,12 +20,18 @@ enum UpdateChannel {
   dev,
 
   /// Versions publiées (`v1.2.3`).
-  release;
+  release,
+
+  /// Version du Play Store : c'est le Play Store qui la met à jour. Google
+  /// Play interdit à une appli de se mettre à jour elle-même ; ce build n'a
+  /// ni recherche de mise à jour, ni permission d'installer (ADR 0025).
+  play;
 
   /// Canal nommé [name] ; [none] par défaut.
   static UpdateChannel parse(String name) => switch (name) {
     'dev' => dev,
     'release' => release,
+    'play' => play,
     _ => none,
   };
 }
@@ -56,7 +62,13 @@ final class InstalledBuild {
 
   /// Vrai si cette version peut se mettre à jour toute seule.
   bool get canUpdate =>
-      channel != UpdateChannel.none && revision.isNotEmpty && commitTime > 0;
+      (channel == UpdateChannel.dev || channel == UpdateChannel.release) &&
+      revision.isNotEmpty &&
+      commitTime > 0;
+
+  /// Vrai pour la version du Play Store : aucune mise à jour dans l'appli,
+  /// ni rien qui en parle.
+  bool get fromPlayStore => channel == UpdateChannel.play;
 
   /// Date de son commit.
   DateTime? get builtAt => commitTime > 0

@@ -6,6 +6,7 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/help/help_widgets.dart';
 import 'package:safelink/features/online/online_controller.dart';
+import 'package:safelink/features/update/update_offer.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Confidentialité : ce qui reste sur le téléphone, ce qui est envoyé et à
@@ -20,6 +21,7 @@ class PrivacyScreen extends ConsumerWidget {
     final colors = SafeLinkColors.of(context);
     final primary = theme.colorScheme.primary;
     final google = ref.watch(googleEnabledProvider);
+    final fromPlayStore = ref.watch(installedBuildProvider).fromPlayStore;
     final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.privacyTitle)),
@@ -101,7 +103,9 @@ class PrivacyScreen extends ConsumerWidget {
                   PictoRow(
                     icon: SafeIcons.systemUpdate,
                     color: primary,
-                    text: l10n.privacySentData,
+                    text: fromPlayStore
+                        ? l10n.privacySentDataStore
+                        : l10n.privacySentData,
                   ),
                 Text(
                   l10n.privacySentSecure,
@@ -154,7 +158,9 @@ class PrivacyScreen extends ConsumerWidget {
                 PictoRow(
                   icon: SafeIcons.wifi,
                   color: primary,
-                  text: l10n.privacyPermission,
+                  text: fromPlayStore
+                      ? l10n.privacyPermissionStore
+                      : l10n.privacyPermission,
                 ),
                 PictoRow(
                   icon: SafeIcons.code,
