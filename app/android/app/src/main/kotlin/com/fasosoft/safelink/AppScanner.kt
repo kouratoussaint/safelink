@@ -18,6 +18,8 @@ import android.view.accessibility.AccessibilityManager
 import androidx.core.app.NotificationManagerCompat
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 
@@ -25,7 +27,8 @@ import java.security.cert.X509Certificate
  * Liste les applis installées pour le rapport « Mes applis » (ADR 0024).
  *
  * Pour chaque appli installée par l'utilisateur : nom, identifiant,
- * version, installeur (Google Play, magasin d'un fabricant, ou fichier)
+ * version (nom et numéro), versions d'Android visée et minimale, taille,
+ * certificat de signature (empreinte SHA-256 et signataire), installeur (Google Play, magasin d'un fabricant, ou fichier)
  * et, sur Android 11+, l'appli qui a lancé l'installation (WhatsApp,
  * Xender, navigateur…), permissions accordées et déclarées, pouvoirs
  * **actifs** (accessibilité, lecture des notifications, administrateur),
@@ -110,11 +113,17 @@ internal object AppScanner {
             i < flags.size && flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED != 0
         }
         val (installer, initiator) = installSource(pm, info.packageName)
+        val certificate = certificate(info)
         return mapOf(
             "packageName" to info.packageName,
             "label" to runCatching { app.loadLabel(pm).toString() }.getOrNull(),
             "versionName" to info.versionName,
+            "versionCode" to versionCode(info),
             "targetSdk" to app.targetSdkVersion,
+            "minSdk" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) app.minSdkVersion else null,
+            "size" to size(app),
+            "certificateSha256" to certificate?.let { sha256(it.encoded) },
+            "certificateSubject" to certificate?.subjectX500Principal?.name,
             "installer" to installer,
             "initiator" to initiator,
             "initiatorLabel" to initiator?.let { label(pm, it) },
@@ -124,13 +133,27 @@ internal object AppScanner {
             "notifications" to (info.packageName in listeners),
             "deviceAdmin" to (info.packageName in admins),
             "debugCertificate" to (
-                certificate(info)?.subjectX500Principal?.name?.contains("CN=Android Debug") == true
+                certificate?.subjectX500Principal?.name?.contains("CN=Android Debug") == true
                 ),
             "firstInstalled" to info.firstInstallTime,
             "lastUpdated" to info.lastUpdateTime,
             "icon" to runCatching { png(app.loadIcon(pm)) }.getOrNull(),
         )
     }
+
+    /** Numéro de version interne (sur 64 bits depuis Android 9). */
+    @Suppress("DEPRECATION")
+    private fun versionCode(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
+
+    /** Taille de l'APK et de ses morceaux ; `null` si illisible. */
+    private fun size(app: ApplicationInfo): Long? = runCatching {
+        val files = listOfNotNull(app.sourceDir) + (app.splitSourceDirs?.toList() ?: emptyList())
+        files.sumOf { File(it).length() }.takeIf { it > 0 }
+    }.getOrNull()
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     /** Installeur et appli à l'origine de l'installation (Android 11+). */
     @Suppress("DEPRECATION")

@@ -39,6 +39,10 @@ final class AppsInventory {
           for (final v in values)
             if (v is String) v,
       };
+      int? number(String key) => switch (item[key]) {
+        final int n when n >= 0 => n,
+        _ => null,
+      };
       DateTime? date(String key) => switch (item[key]) {
         final int ms when ms > 0 => DateTime.fromMillisecondsSinceEpoch(ms),
         _ => null,
@@ -48,7 +52,12 @@ final class AppsInventory {
           packageName: package,
           label: text('label'),
           versionName: text('versionName'),
+          versionCode: number('versionCode'),
           targetSdk: item['targetSdk'] is int ? item['targetSdk'] as int : null,
+          minSdk: number('minSdk'),
+          sizeBytes: number('size'),
+          certificateSha256: text('certificateSha256'),
+          certificateSubject: text('certificateSubject'),
           installer: text('installer'),
           initiator: text('initiator'),
           initiatorLabel: text('initiatorLabel'),
