@@ -131,6 +131,11 @@ const embeddedBrands = <Brand>[
     keywords: ['corisbank', 'corismoney'],
     tokens: ['coris'],
     androidApps: ['com.m2i.corismoney'],
+    androidCertificates: {
+      'com.m2i.corismoney': [
+        'a6a8c183b3f2e46ebf5b1019c25a63dfad9452a463b109fab7df061c7633653a',
+      ],
+    },
     sources: [
       BrandSource(
         kind: BrandSourceKind.brvm,
