@@ -47,6 +47,17 @@ activée, lecture des notifications activée, administrateur actif).
 - **Gestes** : SafeLink ne désinstalle rien lui-même. Il ouvre la fiche
   Android de l'appli, les réglages d'accessibilité ou de sécurité
   (administrateurs). Aucune permission de suppression demandée.
+- **Fiche de l'appli** (ajout du 04/12/2026, demande du porteur :
+  « afficher plus de détails sur les applis (package, version, etc.) ») :
+  en bas de la fiche, toujours visibles, l'identifiant, la version (nom et
+  numéro), la taille (APK et morceaux), les dates d'installation et de
+  mise à jour, les pouvoirs actifs ; repliés dans « Détails techniques »,
+  l'installeur et l'appli qui a lancé l'installation (identifiants), les
+  versions d'Android visée et minimale (API et nom), l'empreinte SHA-256
+  du certificat de signature et son signataire, les autorisations
+  accordées (liste) et déclarées (nombre). Bouton « Copier la fiche »
+  (texte sans donnée personnelle, pour un signalement ou le support).
+  Tout est lu sur le téléphone, comme le reste du rapport.
 - **Permission** `QUERY_ALL_PACKAGES` (Android 11+), sans demande à
   l'utilisateur. Google Play la réserve aux applis dont c'est la fonction
   principale (antivirus, sécurité) : à déclarer dans la Play Console et à

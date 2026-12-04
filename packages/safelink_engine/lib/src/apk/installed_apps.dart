@@ -48,7 +48,12 @@ final class InstalledAppFacts {
     required this.packageName,
     this.label,
     this.versionName,
+    this.versionCode,
     this.targetSdk,
+    this.minSdk,
+    this.sizeBytes,
+    this.certificateSha256,
+    this.certificateSubject,
     this.installer,
     this.initiator,
     this.initiatorLabel,
@@ -71,8 +76,24 @@ final class InstalledAppFacts {
   /// Version lisible.
   final String? versionName;
 
+  /// Numéro de version interne (`versionCode`).
+  final int? versionCode;
+
   /// Version d'Android visée.
   final int? targetSdk;
+
+  /// Version d'Android minimale.
+  final int? minSdk;
+
+  /// Taille des fichiers de l'appli (APK et morceaux), en octets.
+  final int? sizeBytes;
+
+  /// Empreinte SHA-256 du certificat de signature, en hexadécimal
+  /// minuscule ; permet de comparer avec l'appli officielle.
+  final String? certificateSha256;
+
+  /// Signataire indiqué dans le certificat (`CN=…, O=…`).
+  final String? certificateSubject;
 
   /// Appli qui a installé (`com.android.vending` pour Google Play).
   final String? installer;

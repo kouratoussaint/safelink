@@ -28,7 +28,8 @@ l'écran Confidentialité).
   Ni le fichier, ni son nom, ni son empreinte ne sont envoyés
   ([ADR 0016](adr/0016-verification-apk.md)).
 - **La liste de vos applis**, lue seulement quand vous touchez « Vérifier
-  mes applis » : d'où vient chaque appli et quels pouvoirs elle a. Le
+  mes applis » : d'où vient chaque appli, quels pouvoirs elle a, sa
+  version, sa taille et l'empreinte de son certificat de signature. Le
   rapport reste en mémoire jusqu'à la fermeture de SafeLink ; rien n'est
   envoyé ni enregistré ([ADR 0024](adr/0024-mes-applis.md)).
 

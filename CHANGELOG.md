@@ -6,6 +6,16 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Fiche détaillée dans « Mes applis »
+
+- Chaque appli montre sa fiche : identifiant, version (nom et numéro),
+  taille, dates d'installation et de mise à jour, pouvoirs actifs.
+- « Détails techniques » repliés : installeur et appli d'origine,
+  versions d'Android visée et minimale, empreinte SHA-256 et signataire
+  du certificat, autorisations accordées et déclarées.
+- « Copier la fiche » : le tout en texte, pour un signalement ou le
+  support. Rien n'est envoyé.
+
 ### Ajouté — Règles de confidentialité en ligne, version 0.1.0
 
 - Écran Confidentialité : « Règles de confidentialité complètes » ouvre

@@ -6,6 +6,7 @@ import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/apk/apk_screen.dart' show apkMegabytes;
 import 'package:safelink/features/apps/apps_scan.dart';
 import 'package:safelink/features/results/pictograms.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
@@ -567,7 +568,169 @@ class _AppDetail extends ConsumerWidget {
           Text(l10n.appsAfterDanger, style: theme.textTheme.bodyLarge)
         else if (result.verdict != InstalledAppVerdict.nothingFound)
           Text(l10n.appsKeepIfSure, style: theme.textTheme.bodyLarge),
+        const SizedBox(height: 22),
+        SectionTitle(l10n.appsFileTitle),
+        // Valeurs copiables par appui long, comme les détails techniques.
+        SelectionArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: appFileRows(app, l10n),
+          ),
+        ),
+        const SizedBox(height: 4),
+        TechnicalDetailsSection(rows: appTechnicalRows(app, l10n)),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          icon: const Icon(SafeIcons.assignment),
+          label: Text(l10n.appsFileCopy),
+          onPressed: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            await Clipboard.setData(
+              ClipboardData(text: appFileText(app, l10n)),
+            );
+            messenger
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(l10n.appsFileCopied)));
+          },
+        ),
       ],
     );
   }
 }
+
+/// Version d'Android correspondant à un niveau d'API ; `null` si inconnu.
+String? androidRelease(int api) => switch (api) {
+  21 => '5.0',
+  22 => '5.1',
+  23 => '6',
+  24 => '7.0',
+  25 => '7.1',
+  26 => '8.0',
+  27 => '8.1',
+  28 => '9',
+  29 => '10',
+  30 => '11',
+  31 => '12',
+  32 => '12L',
+  33 => '13',
+  34 => '14',
+  35 => '15',
+  36 => '16',
+  _ => null,
+};
+
+String _android(int? api, AppLocalizations l10n) {
+  if (api == null) return l10n.apkDetailUnknown;
+  final release = androidRelease(api);
+  return release == null
+      ? l10n.appsFileApi('$api')
+      : l10n.appsFileAndroid('$api', release);
+}
+
+/// Permission d'Android sans son préfixe ; les autres restent entières.
+String _shortPermission(String permission) {
+  const prefix = 'android.permission.';
+  return permission.startsWith(prefix)
+      ? permission.substring(prefix.length)
+      : permission;
+}
+
+/// Fiche de l'appli, toujours visible : identifiant, version, taille,
+/// dates et pouvoirs actifs.
+List<DetailRow> appFileRows(InstalledAppFacts app, AppLocalizations l10n) {
+  final version = app.versionName;
+  final code = app.versionCode;
+  final size = app.sizeBytes;
+  final installed = app.firstInstalled;
+  final updated = app.lastUpdated;
+  final powers = [
+    if (app.accessibilityEnabled) l10n.appsFilePowerAccessibility,
+    if (app.notificationListenerEnabled) l10n.appsFilePowerNotifications,
+    if (app.deviceAdminActive) l10n.appsFilePowerAdmin,
+  ];
+  return [
+    DetailRow(label: l10n.appsFilePackage, value: app.packageName),
+    DetailRow(
+      label: l10n.appsFileVersion,
+      value: switch ((version, code)) {
+        (final String v, final int c) => l10n.appsFileVersionCode(v, '$c'),
+        (final String v, null) => v,
+        (null, final int c) => '$c',
+        (null, null) => l10n.apkDetailUnknown,
+      },
+    ),
+    if (size != null)
+      DetailRow(
+        label: l10n.appsFileSize,
+        value: l10n.apkSizeMb(apkMegabytes(size)),
+      ),
+    if (installed != null)
+      DetailRow(
+        label: l10n.appsFileInstalled,
+        value: formatAnalysisDate(installed.toUtc()),
+      ),
+    if (updated != null &&
+        (installed == null ||
+            updated.difference(installed).inMinutes.abs() > 1))
+      DetailRow(
+        label: l10n.appsFileUpdated,
+        value: formatAnalysisDate(updated.toUtc()),
+      ),
+    DetailRow(
+      label: l10n.appsFilePowers,
+      value: powers.isEmpty ? l10n.appsFileNoPower : powers.join('\n'),
+    ),
+  ];
+}
+
+/// Détails techniques, repliés : origine exacte, versions d'Android,
+/// certificat de signature, autorisations.
+List<DetailRow> appTechnicalRows(InstalledAppFacts app, AppLocalizations l10n) {
+  final unknown = l10n.apkDetailUnknown;
+  final granted = [
+    for (final p in app.grantedPermissions.toList()..sort())
+      _shortPermission(p),
+  ];
+  final sha = app.certificateSha256;
+  return [
+    DetailRow(
+      label: l10n.appsFileInstaller,
+      value: app.installer ?? l10n.appsFileNoInstaller,
+    ),
+    if (app.initiator case final initiator?)
+      DetailRow(
+        label: l10n.appsFileInitiator,
+        value: switch (app.initiatorLabel) {
+          final String label => '$label ($initiator)',
+          null => initiator,
+        },
+      ),
+    DetailRow(label: l10n.appsFileTarget, value: _android(app.targetSdk, l10n)),
+    DetailRow(label: l10n.appsFileMin, value: _android(app.minSdk, l10n)),
+    DetailRow(
+      label: l10n.appsFileCertificate,
+      value: switch (sha) {
+        null => unknown,
+        final String s when app.debugCertificate => l10n.appsFileDebugKey(s),
+        final String s => s,
+      },
+    ),
+    if (app.certificateSubject case final subject?)
+      DetailRow(label: l10n.appsFileSigner, value: subject),
+    DetailRow(
+      label: l10n.appsFileGranted(granted.length),
+      value: granted.isEmpty ? l10n.apkDetailNone : granted.join('\n'),
+    ),
+    DetailRow(
+      label: l10n.appsFileRequested,
+      value: '${app.requestedPermissions.length}',
+    ),
+  ];
+}
+
+/// Fiche complète en texte, pour la copier (signalement, support).
+String appFileText(InstalledAppFacts app, AppLocalizations l10n) => [
+  app.label ?? app.packageName,
+  for (final row in [...appFileRows(app, l10n), ...appTechnicalRows(app, l10n)])
+    '${row.label}\u00a0: ${row.value.replaceAll('\n', ', ')}',
+].join('\n');

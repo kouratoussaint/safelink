@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +20,13 @@ const movieBox = InstalledAppFacts(
   packageName: 'com.movie.box.free',
   label: 'Movie Box',
   versionName: '2.1',
+  versionCode: 21,
+  targetSdk: 22,
+  minSdk: 21,
+  sizeBytes: 12 * 1024 * 1024 + 300 * 1024,
+  certificateSha256:
+      'ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12',
+  certificateSubject: 'CN=Movie, O=Box',
   initiator: 'cn.xender',
   initiatorLabel: 'Xender',
   grantedPermissions: {
@@ -175,6 +182,11 @@ void main() {
         {
           'packageName': 'com.movie.box.free',
           'label': ' Movie Box ',
+          'versionCode': 21,
+          'minSdk': 21,
+          'size': 12900000,
+          'certificateSha256': 'ab12',
+          'certificateSubject': 'CN=Movie, O=Box',
           'installer': null,
           'initiator': 'cn.xender',
           'initiatorLabel': 'Xender',
@@ -200,8 +212,77 @@ void main() {
     expect(app.accessibilityEnabled, isTrue);
     expect(app.deviceAdminActive, isTrue);
     expect(app.firstInstalled, isNotNull);
+    expect(app.versionCode, 21);
+    expect(app.minSdk, 21);
+    expect(app.sizeBytes, 12900000);
+    expect(app.certificateSha256, 'ab12');
+    expect(app.certificateSubject, 'CN=Movie, O=Box');
     expect(inventory.icons.keys, ['com.movie.box.free']);
     expect(AppsInventory.fromPlatform('rien'), isNull);
+  });
+
+  testWidgets('fiche de l’appli : identifiant, version, détails techniques, '
+      'copie', (tester) async {
+    final apps = FakeAppsPlatform(
+      inventory: const AppsInventory(apps: [movieBox], systemApps: 3),
+    );
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pumpSafeLinkApp(tester, appsPlatform: apps);
+    await openApps(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Vérifier mes applis'));
+    await tester.pumpAndSettle();
+    await flow.scrollTo(tester, find.text('Movie Box'));
+    await tester.tap(find.text('Movie Box'));
+    await tester.pumpAndSettle();
+
+    await scrollSheet(tester, find.text('Fiche de l’appli'));
+    await scrollSheet(tester, find.text('Pouvoirs actifs'));
+    expect(find.text('com.movie.box.free'), findsOneWidget);
+    expect(find.text('2.1 (n° 21)'), findsOneWidget);
+    expect(find.textContaining('12,3'), findsOneWidget);
+    expect(find.text('Accessibilité (contrôle de l’écran)'), findsOneWidget);
+
+    await scrollSheet(tester, find.text('Détails techniques'));
+    await tester.tap(find.text('Détails techniques'));
+    await tester.pumpAndSettle();
+    await scrollSheet(tester, find.text('Xender (cn.xender)'));
+    expect(find.text('aucun (fichier installé à la main)'), findsOneWidget);
+    expect(find.text('Xender (cn.xender)'), findsOneWidget);
+    await scrollSheet(tester, find.text('API 22 · Android 5.1'));
+    expect(find.text('API 21 · Android 5.0'), findsOneWidget);
+    await scrollSheet(tester, find.text('CN=Movie, O=Box'));
+    expect(find.textContaining('ab12cd34'), findsOneWidget);
+    await scrollSheet(tester, find.text('Autorisations accordées (2)'));
+    expect(find.text('READ_SMS\nRECEIVE_SMS'), findsOneWidget);
+
+    await scrollSheet(tester, find.text('Copier la fiche'));
+    await tester.tap(find.text('Copier la fiche'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fiche de l’appli copiée.'), findsOneWidget);
+    expect(copied.single, startsWith('Movie Box\n'));
+    expect(copied.single, contains('Identifiant$_nbsp: com.movie.box.free'));
+    expect(copied.single, contains('READ_SMS, RECEIVE_SMS'));
+  });
+
+  test('versions d’Android connues et inconnues', () {
+    expect(androidRelease(24), '7.0');
+    expect(androidRelease(36), '16');
+    expect(androidRelease(99), isNull);
   });
 
   testWidgets('chaque indice a un pictogramme', (tester) async {
