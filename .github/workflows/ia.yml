@@ -17,6 +17,10 @@ on:
       - services/ia/**
       - .github/workflows/ia.yml
   workflow_dispatch:
+    inputs:
+      sous_domaine:
+        description: Sous-domaine workers.dev à enregistrer s'il n'y en a pas encore
+        default: fasosoft
 
 permissions:
   contents: read
@@ -50,9 +54,31 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SOUS_DOMAINE: ${{ inputs.sous_domaine }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "Secrets Cloudflare absents : relais non déployé."
             exit 0
           fi
+          # Le compte doit avoir un sous-domaine workers.dev : s'il n'en a
+          # pas, il est enregistré ici (une seule fois). Le jeton n'est
+          # jamais affiché.
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          actuel=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" \
+            | jq -r '.result.subdomain // empty')
+          if [ -z "$actuel" ]; then
+            voulu="${SOUS_DOMAINE:-fasosoft}"
+            echo "Enregistrement du sous-domaine workers.dev « $voulu »."
+            reponse=$(curl -sS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data "{\"subdomain\":\"$voulu\"}" "$api")
+            if [ "$(echo "$reponse" | jq -r '.success')" != "true" ]; then
+              echo "Sous-domaine refusé :"
+              echo "$reponse" | jq -c '.errors'
+              exit 1
+            fi
+            actuel="$voulu"
+          fi
+          echo "Sous-domaine workers.dev : $actuel"
           npx --yes wrangler@4 deploy
+          echo "Adresse du relais : https://safelink-ia.$actuel.workers.dev/v1/avis"
