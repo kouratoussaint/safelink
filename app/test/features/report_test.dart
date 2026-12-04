@@ -32,10 +32,12 @@ void main() {
     test('seule l’adresse exacte est autorisée', () {
       expect(OfficialPages.allows(OfficialPages.privacyPolicy), isTrue);
       for (final other in [
-        'http://fasosoft.com/projet/safelink/confidentialite.html',
-        'https://fasosoft.com/projet/safelink/confidentialite.html?x=1',
+        'http://fasosoft.com/projets/safelink/confidentialite.html',
+        'https://fasosoft.com/projets/safelink/confidentialite.html?x=1',
         'https://fasosoft.com/',
-        'https://fasosoft.com.example/projet/safelink/confidentialite.html',
+        'https://fasosoft.com.example/projets/safelink/confidentialite.html',
+        // Ancienne adresse, corrigée par le porteur le 04/12/2026.
+        'https://fasosoft.com/projet/safelink/confidentialite.html',
       ]) {
         expect(OfficialPages.allows(Uri.parse(other)), isFalse, reason: other);
       }

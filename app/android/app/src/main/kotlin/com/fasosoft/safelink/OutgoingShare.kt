@@ -48,7 +48,7 @@ internal object OutgoingShare {
         "www.google.com" to "/safebrowsing/report_phish/",
         "alerte.bclcc.gov.bf" to "/",
         // Règles de confidentialité de SafeLink (ADR 0025).
-        "fasosoft.com" to "/projet/safelink/confidentialite.html",
+        "fasosoft.com" to "/projets/safelink/confidentialite.html",
     )
 
     /** Vrai si [url] est l'une des pages officielles de signalement. */

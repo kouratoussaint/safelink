@@ -3,7 +3,7 @@
 Ce texte reprend l'écran « Confidentialité » de l'application
 (Paramètres → Confidentialité). Il décrit la version de développement
 actuelle. Les règles de la version du Play Store sont en ligne :
-<https://fasosoft.com/projet/safelink/confidentialite.html> (lien dans
+<https://fasosoft.com/projets/safelink/confidentialite.html> (lien dans
 l'écran Confidentialité).
 
 ## Ce qui reste sur votre téléphone
