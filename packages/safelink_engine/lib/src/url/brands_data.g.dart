@@ -90,6 +90,11 @@ const embeddedBrands = <Brand>[
     keywords: ['wavemoney', 'wavemobile'],
     tokens: ['wave'],
     androidApps: ['com.wave.business', 'com.wave.personal'],
+    androidCertificates: {
+      'com.wave.personal': [
+        'd9657fa65681441c67a97bd5d19b4e91f0ed1e7a80e483f176c1f54d10611339',
+      ],
+    },
     sources: [
       BrandSource(
         kind: BrandSourceKind.googlePlay,
@@ -661,6 +666,14 @@ const embeddedBrands = <Brand>[
     keywords: ['whatsapp'],
     tokens: [],
     androidApps: ['com.whatsapp', 'com.whatsapp.w4b'],
+    androidCertificates: {
+      'com.whatsapp': [
+        '3987d043d10aefaf5a8710b3671418fe57e0e19b653c9df82558feb5ffce5d44',
+      ],
+      'com.whatsapp.w4b': [
+        '3987d043d10aefaf5a8710b3671418fe57e0e19b653c9df82558feb5ffce5d44',
+      ],
+    },
     sources: [
       BrandSource(
         kind: BrandSourceKind.wikidata,
@@ -688,6 +701,14 @@ const embeddedBrands = <Brand>[
     keywords: ['facebook'],
     tokens: [],
     androidApps: ['com.facebook.katana', 'com.facebook.lite'],
+    androidCertificates: {
+      'com.facebook.katana': [
+        'e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1',
+      ],
+      'com.facebook.lite': [
+        'e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1',
+      ],
+    },
     sources: [
       BrandSource(
         kind: BrandSourceKind.wikidata,

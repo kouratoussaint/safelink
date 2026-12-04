@@ -114,7 +114,17 @@ Règles d'ajout :
    du site de Telegram) compte comme l'appli officielle. Une marque n'a ces
    identifiants que si ses applis courantes sont toutes connues : sinon, une
    vraie appli absente de la liste serait prise pour une fausse.
-5. `python3 tools/generate_brands.py` valide ces règles et régénère le code ;
+5. Les certificats des applis officielles (`android_certificates`,
+   ADR 0026) : pour un identifiant de `android_apps`, l'empreinte SHA-256
+   du certificat de signature (64 chiffres hexadécimaux minuscules), avec
+   la page qui la montre (`source`) et sa date (`verified_on`). Sources
+   admises : une page de téléchargement d'APKMirror (le site vérifie que
+   chaque version est signée comme les précédentes) ou un relevé fait sur
+   un téléphone, l'appli installée depuis Google Play (« Copier la fiche »
+   dans « Mes applis »). Jamais une empreinte de mémoire ni d'un site qui
+   ne vérifie pas les signatures. Pas d'empreinte pour une appli qui a
+   plusieurs signatures officielles (Telegram : Play Store, site, F-Droid).
+6. `python3 tools/generate_brands.py` valide ces règles et régénère le code ;
    la CI échoue si le code et le fichier divergent.
 
 État au 3 décembre 2026 : 48 marques, 170 domaines officiels, 13 applis

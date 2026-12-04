@@ -574,7 +574,7 @@ class _AppDetail extends ConsumerWidget {
         SelectionArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: appFileRows(app, l10n),
+            children: appFileRows(app, l10n, brand: result.brand),
           ),
         ),
         const SizedBox(height: 4),
@@ -586,7 +586,7 @@ class _AppDetail extends ConsumerWidget {
           onPressed: () async {
             final messenger = ScaffoldMessenger.of(context);
             await Clipboard.setData(
-              ClipboardData(text: appFileText(app, l10n)),
+              ClipboardData(text: appFileText(app, l10n, brand: result.brand)),
             );
             messenger
               ..hideCurrentSnackBar()
@@ -637,7 +637,12 @@ String _shortPermission(String permission) {
 
 /// Fiche de l'appli, toujours visible : identifiant, version, taille,
 /// dates et pouvoirs actifs.
-List<DetailRow> appFileRows(InstalledAppFacts app, AppLocalizations l10n) {
+List<DetailRow> appFileRows(
+  InstalledAppFacts app,
+  AppLocalizations l10n, {
+  Brand? brand,
+}) {
+  final signature = brand?.signatureOf(app.packageName, app.certificatesSha256);
   final version = app.versionName;
   final code = app.versionCode;
   final size = app.sizeBytes;
@@ -675,6 +680,16 @@ List<DetailRow> appFileRows(InstalledAppFacts app, AppLocalizations l10n) {
       DetailRow(
         label: l10n.appsFileUpdated,
         value: formatAnalysisDate(updated.toUtc()),
+      ),
+    if (brand != null && signature == SignatureCheck.official)
+      DetailRow(
+        label: l10n.appsFileSignature,
+        value: l10n.appsFileSignatureOfficial(brand.name),
+      )
+    else if (brand != null && signature == SignatureCheck.different)
+      DetailRow(
+        label: l10n.appsFileSignature,
+        value: l10n.appsFileSignatureDifferent(brand.name),
       ),
     DetailRow(
       label: l10n.appsFilePowers,
@@ -729,8 +744,15 @@ List<DetailRow> appTechnicalRows(InstalledAppFacts app, AppLocalizations l10n) {
 }
 
 /// Fiche complète en texte, pour la copier (signalement, support).
-String appFileText(InstalledAppFacts app, AppLocalizations l10n) => [
+String appFileText(
+  InstalledAppFacts app,
+  AppLocalizations l10n, {
+  Brand? brand,
+}) => [
   app.label ?? app.packageName,
-  for (final row in [...appFileRows(app, l10n), ...appTechnicalRows(app, l10n)])
+  for (final row in [
+    ...appFileRows(app, l10n, brand: brand),
+    ...appTechnicalRows(app, l10n),
+  ])
     '${row.label}\u00a0: ${row.value.replaceAll('\n', ', ')}',
 ].join('\n');

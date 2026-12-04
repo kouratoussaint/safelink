@@ -31,3 +31,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0023](0023-mises-a-jour.md) | Mises à jour de SafeLink depuis l'appli | Accepté |
 | [0024](0024-mes-applis.md) | « Mes applis » : vérification des applis installées | Accepté |
 | [0025](0025-version-play-store.md) | Version du Play Store sans mise à jour intégrée | Accepté |
+| [0026](0026-certificats-officiels.md) | Comparer la signature aux applis officielles | Accepté |

@@ -381,6 +381,45 @@ void main() {
         }
       });
 
+      test('identifiant officiel et signature connue', () {
+        const whatsapp =
+            '3987d043d10aefaf5a8710b3671418fe57e0e19b653c9df82558feb5ffce5d44';
+        const other =
+            'ab'
+            'abababababababababababababababababababababababababab'
+            'ababababab';
+        final copy = analyze(
+          const ApkFacts(
+            packageName: 'com.whatsapp',
+            label: 'WhatsApp',
+            certificateSha256: other,
+          ),
+        );
+        final fake = copy.signals.firstWhere(
+          (s) => s.code == ApkSignalCodes.fakeBrandApp,
+        );
+        expect(fake.severity, Severity.high);
+        expect(fake.reason, contains('n’est pas signé par WhatsApp'));
+        expect(copy.verdict, ApkVerdict.highRiskApk);
+
+        final genuine = analyze(
+          const ApkFacts(
+            packageName: 'com.whatsapp',
+            label: 'WhatsApp',
+            certificateSha256: whatsapp,
+          ),
+        );
+        final brand = genuine.signals.firstWhere(
+          (s) => s.code == ApkSignalCodes.brandName,
+        );
+        expect(brand.severity, Severity.low);
+        expect(brand.reason, contains('Signé comme l’appli officielle'));
+        expect(
+          genuine.signals.map((s) => s.code),
+          isNot(contains(ApkSignalCodes.fakeBrandApp)),
+        );
+      });
+
       test('appli pour la marque, ou marque sans applis connues', () {
         for (final facts in [
           named('Statuts pour WhatsApp', 'com.status.saver'),

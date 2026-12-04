@@ -186,6 +186,7 @@ void main() {
           'minSdk': 21,
           'size': 12900000,
           'certificateSha256': 'ab12',
+          'previousCertificatesSha256': ['cd34', 7],
           'certificateSubject': 'CN=Movie, O=Box',
           'installer': null,
           'initiator': 'cn.xender',
@@ -217,6 +218,7 @@ void main() {
     expect(app.sizeBytes, 12900000);
     expect(app.certificateSha256, 'ab12');
     expect(app.certificateSubject, 'CN=Movie, O=Box');
+    expect(app.previousCertificatesSha256, {'cd34'});
     expect(inventory.icons.keys, ['com.movie.box.free']);
     expect(AppsInventory.fromPlatform('rien'), isNull);
   });
@@ -277,6 +279,62 @@ void main() {
     expect(copied.single, startsWith('Movie Box\n'));
     expect(copied.single, contains('Identifiant$_nbsp: com.movie.box.free'));
     expect(copied.single, contains('READ_SMS, RECEIVE_SMS'));
+  });
+
+  testWidgets('copie de Wave signée par quelqu’un d’autre : dangereuse, '
+      'signature différente dans la fiche', (tester) async {
+    const copy = InstalledAppFacts(
+      packageName: 'com.wave.personal',
+      label: 'Wave',
+      initiator: 'com.whatsapp',
+      initiatorLabel: 'WhatsApp',
+      certificateSha256:
+          '0000000000000000000000000000000000000000000000000000000000000001',
+    );
+    final apps = FakeAppsPlatform(
+      inventory: const AppsInventory(apps: [copy], systemApps: 0),
+    );
+    await pumpSafeLinkApp(tester, appsPlatform: apps);
+    await openApps(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Vérifier mes applis'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dangereuses probables (1)'), findsOneWidget);
+    await flow.scrollTo(tester, find.text('Wave'));
+    await tester.tap(find.text('Wave'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('n’est pas signée par Wave'), findsOneWidget);
+    await scrollSheet(tester, find.text('Signature'));
+    expect(
+      find.text('Différente de celle de l’appli officielle Wave'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('vraie Wave installée par fichier : même signature', (
+    tester,
+  ) async {
+    const genuine = InstalledAppFacts(
+      packageName: 'com.wave.personal',
+      label: 'Wave',
+      certificateSha256:
+          'd9657fa65681441c67a97bd5d19b4e91f0ed1e7a80e483f176c1f54d10611339',
+    );
+    final apps = FakeAppsPlatform(
+      inventory: const AppsInventory(apps: [genuine], systemApps: 0),
+    );
+    await pumpSafeLinkApp(tester, appsPlatform: apps);
+    await openApps(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Vérifier mes applis'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dangereuses probables (1)'), findsNothing);
+    await flow.scrollTo(tester, find.text('Wave'));
+    await tester.tap(find.text('Wave'));
+    await tester.pumpAndSettle();
+    await scrollSheet(tester, find.text('Signature'));
+    expect(
+      find.text('Identique à celle de l’appli officielle Wave'),
+      findsOneWidget,
+    );
   });
 
   test('versions d’Android connues et inconnues', () {
