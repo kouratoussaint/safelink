@@ -379,6 +379,35 @@ void main() {
     expect(find.textContaining('trouvée'), findsNothing);
   });
 
+  testWidgets('la recherche reste en haut de l’écran quand on fait défiler', (
+    tester,
+  ) async {
+    final apps = FakeAppsPlatform(
+      inventory: AppsInventory(
+        apps: [
+          movieBox,
+          for (var i = 0; i < 30; i++)
+            InstalledAppFacts(packageName: 'com.app$i', label: 'Appli $i'),
+        ],
+        systemApps: 0,
+      ),
+    );
+    await pumpSafeLinkApp(tester, appsPlatform: apps);
+    await openApps(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Vérifier mes applis'));
+    await tester.pumpAndSettle();
+    final field = find.widgetWithText(TextField, 'Chercher une appli');
+    await flow.scrollTo(tester, find.text('Vérifier à nouveau'));
+    // Tout en bas de la liste : le champ est toujours là, utilisable.
+    expect(field.hitTestable(), findsOneWidget);
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(tester.getRect(field).top, greaterThanOrEqualTo(0));
+    expect(tester.getRect(field).bottom, lessThan(screen.height / 3));
+    await tester.enterText(field, 'appli 2');
+    await tester.pumpAndSettle();
+    expect(find.text('11 applis trouvées'), findsOneWidget);
+  });
+
   test('recherche sans majuscules ni accents', () {
     final report = InstalledAppAnalyzer().report(
       const [

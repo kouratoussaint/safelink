@@ -65,6 +65,11 @@ activée, lecture des notifications activée, administrateur actif).
   toutes les applis (y compris celles repliées dans « Sans signe
   d'arnaque »), les plus graves d'abord ; « Aucune appli ne correspond » ;
   bouton pour effacer, qui rend les sections.
+  Le champ reste épinglé en haut de l'écran quand on fait défiler la
+  liste (demande du porteur : « elle doit rester disponible et visible
+  même quand on défile les applis ») ; à chaque nouvelle recherche faite
+  plus bas, la liste remonte pour que les résultats commencent sous le
+  champ.
 - **Permission** `QUERY_ALL_PACKAGES` (Android 11+), sans demande à
   l'utilisateur. Google Play la réserve aux applis dont c'est la fonction
   principale (antivirus, sécurité) : à déclarer dans la Play Console et à
