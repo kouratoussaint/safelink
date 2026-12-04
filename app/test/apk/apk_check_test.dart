@@ -317,10 +317,12 @@ void main() {
       expect(values[l10n.apkDetailTarget], l10n.apkDetailUnknown);
       expect(values[l10n.apkDetailSize], l10n.apkDetailUnknown);
       expect(values[l10n.apkDetailCertificate], l10n.apkDetailUnknown);
-      // Seul le préfixe d'Android est retiré.
+      // Phrase simple et nom Android ; une autorisation inconnue reste
+      // entière.
       expect(
         values[l10n.apkDetailPermissions],
-        'READ_SMS\ncom.exemple.android.permission.C2D',
+        'Lire vos SMS, donc vos codes (READ_SMS)\n'
+        'com.exemple.android.permission.C2D',
       );
       final none = apkDetailRows(
         const ApkFacts(packageName: 'a', sizeBytes: 1048576, targetSdk: 22),

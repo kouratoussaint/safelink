@@ -99,6 +99,16 @@ void main() {
       tester.getTopLeft(find.text('Vole l’argent mobile')).dy,
       lessThan(tester.getTopLeft(find.text('Hors du Play Store')).dy),
     );
+    // Autorisations en mots simples, sans le nom Android.
+    await flow.scrollTo(
+      tester,
+      find.text('Ce qu’elle pourra faire si vous l’installez'),
+    );
+    await flow.scrollTo(tester, find.text('Lire vos SMS, donc vos codes'));
+    await flow.scrollTo(
+      tester,
+      find.text('Et 1 autorisation ordinaire (Internet, notifications…).'),
+    );
     for (final action in [
       'N’installez pas',
       'Supprimez le fichier',
@@ -114,7 +124,14 @@ void main() {
     await tester.pumpAndSettle();
     await flow.scrollTo(tester, find.text('com.om.update.service'));
     await flow.scrollTo(tester, find.text('AA:BB:CC'));
-    await flow.scrollTo(tester, find.text('INTERNET\nREAD_SMS\nRECEIVE_SMS'));
+    await flow.scrollTo(
+      tester,
+      find.text(
+        'INTERNET\n'
+        'Lire vos SMS, donc vos codes (READ_SMS)\n'
+        'Lire vos SMS, donc vos codes (RECEIVE_SMS)',
+      ),
+    );
 
     // Retour : l'accueil.
     await flow.pressBack(tester);

@@ -9,6 +9,7 @@ import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart';
 import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/feedback/false_result.dart';
+import 'package:safelink/features/results/permissions_view.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/report.dart';
 import 'package:safelink/features/results/result_views.dart';
@@ -301,6 +302,13 @@ class ApkResultView extends ConsumerWidget {
             ),
           ],
         ),
+        if (facts != null)
+          SoftCard(
+            child: PermissionsView(
+              permissions: facts.permissions,
+              beforeInstall: true,
+            ),
+          ),
         SectionBlock(
           title: l10n.sectionWhatToDo,
           children: [ActionGrid(actions: actions, expert: expert)],
@@ -422,20 +430,13 @@ class ApkIdentityCard extends StatelessWidget {
 String apkMegabytes(int bytes) =>
     (bytes / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',');
 
-/// Permission d'Android sans son préfixe ; les autres restent entières.
-String _shortPermission(String permission) {
-  const prefix = 'android.permission.';
-  return permission.startsWith(prefix)
-      ? permission.substring(prefix.length)
-      : permission;
-}
-
 /// Lignes des détails techniques (mode expert).
 List<DetailRow> apkDetailRows(ApkFacts facts, AppLocalizations l10n) {
   final unknown = l10n.apkDetailUnknown;
   final size = facts.sizeBytes;
   final permissions = [
-    for (final p in facts.permissions.toList()..sort()) _shortPermission(p),
+    for (final p in facts.permissions.toList()..sort())
+      permissionDetail(p, l10n),
   ];
   return [
     DetailRow(label: l10n.apkDetailPackage, value: facts.packageName),

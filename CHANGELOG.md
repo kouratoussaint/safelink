@@ -6,6 +6,15 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — Autorisations en mots simples
+
+- La fiche d'une appli (« Mes applis ») et le résultat d'un fichier APK
+  montrent « Ce qu'elle peut faire » : chaque autorisation sensible en
+  image et en mots de tous les jours (« Lire vos SMS, donc vos codes »,
+  « Savoir où vous êtes »…), les plus graves d'abord ; les autorisations
+  ordinaires sont seulement comptées. Les noms Android (`READ_SMS`…) ne
+  restent qu'entre parenthèses dans les détails techniques.
+
 ### Ajouté — Fausse alerte de virus
 
 - Nouvel indice `MSG_FAKE_ALERT` : le message ou la page affirme que le

@@ -255,6 +255,9 @@ abstract final class SafeIcons {
   /// Phosphor « detective ».
   static const mask = IconData(0xe83f, fontFamily: fontFamily);
 
+  /// Phosphor « microphone ».
+  static const mic = IconData(0xe327, fontFamily: fontFamily);
+
   /// Phosphor « moneyWavy ».
   static const moneyOff = IconData(0xee69, fontFamily: fontFamily);
 
@@ -549,6 +552,7 @@ abstract final class SafeIcons {
     0xe215: IconData(0xe214, fontFamily: fontFamily),
     0xe217: IconData(0xe216, fontFamily: fontFamily),
     0xe83f: IconData(0xe83e, fontFamily: fontFamily),
+    0xe327: IconData(0xe326, fontFamily: fontFamily),
     0xee69: IconData(0xee68, fontFamily: fontFamily),
     0xe6a3: IconData(0xe6a2, fontFamily: fontFamily),
     0xe0cf: IconData(0xe0ce, fontFamily: fontFamily),
