@@ -9,6 +9,7 @@ import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/capture/annotated_capture.dart';
 import 'package:safelink/features/results/message_contents.dart';
 import 'package:safelink/features/results/pictograms.dart';
 import 'package:safelink/features/results/report.dart';
@@ -19,7 +20,10 @@ import 'package:safelink_engine/safelink_engine.dart';
 
 // Image du résultat à partager (issue #75) : dessinée sur le téléphone,
 // envoyée par le menu de partage d'Android quand l'utilisateur le demande.
-// Elle ne montre ni lien cliquable, ni texte du message, ni numéro complet.
+// Depuis le 04/12/2026 (demande du porteur), elle montre aussi ce qui a été
+// vérifié : le lien (valeurs privées masquées), le message ou la capture
+// annotée, l'identifiant de l'appli. Une image n'a pas de lien cliquable ;
+// l'utilisateur peut retirer cette partie avant de partager.
 
 /// Contenu de l'image d'un résultat.
 @immutable
@@ -33,57 +37,73 @@ final class ShareCardData {
     this.details = const [],
     this.reasons = const [],
     this.actions = const [],
+    this.checkedTitle,
+    this.checkedText,
+    this.capture,
   });
 
   /// Image d'une analyse de lien ou de message.
-  factory ofOutcome(AnalysisOutcome outcome, AppLocalizations l10n) =>
-      switch (outcome) {
-        LinkOutcome(:final result) => () {
-          final destination = outcome.destinationOf(result);
-          return ShareCardData(
-            presentation: VerdictPresentation.forLinkWithDestination(
-              result,
-              destination,
-              l10n,
-            ),
-            analyzedAt: outcome.analyzedAt,
-            subjectTitle: l10n.addressRealSite,
-            subject: domainOf(destination) ?? domainOf(result),
-            reasons: topReasons([...result.signals, ...?destination?.signals]),
-            actions: _top(
-              destination != null && destination.level.rank > result.level.rank
-                  ? destination.recommendedActions
-                  : result.recommendedActions,
-              maxActions,
-            ),
-          );
-        }(),
-        MessageOutcome(:final result) => ShareCardData(
-          presentation: _withoutLabel(
-            VerdictPresentation.forCombined(outcome.level, l10n),
-          ),
-          analyzedAt: outcome.analyzedAt,
-          subjectTitle: l10n.cardMessage,
-          details: _top([
-            for (final domain in {
-              for (final link in result.links) ?domainOf(link.result),
-            })
-              l10n.cardLinkTo(domain),
-            if (result.message.extraction case final extraction?)
-              for (final phone in extraction.phoneNumbers)
-                _phone(
-                  l10n,
-                  const PhoneNumberDescriber().describe(phone.digits),
-                ),
-          ], maxDetails),
-          reasons: topReasons([
-            ...result.message.signals,
-            for (final link in result.links) ...link.result.signals,
-            for (final d in outcome.destinations.values) ...d.signals,
-          ]),
-          actions: _top(result.recommendedActions, maxActions),
+  ///
+  /// [text] est le texte vérifié (message) ; [capture], la capture annotée
+  /// d'où il a été lu.
+  factory ofOutcome(
+    AnalysisOutcome outcome,
+    AppLocalizations l10n, {
+    String? text,
+    AnnotatedCaptureData? capture,
+  }) => switch (outcome) {
+    LinkOutcome(:final result) => () {
+      final destination = outcome.destinationOf(result);
+      return ShareCardData(
+        presentation: VerdictPresentation.forLinkWithDestination(
+          result,
+          destination,
+          l10n,
         ),
-      };
+        analyzedAt: outcome.analyzedAt,
+        subjectTitle: l10n.addressRealSite,
+        subject: domainOf(destination) ?? domainOf(result),
+        reasons: topReasons([...result.signals, ...?destination?.signals]),
+        actions: _top(
+          destination != null && destination.level.rank > result.level.rank
+              ? destination.recommendedActions
+              : result.recommendedActions,
+          maxActions,
+        ),
+        checkedTitle: l10n.cardCheckedLink,
+        checkedText: result.technicalDetails?.displayUrl,
+      );
+    }(),
+    MessageOutcome(:final result) => ShareCardData(
+      presentation: _withoutLabel(
+        VerdictPresentation.forCombined(outcome.level, l10n),
+      ),
+      analyzedAt: outcome.analyzedAt,
+      subjectTitle: l10n.cardMessage,
+      details: _top([
+        for (final domain in {
+          for (final link in result.links) ?domainOf(link.result),
+        })
+          l10n.cardLinkTo(domain),
+        if (result.message.extraction case final extraction?)
+          for (final phone in extraction.phoneNumbers)
+            _phone(l10n, const PhoneNumberDescriber().describe(phone.digits)),
+      ], maxDetails),
+      reasons: topReasons([
+        ...result.message.signals,
+        for (final link in result.links) ...link.result.signals,
+        for (final d in outcome.destinations.values) ...d.signals,
+      ]),
+      actions: _top(result.recommendedActions, maxActions),
+      checkedTitle: capture != null
+          ? l10n.cardCheckedCapture
+          : l10n.cardCheckedMessage,
+      checkedText: capture != null || text == null
+          ? null
+          : maskedMessage(text, result),
+      capture: capture,
+    ),
+  };
 
   /// Image de l'examen d'un fichier APK.
   factory ofApk(ApkAnalysisResult result, AppLocalizations l10n) =>
@@ -94,6 +114,14 @@ final class ShareCardData {
         subject: result.facts?.label ?? result.facts?.packageName,
         reasons: topReasons(result.signals),
         actions: _top(result.recommendedActions, maxActions),
+        checkedTitle: result.facts == null ? null : l10n.cardCheckedApp,
+        checkedText: switch (result.facts) {
+          null => null,
+          final facts => [
+            ?facts.fileName,
+            [facts.packageName, ?facts.versionName].join(' · '),
+          ].join('\n'),
+        },
       );
 
   /// Verdict : mot d'alerte, couleur, phrase simple.
@@ -116,6 +144,49 @@ final class ShareCardData {
 
   /// Gestes conseillés.
   final List<RecommendedAction> actions;
+
+  /// Titre de ce qui a été vérifié (« Lien vérifié », « Message
+  /// vérifié »…).
+  final String? checkedTitle;
+
+  /// Ce qui a été vérifié, en texte : lien masqué, message, identifiant.
+  final String? checkedText;
+
+  /// Capture annotée vérifiée.
+  final AnnotatedCaptureData? capture;
+
+  /// Vrai si l'image peut montrer ce qui a été vérifié.
+  bool get hasChecked => checkedText != null || capture != null;
+
+  /// Copie sans ce qui a été vérifié.
+  ShareCardData withoutChecked() => ShareCardData(
+    presentation: presentation,
+    analyzedAt: analyzedAt,
+    subjectTitle: subjectTitle,
+    subject: subject,
+    details: details,
+    reasons: reasons,
+    actions: actions,
+  );
+
+  /// Caractères du message montrés au plus.
+  static const maxCheckedLength = 600;
+
+  /// Texte du message, chaque lien remplacé par sa forme aux valeurs
+  /// privées masquées (`?id=•••`), coupé au-delà de [maxCheckedLength].
+  static String maskedMessage(String text, CombinedResult result) {
+    var shown = text.trim();
+    for (final link in result.links) {
+      final masked = link.result.technicalDetails?.displayUrl;
+      if (masked != null && link.link.written.isNotEmpty) {
+        shown = shown.replaceAll(link.link.written, masked);
+      }
+    }
+    if (shown.length > maxCheckedLength) {
+      shown = '${shown.substring(0, maxCheckedLength).trimRight()}…';
+    }
+    return shown;
+  }
 
   /// Raisons montrées au plus.
   static const maxReasons = 3;
@@ -291,6 +362,34 @@ class VerdictShareCard extends StatelessWidget {
                 ),
             ],
             for (final detail in data.details) Text(detail, style: body),
+            if (data.hasChecked) ...[
+              const SizedBox(height: 16),
+              if (data.checkedTitle case final title?)
+                Text(title, style: secondary),
+              const SizedBox(height: 4),
+              if (data.capture case final capture?)
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 460),
+                    child: AnnotatedCapture(data: capture, compact: true),
+                  ),
+                )
+              else if (data.checkedText case final text?)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.canvas,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: Text(
+                    text,
+                    maxLines: 14,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+            ],
             if (data.reasons.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(l10n.sectionWhy, style: title),
@@ -451,6 +550,9 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
   final GlobalKey _boundary = GlobalKey();
   bool _sharing = false;
 
+  /// Montrer ce qui a été vérifié (oui par défaut).
+  bool _showChecked = true;
+
   Future<void> _share() async {
     setState(() => _sharing = true);
     final l10n = AppLocalizations.of(context);
@@ -497,16 +599,36 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
           const SizedBox(height: 12),
           Flexible(
             child: SingleChildScrollView(
-              child: Semantics(
-                label: l10n.cardImageSemantics,
-                child: Center(
-                  child: FittedBox(
-                    child: RepaintBoundary(
-                      key: _boundary,
-                      child: VerdictShareCard(data: widget.data),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Dans la partie qui défile : en grands caractères, la
+                  // feuille reste utilisable.
+                  if (widget.data.hasChecked)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l10n.shareShowChecked),
+                      subtitle: Text(l10n.shareShowCheckedHint),
+                      value: _showChecked,
+                      onChanged: (value) =>
+                          setState(() => _showChecked = value),
+                    ),
+                  Semantics(
+                    label: l10n.cardImageSemantics,
+                    child: Center(
+                      child: FittedBox(
+                        child: RepaintBoundary(
+                          key: _boundary,
+                          child: VerdictShareCard(
+                            data: _showChecked
+                                ? widget.data
+                                : widget.data.withoutChecked(),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ),

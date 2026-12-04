@@ -43,8 +43,8 @@ void main() {
   });
 
   test('par nature', () {
-    expect(indexesOf(const HistoryFilter(kind: AnalysisKind.link)), [0, 2]);
-    expect(indexesOf(const HistoryFilter(kind: AnalysisKind.message)), [1]);
+    expect(indexesOf(const HistoryFilter(kind: HistoryKind.link)), [0, 2]);
+    expect(indexesOf(const HistoryFilter(kind: HistoryKind.message)), [1]);
   });
 
   test('par niveau', () {
@@ -72,7 +72,7 @@ void main() {
 
   test('filtres combinés', () {
     final filter = const HistoryFilter().copyWith(
-      kind: () => AnalysisKind.link,
+      kind: () => HistoryKind.link,
       period: HistoryPeriod.week,
     );
     expect(filter.isEmpty, isFalse);
@@ -103,7 +103,7 @@ void main() {
     expect(historyVerdict(entries[1], l10n).label, 'Forts indices d’arnaque');
     final unreadable = HistoryEntry(
       id: 'x',
-      kind: AnalysisKind.link,
+      kind: HistoryKind.link,
       level: RiskLevel.attention,
       verdictCode: 'SUSPICIOUS',
       analyzedAt: DateTime.utc(2026),

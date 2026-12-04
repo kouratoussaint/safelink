@@ -7,7 +7,9 @@ import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/apk/apk_screen.dart' show apkMegabytes;
+import 'package:safelink/features/apps/apps_history_views.dart';
 import 'package:safelink/features/apps/apps_scan.dart';
+import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/results/pictograms.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/result_widgets.dart';
@@ -18,7 +20,8 @@ import 'package:safelink_engine/safelink_engine.dart';
 
 /// « Mes applis » : explication, vérification des applis installées, puis
 /// rapport (les plus graves d'abord) et fiche de chaque appli. Rien n'est
-/// envoyé ni enregistré.
+/// envoyé ; si l'historique est activé, le rapport y est gardé et rouvert
+/// ici, avec les changements depuis la vérification précédente.
 class AppsScreen extends ConsumerWidget {
   const new({super.key});
 
@@ -26,16 +29,29 @@ class AppsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scan = ref.watch(appsScanProvider);
+    // Sans vérification dans cette session : le dernier rapport gardé.
+    final stored = scan == null
+        ? ref.watch(storedAppsScanProvider).value
+        : null;
+    final historyOn = ref.watch(historyChoiceProvider) == HistoryChoice.enabled;
     void start() => ref.read(appsScanProvider.notifier).scan();
+    Future<void> keep() async {
+      await ref.read(historyChoiceProvider.notifier).select(enabled: true);
+      await ref.read(appsScanProvider.notifier).keep();
+    }
+
+    Widget report(AppsScan value) => _AppsReportView(
+      scan: value,
+      onScanAgain: start,
+      onKeep: historyOn || value.saved ? null : keep,
+    );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.appsTitle)),
       body: SafeArea(
         child: switch (scan) {
+          null when stored != null => report(stored),
           null => _AppsIntro(onScan: start),
-          AsyncData(:final value) => _AppsReportView(
-            scan: value,
-            onScanAgain: start,
-          ),
+          AsyncData(:final value) => report(value),
           AsyncError() => _AppsMessage(
             title: l10n.appsErrorTitle,
             body: l10n.appsErrorBody,
@@ -182,10 +198,14 @@ String appSourceLabel(AppLocalizations l10n, InstalledAppFacts app) =>
     };
 
 class _AppsReportView extends StatefulWidget {
-  const new({required this.scan, required this.onScanAgain});
+  const new({required this.scan, required this.onScanAgain, this.onKeep});
 
   final AppsScan scan;
   final VoidCallback onScanAgain;
+
+  /// Active l'historique et y garde le rapport ; `null` s'il est déjà
+  /// gardé ou que l'historique est activé.
+  final Future<void> Function()? onKeep;
 
   @override
   State<_AppsReportView> createState() => _AppsReportViewState();
@@ -345,7 +365,30 @@ class _AppsReportViewState extends State<_AppsReportView> {
         ),
       ),
     );
+    final scan = widget.scan;
+    final changes = scan.changes;
     final rest = <Widget>[
+      if (scan.restored) ...[
+        const SizedBox(height: 4),
+        Text(
+          l10n.appsRestored,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.textSecondary,
+          ),
+        ),
+      ],
+      if (changes != null && searched == null) ...[
+        const SizedBox(height: 14),
+        AppsChangesCard(
+          changes: changes,
+          onOpen: (package) {
+            final result = report.results
+                .where((r) => r.facts.packageName == package)
+                .firstOrNull;
+            if (result != null) _showAppDetail(context, result, scan.icons);
+          },
+        ),
+      ],
       if (searched case final found?) ...[
         const SizedBox(height: 18),
         if (found.isEmpty)
@@ -406,8 +449,53 @@ class _AppsReportViewState extends State<_AppsReportView> {
         ),
       ),
       const SizedBox(height: 16),
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+      if (widget.onKeep case final keep?)
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.appsKeepTitle,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(l10n.appsKeepBody, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  onPressed: keep,
+                  child: Text(l10n.appsKeepEnable),
+                ),
+              ),
+            ],
+          ),
+        )
+      else if (scan.saved)
+        Row(
+          children: [
+            Icon(SafeIcons.history, color: colors.textSecondary, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.appsKept,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      const SizedBox(height: 16),
+      (scan.restored ? FilledButton.icon : OutlinedButton.icon)(
+        style: (scan.restored
+            ? FilledButton.styleFrom(minimumSize: const Size.fromHeight(52))
+            : OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52))),
         icon: const Icon(SafeIcons.refresh),
         label: Text(l10n.appsScanAgain),
         onPressed: widget.onScanAgain,
@@ -521,23 +609,32 @@ class _AppRow extends StatelessWidget {
       leading: _AppIcon(bytes: icon[app.packageName]),
       title: app.label ?? app.packageName,
       subtitle: [appVerdictLabel(l10n, result.verdict), ?first].join(' · '),
-      onTap: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (context) => DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.85,
-          maxChildSize: 0.95,
-          builder: (context, controller) => _AppDetail(
-            result: result,
-            icon: icon[app.packageName],
-            controller: controller,
-          ),
-        ),
-      ),
+      onTap: () => _showAppDetail(context, result, icon),
     );
   }
+}
+
+/// Ouvre la fiche de [result].
+void _showAppDetail(
+  BuildContext context,
+  InstalledAppResult result,
+  Map<String, Uint8List> icons,
+) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.85,
+      maxChildSize: 0.95,
+      builder: (context, controller) => _AppDetail(
+        result: result,
+        icon: icons[result.facts.packageName],
+        controller: controller,
+      ),
+    ),
+  ).ignore();
 }
 
 class _AppDetail extends ConsumerWidget {

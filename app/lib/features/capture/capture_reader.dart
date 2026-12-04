@@ -5,11 +5,15 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
+import 'package:safelink/features/capture/capture_layout.dart';
+
+export 'package:safelink/features/capture/capture_layout.dart';
 
 // Vérification d'une capture d'écran (issue #74) : Android lit le texte de
 // l'image sur le téléphone (CaptureReader.kt, Tesseract), zxing-cpp y
-// cherche un QR code, puis le texte est montré, corrigeable, avant d'être
-// analysé comme un message. Rien n'est envoyé.
+// cherche un QR code, puis le texte est vérifié comme un message ; le
+// résultat montre la capture avec les passages suspects marqués
+// (capture_layout.dart). Rien n'est envoyé.
 
 /// Ce que le téléphone a lu d'une image.
 @immutable
@@ -31,6 +35,11 @@ sealed class CaptureReading {
           text: text is String ? text : '',
           confidence: confidence is int ? confidence.clamp(0, 100) : 0,
           path: path,
+          layout: CaptureLayout.fromPlatform(
+            raw['words'],
+            width: raw['width'],
+            height: raw['height'],
+          ),
         );
       default:
         return const CaptureUnreadable();
@@ -41,7 +50,12 @@ sealed class CaptureReading {
 /// Image lue.
 final class CaptureRead extends CaptureReading {
   /// Crée la lecture.
-  const new({required this.text, required this.confidence, required this.path});
+  const new({
+    required this.text,
+    required this.confidence,
+    required this.path,
+    this.layout,
+  });
 
   /// Texte brut reconnu, peut-être vide.
   final String text;
@@ -51,6 +65,10 @@ final class CaptureRead extends CaptureReading {
 
   /// Copie privée de l'image, effacée à la fermeture de l'écran.
   final String path;
+
+  /// Mots lus et leur place dans l'image ; `null` si Android ne les a pas
+  /// donnés.
+  final CaptureLayout? layout;
 }
 
 /// Pas une image lisible.
@@ -164,7 +182,13 @@ final class CaptureRequest {
 @immutable
 final class CaptureOutcome {
   /// Crée l'issue.
-  const new({required this.reading, this.text = '', this.qr, this.image});
+  const new({
+    required this.reading,
+    this.text = '',
+    this.qr,
+    this.image,
+    this.layout,
+  });
 
   /// Ce que le téléphone a lu.
   final CaptureReading reading;
@@ -177,6 +201,15 @@ final class CaptureOutcome {
 
   /// Octets de l'image, pour la montrer.
   final Uint8List? image;
+
+  /// Mots lus et leur place dans l'image, pour marquer la capture.
+  final CaptureLayout? layout;
+
+  /// Confiance de la lecture, de 0 à 100 (0 si l'image n'a pas été lue).
+  int get confidence => switch (reading) {
+    CaptureRead(:final confidence) => confidence,
+    _ => 0,
+  };
 }
 
 /// Lit le texte et le QR code de l'image demandée. La copie privée est
@@ -197,9 +230,15 @@ final captureCheckProvider = FutureProvider.autoDispose
         } on Object {
           qr = null;
         }
+        final layout = reading.layout;
         return CaptureOutcome(
           reading: reading,
-          text: tidyRecognizedText(reading.text),
+          // Le texte rebâti à partir des mots permet de retrouver chaque
+          // passage sur l'image.
+          text: layout != null && layout.text.trim().isNotEmpty
+              ? layout.text
+              : tidyRecognizedText(reading.text),
+          layout: layout,
           qr: qr == null || qr.trim().isEmpty ? null : qr,
           image: bytes,
         );
@@ -220,20 +259,20 @@ String tidyRecognizedText(String raw) {
   for (final line in raw.replaceAll('\r\n', '\n').split('\n')) {
     final text = line.trim();
     if (text.isEmpty) continue;
-    if (buffer.isNotEmpty) {
-      final previous = buffer.toString();
-      buffer.write(
-        _continuesLink(previous)
-            ? ''
-            : _sentenceEnd.hasMatch(previous)
-            ? '\n'
-            : ' ',
-      );
-    }
+    if (buffer.isNotEmpty) buffer.write(lineSeparator(buffer.toString()));
     buffer.write(text);
   }
   return buffer.toString();
 }
+
+/// Séparateur entre le texte déjà lu [previous] et la ligne suivante :
+/// rien après un lien coupé, un retour à la ligne après une fin de phrase,
+/// une espace sinon.
+String lineSeparator(String previous) => _continuesLink(previous)
+    ? ''
+    : _sentenceEnd.hasMatch(previous)
+    ? '\n'
+    : ' ';
 
 /// Fin de phrase, éventuellement suivie de l'heure d'une bulle de
 /// discussion (`10:20`, `10 h 20`).

@@ -8,6 +8,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/analysis/analysis_steps.dart';
+import 'package:safelink/features/capture/annotated_capture.dart';
 import 'package:safelink/features/feedback/problem_report.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_panel.dart';
@@ -62,7 +63,7 @@ class AnalysisScreen extends ConsumerWidget {
               onRetry: () => ref.invalidate(analysisProvider(request)),
               footer: [
                 HistoryPanel(request: request),
-                ResultActions(outcome: value),
+                ResultActions(outcome: value, request: request),
               ],
             ),
             MessageOutcome(:final result) => MessageResultView(
@@ -78,9 +79,13 @@ class AnalysisScreen extends ConsumerWidget {
                   value.destinationOf(link.result),
                 ),
               ),
+              afterVerdict: [
+                if (request.capture != null)
+                  CaptureResultCard(request: request, outcome: value),
+              ],
               footer: [
                 HistoryPanel(request: request),
-                ResultActions(outcome: value),
+                ResultActions(outcome: value, request: request),
               ],
             ),
           },

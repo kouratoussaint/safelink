@@ -7,6 +7,7 @@ import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart';
+import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/scanner/qr_payload.dart';
@@ -15,9 +16,10 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Vérification d'une capture d'écran : sans image, l'écran explique et
 /// ouvre le sélecteur de photos du système ; avec une image (choisie ou
-/// partagée), il en lit le texte sur le téléphone, le montre corrigeable,
-/// puis le fait vérifier comme un message. Un QR code de l'image peut être
-/// vérifié à part.
+/// partagée), il en lit le texte sur le téléphone et le fait vérifier
+/// directement comme un message : le résultat montre la capture annotée
+/// (« Corriger le texte lu » reste possible). Une image sans texte mais
+/// avec un QR code montre le QR code, à vérifier à part.
 class CaptureScreen extends ConsumerStatefulWidget {
   const new({this.request, super.key});
 
@@ -30,6 +32,35 @@ class CaptureScreen extends ConsumerStatefulWidget {
 
 class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   late CaptureRequest? _request = widget.request;
+
+  /// Image déjà envoyée à la vérification (une seule fois).
+  CaptureRequest? _opened;
+
+  /// Vrai si l'image lue a du texte à vérifier directement.
+  static bool _checkable(CaptureOutcome value) =>
+      value.reading is CaptureRead &&
+      value.text.trim().isNotEmpty &&
+      value.image != null;
+
+  /// Vérifie directement le texte lu ; le résultat montre la capture
+  /// annotée.
+  void _openResult(CaptureRequest request, CaptureOutcome value) {
+    if (_opened == request || !_checkable(value)) return;
+    _opened = request;
+    context.go(
+      AppRoutes.analysis,
+      extra: AnalysisRequest(
+        AnalysisKind.message,
+        value.text,
+        capture: CaptureAttachment(
+          image: value.image!,
+          layout: value.layout,
+          qr: value.qr,
+          confidence: value.confidence,
+        ),
+      ),
+    );
+  }
 
   @override
   void didUpdateWidget(CaptureScreen oldWidget) {
@@ -50,6 +81,15 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final request = _request;
+    if (request != null) {
+      ref.listen(captureCheckProvider(request), (_, next) {
+        if (next case AsyncData(:final value)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _openResult(request, value);
+          });
+        }
+      });
+    }
     Widget pickAnother() => FilledButton.icon(
       icon: const Icon(SafeIcons.photoLibrary),
       label: Text(l10n.capturePickAnother),
@@ -82,6 +122,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                       body: l10n.captureNoTextBody,
                       action: pickAnother(),
                     ),
+                  // Texte lu : la vérification s'ouvre (voir _openResult).
+                  CaptureRead() when _checkable(value) =>
+                    const _CaptureRunning(),
                   final CaptureRead read => CaptureTextView(
                     key: ValueKey(request),
                     outcome: value,

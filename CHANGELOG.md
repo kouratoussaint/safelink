@@ -6,6 +6,19 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Historique de « Mes applis », capture annotée, partage de ce qui a été vérifié (ADR 0027)
+
+- « Mes applis » : chaque vérification est gardée dans l'historique (s'il
+  est activé), avec les changements depuis la précédente : nouvelle
+  appli, appli désinstallée, signature changée, mises à jour. Le dernier
+  rapport se rouvre sans nouvelle vérification. Filtre « Applis » dans
+  l'historique.
+- Capture d'écran : vérifiée dès la lecture ; le résultat montre la
+  capture avec un cadre numéroté autour de chaque passage suspect,
+  « Agrandir la capture » et « Corriger le texte lu ».
+- Image partagée : montre aussi ce qui a été vérifié (lien masqué,
+  message, capture annotée, identifiant de l'appli), à retirer au choix.
+
 ### Modifié — Recherche toujours visible dans « Mes applis »
 
 - Le champ « Chercher une appli » reste en haut de l'écran quand on fait

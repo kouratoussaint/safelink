@@ -1,12 +1,20 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/features/data/reference_data.dart';
+import 'package:safelink/features/history/history_controller.dart';
+import 'package:safelink/features/history/history_entry.dart';
+import 'package:safelink/features/history/history_store.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 // « Mes applis » (ADR 0024) : Android liste les applis installées
 // (AppScanner.kt), le moteur juge (InstalledAppAnalyzer). Rien ne quitte
-// le téléphone ; rien n'est enregistré.
+// le téléphone. Si l'historique est activé, chaque vérification y est
+// enregistrée, chiffrée (résumé et changements depuis la précédente), et
+// la dernière garde son rapport complet pour être rouverte et comparée à
+// la suivante (demande du porteur, 04/12/2026).
 
 /// Ce qu'Android a renvoyé : applis installées par l'utilisateur et
 /// nombre d'applis du système.
@@ -153,20 +161,163 @@ final appsPlatformProvider = Provider<AppsPlatform>((ref) => PlatformApps());
 @immutable
 final class AppsScan {
   /// Crée le résultat.
-  const new({required this.report, this.icons = const {}});
+  const new({
+    required this.report,
+    this.icons = const {},
+    this.changes,
+    this.restored = false,
+    this.saved = false,
+  });
 
   /// Rapport du moteur.
   final InstalledAppsReport report;
 
   /// Icônes par identifiant.
   final Map<String, Uint8List> icons;
+
+  /// Changements depuis la vérification précédente ; `null` s'il n'y en a
+  /// pas eu.
+  final AppsChanges? changes;
+
+  /// Vrai si le rapport a été relu dans l'historique (pas une vérification
+  /// faite maintenant).
+  final bool restored;
+
+  /// Vrai si le rapport est gardé dans l'historique.
+  final bool saved;
+
+  /// Copie gardée dans l'historique.
+  AppsScan asSaved() => AppsScan(
+    report: report,
+    icons: icons,
+    changes: changes,
+    restored: restored,
+    saved: true,
+  );
+}
+
+/// Rapport complet d'une vérification, pour l'historique : les faits de
+/// chaque appli (comme Android les donne) et leurs icônes.
+String encodeAppsSnapshot(AppsScan scan) {
+  final report = scan.report;
+  return jsonEncode({
+    'v': 1,
+    'scannedAt': report.scannedAt.toUtc().millisecondsSinceEpoch,
+    'systemApps': report.systemAppsSkipped,
+    'apps': [
+      for (final r in report.results)
+        {
+          'packageName': r.facts.packageName,
+          'label': ?r.facts.label,
+          'versionName': ?r.facts.versionName,
+          'versionCode': ?r.facts.versionCode,
+          'targetSdk': ?r.facts.targetSdk,
+          'minSdk': ?r.facts.minSdk,
+          'size': ?r.facts.sizeBytes,
+          'certificateSha256': ?r.facts.certificateSha256,
+          'previousCertificatesSha256': [...r.facts.previousCertificatesSha256],
+          'certificateSubject': ?r.facts.certificateSubject,
+          'installer': ?r.facts.installer,
+          'initiator': ?r.facts.initiator,
+          'initiatorLabel': ?r.facts.initiatorLabel,
+          'granted': [...r.facts.grantedPermissions],
+          'requested': [...r.facts.requestedPermissions],
+          'accessibility': r.facts.accessibilityEnabled,
+          'notifications': r.facts.notificationListenerEnabled,
+          'deviceAdmin': r.facts.deviceAdminActive,
+          'debugCertificate': r.facts.debugCertificate,
+          'firstInstalled': ?r.facts.firstInstalled?.millisecondsSinceEpoch,
+          'lastUpdated': ?r.facts.lastUpdated?.millisecondsSinceEpoch,
+          if (scan.icons[r.facts.packageName] case final icon?)
+            'icon': base64Encode(icon),
+        },
+    ],
+  });
+}
+
+/// Rapport enregistré relu : applis, icônes et date ; `null` s'il est
+/// illisible.
+({AppsInventory inventory, DateTime scannedAt})? decodeAppsSnapshot(
+  String source,
+) {
+  try {
+    final json = jsonDecode(source) as Map<String, Object?>;
+    final at = json['scannedAt'];
+    final apps = json['apps'];
+    if (at is! int || apps is! List) return null;
+    final inventory = AppsInventory.fromPlatform({
+      'systemApps': json['systemApps'],
+      'apps': [
+        for (final app in apps)
+          if (app is Map)
+            {
+              ...app,
+              if (app['icon'] case final String icon)
+                'icon': base64Decode(icon),
+            },
+      ],
+    });
+    if (inventory == null) return null;
+    return (
+      inventory: inventory,
+      scannedAt: DateTime.fromMillisecondsSinceEpoch(at, isUtc: true),
+    );
+  } on FormatException {
+    return null;
+  } on Object {
+    // Rapport enregistré d'une forme inattendue.
+    return null;
+  }
 }
 
 /// Date de la vérification ; remplacée dans les tests.
 final appsClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Juge des applis, avec les marques de référence reçues.
+InstalledAppAnalyzer _analyzer(Ref ref) {
+  final brands = ref.read(referenceBrandsProvider);
+  return InstalledAppAnalyzer(
+    brandMatcher: brands == null
+        ? null
+        : BrandMatcher(registry: BrandRegistry(brands)),
+  );
+}
+
+/// Dernière vérification des applis gardée dans l'historique, rejugée avec
+/// les règles d'aujourd'hui ; `null` s'il n'y en a pas.
+final storedAppsScanProvider = FutureProvider<AppsScan?>((ref) async {
+  final entries = await ref.watch(historyProvider.future);
+  return _latestStored(entries, _analyzer(ref));
+});
+
+AppsScan? _latestStored(
+  List<HistoryEntry> entries,
+  InstalledAppAnalyzer analyzer,
+) {
+  for (final entry in entries) {
+    if (entry.kind != HistoryKind.apps) continue;
+    final content = entry.content;
+    if (content == null) continue;
+    final snapshot = decodeAppsSnapshot(content);
+    if (snapshot == null) return null;
+    return AppsScan(
+      report: analyzer.report(
+        snapshot.inventory.apps,
+        systemAppsSkipped: snapshot.inventory.systemApps,
+        scannedAt: snapshot.scannedAt,
+      ),
+      icons: snapshot.inventory.icons,
+      changes: entry.details?.apps?.changes,
+      restored: true,
+      saved: true,
+    );
+  }
+  return null;
+}
+
 /// Vérification des applis installées : `null` tant qu'elle n'est pas
-/// demandée ; gardée en mémoire jusqu'à la fermeture de l'appli.
+/// demandée ; gardée en mémoire jusqu'à la fermeture de l'appli, et dans
+/// l'historique s'il est activé.
 final appsScanProvider =
     NotifierProvider<AppsScanController, AsyncValue<AppsScan>?>(
       AppsScanController.new,
@@ -177,30 +328,101 @@ class AppsScanController extends Notifier<AsyncValue<AppsScan>?> {
   @override
   AsyncValue<AppsScan>? build() => null;
 
-  /// Liste et juge les applis.
+  /// Liste et juge les applis, puis compare à la vérification précédente
+  /// et enregistre le rapport si l'historique est activé.
   Future<void> scan() async {
+    final previous = await _previous();
     state = const AsyncLoading();
-    final brands = ref.read(referenceBrandsProvider);
-    final analyzer = InstalledAppAnalyzer(
-      brandMatcher: brands == null
-          ? null
-          : BrandMatcher(registry: BrandRegistry(brands)),
-    );
+    final analyzer = _analyzer(ref);
     final inventory = await ref.read(appsPlatformProvider).scan();
     if (!ref.mounted) return;
     if (inventory == null) {
       state = AsyncError(StateError('scan refusé'), StackTrace.current);
       return;
     }
-    state = await AsyncValue.guard(
-      () async => AppsScan(
-        report: analyzer.report(
-          inventory.apps,
-          systemAppsSkipped: inventory.systemApps,
-          scannedAt: ref.read(appsClockProvider)().toUtc(),
-        ),
+    final result = await AsyncValue.guard(() async {
+      final report = analyzer.report(
+        inventory.apps,
+        systemAppsSkipped: inventory.systemApps,
+        scannedAt: ref.read(appsClockProvider)().toUtc(),
+      );
+      return AppsScan(
+        report: report,
         icons: inventory.icons,
-      ),
-    );
+        changes: previous == null
+            ? null
+            : AppsChanges.between(
+                [for (final r in previous.report.results) r.facts],
+                inventory.apps,
+                since: previous.report.scannedAt,
+              ),
+      );
+    });
+    state = result;
+    if (result case AsyncData(:final value)
+        when ref.read(historyChoiceProvider) == HistoryChoice.enabled) {
+      await _save(value);
+    }
+  }
+
+  /// Garde le rapport affiché dans l'historique (qui vient d'être activé).
+  Future<void> keep() async {
+    if (state case AsyncData(:final value) when !value.saved) {
+      await _save(value);
+    }
+  }
+
+  /// Vérification précédente : celle de cette session, sinon la dernière
+  /// gardée dans l'historique.
+  Future<AppsScan?> _previous() async {
+    if (state case AsyncData(:final value)) return value;
+    try {
+      return await ref.read(storedAppsScanProvider.future);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Enregistre [scan] ; seule cette dernière vérification garde son
+  /// rapport complet. Un échec laisse le rapport à l'écran.
+  Future<void> _save(AppsScan scan) async {
+    final report = scan.report;
+    final history = ref.read(historyProvider.notifier);
+    try {
+      final before = await ref.read(historyProvider.future);
+      final worst = report.worst;
+      await history.add(
+        HistoryEntry(
+          id: newHistoryId(),
+          kind: HistoryKind.apps,
+          level: worst.level,
+          verdictCode: worst.code,
+          analyzedAt: report.scannedAt,
+          rulesVersion: InstalledAppAnalyzer.rulesVersion,
+          signalCodes: {
+            for (final r in report.results)
+              for (final s in r.signals) s.code,
+          }.toList(),
+          details: HistoryDetails(
+            domain: null,
+            links: const [],
+            signals: const [],
+            apps: AppsSummary.ofReport(report, changes: scan.changes),
+          ),
+          content: encodeAppsSnapshot(scan),
+        ),
+      );
+      for (final old in before) {
+        if (old.kind == HistoryKind.apps && old.content != null) {
+          await history.setContent(old.id, null);
+        }
+      }
+    } on Object {
+      return;
+    }
+    if (!ref.mounted) return;
+    if (state case AsyncData(:final value) when identical(value, scan)) {
+      state = AsyncData(scan.asSaved());
+    }
   }
 }

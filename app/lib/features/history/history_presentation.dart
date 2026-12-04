@@ -1,5 +1,4 @@
 import 'package:intl/intl.dart';
-import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/history/history_entry.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -10,25 +9,41 @@ VerdictPresentation historyVerdict(HistoryEntry entry, AppLocalizations l10n) {
   final quiet =
       entry.details?.signals.every((s) => s.severity.rank < 2) ?? true;
   return switch (entry.kind) {
-    AnalysisKind.link => VerdictPresentation.forUrlVerdict(
+    HistoryKind.link => VerdictPresentation.forUrlVerdict(
       urlVerdictOf(entry.verdictCode),
       l10n,
       quiet: quiet,
     ),
-    AnalysisKind.message => VerdictPresentation.forMessageVerdict(
+    HistoryKind.message => VerdictPresentation.forMessageVerdict(
       messageVerdictOf(entry.verdictCode),
       l10n,
     ),
+    HistoryKind.apps => VerdictPresentation(
+      label: appsVerdictLabel(entry.level, l10n),
+      subtitle: '',
+      icon: VerdictPresentation.iconOf(entry.level),
+      level: entry.level,
+    ),
   };
 }
+
+/// Verdict court d'une vérification des applis, d'après son niveau.
+String appsVerdictLabel(RiskLevel level, AppLocalizations l10n) =>
+    switch (level) {
+      RiskLevel.danger => l10n.historyAppsDanger,
+      RiskLevel.attention => l10n.historyAppsAttention,
+      RiskLevel.uncertain => l10n.historyAppsToCheck,
+      _ => l10n.historyAppsNothing,
+    };
 
 /// Titre d'une vérification dans la liste.
 String historyTitle(HistoryEntry entry, AppLocalizations l10n) {
   final details = entry.details;
   if (details == null) return l10n.historyUnreadable;
   return switch (entry.kind) {
-    AnalysisKind.link => details.domain ?? l10n.historyInvalidLink,
-    AnalysisKind.message => l10n.historyMessageLinks(details.links.length),
+    HistoryKind.link => details.domain ?? l10n.historyInvalidLink,
+    HistoryKind.message => l10n.historyMessageLinks(details.links.length),
+    HistoryKind.apps => l10n.historyAppsTitle(details.apps?.checked ?? 0),
   };
 }
 
@@ -96,7 +111,7 @@ final class HistoryFilter {
   });
 
   /// Nature retenue, ou toutes si `null`.
-  final AnalysisKind? kind;
+  final HistoryKind? kind;
 
   /// Niveaux retenus, ou tous si vide.
   final Set<RiskLevel> levels;
@@ -116,7 +131,7 @@ final class HistoryFilter {
 
   /// Copie modifiée.
   HistoryFilter copyWith({
-    AnalysisKind? Function()? kind,
+    HistoryKind? Function()? kind,
     Set<RiskLevel>? levels,
     HistoryPeriod? period,
     String? query,

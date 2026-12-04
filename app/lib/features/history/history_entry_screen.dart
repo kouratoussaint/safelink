@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/apps/apps_history_views.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_dialogs.dart';
 import 'package:safelink/features/history/history_entry.dart';
@@ -66,7 +68,8 @@ class _EntryDetails extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final details = entry.details;
-    final isLink = entry.kind == AnalysisKind.link;
+    if (entry.kind == HistoryKind.apps) return _AppsEntryDetails(entry);
+    final isLink = entry.kind == HistoryKind.link;
     final content = entry.content;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -140,7 +143,10 @@ class _EntryDetails extends ConsumerWidget {
                     label: Text(l10n.historyReanalyze),
                     onPressed: () => context.go(
                       AppRoutes.analysis,
-                      extra: AnalysisRequest(entry.kind, content),
+                      extra: AnalysisRequest(
+                        isLink ? AnalysisKind.link : AnalysisKind.message,
+                        content,
+                      ),
                     ),
                   ),
                   TextButton(
@@ -152,6 +158,88 @@ class _EntryDetails extends ConsumerWidget {
                 ],
               ),
             ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        Text(
+          l10n.historyEntryStale,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: SafeLinkColors.of(context).textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Fiche d'une vérification des applis : date, nombre d'applis, applis
+/// signalées, changements depuis la précédente ; la dernière rouvre son
+/// rapport complet.
+class _AppsEntryDetails extends StatelessWidget {
+  const new(this.entry);
+
+  final HistoryEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final apps = entry.details?.apps;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: VerdictPresentation.softColorOf(context, entry.level),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          padding: const EdgeInsets.all(16),
+          child: VerdictHeader(presentation: historyVerdict(entry, l10n)),
+        ),
+        const SizedBox(height: 16),
+        ResultSection(
+          title: l10n.historyEntryInfo,
+          children: [
+            DetailRow(
+              label: l10n.historyEntryDate,
+              value: formatAnalysisDate(entry.analyzedAt),
+            ),
+            DetailRow(label: l10n.historyEntryKind, value: l10n.appsTitle),
+            if (apps != null)
+              DetailRow(
+                label: l10n.historyFilterApps,
+                value: l10n.appsCount(apps.checked),
+              ),
+            DetailRow(label: l10n.historyEntryRules, value: entry.rulesVersion),
+          ],
+        ),
+        if (apps == null)
+          ResultSection(
+            title: l10n.historyUnreadable,
+            children: [Text(l10n.historyUnreadableBody)],
+          )
+        else ...[
+          if (apps.flagged.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            GroupLabel(l10n.appsFlaggedTitle),
+            GroupedCard(
+              children: [for (final app in apps.flagged) StoredAppRow(app)],
+            ),
+          ],
+          if (apps.changes case final changes?) ...[
+            const SizedBox(height: 16),
+            AppsChangesCard(changes: changes),
+          ],
+        ],
+        if (entry.content != null) ...[
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            icon: const Icon(SafeIcons.apps),
+            label: Text(l10n.appsOpenReport),
+            onPressed: () => context.go(AppRoutes.apps),
           ),
         ],
         const SizedBox(height: 16),
