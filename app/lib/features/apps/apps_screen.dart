@@ -193,6 +193,14 @@ class _AppsReportView extends StatefulWidget {
 
 class _AppsReportViewState extends State<_AppsReportView> {
   bool _showAll = false;
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -204,6 +212,9 @@ class _AppsReportViewState extends State<_AppsReportView> {
     final level = worst.level;
     final color = VerdictPresentation.colorOf(context, level);
     final nothing = report.withVerdict(InstalledAppVerdict.nothingFound);
+    // Recherche : toutes les applis, les plus graves d'abord ; `null` sans
+    // recherche.
+    final searched = appsMatching(report.results, _query);
     Widget section(InstalledAppVerdict verdict, String title) {
       final apps = report.withVerdict(verdict);
       if (apps.isEmpty) return const SizedBox.shrink();
@@ -295,31 +306,75 @@ class _AppsReportViewState extends State<_AppsReportView> {
             ),
           ),
         ),
-        section(InstalledAppVerdict.dangerous, l10n.appsSectionDangerous),
-        section(InstalledAppVerdict.suspicious, l10n.appsSectionSuspicious),
-        section(InstalledAppVerdict.toCheck, l10n.appsSectionToCheck),
-        if (nothing.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        TextField(
+          controller: _search,
+          autocorrect: false,
+          enableSuggestions: false,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            labelText: l10n.appsSearchLabel,
+            hintText: l10n.appsSearchHint,
+            prefixIcon: const Icon(SafeIcons.search),
+            border: const OutlineInputBorder(),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: l10n.appsSearchClear,
+                    icon: const Icon(SafeIcons.close),
+                    onPressed: () => setState(() {
+                      _search.clear();
+                      _query = '';
+                    }),
+                  ),
+          ),
+          onChanged: (query) => setState(() => _query = query),
+        ),
+        if (searched case final found?) ...[
           const SizedBox(height: 18),
-          GroupLabel('${l10n.appsSectionNothing} (${nothing.length})'),
-          if (_showAll)
+          if (found.isEmpty)
+            Text(
+              l10n.appsSearchNone(_query.trim()),
+              style: theme.textTheme.bodyLarge,
+            )
+          else ...[
+            GroupLabel(l10n.appsSearchResults(found.length)),
             GroupedCard(
               children: [
-                for (final app in nothing)
+                for (final app in found)
                   _AppRow(result: app, icon: widget.scan.icons),
               ],
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              icon: Icon(
-                _showAll ? SafeIcons.expandMore : SafeIcons.chevronRight,
+          ],
+        ] else ...[
+          section(InstalledAppVerdict.dangerous, l10n.appsSectionDangerous),
+          section(InstalledAppVerdict.suspicious, l10n.appsSectionSuspicious),
+          section(InstalledAppVerdict.toCheck, l10n.appsSectionToCheck),
+          if (nothing.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            GroupLabel('${l10n.appsSectionNothing} (${nothing.length})'),
+            if (_showAll)
+              GroupedCard(
+                children: [
+                  for (final app in nothing)
+                    _AppRow(result: app, icon: widget.scan.icons),
+                ],
               ),
-              label: Text(
-                _showAll ? l10n.appsHideAll : l10n.appsShowAll(nothing.length),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: Icon(
+                  _showAll ? SafeIcons.expandMore : SafeIcons.chevronRight,
+                ),
+                label: Text(
+                  _showAll
+                      ? l10n.appsHideAll
+                      : l10n.appsShowAll(nothing.length),
+                ),
+                onPressed: () => setState(() => _showAll = !_showAll),
               ),
-              onPressed: () => setState(() => _showAll = !_showAll),
             ),
-          ),
+          ],
         ],
         const SizedBox(height: 14),
         if (report.systemAppsSkipped > 0)
@@ -756,3 +811,32 @@ String appFileText(
   ])
     '${row.label}\u00a0: ${row.value.replaceAll('\n', ', ')}',
 ].join('\n');
+
+/// Texte sans majuscules ni accents, pour la recherche (« Météo » → « meteo »).
+String _folded(String text) {
+  const from = 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿœæ';
+  const to = 'aaaaaaceeeeiiiinooooouuuuyyoa';
+  final buffer = StringBuffer();
+  for (final char in text.toLowerCase().split('')) {
+    final i = from.indexOf(char);
+    buffer.write(i < 0 ? char : to[i]);
+  }
+  return buffer.toString();
+}
+
+/// Applis dont le nom ou l'identifiant contient [query] (sans tenir compte
+/// des majuscules ni des accents), dans l'ordre du rapport ; `null` si la
+/// recherche est vide.
+List<InstalledAppResult>? appsMatching(
+  Iterable<InstalledAppResult> results,
+  String query,
+) {
+  final wanted = _folded(query.trim());
+  if (wanted.isEmpty) return null;
+  return [
+    for (final r in results)
+      if (_folded(r.facts.label ?? '').contains(wanted) ||
+          _folded(r.facts.packageName).contains(wanted))
+        r,
+  ];
+}

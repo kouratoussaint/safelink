@@ -6,6 +6,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Recherche dans « Mes applis », signatures relevées
+
+- Champ « Chercher une appli » dans le rapport : par nom ou identifiant,
+  sans majuscules ni accents, y compris les applis repliées.
+- Signatures officielles ajoutées : Orange Max it, MOOV MONEY BF, MyMOOV,
+  et la nouvelle clé de Wave (l'ancienne reste reconnue).
+
 ### Ajouté — Signature comparée aux applis officielles (ADR 0026)
 
 - « Mes applis » et la vérification d'un fichier APK comparent le

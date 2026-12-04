@@ -49,7 +49,18 @@ void main() {
         [for (final s in embedded.sources) s.kind],
       );
       expect(brand.androidApps, embedded.androidApps);
-      expect(brand.androidCertificates, embedded.androidCertificates);
+      expect(
+        {
+          for (final MapEntry(:key, :value)
+              in brand.androidCertificates.entries)
+            key: value.toSet(),
+        },
+        {
+          for (final MapEntry(:key, :value)
+              in embedded.androidCertificates.entries)
+            key: value.toSet(),
+        },
+      );
     }
     expect(
       bundle.brands.firstWhere((b) => b.id == 'wave').androidCertificates,

@@ -15,6 +15,11 @@ const embeddedBrands = <Brand>[
     keywords: ['orangemoney'],
     tokens: ['orange'],
     androidApps: ['com.orange.myorange.ocm'],
+    androidCertificates: {
+      'com.orange.myorange.ocm': [
+        'b67affcda89e3193b1595036d7c6cdbe22be5ca24c9f6cf93fc6b48f91d7310d',
+      ],
+    },
     sources: [
       BrandSource(
         kind: BrandSourceKind.wikidata,
@@ -42,6 +47,14 @@ const embeddedBrands = <Brand>[
     keywords: ['moovafrica', 'moovmoney'],
     tokens: ['moov', 'onatel'],
     androidApps: ['bf.moovmoney.hwmm', 'com.mobiblanc.myonatel'],
+    androidCertificates: {
+      'bf.moovmoney.hwmm': [
+        '64b32cfb77a81cd70d3b7237d1038899e66f9d7e242ff7f19537595a31a6d320',
+      ],
+      'com.mobiblanc.myonatel': [
+        'd6388837e2b0487b2c878946e9ffa275a0fbebf914520b6821515637976891e9',
+      ],
+    },
     sources: [
       BrandSource(
         kind: BrandSourceKind.brvm,
@@ -92,6 +105,7 @@ const embeddedBrands = <Brand>[
     androidApps: ['com.wave.business', 'com.wave.personal'],
     androidCertificates: {
       'com.wave.personal': [
+        'd85ddd0752685c4205b6bedf035f62f8cc93025a44d1af982cfd6da85fd3ce26',
         'd9657fa65681441c67a97bd5d19b4e91f0ed1e7a80e483f176c1f54d10611339',
       ],
     },

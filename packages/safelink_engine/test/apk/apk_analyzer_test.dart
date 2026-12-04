@@ -420,6 +420,27 @@ void main() {
         );
       });
 
+      test('Wave a changé de clé : l’ancienne et la nouvelle sont '
+          'reconnues', () {
+        for (final sha in [
+          'd85ddd0752685c4205b6bedf035f62f8cc93025a44d1af982cfd6da85fd3ce26',
+          'd9657fa65681441c67a97bd5d19b4e91f0ed1e7a80e483f176c1f54d10611339',
+        ]) {
+          final r = analyze(
+            ApkFacts(
+              packageName: 'com.wave.personal',
+              label: 'Wave',
+              certificateSha256: sha,
+            ),
+          );
+          expect(
+            r.signals.map((s) => s.code),
+            isNot(contains(ApkSignalCodes.fakeBrandApp)),
+            reason: sha,
+          );
+        }
+      });
+
       test('appli pour la marque, ou marque sans applis connues', () {
         for (final facts in [
           named('Statuts pour WhatsApp', 'com.status.saver'),

@@ -24,6 +24,16 @@
       "android_apps": [
         "com.orange.myorange.ocm"
       ],
+      "android_certificates": {
+        "com.orange.myorange.ocm": [
+          {
+            "sha256": "b67affcda89e3193b1595036d7c6cdbe22be5ca24c9f6cf93fc6b48f91d7310d",
+            "source": "https://play.google.com/store/apps/details?id=com.orange.myorange.ocm",
+            "method": "relevé sur un téléphone, appli installée depuis Google Play (« Copier la fiche » de Mes applis)",
+            "verified_on": "2026-12-04"
+          }
+        ]
+      },
       "sources": [
         {
           "url": "https://www.wikidata.org/wiki/Q115574306",
@@ -71,6 +81,24 @@
         "bf.moovmoney.hwmm",
         "com.mobiblanc.myonatel"
       ],
+      "android_certificates": {
+        "bf.moovmoney.hwmm": [
+          {
+            "sha256": "64b32cfb77a81cd70d3b7237d1038899e66f9d7e242ff7f19537595a31a6d320",
+            "source": "https://play.google.com/store/apps/details?id=bf.moovmoney.hwmm",
+            "method": "relevé sur un téléphone, appli installée depuis Google Play (« Copier la fiche » de Mes applis)",
+            "verified_on": "2026-12-04"
+          }
+        ],
+        "com.mobiblanc.myonatel": [
+          {
+            "sha256": "d6388837e2b0487b2c878946e9ffa275a0fbebf914520b6821515637976891e9",
+            "source": "https://play.google.com/store/apps/details?id=com.mobiblanc.myonatel",
+            "method": "relevé sur un téléphone, appli installée depuis Google Play (« Copier la fiche » de Mes applis)",
+            "verified_on": "2026-12-04"
+          }
+        ]
+      },
       "sources": [
         {
           "url": "https://www.brvm.org/fr/emetteurs/societes-cotees/moov-africa-burkina-faso",
@@ -152,6 +180,12 @@
           {
             "sha256": "d9657fa65681441c67a97bd5d19b4e91f0ed1e7a80e483f176c1f54d10611339",
             "source": "https://www.apkmirror.com/apk/wave-mobile-money/wave-mobile-money/wave-mobile-money-25-09-25-8dd160-release/wave-mobile-money-25-09-25-8dd160-android-apk-download/",
+            "verified_on": "2026-12-04"
+          },
+          {
+            "sha256": "d85ddd0752685c4205b6bedf035f62f8cc93025a44d1af982cfd6da85fd3ce26",
+            "source": "https://play.google.com/store/apps/details?id=com.wave.personal",
+            "method": "relevé sur un téléphone, appli installée depuis Google Play (« Copier la fiche » de Mes applis)",
             "verified_on": "2026-12-04"
           }
         ]

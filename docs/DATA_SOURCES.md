@@ -121,7 +121,10 @@ Règles d'ajout :
    admises : une page de téléchargement d'APKMirror (le site vérifie que
    chaque version est signée comme les précédentes) ou un relevé fait sur
    un téléphone, l'appli installée depuis Google Play (« Copier la fiche »
-   dans « Mes applis »). Jamais une empreinte de mémoire ni d'un site qui
+   dans « Mes applis » ; `source` = la fiche Google Play, `method` dit
+   comment l'empreinte a été relevée). Quand une appli a changé de clé
+   (rotation), garder l'ancienne et la nouvelle empreinte : un fichier APK
+   récent ne montre que la nouvelle. Jamais une empreinte de mémoire ni d'un site qui
    ne vérifie pas les signatures. Pas d'empreinte pour une appli qui a
    plusieurs signatures officielles (Telegram : Play Store, site, F-Droid).
 6. `python3 tools/generate_brands.py` valide ces règles et régénère le code ;
