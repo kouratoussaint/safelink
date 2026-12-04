@@ -8,6 +8,7 @@ import 'package:safelink/core/settings/theme_mode_controller.dart';
 import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/feedback/problem_report.dart';
@@ -64,6 +65,23 @@ class SettingsScreen extends ConsumerWidget {
                       .read(onlineChoiceProvider.notifier)
                       .select(enabled: value),
                 ),
+                // Avis de l'IA : seulement si cette version a un relais et
+                // avec la vérification en ligne (ADR 0028).
+                if (ref.watch(aiRelayUrlProvider).isNotEmpty &&
+                    ref.watch(onlineChoiceProvider) == OnlineChoice.enabled)
+                  SwitchListTile(
+                    secondary: PictoBadge(
+                      icon: SafeIcons.magic,
+                      color: theme.colorScheme.primary,
+                      size: 40,
+                    ),
+                    title: Text(l10n.settingsAiSwitch),
+                    subtitle: Text(l10n.settingsAiSwitchBody),
+                    value: ref.watch(aiChoiceProvider),
+                    onChanged: (value) => ref
+                        .read(aiChoiceProvider.notifier)
+                        .select(enabled: value),
+                  ),
                 // Seulement avec la vérification en ligne, qui la permet.
                 if (ref.watch(dataPublicKeyProvider).isNotEmpty &&
                     ref.watch(onlineChoiceProvider) == OnlineChoice.enabled)

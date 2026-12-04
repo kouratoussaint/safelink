@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
+import 'package:safelink/features/ai/ai_advice_card.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/analysis/analysis_steps.dart';
 import 'package:safelink/features/capture/annotated_capture.dart';
@@ -62,6 +63,7 @@ class AnalysisScreen extends ConsumerWidget {
               online: linkOnlineStatus(result, value.online),
               onRetry: () => ref.invalidate(analysisProvider(request)),
               footer: [
+                AiAdviceCard(request: request),
                 HistoryPanel(request: request),
                 ResultActions(outcome: value, request: request),
               ],
@@ -84,6 +86,7 @@ class AnalysisScreen extends ConsumerWidget {
                   CaptureResultCard(request: request, outcome: value),
               ],
               footer: [
+                AiAdviceCard(request: request),
                 HistoryPanel(request: request),
                 ResultActions(outcome: value, request: request),
               ],

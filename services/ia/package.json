@@ -1,0 +1,10 @@
+{
+  "name": "safelink-ia",
+  "private": true,
+  "type": "module",
+  "description": "Relais « Avis de l'IA » de SafeLink (Cloudflare Workers AI, Gemma).",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "test": "node --test"
+  }
+}

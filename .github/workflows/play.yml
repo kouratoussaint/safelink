@@ -91,6 +91,9 @@ jobs:
         env:
           SAFELINK_STORE: play
           SAFELINK_GOOGLE_API_KEY: ${{ secrets.SAFELINK_GOOGLE_API_KEY }}
+          # Adresse du relais « Avis de l'IA » (ADR 0028), variable du dépôt
+          # (pas un secret). Absente : pas d'avis de l'IA dans l'APK.
+          SAFELINK_AI_URL: ${{ vars.SAFELINK_AI_URL }}
         run: |
           flutter pub get --enforce-lockfile
           # Numéro de build croissant : le Play Store refuse un numéro déjà
@@ -98,6 +101,7 @@ jobs:
           flutter build appbundle --release \
             --build-number="$GITHUB_RUN_NUMBER" \
             --dart-define=SAFELINK_GOOGLE_API_KEY="$SAFELINK_GOOGLE_API_KEY" \
+            --dart-define=SAFELINK_AI_URL="$SAFELINK_AI_URL" \
             --dart-define=SAFELINK_GIT_SHA="${GITHUB_SHA::7}" \
             --dart-define=SAFELINK_CHANNEL=play \
             --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
