@@ -122,7 +122,10 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
     200,
     scrollable: find
         .descendant(
-          of: find.byType(ListView).last,
+          // Listes simples, ou à en-tête épinglé (« Mes applis »).
+          of: find
+              .byWidgetPredicate((w) => w is ListView || w is CustomScrollView)
+              .last,
           matching: find.byType(Scrollable),
         )
         .first,

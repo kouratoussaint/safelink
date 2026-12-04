@@ -194,12 +194,27 @@ class _AppsReportView extends StatefulWidget {
 class _AppsReportViewState extends State<_AppsReportView> {
   bool _showAll = false;
   final _search = TextEditingController();
+  final _scroll = ScrollController();
+  final GlobalKey _heroKey = GlobalKey();
   String _query = '';
 
   @override
   void dispose() {
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  /// Nouvelle recherche : si la liste a défilé plus bas que le résumé, elle
+  /// remonte pour que les applis trouvées commencent juste sous le champ.
+  void _onQuery(String query) {
+    setState(() => _query = query);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final hero = _heroKey.currentContext?.size?.height;
+      if (hero == null || !_scroll.hasClients) return;
+      final top = hero + 8;
+      if (_scroll.offset > top) _scroll.jumpTo(top);
+    });
   }
 
   @override
@@ -235,174 +250,228 @@ class _AppsReportViewState extends State<_AppsReportView> {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      children: [
-        Appear(
-          child: SoftCard(
-            color: VerdictPresentation.softColorOf(context, level),
-            radius: 24,
-            padding: const EdgeInsets.fromLTRB(18, 6, 18, 18),
-            child: Column(
-              children: [
-                LayoutBuilder(
-                  builder: (context, constraints) => Illustration(
-                    VerdictHero.illustrationOf(level),
-                    width: constraints.maxWidth.clamp(0, 220).toDouble(),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 7,
-                    ),
-                    child: Text(
-                      VerdictPresentation.heroWord(l10n, level),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: PictoBadge.onColor(color),
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    switch (worst) {
-                      InstalledAppVerdict.dangerous => l10n.appsHeroDanger,
-                      InstalledAppVerdict.suspicious => l10n.appsHeroAttention,
-                      InstalledAppVerdict.toCheck => l10n.appsHeroToCheck,
-                      InstalledAppVerdict.nothingFound => l10n.appsHeroNothing,
-                    },
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  [
-                    l10n.appsCount(report.results.length),
-                    l10n.appsCheckedAt(
-                      formatAnalysisDate(report.scannedAt.toUtc()),
-                    ),
-                  ].join(' · '),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
+    final searchField = TextField(
+      controller: _search,
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        labelText: l10n.appsSearchLabel,
+        hintText: l10n.appsSearchHint,
+        prefixIcon: const Icon(SafeIcons.search),
+        border: const OutlineInputBorder(),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: l10n.appsSearchClear,
+                icon: const Icon(SafeIcons.close),
+                onPressed: () {
+                  _search.clear();
+                  _onQuery('');
+                },
+              ),
+      ),
+      onChanged: _onQuery,
+    );
+
+    // Le résumé défile ; la recherche reste en haut de l'écran pendant
+    // qu'on parcourt les applis (demande du porteur, 04/12/2026).
+    final hero = Appear(
+      key: _heroKey,
+      child: SoftCard(
+        color: VerdictPresentation.softColorOf(context, level),
+        radius: 24,
+        padding: const EdgeInsets.fromLTRB(18, 6, 18, 18),
+        child: Column(
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) => Illustration(
+                VerdictHero.illustrationOf(level),
+                width: constraints.maxWidth.clamp(0, 220).toDouble(),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _search,
-          autocorrect: false,
-          enableSuggestions: false,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            labelText: l10n.appsSearchLabel,
-            hintText: l10n.appsSearchHint,
-            prefixIcon: const Icon(SafeIcons.search),
-            border: const OutlineInputBorder(),
-            suffixIcon: _query.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: l10n.appsSearchClear,
-                    icon: const Icon(SafeIcons.close),
-                    onPressed: () => setState(() {
-                      _search.clear();
-                      _query = '';
-                    }),
+            const SizedBox(height: 6),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 7,
+                ),
+                child: Text(
+                  VerdictPresentation.heroWord(l10n, level),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: PictoBadge.onColor(color),
+                    fontWeight: FontWeight.w800,
                   ),
-          ),
-          onChanged: (query) => setState(() => _query = query),
-        ),
-        if (searched case final found?) ...[
-          const SizedBox(height: 18),
-          if (found.isEmpty)
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Semantics(
+              header: true,
+              child: Text(
+                switch (worst) {
+                  InstalledAppVerdict.dangerous => l10n.appsHeroDanger,
+                  InstalledAppVerdict.suspicious => l10n.appsHeroAttention,
+                  InstalledAppVerdict.toCheck => l10n.appsHeroToCheck,
+                  InstalledAppVerdict.nothingFound => l10n.appsHeroNothing,
+                },
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.3,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             Text(
-              l10n.appsSearchNone(_query.trim()),
-              style: theme.textTheme.bodyLarge,
-            )
-          else ...[
-            GroupLabel(l10n.appsSearchResults(found.length)),
+              [
+                l10n.appsCount(report.results.length),
+                l10n.appsCheckedAt(
+                  formatAnalysisDate(report.scannedAt.toUtc()),
+                ),
+              ].join(' · '),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final rest = <Widget>[
+      if (searched case final found?) ...[
+        const SizedBox(height: 18),
+        if (found.isEmpty)
+          Text(
+            l10n.appsSearchNone(_query.trim()),
+            style: theme.textTheme.bodyLarge,
+          )
+        else ...[
+          GroupLabel(l10n.appsSearchResults(found.length)),
+          GroupedCard(
+            children: [
+              for (final app in found)
+                _AppRow(result: app, icon: widget.scan.icons),
+            ],
+          ),
+        ],
+      ] else ...[
+        section(InstalledAppVerdict.dangerous, l10n.appsSectionDangerous),
+        section(InstalledAppVerdict.suspicious, l10n.appsSectionSuspicious),
+        section(InstalledAppVerdict.toCheck, l10n.appsSectionToCheck),
+        if (nothing.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          GroupLabel('${l10n.appsSectionNothing} (${nothing.length})'),
+          if (_showAll)
             GroupedCard(
               children: [
-                for (final app in found)
+                for (final app in nothing)
                   _AppRow(result: app, icon: widget.scan.icons),
               ],
             ),
-          ],
-        ] else ...[
-          section(InstalledAppVerdict.dangerous, l10n.appsSectionDangerous),
-          section(InstalledAppVerdict.suspicious, l10n.appsSectionSuspicious),
-          section(InstalledAppVerdict.toCheck, l10n.appsSectionToCheck),
-          if (nothing.isNotEmpty) ...[
-            const SizedBox(height: 18),
-            GroupLabel('${l10n.appsSectionNothing} (${nothing.length})'),
-            if (_showAll)
-              GroupedCard(
-                children: [
-                  for (final app in nothing)
-                    _AppRow(result: app, icon: widget.scan.icons),
-                ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: Icon(
+                _showAll ? SafeIcons.expandMore : SafeIcons.chevronRight,
               ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                icon: Icon(
-                  _showAll ? SafeIcons.expandMore : SafeIcons.chevronRight,
-                ),
-                label: Text(
-                  _showAll
-                      ? l10n.appsHideAll
-                      : l10n.appsShowAll(nothing.length),
-                ),
-                onPressed: () => setState(() => _showAll = !_showAll),
+              label: Text(
+                _showAll ? l10n.appsHideAll : l10n.appsShowAll(nothing.length),
               ),
-            ),
-          ],
-        ],
-        const SizedBox(height: 14),
-        if (report.systemAppsSkipped > 0)
-          Text(
-            l10n.appsSystemSkipped(report.systemAppsSkipped),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.textSecondary,
+              onPressed: () => setState(() => _showAll = !_showAll),
             ),
           ),
-        const SizedBox(height: 8),
+        ],
+      ],
+      const SizedBox(height: 14),
+      if (report.systemAppsSkipped > 0)
         Text(
-          l10n.appsIntroLimit,
+          l10n.appsSystemSkipped(report.systemAppsSkipped),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: colors.textSecondary,
           ),
         ),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-          ),
-          icon: const Icon(SafeIcons.refresh),
-          label: Text(l10n.appsScanAgain),
-          onPressed: widget.onScanAgain,
+      const SizedBox(height: 8),
+      Text(
+        l10n.appsIntroLimit,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: colors.textSecondary,
+        ),
+      ),
+      const SizedBox(height: 16),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        icon: const Icon(SafeIcons.refresh),
+        label: Text(l10n.appsScanAgain),
+        onPressed: widget.onScanAgain,
+      ),
+    ];
+    final fieldHeight = 24 + MediaQuery.textScalerOf(context).scale(60);
+    return CustomScrollView(
+      controller: _scroll,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          sliver: SliverToBoxAdapter(child: hero),
+        ),
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _PinnedSearch(height: fieldHeight, child: searchField),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          sliver: SliverList.list(children: rest),
         ),
       ],
     );
   }
+}
+
+/// Champ de recherche épinglé en haut de la liste, sur le fond de l'écran ;
+/// un trait le sépare des applis qui passent dessous.
+class _PinnedSearch extends SliverPersistentHeaderDelegate {
+  new({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        border: overlapsContent || shrinkOffset > 0
+            ? Border(bottom: BorderSide(color: theme.dividerColor))
+            : null,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Align(alignment: Alignment.topCenter, child: child),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_PinnedSearch oldDelegate) =>
+      oldDelegate.height != height || oldDelegate.child != child;
 }
 
 class _AppIcon extends StatelessWidget {

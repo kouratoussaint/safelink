@@ -6,6 +6,11 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — Recherche toujours visible dans « Mes applis »
+
+- Le champ « Chercher une appli » reste en haut de l'écran quand on fait
+  défiler les applis ; les résultats s'affichent juste dessous.
+
 ### Ajouté — Recherche dans « Mes applis », signatures relevées
 
 - Champ « Chercher une appli » dans le rapport : par nom ou identifiant,
