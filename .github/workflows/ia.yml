@@ -82,3 +82,13 @@ jobs:
           echo "Sous-domaine workers.dev : $actuel"
           npx --yes wrangler@4 deploy
           echo "Adresse du relais : https://safelink-ia.$actuel.workers.dev/v1/avis"
+          # Essai réel avec un message d'exemple (sans donnée personnelle) :
+          # le journal montre l'avis rendu. Un échec n'annule pas le
+          # déploiement (quota du jour épuisé, par exemple).
+          sleep 10
+          statut=$(curl -sS -m 60 -o "$RUNNER_TEMP/avis.json" -w '%{http_code}' \
+            -X POST "https://safelink-ia.$actuel.workers.dev/v1/avis" \
+            -H 'content-type: application/json' -H 'x-safelink: 1' \
+            --data @test/exemple.json || true)
+          echo "Essai du relais : HTTP $statut"
+          jq . "$RUNNER_TEMP/avis.json" 2>/dev/null || cat "$RUNNER_TEMP/avis.json" || true

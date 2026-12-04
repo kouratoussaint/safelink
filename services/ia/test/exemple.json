@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "type": "message",
+  "texte": "Orange Money : votre compte sera bloqué ce soir. Envoyez le code [code] reçu au [numéro] pour le débloquer.",
+  "moteur": {
+    "niveau": "danger",
+    "indices": ["Demande votre code secret", "Vous presse", "Menace de bloquer votre compte"]
+  }
+}
