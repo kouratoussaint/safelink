@@ -125,6 +125,42 @@ void main() {
       expect(tops, [...tops]..sort());
     });
 
+    test('fausse alerte lue sans point : cadres précis, pas toute la page', () {
+      // Comme sur une capture de navigateur : barre d'adresse, puis texte
+      // sans ponctuation.
+      final layout = fakeLayout(
+        'wxyucheng.com/note\n'
+        'Alerte de sécurité votre Android a été piraté\n'
+        'Assistance sécurité Google\n'
+        'Il y a une heure nous avons détecté que votre appareil\n'
+        'Android a été piraté par quelqu’un depuis China',
+      );
+      final outcome = DeviceAnalysisService.analyzeNow(
+        AnalysisKind.message,
+        layout.text,
+      ) as MessageOutcome;
+      final data = annotateCapture(
+        CaptureAttachment(image: Uint8List(0), layout: layout),
+        layout.text,
+        outcome,
+        l10n,
+      );
+      expect(data.marks, isNotEmpty);
+      // Chaque marque tient sur une ligne : le nom « Google », le lien.
+      for (final mark in data.marks) {
+        expect(mark.boxes, hasLength(1));
+      }
+      expect(
+        data.marks.expand((m) => m.labels),
+        contains('Se présente comme une société'),
+      );
+      // Un lien seulement incertain n'est pas marqué pour lui-même.
+      expect(
+        data.marks.expand((m) => m.labels),
+        isNot(contains('Analyse insuffisante')),
+      );
+    });
+
     test('sans mots placés : image seule, sans marque', () {
       final outcome = DeviceAnalysisService.analyzeNow(
         AnalysisKind.message,

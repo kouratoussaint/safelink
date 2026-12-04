@@ -692,11 +692,31 @@ final class MessageRules {
 
   MessageSpan _firstBrandSpan(_Context c, Set<String> names) {
     for (final sentence in c.message.sentences) {
-      final mentioned = brandMatcher.brandsMentionedIn(sentence.of(c.text));
-      if (mentioned.isNotEmpty) return sentence;
+      final text = sentence.of(c.text);
+      final mentioned = brandMatcher.brandsMentionedIn(text);
+      if (mentioned.isEmpty) continue;
+      // Le mot qui nomme la marque, plutôt que toute la phrase : un texte
+      // lu sur une capture n'a souvent ni point ni retour à la ligne, et
+      // sa « phrase » couvrirait tout l'écran.
+      for (final word in _brandWord.allMatches(text)) {
+        if (brandMatcher.brandsMentionedIn(word[0]!).isNotEmpty) {
+          return MessageSpan(
+            sentence.start + word.start,
+            sentence.start + word.end,
+          );
+        }
+      }
+      return sentence;
     }
     return MessageSpan(0, c.text.length);
   }
+
+  /// Mot, avec les signes qui tiennent un nom de marque d'un seul tenant
+  /// (`MTN-MoMo`, `orange.bf`).
+  static final _brandWord = RegExp(
+    r"[\p{L}\p{N}][\p{L}\p{N}\p{M}'’._-]*",
+    unicode: true,
+  );
 
   void _patterns(
     _Context c,

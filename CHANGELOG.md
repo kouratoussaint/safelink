@@ -6,6 +6,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Corrigé — Cadres précis sur les captures
+
+- L'indice « Se présente comme une société » marque le nom de la marque,
+  et non plus toute la page quand le texte lu n'a pas de point.
+- Les passages trop longs et les liens seulement « Incertain » ne sont
+  plus encadrés sur la capture.
+
 ### Ajouté — Historique de « Mes applis », capture annotée, partage de ce qui a été vérifié (ADR 0027)
 
 - « Mes applis » : chaque vérification est gardée dans l'historique (s'il

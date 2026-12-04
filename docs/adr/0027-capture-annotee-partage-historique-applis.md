@@ -85,3 +85,16 @@ par vérification et les changements depuis la précédente.
   le téléphone).
 - Taille : un rapport complet pèse quelques centaines de Ko (icônes de
   72 px), une seule fois.
+
+## Complément du 04/12/2026 (après essai sur une vraie capture)
+
+Sur une fausse alerte de virus lue dans un navigateur, l'indice « Se
+présente comme une société » couvrait toute la page : le texte lu n'avait
+pas de point, et la règle prenait la « phrase » entière où la marque est
+citée. Désormais :
+
+- moteur : quand aucune expression d'usurpation n'est trouvée, le passage
+  relevé est le **mot** qui nomme la marque (« Google »), plus la phrase ;
+- capture : un passage de plus de 140 caractères n'est pas marqué (il
+  reste expliqué sous le résultat) ; un lien seulement « Incertain » n'est
+  pas marqué pour lui-même (ses indices précis le sont).

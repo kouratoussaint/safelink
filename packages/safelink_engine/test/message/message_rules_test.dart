@@ -188,6 +188,22 @@ void main() {
       expect(codes('Bonjour, à demain.'), isEmpty);
     });
 
+    test(
+      'usurpation sans expression : seul le nom de la marque est relevé',
+      () {
+        // Texte lu sur une capture : ni point ni retour à la ligne.
+        const text =
+            'Alerte de sécurité votre Android a été piraté Assistance '
+            'sécurité Google pour moi Il y a une heure nous avons détecté '
+            'que votre appareil a été piraté';
+        final found = findings(
+          text,
+        ).singleWhere((f) => f.signal.code == MessageSignalCodes.impersonation);
+        final span = found.spans.single;
+        expect(text.substring(span.start, span.end), 'Google');
+      },
+    );
+
     test('sortie du canal officiel', () {
       expect(
         codes(
