@@ -87,6 +87,19 @@ final class BrandSource {
   final List<String> domains;
 }
 
+/// Signature d'une appli comparée à celle de l'appli officielle.
+enum SignatureCheck {
+  /// SafeLink ne connaît pas la signature officielle, ou l'appli n'en a
+  /// pas donné.
+  unknown,
+
+  /// Même certificat que l'appli officielle : elle vient de la marque.
+  official,
+
+  /// Certificat différent : copie modifiée, signée par quelqu'un d'autre.
+  different,
+}
+
 /// Marque souvent imitée, avec ses domaines officiels sourcés.
 ///
 /// Sert uniquement à repérer les imitations : un lien vers un domaine
@@ -104,6 +117,7 @@ final class Brand {
     required this.sources,
     required this.verifiedOn,
     this.androidApps = const [],
+    this.androidCertificates = const {},
   });
 
   /// Identifiant stable.
@@ -132,6 +146,12 @@ final class Brand {
   /// pas.
   final List<String> androidApps;
 
+  /// Empreintes SHA-256 (hexadécimal minuscule) des certificats de
+  /// signature des applis officielles, par identifiant exact. Chaque
+  /// empreinte vient d'une source datée (`data/brands.json`). Vide si
+  /// SafeLink ne les connaît pas.
+  final Map<String, List<String>> androidCertificates;
+
   /// Sources officielles des domaines et des applis.
   final List<BrandSource> sources;
 
@@ -147,6 +167,19 @@ final class Brand {
   bool isOfficialAndroidApp(String packageName) => androidApps.any(
     (app) => packageName == app || packageName.startsWith('$app.'),
   );
+
+  /// Compare les certificats [sha256s] d'une appli à ceux de l'appli
+  /// officielle [packageName] (identifiant exact).
+  SignatureCheck signatureOf(String packageName, Iterable<String> sha256s) {
+    final known = androidCertificates[packageName];
+    final seen = {for (final s in sha256s) s.toLowerCase()};
+    if (known == null || known.isEmpty || seen.isEmpty) {
+      return SignatureCheck.unknown;
+    }
+    return known.any(seen.contains)
+        ? SignatureCheck.official
+        : SignatureCheck.different;
+  }
 
   @override
   bool operator ==(Object other) => other is Brand && other.id == id;

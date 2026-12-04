@@ -53,6 +53,7 @@ final class InstalledAppFacts {
     this.minSdk,
     this.sizeBytes,
     this.certificateSha256,
+    this.previousCertificatesSha256 = const {},
     this.certificateSubject,
     this.installer,
     this.initiator,
@@ -91,6 +92,16 @@ final class InstalledAppFacts {
   /// Empreinte SHA-256 du certificat de signature, en hexadécimal
   /// minuscule ; permet de comparer avec l'appli officielle.
   final String? certificateSha256;
+
+  /// Empreintes SHA-256 des certificats précédents, quand la clé a été
+  /// changée (rotation de clé, Android 9+).
+  final Set<String> previousCertificatesSha256;
+
+  /// Toutes les empreintes de signature connues de l'appli.
+  Set<String> get certificatesSha256 => {
+    ?certificateSha256,
+    ...previousCertificatesSha256,
+  };
 
   /// Signataire indiqué dans le certificat (`CN=…, O=…`).
   final String? certificateSubject;
@@ -344,7 +355,26 @@ final class InstalledAppAnalyzer {
     final brand = _brandOf(app);
     if (brand != null && brand.androidApps.isNotEmpty) {
       if (brand.isOfficialAndroidApp(app.packageName)) {
-        if (!fromStore) {
+        final signature = brand.signatureOf(
+          app.packageName,
+          app.certificatesSha256,
+        );
+        if (signature == SignatureCheck.different &&
+            app.source != InstallSource.playStore) {
+          // Google Play vérifie lui-même la signature : un écart avec
+          // nos données viendrait d'un changement de clé, pas d'une copie.
+          add(
+            InstalledAppSignalCodes.fakeBrand,
+            fromStore ? Severity.medium : Severity.high,
+            'Porte l’identifiant de l’appli officielle ${brand.name}, mais '
+            'n’est pas signée par ${brand.name} : c’est une copie modifiée, '
+            'qui peut voler vos codes.',
+            evidence: app.packageName,
+          );
+        } else if (signature == SignatureCheck.official) {
+          // Même certificat que l'appli officielle : elle vient de la
+          // marque, même installée depuis un fichier.
+        } else if (!fromStore) {
           add(
             InstalledAppSignalCodes.officialOutsideStore,
             Severity.medium,

@@ -57,6 +57,7 @@ final class AppsInventory {
           minSdk: number('minSdk'),
           sizeBytes: number('size'),
           certificateSha256: text('certificateSha256'),
+          previousCertificatesSha256: strings('previousCertificatesSha256'),
           certificateSubject: text('certificateSubject'),
           installer: text('installer'),
           initiator: text('initiator'),

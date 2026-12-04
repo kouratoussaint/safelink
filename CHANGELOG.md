@@ -6,6 +6,17 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Signature comparée aux applis officielles (ADR 0026)
+
+- « Mes applis » et la vérification d'un fichier APK comparent le
+  certificat de signature à celui de l'appli officielle (WhatsApp,
+  WhatsApp Business, Facebook, Facebook Lite, Wave pour commencer). Une
+  copie modifiée qui garde l'identifiant de la vraie appli est signalée
+  comme dangereuse ; une vraie appli installée par fichier n'est plus
+  soupçonnée d'être une copie.
+- La fiche de l'appli indique « Signature : identique (ou différente) de
+  celle de l'appli officielle ».
+
 ### Ajouté — Fiche détaillée dans « Mes applis »
 
 - Chaque appli montre sa fiche : identifiant, version (nom et numéro),

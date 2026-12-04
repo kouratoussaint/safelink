@@ -47,6 +47,7 @@ PACKAGE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
 ID = re.compile(r"^[a-z][a-z0-9_]*$")
 DOMAIN = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 WORD = re.compile(r"^[a-z0-9]+$")
+SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
 def fail(message: str) -> None:
@@ -98,6 +99,23 @@ def validate(doc: dict) -> list[dict]:
         if set(apps) != played:
             fail(f"{bid} : chaque appli Android doit venir d'une fiche Google "
                  "Play, et seulement d'elles")
+        for package, certs in brand.get("android_certificates", {}).items():
+            # Empreinte du certificat de signature de l'appli officielle,
+            # relevée sur une page datée (APKMirror vérifie la signature
+            # d'une version à l'autre) ou sur un téléphone, appli installée
+            # depuis Google Play.
+            if package not in apps:
+                fail(f"{bid} : certificat pour une appli inconnue {package}")
+            if not certs or len(certs) > 5:
+                fail(f"{bid} : de 1 à 5 certificats pour {package}")
+            for cert in certs:
+                if not SHA256.match(cert.get("sha256", "")):
+                    fail(f"{bid} : empreinte SHA-256 invalide pour {package}")
+                if not cert.get("source", "").startswith("https://"):
+                    fail(f"{bid} : source de certificat non HTTPS pour {package}")
+                checked = datetime.date.fromisoformat(cert["verified_on"])
+                if checked > today:
+                    fail(f"{bid} : date de certificat dans le futur")
         domains = brand["domains"]
         if not domains or sorted(set(domains)) != domains:
             fail(f"{bid} : domaines absents, en double ou non triés")
@@ -147,6 +165,12 @@ def generate(brands: list[dict]) -> str:
         out.append(f"    tokens: {dart_list(brand['tokens'])},")
         if brand.get("android_apps"):
             out.append(f"    androidApps: {dart_list(brand['android_apps'])},")
+        if brand.get("android_certificates"):
+            out.append("    androidCertificates: {")
+            for package, certs in sorted(brand["android_certificates"].items()):
+                shas = sorted({c["sha256"] for c in certs})
+                out.append(f"      '{package}': {dart_list(shas)},")
+            out.append("    },")
         out.append("    sources: [")
         for source in brand["sources"]:
             out.append("      BrandSource(")

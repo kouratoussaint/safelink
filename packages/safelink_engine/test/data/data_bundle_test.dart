@@ -49,7 +49,12 @@ void main() {
         [for (final s in embedded.sources) s.kind],
       );
       expect(brand.androidApps, embedded.androidApps);
+      expect(brand.androidCertificates, embedded.androidCertificates);
     }
+    expect(
+      bundle.brands.firstWhere((b) => b.id == 'wave').androidCertificates,
+      contains('com.wave.personal'),
+    );
     expect(bundle.scams.single.title, 'Faux remboursement Orange Money');
     expect(bundle.scams.single.since, DateTime(2026, 11, 30));
     expect(bundle.scams.single.source, 'BCLCC, 30 novembre 2026');
@@ -138,6 +143,20 @@ void main() {
             'kind': 'site_officiel',
             'domains': ['orange.bf'],
           },
+      'certificat d’une appli inconnue': (p) =>
+          _first(p)['android_certificates'] = {
+            'com.orange.autre': [
+              {'sha256': 'a' * 64},
+            ],
+          },
+      'empreinte de certificat invalide': (p) =>
+          _first(p)['android_certificates'] = {
+            'com.orange.myorange.ocm': [
+              {'sha256': 'AB12'},
+            ],
+          },
+      'certificats illisibles': (p) =>
+          _first(p)['android_certificates'] = ['a' * 64],
       'nom vide': (p) => _first(p)['name'] = ' ',
       'arnaque sans titre': (p) => _scam(p)['title'] = '',
       'arnaque trop de signes': (p) =>

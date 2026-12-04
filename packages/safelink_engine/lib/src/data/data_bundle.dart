@@ -149,6 +149,7 @@ final _domain = RegExp(
 );
 final _word = RegExp(r'^[a-z0-9]+$');
 final _package = RegExp(r'^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$');
+final _sha256 = RegExp(r'^[0-9a-f]{64}$');
 
 Brand _brand(Map<String, Object?> json) {
   final id = _string(json, 'id');
@@ -184,6 +185,25 @@ Brand _brand(Map<String, Object?> json) {
   if (!played.containsAll(androidApps)) {
     throw FormatException('$id : chaque appli doit venir d’une fiche Play');
   }
+  final androidCertificates = <String, List<String>>{};
+  if (json['android_certificates'] case final Object certificates) {
+    if (certificates is! Map) {
+      throw FormatException('$id : certificats illisibles');
+    }
+    for (final MapEntry(:key, :value) in certificates.entries) {
+      if (key is! String || !androidApps.contains(key)) {
+        throw FormatException('$id : certificat pour une appli inconnue');
+      }
+      final shas = [
+        for (final item in _list({'c': value}, 'c', 5))
+          _string(_map(item, 'certificat'), 'sha256'),
+      ];
+      if (shas.isEmpty || !shas.every(_sha256.hasMatch)) {
+        throw FormatException('$id : empreinte de certificat invalide');
+      }
+      androidCertificates[key] = shas;
+    }
+  }
   final verifiedOn = _string(json, 'verified_on');
   if (DateTime.tryParse(verifiedOn) == null) {
     throw FormatException('$id : date de vérification invalide');
@@ -198,6 +218,7 @@ Brand _brand(Map<String, Object?> json) {
     sources: sources,
     verifiedOn: verifiedOn,
     androidApps: androidApps,
+    androidCertificates: androidCertificates,
   );
 }
 

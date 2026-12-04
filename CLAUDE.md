@@ -41,11 +41,12 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 
 ## 5. État au 04/12/2026
 - Version `0.1.0` (pubspec) ; règles de confidentialité en ligne : https://fasosoft.com/projets/safelink/confidentialite.html (lien dans l'écran Confidentialité, page autorisée dans `OfficialPages` et `OutgoingShare.kt`).
-- `main` : PR n° 115 « Fiche détaillée dans Mes applis » ; avant : n° 114 « Adresse de confidentialité corrigée (projets) » ; avant : n° 113 « Confidentialité en ligne et version 0.1.0 » ; avant : n° 112 « Version du Play Store » (ADR 0025). Avant : n° 111 mémoire de reprise ; n° 110 « Mes applis » (ADR 0024, `QUERY_ALL_PACKAGES`) ; n° 109 textes rassurants et FasoSoft ; n° 108 design « Lumière illustrée ».
+- `main` : PR n° 116 « Signature comparée aux applis officielles » (ADR 0026) ; avant : n° 115 « Fiche détaillée dans Mes applis » ; avant : n° 114 « Adresse de confidentialité corrigée (projets) » ; avant : n° 113 « Confidentialité en ligne et version 0.1.0 » ; avant : n° 112 « Version du Play Store » (ADR 0025). Avant : n° 111 mémoire de reprise ; n° 110 « Mes applis » (ADR 0024, `QUERY_ALL_PACKAGES`) ; n° 109 textes rassurants et FasoSoft ; n° 108 design « Lumière illustrée ».
 - Version Play : canal `play` + `SAFELINK_STORE=play` → ni mise à jour intégrée ni `REQUEST_INSTALL_PACKAGES` ; workflow « Paquet Play Store » (`play.yml`) produit l'AAB en artefact. Les APK de développement gardent la mise à jour.
 - Dossier de publication Google Play : doc Claude https://claude.ai/artifact/3Pue9dV958qvGsmLXiHWhG. Liste des phrases des voix (à jour) : https://claude.ai/artifact/3Xj9GXx3HRxrcomeDckrJc.
 - Google Play : version 0.1.0 (build 8) **envoyée en examen le 04/12/2026** ; secrets de la clé d'envoi en place, le workflow « Paquet Play Store » produit un AAB `-envoi`. Les changements suivants iront dans la prochaine version Play (numéro de version à augmenter avant l'envoi : 0.1.1 ou 0.2.0).
-- Tests : appli 644, moteur 1062. Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
+- Certificats officiels (ADR 0026) : WhatsApp, WhatsApp Business, Facebook, Facebook Lite, Wave (APKMirror, 04/12/2026). À relever sur le téléphone du porteur (« Copier la fiche », appli installée depuis Google Play) : Orange Max it, MOOV MONEY BF, Moov Africa, Wave Business, Coris Money.
+- Tests : appli 646, moteur 1072. Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
 - Règle de ton, contrôlée par `result_summary_test` : jamais « sûr / sans danger / sans risque / fiable / protégé / 100 % ». Quand rien n'est trouvé, la phrase dit aussi sa limite.
 
 ## 6. En cours / à faire
@@ -61,5 +62,5 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
    - confirmer s'il faut écrire « conçue au Burkina Faso » à côté de FasoSoft ;
    - dire s'il veut rendre le dépôt privé (impact : mention « logiciel libre », écran Confidentialité, mises à jour téléchargées depuis GitHub).
 4. **Idées gardées pour plus tard (porteur, 04/12/2026)** : rappel mensuel « Vérifier mes applis » (notification en option) ; quiz « Repérer l'arnaque » (une question par semaine). Autres idées proposées, sans décision : bilan du téléphone, « Qui m'appelle ? », surveillance des messages reçus (en option), notes vocales.
-5. Autres pistes : comparer identifiant et certificat d'un APK aux applis officielles ; documentation et Data safety (#32) ; audit et accessibilité (#33) ; contrôle « Licences (pub.dev) » en échec (non requis).
+5. Autres pistes : compléter les certificats officiels (voir section 5) ; documentation et Data safety (#32) ; audit et accessibilité (#33) ; contrôle « Licences (pub.dev) » en échec (non requis).
 6. Rappels Play Store : déclarer `QUERY_ALL_PACKAGES` (appli de sécurité) et le service au premier plan de la bulle ; Safe Browsing réservé à un usage non commercial.

@@ -147,6 +147,15 @@
         "com.wave.business",
         "com.wave.personal"
       ],
+      "android_certificates": {
+        "com.wave.personal": [
+          {
+            "sha256": "d9657fa65681441c67a97bd5d19b4e91f0ed1e7a80e483f176c1f54d10611339",
+            "source": "https://www.apkmirror.com/apk/wave-mobile-money/wave-mobile-money/wave-mobile-money-25-09-25-8dd160-release/wave-mobile-money-25-09-25-8dd160-android-apk-download/",
+            "verified_on": "2026-12-04"
+          }
+        ]
+      },
       "sources": [
         {
           "url": "https://play.google.com/store/apps/details?id=com.wave.personal",
@@ -912,7 +921,23 @@
       "android_apps": [
         "com.whatsapp",
         "com.whatsapp.w4b"
-      ]
+      ],
+      "android_certificates": {
+        "com.whatsapp": [
+          {
+            "sha256": "3987d043d10aefaf5a8710b3671418fe57e0e19b653c9df82558feb5ffce5d44",
+            "source": "https://www.apkmirror.com/apk/whatsapp-inc/whatsapp-messenger/whatsapp-2-26-46-79-release/whatsapp-2-26-46-79-android-apk-download/",
+            "verified_on": "2026-12-04"
+          }
+        ],
+        "com.whatsapp.w4b": [
+          {
+            "sha256": "3987d043d10aefaf5a8710b3671418fe57e0e19b653c9df82558feb5ffce5d44",
+            "source": "https://www.apkmirror.com/apk/whatsapp-inc/whatsapp-business/whatsapp-business-2-25-9-78-release/whatsapp-business-2-25-9-78-android-apk-download/",
+            "verified_on": "2026-12-04"
+          }
+        ]
+      }
     },
     {
       "id": "facebook",
@@ -954,7 +979,23 @@
       "android_apps": [
         "com.facebook.katana",
         "com.facebook.lite"
-      ]
+      ],
+      "android_certificates": {
+        "com.facebook.katana": [
+          {
+            "sha256": "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+            "source": "https://www.apkmirror.com/apk/facebook-2/facebook/facebook-20-0-0-0-14-3-release/facebook-20-0-0-0-14-android-apk-download/",
+            "verified_on": "2026-12-04"
+          }
+        ],
+        "com.facebook.lite": [
+          {
+            "sha256": "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+            "source": "https://www.apkmirror.com/apk/facebook-2/lite/lite-274-0-0-22-117-release/facebook-lite-274-0-0-22-117-7-android-apk-download/",
+            "verified_on": "2026-12-04"
+          }
+        ]
+      }
     },
     {
       "id": "instagram",

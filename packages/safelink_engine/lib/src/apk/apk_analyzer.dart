@@ -395,16 +395,39 @@ final class ApkAnalyzer
     if (brand == null) {
       // Rien à dire sur le nom.
     } else if (brand.isOfficialAndroidApp(facts.packageName)) {
-      add(
-        ApkSignalCodes.brandName,
-        Severity.medium,
-        'Porte l’identifiant de l’appli officielle ${brand.name} '
-        '(${facts.packageName}), mais n’importe qui peut le recopier : '
-        'SafeLink ne peut pas savoir si ce fichier vient vraiment de '
-        '${brand.name}. Le Play Store, lui, le vérifie.',
-        confidence: Confidence.medium,
-        evidence: brand.name,
-      );
+      switch (brand.signatureOf(facts.packageName, {
+        ?facts.certificateSha256,
+      })) {
+        case SignatureCheck.different:
+          add(
+            ApkSignalCodes.fakeBrandApp,
+            Severity.high,
+            'Porte l’identifiant de l’appli officielle ${brand.name} '
+            '(${facts.packageName}), mais n’est pas signé par '
+            '${brand.name} : c’est une copie modifiée, qui peut voler vos '
+            'codes.',
+            evidence: facts.packageName,
+          );
+        case SignatureCheck.official:
+          add(
+            ApkSignalCodes.brandName,
+            Severity.low,
+            'Signé comme l’appli officielle ${brand.name}. Installez-la '
+            'plutôt depuis le Play Store, qui la met à jour.',
+            evidence: brand.name,
+          );
+        case SignatureCheck.unknown:
+          add(
+            ApkSignalCodes.brandName,
+            Severity.medium,
+            'Porte l’identifiant de l’appli officielle ${brand.name} '
+            '(${facts.packageName}), mais n’importe qui peut le recopier : '
+            'SafeLink ne peut pas savoir si ce fichier vient vraiment de '
+            '${brand.name}. Le Play Store, lui, le vérifie.',
+            confidence: Confidence.medium,
+            evidence: brand.name,
+          );
+      }
     } else if (fromLabel &&
         brand.androidApps.isNotEmpty &&
         brandMatcher.namesOnly(brand, facts.label!)) {

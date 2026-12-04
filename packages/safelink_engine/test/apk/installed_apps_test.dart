@@ -124,6 +124,98 @@ void main() {
       expect(r.verdict, InstalledAppVerdict.toCheck);
     });
 
+    group('signature comparée à l’appli officielle', () {
+      const wave =
+          'd9657fa65681441c67a97bd5d19b4e91f0ed1e7a80e483f176c1f54d10611339';
+      const other =
+          '0000000000000000000000000000000000000000000000000000000000000001';
+
+      test('Wave par fichier, signée par quelqu’un d’autre : dangereuse', () {
+        final r = check(
+          const InstalledAppFacts(
+            packageName: 'com.wave.personal',
+            label: 'Wave',
+            certificateSha256: other,
+          ),
+        );
+        final signal = r.signals.firstWhere(
+          (s) => s.code == InstalledAppSignalCodes.fakeBrand,
+        );
+        expect(signal.severity, Severity.high);
+        expect(signal.reason, contains('n’est pas signée par Wave'));
+        expect(
+          codes(r),
+          isNot(contains(InstalledAppSignalCodes.officialOutsideStore)),
+        );
+        expect(r.verdict, InstalledAppVerdict.dangerous);
+      });
+
+      test('Wave par fichier, vraie signature : seulement hors magasin', () {
+        final r = check(
+          const InstalledAppFacts(
+            packageName: 'com.wave.personal',
+            label: 'Wave',
+            certificateSha256: wave,
+          ),
+        );
+        expect(codes(r), [InstalledAppSignalCodes.outsideStore]);
+      });
+
+      test('ancienne clé reconnue après une rotation', () {
+        final r = check(
+          const InstalledAppFacts(
+            packageName: 'com.wave.personal',
+            label: 'Wave',
+            certificateSha256: other,
+            previousCertificatesSha256: {wave},
+          ),
+        );
+        expect(codes(r), [InstalledAppSignalCodes.outsideStore]);
+      });
+
+      test('depuis Google Play, une signature inattendue ne donne pas '
+          'l’alerte', () {
+        final r = check(
+          const InstalledAppFacts(
+            packageName: 'com.wave.personal',
+            label: 'Wave',
+            installer: play,
+            certificateSha256: other,
+          ),
+        );
+        expect(r.verdict, InstalledAppVerdict.nothingFound);
+      });
+
+      test('autre magasin, signature différente : suspecte', () {
+        final r = check(
+          const InstalledAppFacts(
+            packageName: 'com.wave.personal',
+            label: 'Wave',
+            installer: 'com.transsnet.store',
+            certificateSha256: other,
+          ),
+        );
+        final signal = r.signals.firstWhere(
+          (s) => s.code == InstalledAppSignalCodes.fakeBrand,
+        );
+        expect(signal.severity, Severity.medium);
+      });
+
+      test('signature inconnue de SafeLink : comme avant', () {
+        final r = check(
+          const InstalledAppFacts(
+            packageName: 'com.orange.myorange.ocm',
+            label: 'Orange Max it',
+            certificateSha256: other,
+          ),
+        );
+        expect(codes(r), [
+          InstalledAppSignalCodes.officialOutsideStore,
+          InstalledAppSignalCodes.outsideStore,
+        ]);
+      });
+    });
+
     test('identifiant officiel Orange Max it installé par fichier : '
         'suspecte', () {
       final r = check(

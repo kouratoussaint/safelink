@@ -113,7 +113,8 @@ internal object AppScanner {
             i < flags.size && flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED != 0
         }
         val (installer, initiator) = installSource(pm, info.packageName)
-        val certificate = certificate(info)
+        val history = certificates(info)
+        val certificate = history.lastOrNull()
         return mapOf(
             "packageName" to info.packageName,
             "label" to runCatching { app.loadLabel(pm).toString() }.getOrNull(),
@@ -123,6 +124,9 @@ internal object AppScanner {
             "minSdk" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) app.minSdkVersion else null,
             "size" to size(app),
             "certificateSha256" to certificate?.let { sha256(it.encoded) },
+            // Clés précédentes (rotation de clé, Android 9+) : l'appli
+            // officielle peut avoir changé de clé depuis nos données.
+            "previousCertificatesSha256" to history.dropLast(1).map { sha256(it.encoded) },
             "certificateSubject" to certificate?.subjectX500Principal?.name,
             "installer" to installer,
             "initiator" to initiator,
@@ -191,24 +195,30 @@ internal object AppScanner {
         return manager.activeAdmins?.map { it.packageName }?.toSet() ?: emptySet()
     }
 
+    /**
+     * Certificats de signature, du plus ancien au plus récent (le dernier
+     * est celui d'aujourd'hui) ; vide si illisible.
+     */
     @Suppress("DEPRECATION")
-    private fun certificate(info: PackageInfo): X509Certificate? {
-        val bytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+    private fun certificates(info: PackageInfo): List<X509Certificate> {
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             info.signingInfo?.let { signing ->
                 if (signing.hasMultipleSigners()) {
                     signing.apkContentsSigners
                 } else {
                     signing.signingCertificateHistory
                 }
-            }?.lastOrNull()?.toByteArray()
+            }
         } else {
-            info.signatures?.firstOrNull()?.toByteArray()
-        } ?: return null
-        return try {
-            CertificateFactory.getInstance("X.509")
-                .generateCertificate(ByteArrayInputStream(bytes)) as X509Certificate
-        } catch (e: Exception) {
-            null
+            info.signatures?.take(1)?.toTypedArray()
+        } ?: return emptyList()
+        val factory = CertificateFactory.getInstance("X.509")
+        return signatures.mapNotNull { signature ->
+            try {
+                factory.generateCertificate(ByteArrayInputStream(signature.toByteArray())) as X509Certificate
+            } catch (e: Exception) {
+                null
+            }
         }
     }
 
