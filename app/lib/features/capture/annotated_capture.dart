@@ -72,6 +72,9 @@ final class AnnotatedCaptureData {
   final List<CaptureMark> marks;
 }
 
+/// Longueur au-delà de laquelle un passage n'est pas marqué sur l'image.
+const maxMarkLength = 140;
+
 /// Capture de [capture] annotée d'après le résultat [outcome] du texte
 /// [checked].
 AnnotatedCaptureData annotateCapture(
@@ -89,6 +92,9 @@ AnnotatedCaptureData annotateCapture(
     if (signal.severity.rank <= Severity.info.rank) continue;
     final label = signalPictogram(signal.code, l10n)?.label ?? signal.reason;
     for (final span in finding.spans) {
+      // Un passage très long (toute une « phrase » d'un texte sans point)
+      // ne montre rien de précis : il reste expliqué sous le résultat.
+      if (span.end - span.start > maxMarkLength) continue;
       candidates.add((
         start: span.start,
         end: span.end,
@@ -103,7 +109,9 @@ AnnotatedCaptureData annotateCapture(
       link.result.level,
       ?destination?.level,
     ]);
-    if (level.rank < RiskLevel.uncertain.rank) continue;
+    // Un lien seulement incertain (« Analyse insuffisante ») n'est pas
+    // marqué : ses indices précis le sont.
+    if (level.rank < RiskLevel.attention.rank) continue;
     candidates.add((
       start: link.link.span.start,
       end: link.link.span.end,
