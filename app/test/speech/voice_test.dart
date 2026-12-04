@@ -46,6 +46,7 @@ void main() {
         'OPEN_ONLY_IF_EXPECTED',
         'CHECK_BALANCE_OFFICIAL',
         'DO_NOT_DIAL',
+        'IGNORE_FAKE_ALERT',
         'DO_NOT_PAY',
         'REPORT_AND_BLOCK',
         'STAY_ALERT',

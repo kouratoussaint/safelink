@@ -179,7 +179,7 @@ void main() {
       expect(result.analyzedAt, now);
       expect(result.confidence, Confidence.low);
       expect(result.rulesVersion, analyzer.fullRulesVersion);
-      expect(analyzer.fullRulesVersion, 'message-1.2.0+dico.fr-1.0.0');
+      expect(analyzer.fullRulesVersion, 'message-1.3.0+dico.fr-1.1.0');
       expect(analyzer.contentType, ContentType.message);
       expect(
         result.limitations.map((l) => l.code),
@@ -394,7 +394,7 @@ void main() {
         context,
       );
       expect(result.verdict, MessageVerdict.highRiskMessage);
-      expect(result.rulesVersion, 'message-1.2.0+dico.en-1.0.0');
+      expect(result.rulesVersion, 'message-1.3.0+dico.en-1.1.0');
       expect(
         result.findings.map((f) => f.signal.code),
         contains(MessageSignalCodes.credentialsRequest),
@@ -413,7 +413,7 @@ void main() {
         context,
       );
       expect(result.verdict, MessageVerdict.noObviousSignals);
-      expect(result.rulesVersion, 'message-1.2.0+dico.en-1.0.0');
+      expect(result.rulesVersion, 'message-1.3.0+dico.en-1.1.0');
       expect(result.limitations.map((l) => l.code), contains('ENGLISH_RULES'));
     });
 

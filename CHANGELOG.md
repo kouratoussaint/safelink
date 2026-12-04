@@ -6,6 +6,16 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Fausse alerte de virus
+
+- Nouvel indice `MSG_FAKE_ALERT` : le message ou la page affirme que le
+  téléphone est piraté ou infecté (moyen) et ordonne de le « nettoyer »
+  tout de suite : supprimer les virus, installer un antivirus, appeler un
+  « support » (fort, verdict « Danger »). Les mises en garde ne comptent
+  pas. Geste conseillé : « N’installez rien, fermez la page ».
+- Règles `message-1.3.0`, dictionnaires `fr-1.1.0` et `en-1.1.0`.
+- Deux phrases de voix ajoutées en fin de liste (n° 80 et 81).
+
 ### Corrigé — Cadres précis sur les captures
 
 - L'indice « Se présente comme une société » marque le nom de la marque,

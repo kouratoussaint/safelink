@@ -67,6 +67,7 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
     'MSG_SECRET_ENTRY' => p(SafeIcons.dialpad, l10n.sigSecretEntry),
     'MSG_MISTAKEN_TRANSFER' => p(SafeIcons.exchange, l10n.sigMistakenTransfer),
     'MSG_USSD_TRANSFER' => p(SafeIcons.dialpad, l10n.sigUssd),
+    'MSG_FAKE_ALERT' => p(SafeIcons.bug, l10n.sigFakeAlert),
     'MSG_PAYMENT_REQUEST' => p(SafeIcons.payments, l10n.sigPayment),
     'MSG_PRIZE' => p(SafeIcons.gift, l10n.sigPrize),
     'MSG_ACCOUNT_THREAT' => p(SafeIcons.lockClock, l10n.sigAccountThreat),
@@ -154,6 +155,11 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
     'DO_NOT_DIAL' => p(
       SafeIcons.phoneDisabled,
       l10n.actDoNotDial,
+      forbid: true,
+    ),
+    'IGNORE_FAKE_ALERT' => p(
+      SafeIcons.doNotTouch,
+      l10n.actIgnoreFakeAlert,
       forbid: true,
     ),
     'DO_NOT_PAY' => p(SafeIcons.moneyOff, l10n.actDoNotPay, forbid: true),

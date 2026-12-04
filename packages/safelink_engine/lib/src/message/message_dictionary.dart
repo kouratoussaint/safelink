@@ -37,6 +37,10 @@ enum MessageSignalCategory {
 
   /// Variante locale : code USSD qui déclenche un transfert.
   ussdTransfer,
+
+  /// Fausse alerte : téléphone « piraté » ou « infecté », à « nettoyer »
+  /// tout de suite.
+  fakeAlert,
 }
 
 /// Expression du dictionnaire : motif sur le texte replié (minuscules,
@@ -87,6 +91,8 @@ final class MessageDictionary {
     required this.returnRequests,
     required this.dialVerbs,
     required this.linkActionVerbs,
+    this.infectionClaims = const [],
+    this.cleanupActions = const [],
     MessageGrammar? grammar,
   }) : grammar = grammar ?? MessageGrammar.french;
 
@@ -157,9 +163,17 @@ final class MessageDictionary {
   /// réactiver…
   final String linkActionVerbs;
 
+  /// Affirmations que l'appareil est piraté ou infecté (« votre téléphone a
+  /// été piraté », « nous avons détecté 3 virus »).
+  final List<PhrasePattern> infectionClaims;
+
+  /// Ordres de « nettoyer » : supprimer les virus, installer un antivirus,
+  /// appeler un « support ».
+  final List<PhrasePattern> cleanupActions;
+
   /// Dictionnaire français du MVP.
   static final MessageDictionary french = MessageDictionary(
-    version: 'fr-1.0.0',
+    version: 'fr-1.1.0',
     transmissionVerbs:
         r'(?:r?envoi\w*|r?envoy\w*|communiqu\w*|donn\w*|transmet\w*|'
         r'transmis|partag\w*|dict\w*|indiqu\w*|fourni\w*|remet\w*|'
@@ -287,6 +301,58 @@ final class MessageDictionary {
         '(?<![a-z])dernier (?:avertissement|rappel)(?![a-z])',
       ),
     ],
+    infectionClaims: [
+      PhrasePattern(
+        'device_hacked',
+        '(?<![a-z])(?:telephone|appareil|android|iphone|smartphone|mobile|'
+            'portable|ordinateur|pc|navigateur|systeme|samsung|tecno|'
+            r'infinix|itel|xiaomi|huawei)(?![a-z])[^.!?\n]{0,40}?(?<![a-z])'
+            '(?:a ete|est|ont ete|sont|semble|semble etre|serait|peut etre|'
+            'est peut-etre) (?:gravement |deja |actuellement )?(?:pirate|'
+            'infecte|compromis|hacke|endommage|corrompu|contamine|attaque|'
+            'espionne)(?:es?|s)?(?![a-z])',
+        addressed: true,
+      ),
+      PhrasePattern(
+        'malware_found',
+        r'(?<![a-z])(?:detecte|trouve|identifie|repere|decouvert)\w*'
+            r'[^.!?\n]{0,60}?(?<![a-z])(?:virus|logiciels? malveillants?|'
+            'logiciels? espions?|malwares?|spywares?|chevaux de troie|'
+            'cheval de troie|trojans?)(?![a-z])',
+        addressed: true,
+      ),
+      PhrasePattern(
+        'virus_count',
+        r'(?<![a-z])(?:\d+|des|plusieurs) (?:virus|logiciels? malveillants?|'
+            'menaces?|malwares?)(?: dangereux| graves?)? (?:ont ete |a ete |'
+            r'sont |est )?(?:detecte|trouve|present)\w*',
+        addressed: true,
+      ),
+    ],
+    cleanupActions: [
+      PhrasePattern(
+        'remove_virus',
+        '(?<![a-z])(?:supprime[rz]?|elimine[rz]?|nettoye[rz]?|nettoie|'
+            'retire[rz]?|repare[rz]?|scanne[rz]?|desinfecte[rz]?|'
+            r'enleve[rz]?|efface[rz]?)(?![a-z])[^.!?\n]{0,30}?(?<![a-z])'
+            '(?:virus|logiciels? malveillants?|malwares?|menaces?|'
+            'infections?|logiciels? espions?)(?![a-z])',
+      ),
+      PhrasePattern(
+        'install_cleaner',
+        '(?<![a-z])(?:installe[rz]?|telecharge[rz]?|active[rz]?|'
+            r'mettez a jour|mettre a jour)(?![a-z])[^.!?\n]{0,30}?'
+            '(?<![a-z])(?:antivirus|anti-virus|nettoyeur|cleaner|'
+            '(?:application|appli) de (?:securite|protection))(?![a-z])',
+      ),
+      PhrasePattern(
+        'call_support',
+        '(?<![a-z])(?:appele[rz]?|contacte[rz]?|composez|joignez)(?![a-z])'
+            r'[^.!?\n]{0,30}?(?<![a-z])(?:support|assistance|technicien|'
+            'service technique|equipe de securite|microsoft|google|apple)'
+            '(?![a-z])',
+      ),
+    ],
     impersonations: [
       PhrasePattern(
         'customer_service',
@@ -371,7 +437,7 @@ final class MessageDictionary {
   /// Dictionnaire anglais : arnaques aux codes, faux gains et héritages,
   /// offres d'emploi, placements en cryptomonnaie, colis bloqués.
   static final MessageDictionary english = MessageDictionary(
-    version: 'en-1.0.0',
+    version: 'en-1.1.0',
     grammar: MessageGrammar.english,
     // « send you » décrit l'envoi d'un code au destinataire, pas une
     // demande : « we will send you a code ».
@@ -537,6 +603,50 @@ final class MessageDictionary {
       PhrasePattern(
         'warning',
         '(?<![a-z])(?:final|last) (?:warning|notice|reminder)(?![a-z])',
+      ),
+    ],
+    infectionClaims: [
+      PhrasePattern(
+        'device_hacked',
+        '(?<![a-z])(?:phone|device|android|iphone|smartphone|mobile|'
+            r'computer|pc|browser|system)(?![a-z])[^.!?\n]{0,40}?(?<![a-z])'
+            '(?:has been|is|was|have been|are|may be|might be|seems to be) '
+            '(?:severely |already |currently )?(?:hacked|infected|'
+            'compromised|damaged|corrupted|attacked)(?![a-z])',
+        addressed: true,
+      ),
+      PhrasePattern(
+        'malware_found',
+        '(?<![a-z])(?:detected|found|identified|discovered)(?![a-z])'
+            r'[^.!?\n]{0,60}?(?<![a-z])(?:virus(?:es)?|malware|spyware|'
+            'trojans?)(?![a-z])',
+        addressed: true,
+      ),
+      PhrasePattern(
+        'virus_count',
+        r'(?<![a-z])(?:\d+|several|multiple) (?:virus(?:es)?|threats?|'
+            'malware) (?:have been |has been |were |was )?(?:detected|found)',
+        addressed: true,
+      ),
+    ],
+    cleanupActions: [
+      PhrasePattern(
+        'remove_virus',
+        '(?<![a-z])(?:remove|delete|clean|eliminate|fix|scan|repair|'
+            r'get rid of)(?![a-z])[^.!?\n]{0,30}?(?<![a-z])(?:virus(?:es)?|'
+            'malware|threats?|infections?|spyware)(?![a-z])',
+      ),
+      PhrasePattern(
+        'install_cleaner',
+        '(?<![a-z])(?:install|download|activate|update)(?![a-z])'
+            r'[^.!?\n]{0,30}?(?<![a-z])(?:antivirus|anti-virus|cleaner|'
+            'security app)(?![a-z])',
+      ),
+      PhrasePattern(
+        'call_support',
+        r'(?<![a-z])(?:call|contact|dial|reach)(?![a-z])[^.!?\n]{0,30}?'
+            '(?<![a-z])(?:support|technician|help ?desk|microsoft|google|'
+            'apple)(?![a-z])',
       ),
     ],
     impersonations: [
