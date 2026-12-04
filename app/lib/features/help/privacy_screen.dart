@@ -6,6 +6,8 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/help/help_widgets.dart';
 import 'package:safelink/features/online/online_controller.dart';
+import 'package:safelink/features/results/report.dart';
+import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/update/update_offer.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -166,6 +168,26 @@ class PrivacyScreen extends ConsumerWidget {
                   icon: SafeIcons.code,
                   color: primary,
                   text: l10n.privacyOpenSource,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(SafeIcons.article),
+                  title: Text(l10n.privacyPolicyOnline),
+                  subtitle: Text(OfficialPages.privacyPolicy.host),
+                  trailing: const Icon(SafeIcons.chevronRight),
+                  onTap: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final opened = await ref
+                        .read(outgoingShareProvider)
+                        .openOfficial(OfficialPages.privacyPolicy);
+                    if (!opened) {
+                      messenger
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(content: Text(l10n.reportFailed)),
+                        );
+                    }
+                  },
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,

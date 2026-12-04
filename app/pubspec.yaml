@@ -5,7 +5,7 @@ description: >-
 publish_to: none
 # Version affichée / numéro de build Android. Les versions publiées sont
 # dérivées des tags Git vMAJEUR.MINEUR.CORRECTIF (voir docs/BUILD.md).
-version: 0.0.1+1
+version: 0.1.0+1
 
 environment:
   sdk: ^3.14.0

@@ -6,6 +6,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Règles de confidentialité en ligne, version 0.1.0
+
+- Écran Confidentialité : « Règles de confidentialité complètes » ouvre
+  https://fasosoft.com/projet/safelink/confidentialite.html dans le
+  navigateur (seule cette adresse est autorisée).
+- Version 0.1.0, avant le premier envoi au Play Store.
+
 ### Ajouté — Version du Play Store sans mise à jour intégrée (ADR 0025)
 
 - Canal `play` : ni recherche de mise à jour, ni bandeau, ni ligne

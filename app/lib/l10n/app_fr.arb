@@ -836,6 +836,7 @@
   "privacyPermissionTitle": "Autorisation demandée",
   "privacyPermission": "Internet, pour la vérification en ligne. La liste des applis installées, seulement quand vous lancez « Vérifier mes applis ». La caméra, seulement quand vous scannez un QR code. Seulement si vous activez la bulle : « Afficher par-dessus d’autres applis », et les notifications. Et « Installer des applis inconnues », seulement pour installer une mise à jour de SafeLink que vous avez demandée.",
   "privacyPermissionStore": "Internet, pour la vérification en ligne. La liste des applis installées, seulement quand vous lancez « Vérifier mes applis ». La caméra, seulement quand vous scannez un QR code. Seulement si vous activez la bulle : « Afficher par-dessus d’autres applis », et les notifications.",
+  "privacyPolicyOnline": "Règles de confidentialité complètes",
   "privacyOpenSource": "Le code de SafeLink est public et libre : chacun peut vérifier ce qu’il fait.",
   "settingsHelpTile": "Aide",
   "settingsHelpSubtitle": "Comment faire, comprendre le résultat, limites",
