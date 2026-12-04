@@ -110,9 +110,11 @@ class MainActivity : FlutterActivity() {
         MethodChannel(messenger, APPS_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "scan" -> fileWorker.execute {
+                    // Toute erreur (mémoire, certificat illisible…) donne une
+                    // réponse : l'appli ne doit jamais attendre sans fin.
                     val report = try {
                         AppScanner.scan(this)
-                    } catch (e: RuntimeException) {
+                    } catch (e: Throwable) {
                         null
                     }
                     mainThread.post { result.success(report) }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show immutable;
@@ -330,30 +331,48 @@ class AppsScanController extends Notifier<AsyncValue<AppsScan>?> {
 
   /// Liste et juge les applis, puis compare à la vérification précédente
   /// et enregistre le rapport si l'historique est activé.
+  ///
+  /// « Vérification… » s'affiche dès l'appui : la vérification précédente
+  /// est relue en même temps que la liste des applis, et un second appui
+  /// pendant la vérification ne relance rien.
   Future<void> scan() async {
-    final previous = await _previous();
+    if (state is AsyncLoading) return;
+    final inMemory = state?.value;
     state = const AsyncLoading();
     final analyzer = _analyzer(ref);
-    final inventory = await ref.read(appsPlatformProvider).scan();
+    final previousFuture = inMemory != null
+        ? Future.value(inMemory)
+        : _stored();
+    AppsInventory? inventory;
+    try {
+      inventory = await ref
+          .read(appsPlatformProvider)
+          .scan()
+          .timeout(scanTimeout);
+    } on TimeoutException {
+      inventory = null;
+    }
+    final previous = await previousFuture;
     if (!ref.mounted) return;
     if (inventory == null) {
       state = AsyncError(StateError('scan refusé'), StackTrace.current);
       return;
     }
+    final apps = inventory;
     final result = await AsyncValue.guard(() async {
       final report = analyzer.report(
-        inventory.apps,
-        systemAppsSkipped: inventory.systemApps,
+        apps.apps,
+        systemAppsSkipped: apps.systemApps,
         scannedAt: ref.read(appsClockProvider)().toUtc(),
       );
       return AppsScan(
         report: report,
-        icons: inventory.icons,
+        icons: apps.icons,
         changes: previous == null
             ? null
             : AppsChanges.between(
                 [for (final r in previous.report.results) r.facts],
-                inventory.apps,
+                apps.apps,
                 since: previous.report.scannedAt,
               ),
       );
@@ -365,21 +384,26 @@ class AppsScanController extends Notifier<AsyncValue<AppsScan>?> {
     }
   }
 
+  /// Durée maximale de la lecture des applis par Android : au-delà, un
+  /// message propose de réessayer au lieu d'une attente sans fin.
+  static const scanTimeout = Duration(seconds: 90);
+
+  /// Dernière vérification gardée dans l'historique ; `null` si elle
+  /// manque, est illisible ou tarde (la comparaison est alors sautée).
+  Future<AppsScan?> _stored() async {
+    try {
+      return await ref
+          .read(storedAppsScanProvider.future)
+          .timeout(const Duration(seconds: 10));
+    } on Object {
+      return null;
+    }
+  }
+
   /// Garde le rapport affiché dans l'historique (qui vient d'être activé).
   Future<void> keep() async {
     if (state case AsyncData(:final value) when !value.saved) {
       await _save(value);
-    }
-  }
-
-  /// Vérification précédente : celle de cette session, sinon la dernière
-  /// gardée dans l'historique.
-  Future<AppsScan?> _previous() async {
-    if (state case AsyncData(:final value)) return value;
-    try {
-      return await ref.read(storedAppsScanProvider.future);
-    } on Object {
-      return null;
     }
   }
 

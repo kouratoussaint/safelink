@@ -31,9 +31,8 @@ class AppsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final scan = ref.watch(appsScanProvider);
     // Sans vérification dans cette session : le dernier rapport gardé.
-    final stored = scan == null
-        ? ref.watch(storedAppsScanProvider).value
-        : null;
+    final storedScan = scan == null ? ref.watch(storedAppsScanProvider) : null;
+    final stored = storedScan?.value;
     final historyOn = ref.watch(historyChoiceProvider) == HistoryChoice.enabled;
     void start() => ref.read(appsScanProvider.notifier).scan();
     Future<void> keep() async {
@@ -51,6 +50,11 @@ class AppsScreen extends ConsumerWidget {
       body: SafeArea(
         child: switch (scan) {
           null when stored != null => report(stored),
+          // Dernier rapport en cours de lecture : pas d'écran d'accueil qui
+          // laisserait croire qu'un appui n'a rien fait.
+          null when storedScan is AsyncLoading => _AppsRunning(
+            label: l10n.appsOpeningReport,
+          ),
           null => _AppsIntro(onScan: start),
           AsyncData(:final value) => report(value),
           AsyncError() => _AppsMessage(
