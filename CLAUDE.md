@@ -39,19 +39,17 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - La clé Google API reste uniquement dans le secret `SAFELINK_GOOGLE_API_KEY` ; le porteur ne doit jamais la coller dans la conversation.
 - Les clés privées (distribution, signature des données `SAFELINK_DATA_SIGNING_KEY`) sont gardées par le porteur. Seule une clé publique peut passer par la conversation.
 
-## 5. État au 03/12/2026
-- `main` : `066c42a`. Dernières PR :
-  - n° 110 « Mes applis » (ADR 0024, permission `QUERY_ALL_PACKAGES`) ;
-  - n° 109 textes rassurants et FasoSoft ;
-  - n° 108 design « Lumière illustrée » (illustrations SVG, icônes Phosphor bicolores, police Plus Jakarta Sans).
-- APK `dev-066c42a` : arm64-v8a 16,5 Mo, armeabi-v7a 16,0 Mo.
-- Tests : appli 639, moteur 1062. Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
+## 5. État au 04/12/2026
+- `main` : PR n° 112 « Version du Play Store » (ADR 0025) fusionnée. Avant : n° 111 mémoire de reprise ; n° 110 « Mes applis » (ADR 0024, `QUERY_ALL_PACKAGES`) ; n° 109 textes rassurants et FasoSoft ; n° 108 design « Lumière illustrée ».
+- Version Play : canal `play` + `SAFELINK_STORE=play` → ni mise à jour intégrée ni `REQUEST_INSTALL_PACKAGES` ; workflow « Paquet Play Store » (`play.yml`) produit l'AAB en artefact. Les APK de développement gardent la mise à jour.
+- Dossier de publication Google Play : doc Claude https://claude.ai/artifact/3Pue9dV958qvGsmLXiHWhG. Liste des phrases des voix (à jour) : https://claude.ai/artifact/3Xj9GXx3HRxrcomeDckrJc.
+- Tests : appli 640, moteur 1062. Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
 - Règle de ton, contrôlée par `result_summary_test` : jamais « sûr / sans danger / sans risque / fiable / protégé / 100 % ». Quand rien n'est trouvé, la phrase dit aussi sa limite.
 
 ## 6. En cours / à faire
 1. **Tableau de bord administrateur, option A (gérer le contenu)** : arnaques du moment, marques et applis officielles. Rien de collecté auprès des utilisateurs ; les retours « Ce résultat est faux ? » restent par e-mail.
-   - **Question posée au porteur, sans réponse :** pour lui seul (page web privée qui propose les changements sur GitHub, accès GitHub limité gardé dans son navigateur, la CI vérifie et signe) ou pour plusieurs personnes (Supabase avec connexion par e-mail, puis publication vers GitHub) ?
-2. Mettre à jour la liste des phrases à enregistrer pour les voix (doc Claude https://claude.ai/artifact/RQPHX6txMGSxvfGNe65Vei). Trois phrases ont changé le 03/12/2026 : `level_uncertain`, `level_nothing`, `act_stay_alert`.
+   - **Choix du porteur (04/12/2026) : pour lui seul** — page web privée qui propose les changements sur GitHub, accès GitHub limité gardé dans son navigateur, la CI vérifie et signe. À construire.
+2. **Publication Google Play** (dossier ci-dessus), côté porteur : type de compte (personnel ou FasoSoft/D-U-N-S), compte et identité, clé d'envoi + secrets `SAFELINK_UPLOAD_KEYSTORE_BASE64` / `_PASSWORD` / `SAFELINK_UPLOAD_KEY_ALIAS`, page de confidentialité en ligne, icône et image de présentation (ou logo SVG), vidéos des déclarations, 15 à 20 testeurs, restriction de la clé Google API. Côté Claude, quand ce sera prêt : captures d'écran de la fiche, version `0.1.0` dans pubspec.
 3. Côté porteur :
    - envoyer la demande PhishTank (rédigée) ;
    - enregistrements des voix en mooré, dioula et fulfuldé (accord CC BY 4.0) ;
@@ -60,10 +58,5 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
    - ménage : fichiers de clé, branches fusionnées, logo SVG ;
    - confirmer s'il faut écrire « conçue au Burkina Faso » à côté de FasoSoft ;
    - dire s'il veut rendre le dépôt privé (impact : mention « logiciel libre », écran Confidentialité, mises à jour téléchargées depuis GitHub).
-4. Avant une publication Play Store :
-   - une version sans la mise à jour intégrée (règle Google Play) ;
-   - déclarer `QUERY_ALL_PACKAGES` (appli de sécurité) dans la Play Console ;
-   - test fermé de 12 testeurs pendant 14 jours si le compte est personnel ;
-   - page de confidentialité en ligne ;
-   - restreindre la clé Google API ;
-   - Safe Browsing est réservé à un usage non commercial.
+4. Autres pistes : comparer identifiant et certificat d'un APK aux applis officielles ; documentation et Data safety (#32) ; audit et accessibilité (#33) ; contrôle « Licences (pub.dev) » en échec (non requis).
+5. Rappels Play Store : déclarer `QUERY_ALL_PACKAGES` (appli de sécurité) et le service au premier plan de la bulle ; Safe Browsing réservé à un usage non commercial.

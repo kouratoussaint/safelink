@@ -75,6 +75,14 @@ android {
         }
     }
 
+    // Version du Play Store (ADR 0025) : SAFELINK_STORE=play, avec
+    // --dart-define=SAFELINK_CHANNEL=play. Le manifeste src/play retire la
+    // permission d'installer : Google Play interdit à une appli de se mettre
+    // à jour elle-même. Les APK de développement (GitHub) la gardent.
+    if (System.getenv("SAFELINK_STORE") == "play") {
+        sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
+    }
+
     buildTypes {
         release {
             // Tesseract4Android n'embarque pas de règles R8 : ses classes

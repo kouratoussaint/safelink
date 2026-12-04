@@ -39,6 +39,42 @@ void main() {
     expect(find.text('Rechercher une mise à jour'), findsNothing);
   });
 
+  testWidgets('version du Play Store : aucune mise à jour dans l’appli', (
+    tester,
+  ) async {
+    // Google Play interdit à une appli de se mettre à jour elle-même
+    // (ADR 0025) : ni recherche, ni bandeau, ni réglage, ni texte qui en
+    // parle, même avec une annonce publiée et la vérification en ligne.
+    var requests = 0;
+    await pumpSafeLinkApp(
+      tester,
+      online: OnlineChoice.enabled,
+      github: (uri) {
+        if (uri.path.contains('/maj/')) requests++;
+        return githubWithManifest(uri);
+      },
+      dataPublicKey: testUpdateKey,
+      installedBuild: const InstalledBuild(
+        channel: UpdateChannel.play,
+        revision: '1111111',
+        commitTime: 1,
+      ),
+    );
+    expect(requests, 0);
+    expect(find.text('Nouvelle version de SafeLink'), findsNothing);
+
+    await tapDestination(tester, 'Paramètres');
+    await flow.scrollTo(tester, find.text('À propos de SafeLink'));
+    expect(find.text('Mise à jour de SafeLink'), findsNothing);
+
+    await flow.scrollTo(tester, find.text('Confidentialité'));
+    await tester.tap(find.text('Confidentialité'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Installer des applis inconnues'), findsNothing);
+    expect(find.textContaining('annonce des mises à jour'), findsNothing);
+    expect(find.textContaining('signées par le projet'), findsOneWidget);
+  });
+
   testWidgets('rechercher, télécharger, vérifier, installer', (tester) async {
     final platform = FakeUpdatePlatform();
     final downloader = FakeUpdateDownloader();

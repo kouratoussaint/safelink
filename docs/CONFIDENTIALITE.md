@@ -99,6 +99,9 @@ HTTPS.
   (signature de l'annonce, empreinte, même certificat que votre SafeLink).
   Android vous demande confirmation, et, la première fois, d'autoriser
   SafeLink dans ses réglages ([ADR 0023](adr/0023-mises-a-jour.md)).
+  **Absente de la version du Play Store**, qui est mise à jour par le Play
+  Store : ni cette autorisation, ni l'annonce des mises à jour
+  ([ADR 0025](adr/0025-version-play-store.md)).
 - **Voir les applis installées** (`QUERY_ALL_PACKAGES`, accordée à
   l'installation, sans question) : utilisée seulement par « Vérifier mes
   applis », à votre demande ([ADR 0024](adr/0024-mes-applis.md)).

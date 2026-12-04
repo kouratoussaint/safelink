@@ -1,0 +1,172 @@
+name: Paquet Play Store
+
+# Construit la version du Play Store (ADR 0025) : un paquet AAB, sans
+# mise à jour intégrée (Google Play interdit à une appli de se mettre à jour
+# elle-même) et sans la permission REQUEST_INSTALL_PACKAGES. Les APK de
+# développement (dev-apk.yml) gardent la mise à jour depuis GitHub.
+#
+# Signature : clé d'envoi du Play Store si ses secrets existent
+# (SAFELINK_UPLOAD_KEYSTORE_BASE64, SAFELINK_UPLOAD_KEYSTORE_PASSWORD,
+# SAFELINK_UPLOAD_KEY_ALIAS) ; sinon clé de débogage, paquet d'essai qui ne
+# peut pas être envoyé au Play Store. Rien n'est publié : le paquet est un
+# artefact de l'exécution, à envoyer à la main dans la Play Console.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'app/android/**'
+      - 'app/lib/features/update/**'
+      - '.github/workflows/play.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'app/android/**'
+      - 'app/lib/features/update/**'
+      - '.github/workflows/play.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: Paquet AAB pour le Play Store
+    if: github.repository == 'kouratoussaint/safelink'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Version des données embarquées = date du dernier commit qui les
+          # a modifiées (ADR 0019).
+          fetch-depth: 0
+
+      - name: Clé d'envoi du Play Store
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SAFELINK_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SAFELINK_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SAFELINK_UPLOAD_KEY_ALIAS }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" ]]; then
+            echo "::warning::Clé d'envoi absente : paquet d'essai signé avec la clé de débogage, à ne pas envoyer au Play Store."
+            echo "UPLOAD_SIGNING=essai" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          keystore="$RUNNER_TEMP/safelink-upload.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          # Même configuration Gradle que la clé de distribution
+          # (signingConfig « distribution »).
+          {
+            echo "SAFELINK_RELEASE_KEYSTORE=$keystore"
+            echo "SAFELINK_RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "SAFELINK_RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "UPLOAD_SIGNING=envoi"
+          } >> "$GITHUB_ENV"
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: ./.github/actions/setup-flutter
+
+      - name: Cache Gradle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/android/**/*.gradle.kts', 'app/android/gradle/wrapper/gradle-wrapper.properties', '.flutter-version', 'app/pubspec.lock') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Paquet AAB (version Play Store)
+        working-directory: app
+        env:
+          SAFELINK_STORE: play
+          SAFELINK_GOOGLE_API_KEY: ${{ secrets.SAFELINK_GOOGLE_API_KEY }}
+        run: |
+          flutter pub get --enforce-lockfile
+          # Numéro de build croissant : le Play Store refuse un numéro déjà
+          # envoyé.
+          flutter build appbundle --release \
+            --build-number="$GITHUB_RUN_NUMBER" \
+            --dart-define=SAFELINK_GOOGLE_API_KEY="$SAFELINK_GOOGLE_API_KEY" \
+            --dart-define=SAFELINK_GIT_SHA="${GITHUB_SHA::7}" \
+            --dart-define=SAFELINK_CHANNEL=play \
+            --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
+
+      - name: Effacer la clé du runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/safelink-upload.p12"
+
+      - name: Contrôler les permissions (sans REQUEST_INSTALL_PACKAGES)
+        run: |
+          set -euo pipefail
+          manifest="$(find app/build/app/intermediates -path '*merged_manifest*' -path '*release*' -name AndroidManifest.xml | head -n 1)"
+          if [[ -z "$manifest" ]]; then
+            echo "::error::Manifeste fusionné de la version release introuvable."
+            exit 1
+          fi
+          echo "Manifeste : $manifest"
+          # Même liste que les APK de développement, moins la permission
+          # d'installer (ADR 0025).
+          allowed=(
+            android.permission.INTERNET
+            android.permission.SYSTEM_ALERT_WINDOW
+            android.permission.FOREGROUND_SERVICE
+            android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+            android.permission.POST_NOTIFICATIONS
+            android.permission.CAMERA
+            android.permission.ACCESS_NETWORK_STATE
+            android.permission.RECEIVE_BOOT_COMPLETED
+            android.permission.WAKE_LOCK
+            android.permission.QUERY_ALL_PACKAGES
+            com.fasosoft.safelink.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+          )
+          mapfile -t declared < <(
+            grep -oE '<uses-permission(-sdk-23)?[^>]*android:name="[^"]+"' "$manifest" |
+              sed -E 's/.*android:name="([^"]+)"/\1/' | sort -u
+          )
+          status=0
+          for permission in "${declared[@]}"; do
+            if printf '%s\n' "${allowed[@]}" | grep -qxF "$permission"; then
+              echo "  autorisée : $permission"
+            else
+              echo "  INTERDITE : $permission"
+              status=1
+            fi
+          done
+          exit $status
+
+      - name: Préparer le paquet
+        run: |
+          short="${GITHUB_SHA::7}"
+          version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' app/pubspec.yaml)"
+          mkdir dist
+          cp app/build/app/outputs/bundle/release/app-release.aab \
+            "dist/SafeLink-$version-play-$short-$UPLOAD_SIGNING.aab"
+          (cd dist && sha256sum ./*.aab | sed 's# \./# #' > SHA256SUMS.txt)
+          ls -l dist
+          {
+            echo "### Paquet Play Store"
+            echo
+            echo "| Fichier | Taille | Signature |"
+            echo "| --- | --- | --- |"
+            for f in dist/*.aab; do
+              size="$(stat -c %s "$f")"
+              echo "| $(basename "$f") | $(awk -v s="$size" 'BEGIN { printf "%.1f Mo", s / 1048576 }') | clé $UPLOAD_SIGNING |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safelink-play-${{ github.sha }}
+          path: dist/
+          retention-days: 14

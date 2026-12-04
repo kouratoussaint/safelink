@@ -6,6 +6,17 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Version du Play Store sans mise à jour intégrée (ADR 0025)
+
+- Canal `play` : ni recherche de mise à jour, ni bandeau, ni ligne
+  « Mise à jour de SafeLink » dans les Paramètres ; textes de
+  Confidentialité sans les mises à jour. C'est le Play Store qui met
+  l'appli à jour.
+- Permission `REQUEST_INSTALL_PACKAGES` retirée de cette version
+  (`SAFELINK_STORE=play`, manifeste `src/play`). Workflow « Paquet Play
+  Store » : AAB et contrôle des permissions. Les APK de développement
+  gardent la mise à jour depuis GitHub.
+
 ### Ajouté — « Mes applis » : vérification des applis installées (ADR 0024)
 
 - Accueil › « Vérifier mes applis » : SafeLink regarde d'où vient chaque
