@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/apps/apps_scan.dart';
@@ -286,6 +288,64 @@ void main() {
         tester,
         find.text('Rapport gardé sur ce téléphone, dans l’Historique.'),
       );
+    });
+
+    testWidgets('appui : « Vérification… » tout de suite, un seul scan', (
+      tester,
+    ) async {
+      final backend = MemoryHistoryBackend();
+      final apps = FakeAppsPlatform(
+        inventory: const AppsInventory(apps: [wave, torch], systemApps: 2),
+      );
+      await pumpSafeLinkApp(
+        tester,
+        appsPlatform: apps,
+        historyBackend: backend,
+        preferences: {HistoryChoiceController.storageKey: 'enabled'},
+      );
+      await openApps(tester);
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Vérifier mes applis'),
+      );
+      await tester.pumpAndSettle();
+      expect(apps.scans, 1);
+
+      // Dernier rapport gardé : « Vérifier à nouveau », Android lent.
+      apps.pending = Completer();
+      await flow.scrollTo(tester, find.text('Vérifier à nouveau'));
+      await tester.tap(find.text('Vérifier à nouveau'));
+      await tester.pump();
+      expect(find.text('Vérification des applis…'), findsOneWidget);
+      // Deuxième appui pendant la vérification : rien de relancé.
+      await tester.runAsync(
+        () =>
+            ProviderScope.containerOf(tester.element(find.byType(AppsScreen)))
+                .read(appsScanProvider.notifier)
+                .scan(),
+      );
+      expect(apps.scans, 2);
+      apps.pending!.complete(
+        const AppsInventory(apps: [wave, torch, lefaso], systemApps: 2),
+      );
+      await tester.pumpAndSettle();
+      await flow.scrollTo(tester, find.text('Nouvelle appli'));
+    });
+
+    testWidgets('Android ne répond pas : message et « Réessayer »', (
+      tester,
+    ) async {
+      final apps = FakeAppsPlatform()..pending = Completer();
+      await pumpSafeLinkApp(tester, appsPlatform: apps);
+      await openApps(tester);
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Vérifier mes applis'),
+      );
+      await tester.pump();
+      expect(find.text('Vérification des applis…'), findsOneWidget);
+      await tester.pump(AppsScanController.scanTimeout);
+      await tester.pumpAndSettle();
+      expect(find.text('Les applis n’ont pas pu être lues'), findsOneWidget);
+      expect(find.text('Réessayer'), findsOneWidget);
     });
   });
 }

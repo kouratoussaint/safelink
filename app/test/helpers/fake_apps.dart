@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:safelink/features/apps/apps_scan.dart';
 
 /// Android simulé pour « Mes applis » : jamais de vraie liste d'applis
@@ -11,6 +13,10 @@ class FakeAppsPlatform implements AppsPlatform {
   /// Nombre de listes demandées.
   int scans = 0;
 
+  /// Réponse retenue : tant qu'elle n'est pas complétée, Android « lit »
+  /// encore les applis.
+  Completer<AppsInventory?>? pending;
+
   /// Réglages ouverts, dans l'ordre (`app:<id>`, `accessibility`,
   /// `security`).
   final opened = <String>[];
@@ -18,6 +24,7 @@ class FakeAppsPlatform implements AppsPlatform {
   @override
   Future<AppsInventory?> scan() async {
     scans++;
+    if (pending case final waiting?) return await waiting.future;
     return inventory;
   }
 

@@ -1160,6 +1160,7 @@
   "appsKeepBody": "Activez l’historique : le rapport sera gardé sur ce téléphone, chiffré, et la prochaine vérification montrera ce qui a changé.",
   "appsKeepEnable": "Activer l’historique",
   "appsKept": "Rapport gardé sur ce téléphone, dans l’Historique.",
+  "appsOpeningReport": "Ouverture du dernier rapport…",
   "appsIntroLimit": "SafeLink voit comment chaque appli est installée et réglée, pas ce qu’elle fait. Play Protect, dans le Play Store, complète cette vérification.",
   "@appsIntroLimit": {"description": "Limite de la vérification des applis."},
   "appsScanButton": "Vérifier mes applis",

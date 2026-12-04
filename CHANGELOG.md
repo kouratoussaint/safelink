@@ -6,6 +6,16 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Corrigé — « Vérifier mes applis » qui semblait ne rien faire
+
+- « Vérification des applis… » s'affiche dès l'appui : le dernier rapport
+  gardé est relu en même temps que la liste des applis, et non plus avant.
+- Un second appui pendant la vérification ne relance rien.
+- À l'ouverture de « Mes applis », « Ouverture du dernier rapport… »
+  remplace l'écran d'accueil pendant la lecture de l'historique.
+- Si Android ne répond pas (90 s) ou rencontre une erreur, un message
+  propose « Réessayer » au lieu d'une attente sans fin.
+
 ### Modifié — Autorisations en mots simples
 
 - La fiche d'une appli (« Mes applis ») et le résultat d'un fichier APK
