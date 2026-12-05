@@ -6,6 +6,16 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — Paramètres (05/12/2026)
+
+- Paramètres réorganisés : état de SafeLink en tête, puis Vérifications,
+  Voix et affichage, Alertes, Raccourcis, Mes données, Aide et
+  informations. Les réglages qui dépendent de la vérification en ligne sont
+  grisés et expliqués au lieu de disparaître ; « Mode expert » devient
+  « Explications détaillées ».
+- Durée de conservation de l'historique : 1 mois, 6 mois ou toujours.
+- Pastille sur l'onglet Paramètres quand une nouvelle version attend.
+
 ### Ajouté — Proches et bilan (05/12/2026)
 
 - « Faire connaître SafeLink » : envoyer à un proche un court message avec
