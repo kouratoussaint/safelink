@@ -6,6 +6,14 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Proches et bilan (05/12/2026)
+
+- « Faire connaître SafeLink » : envoyer à un proche un court message avec
+  le lien du Play Store (Paramètres, Conseils).
+- Bilan du mois : vérifications faites et arnaques repérées, en tête de
+  l'historique et sur l'accueil ; des nombres seulement, gardés sur le
+  téléphone.
+
 ### Ajouté — SafeLink reconnu (05/12/2026)
 
 - L'APK de SafeLink signé par FasoSoft affiche « Appli officielle
