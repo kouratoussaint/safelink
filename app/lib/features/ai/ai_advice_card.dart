@@ -26,12 +26,13 @@ class AiAdviceCard extends ConsumerWidget {
       AsyncData(value: AiAdviceOff()) => null,
       AsyncData(value: AiAdviceNeedsNotice()) => const _Notice(),
       AsyncData(value: AiAdviceReady(:final advice)) => _Advice(
+        request: request,
         advice: advice,
         moreWorried:
             engineLevel != null && advice.level.rank > engineLevel.rank,
       ),
       AsyncData(value: AiAdviceUnavailable()) ||
-      AsyncError() => const _Unavailable(),
+      AsyncError() => _Unavailable(request: request),
       _ => ref.watch(aiAvailableProvider) ? const _Loading() : null,
     };
     if (child == null) return const SizedBox.shrink();
@@ -112,7 +113,9 @@ class _Loading extends StatelessWidget {
 }
 
 class _Unavailable extends StatelessWidget {
-  const new();
+  const new({required this.request});
+
+  final AnalysisRequest request;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +132,7 @@ class _Unavailable extends StatelessWidget {
             color: SafeLinkColors.of(context).textSecondary,
           ),
         ),
+        _RetryButton(request: request),
       ],
     );
   }
@@ -179,7 +183,13 @@ class _Notice extends ConsumerWidget {
 }
 
 class _Advice extends StatelessWidget {
-  const new({required this.advice, required this.moreWorried});
+  const new({
+    required this.request,
+    required this.advice,
+    required this.moreWorried,
+  });
+
+  final AnalysisRequest request;
 
   final AiAdvice advice;
 
@@ -247,7 +257,30 @@ class _Advice extends StatelessWidget {
             color: colors.textSecondary,
           ),
         ),
+        _RetryButton(request: request),
       ],
+    );
+  }
+}
+
+/// Relance l'audit approfondi : nouvelle demande au relais.
+class _RetryButton extends ConsumerWidget {
+  const new({required this.request});
+
+  final AnalysisRequest request;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: TextButton.icon(
+          onPressed: () => ref.invalidate(aiAdviceProvider(request)),
+          icon: const Icon(SafeIcons.refresh),
+          label: Text(AppLocalizations.of(context).aiRetry),
+        ),
+      ),
     );
   }
 }
