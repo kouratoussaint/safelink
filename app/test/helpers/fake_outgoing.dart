@@ -13,6 +13,9 @@ class FakeOutgoingShare implements OutgoingSharePlatform {
   /// Images partagées et titre du menu.
   final shared = <(Uint8List, String)>[];
 
+  /// Textes partagés et titre du menu.
+  final texts = <(String, String)>[];
+
   /// Pages officielles ouvertes.
   final opened = <Uri>[];
 
@@ -22,6 +25,12 @@ class FakeOutgoingShare implements OutgoingSharePlatform {
   @override
   Future<bool> shareImage(Uint8List png, String title) async {
     shared.add((png, title));
+    return opens;
+  }
+
+  @override
+  Future<bool> shareText(String text, String title) async {
+    texts.add((text, title));
     return opens;
   }
 

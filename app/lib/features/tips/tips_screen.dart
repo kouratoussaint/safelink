@@ -10,6 +10,7 @@ import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
+import 'package:safelink/features/share/invite.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/features/tips/tip_sheets.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -54,6 +55,8 @@ class TipsScreen extends StatelessWidget {
                   ),
               ],
             ),
+            const SizedBox(height: 16),
+            const InviteCard(),
           ],
         ),
       ),
