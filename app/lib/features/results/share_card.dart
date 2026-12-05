@@ -15,6 +15,7 @@ import 'package:safelink/features/results/pictograms.dart';
 import 'package:safelink/features/results/report.dart';
 import 'package:safelink/features/results/result_widgets.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
+import 'package:safelink/features/tips/official_numbers.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
@@ -439,6 +440,10 @@ abstract interface class OutgoingSharePlatform {
   /// menu n'a pas pu s'ouvrir.
   Future<bool> shareImage(Uint8List png, String title);
 
+  /// Ouvre le clavier d'appel avec l'un des numéros officiels ; `false`
+  /// si le numéro n'est pas autorisé ou si le clavier n'a pas pu s'ouvrir.
+  Future<bool> dial(String number);
+
   /// Ouvre le menu de partage avec le texte [text] (invitation à installer
   /// SafeLink) ; `false` si le menu n'a pas pu s'ouvrir.
   Future<bool> shareText(String text, String title);
@@ -473,6 +478,19 @@ final class PlatformOutgoingShare implements OutgoingSharePlatform {
             'png': png,
             'title': title,
           }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> dial(String number) async {
+    if (!OfficialNumbers.allows(number)) return false;
+    try {
+      return await _channel.invokeMethod<bool>('dial', {'number': number}) ??
           false;
     } on PlatformException {
       return false;

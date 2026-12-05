@@ -19,6 +19,7 @@ import 'package:safelink/features/results/result_widgets.dart';
 import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/results/verdict_hero.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
+import 'package:safelink/features/tips/official_numbers_block.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
@@ -306,6 +307,7 @@ class ApkResultView extends ConsumerWidget {
         ),
         if (aiSubjectForApk(result) case final subject?)
           AiSubjectAdviceCard(subject: subject),
+        if (result.verdict == ApkVerdict.highRiskApk) const VictimSheetLink(),
         if (facts != null)
           SoftCard(
             child: PermissionsView(

@@ -16,6 +16,7 @@ import 'package:safelink/features/history/history_panel.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/results/online_section.dart';
 import 'package:safelink/features/results/result_views.dart';
+import 'package:safelink/features/tips/official_numbers_block.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
@@ -64,6 +65,7 @@ class AnalysisScreen extends ConsumerWidget {
               onRetry: () => ref.invalidate(analysisProvider(request)),
               footer: [
                 AiAdviceCard(request: request),
+                if (value.level == RiskLevel.danger) const VictimSheetLink(),
                 HistoryPanel(request: request),
                 ResultActions(outcome: value, request: request),
               ],
@@ -87,6 +89,7 @@ class AnalysisScreen extends ConsumerWidget {
               ],
               footer: [
                 AiAdviceCard(request: request),
+                if (value.level == RiskLevel.danger) const VictimSheetLink(),
                 HistoryPanel(request: request),
                 ResultActions(outcome: value, request: request),
               ],

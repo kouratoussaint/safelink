@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:safelink/features/results/report.dart';
 import 'package:safelink/features/results/share_card.dart';
+import 'package:safelink/features/tips/official_numbers.dart';
 
 /// Partage vers une autre appli simulé : garde les images partagées.
 class FakeOutgoingShare implements OutgoingSharePlatform {
@@ -12,6 +13,9 @@ class FakeOutgoingShare implements OutgoingSharePlatform {
 
   /// Images partagées et titre du menu.
   final shared = <(Uint8List, String)>[];
+
+  /// Numéros composés.
+  final dialed = <String>[];
 
   /// Textes partagés et titre du menu.
   final texts = <(String, String)>[];
@@ -25,6 +29,13 @@ class FakeOutgoingShare implements OutgoingSharePlatform {
   @override
   Future<bool> shareImage(Uint8List png, String title) async {
     shared.add((png, title));
+    return opens;
+  }
+
+  @override
+  Future<bool> dial(String number) async {
+    if (!OfficialNumbers.allows(number)) return false;
+    dialed.add(number);
     return opens;
   }
 
