@@ -15,12 +15,12 @@ abstract final class SafeLinkApp {
   ///
   /// - clé de développement `safelink-dev`, celle des APK de développement
   ///   (`tools/dev-signing-cert.sha256`, contrôlée par le workflow).
-  ///
-  /// La clé avec laquelle Google Play signe la version du Play Store est à
-  /// ajouter quand elle sera connue (Play Console, « Signature de
-  /// l'appli »).
+  /// - clé de signature de l'appli sur Google Play, celle de la version du
+  ///   Play Store (Play Console, « Signature de l'appli », donnée par le
+  ///   porteur le 05/12/2026).
   static const certificatesSha256 = <String>{
     '8127fb60c75d11dda39c5b8c10419c3f6e8f34a53d5936f56c6db4fb99c47553',
+    '721ca781209f56ee55009d2b4a70fa0163def8e94e823b29ab20e6e17db5b45a',
   };
 
   /// Ce que l'identifiant, le nom et la signature disent de l'appli.

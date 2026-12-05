@@ -560,6 +560,26 @@ void main() {
       );
     });
 
+    test('version du Play Store (signée par Google Play) reconnue', () {
+      expect(
+        SafeLinkApp.certificatesSha256,
+        contains(
+          '72:1C:A7:81:20:9F:56:EE:55:00:9D:2B:4A:70:FA:01:63:DE:F8:E9:4E:82:'
+                  '3B:29:AB:20:E6:E1:7D:B5:B4:5A'
+              .replaceAll(':', '')
+              .toLowerCase(),
+        ),
+      );
+      final r = analyze(
+        ApkFacts(
+          packageName: 'com.fasosoft.safelink',
+          label: 'SafeLink',
+          certificateSha256: SafeLinkApp.certificatesSha256.last,
+        ),
+      );
+      expect(r.verdict, ApkVerdict.officialSafeLinkApk);
+    });
+
     test('empreinte en majuscules reconnue', () {
       final r = analyze(
         ApkFacts(
