@@ -6,6 +6,14 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — Voix (05/12/2026)
+
+- Lecture à voix haute plus naturelle : SafeLink prend la meilleure voix
+  française du téléphone (« Services vocaux Google » s'il est installé), un
+  peu moins lente ; choix de la voix dans les Paramètres, et invitation à
+  installer Services vocaux Google si le téléphone n'a pas de voix
+  naturelle.
+
 ### Ajouté — Quiz (05/12/2026)
 
 - « Question de la semaine » dans les Conseils : une situation à juger

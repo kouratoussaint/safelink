@@ -18,6 +18,7 @@ import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_dialogs.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
+import 'package:safelink/features/settings/tts_voice_settings.dart';
 import 'package:safelink/features/share/invite.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 import 'package:safelink/features/tips/scam_notifications.dart';
@@ -777,6 +778,7 @@ class _VoiceSettings extends ConsumerWidget {
             ],
           ),
         ),
+        const TtsVoiceRows(),
       ],
     );
   }

@@ -43,6 +43,12 @@ abstract final class OfficialPages {
       Uri.parse(googlePhishingReport)
           .replace(queryParameters: {'hl': 'fr', 'url': address});
 
+  /// Fiche de « Services vocaux Google » sur le Play Store, pour une voix
+  /// plus naturelle.
+  static final Uri googleTtsStore = Uri.parse(
+    'https://play.google.com/store/apps/details?id=com.google.android.tts',
+  );
+
   /// Vrai si [uri] est l'une des pages officielles ci-dessus (ou les
   /// règles de confidentialité).
   static bool allows(Uri uri) =>
@@ -53,6 +59,9 @@ abstract final class OfficialPages {
       ((uri.host == 'www.google.com' &&
               uri.path == '/safebrowsing/report_phish/') ||
           (uri.host == alerteBclcc.host && uri.path == alerteBclcc.path) ||
+          (uri.host == googleTtsStore.host &&
+              uri.path == googleTtsStore.path &&
+              uri.query == googleTtsStore.query) ||
           (uri.host == privacyPolicy.host &&
               uri.path == privacyPolicy.path &&
               !uri.hasQuery));

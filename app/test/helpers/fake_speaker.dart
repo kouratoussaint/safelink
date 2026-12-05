@@ -22,6 +22,21 @@ final class FakeSpeaker implements Speaker {
     return true;
   }
 
+  /// Voix du téléphone simulées.
+  VoiceSetup setup = const VoiceSetup();
+
+  /// Essais de voix : (texte, nom de la voix).
+  final List<(String, String)> previews = [];
+
+  @override
+  Future<VoiceSetup> describe() async => setup;
+
+  @override
+  Future<bool> preview(String text, TtsVoice voice) async {
+    previews.add((text, voice.name));
+    return available;
+  }
+
   @override
   Future<void> stop() async {
     stops++;
