@@ -85,3 +85,5 @@ certificat à celle de l'appli officielle tranche dans les deux sens.
   à ajouter dès que le porteur la donne ; d'ici là, un APK extrait de la
   version du Play Store et partagé comme fichier serait signalé comme
   copie. Installée depuis Google Play, elle n'est jamais signalée.
+
+- 05/12/2026 (PR n° 143) : clé de signature Google Play de SafeLink ajoutée (empreinte donnée par le porteur depuis la Play Console).
