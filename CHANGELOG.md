@@ -6,6 +6,11 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Quiz (05/12/2026)
+
+- « Question de la semaine » dans les Conseils : une situation à juger
+  (arnaque ou pas), la réponse expliquée, le score gardé sur le téléphone.
+
 ### Modifié — Paramètres (05/12/2026)
 
 - Paramètres réorganisés : état de SafeLink en tête, puis Vérifications,
