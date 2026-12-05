@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart' show immutable, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/ai/ai_masking.dart';
@@ -275,27 +275,93 @@ final aiAdviceProvider = FutureProvider.autoDispose
       final outcome = await ref.watch(analysisProvider(request).future);
       final body = aiRequestBody(request, outcome);
       if (body == null) return const AiAdviceOff();
-      if (!ref.watch(aiNoticeSeenProvider)) return const AiAdviceNeedsNotice();
-      try {
-        final (status, json) = await ref
-            .read(aiTransportProvider)
-            .post(Uri.parse(ref.read(aiRelayUrlProvider)), body);
-        if (status != 200 || json == null) return const AiAdviceUnavailable();
-        final advice = AiAdvice.fromJson(json);
-        if (advice == null) return const AiAdviceUnavailable();
-        // Garde-fou de l'appli, en plus de celui du relais : jamais plus
-        // doux que le moteur.
-        if (advice.level.rank < outcome.level.rank) {
-          return AiAdviceReady(
-            AiAdvice(
-              level: outcome.level,
-              points: advice.points,
-              advice: advice.advice,
-            ),
-          );
-        }
-        return AiAdviceReady(advice);
-      } on Object {
-        return const AiAdviceUnavailable();
-      }
+      return await _askRelay(ref, body, outcome.level);
     });
+
+/// Contenu décrit pour l'IA hors d'une vérification de lien ou de message :
+/// une appli (fichier APK ou appli installée).
+@immutable
+final class AiSubject {
+  /// Crée le sujet.
+  const new({
+    required this.type,
+    required this.text,
+    required this.level,
+    this.reasons = const [],
+  });
+
+  /// Type attendu par le relais (`appli`).
+  final String type;
+
+  /// Description envoyée.
+  final String text;
+
+  /// Niveau du moteur.
+  final RiskLevel level;
+
+  /// Raisons du moteur.
+  final List<String> reasons;
+
+  /// Demande envoyée au relais.
+  Map<String, Object?> get body => {
+    'v': 1,
+    'type': type,
+    'texte': text,
+    'moteur': {
+      'niveau': aiLevelName(level),
+      'indices': reasons.take(12).toList(),
+    },
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AiSubject &&
+      other.type == type &&
+      other.text == text &&
+      other.level == level &&
+      listEquals(other.reasons, reasons);
+
+  @override
+  int get hashCode => Object.hash(type, text, level, Object.hashAll(reasons));
+}
+
+/// Avis de l'IA pour un [AiSubject].
+// Le type de famille n'est pas exporté par Riverpod.
+// ignore: specify_nonobvious_property_types
+final aiSubjectAdviceProvider = FutureProvider.autoDispose
+    .family<AiAdviceState, AiSubject>((ref, subject) async {
+      if (!ref.watch(aiAvailableProvider)) return const AiAdviceOff();
+      return await _askRelay(ref, subject.body, subject.level);
+    });
+
+/// Demande l'avis au relais, après l'information ; jamais plus doux que
+/// [engineLevel].
+Future<AiAdviceState> _askRelay(
+  Ref ref,
+  Map<String, Object?> body,
+  RiskLevel engineLevel,
+) async {
+  if (!ref.watch(aiNoticeSeenProvider)) return const AiAdviceNeedsNotice();
+  try {
+    final (status, json) = await ref
+        .read(aiTransportProvider)
+        .post(Uri.parse(ref.read(aiRelayUrlProvider)), body);
+    if (status != 200 || json == null) return const AiAdviceUnavailable();
+    final advice = AiAdvice.fromJson(json);
+    if (advice == null) return const AiAdviceUnavailable();
+    // Garde-fou de l'appli, en plus de celui du relais : jamais plus doux
+    // que le moteur.
+    if (advice.level.rank < engineLevel.rank) {
+      return AiAdviceReady(
+        AiAdvice(
+          level: engineLevel,
+          points: advice.points,
+          advice: advice.advice,
+        ),
+      );
+    }
+    return AiAdviceReady(advice);
+  } on Object {
+    return const AiAdviceUnavailable();
+  }
+}

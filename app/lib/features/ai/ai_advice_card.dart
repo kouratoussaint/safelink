@@ -9,6 +9,7 @@ import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/result_widgets.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
+import 'package:safelink_engine/safelink_engine.dart';
 
 /// Carte « Audit approfondi » (avis de l'IA) sous le résultat du moteur
 /// (ADR 0028). Rien ne s'affiche quand la fonction est absente ou coupée.
@@ -19,20 +20,54 @@ class AiAdviceCard extends ConsumerWidget {
   final AnalysisRequest request;
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) => _AiCard(
+    state: ref.watch(aiAdviceProvider(request)),
+    engineLevel: ref.watch(analysisProvider(request)).value?.level,
+    onRetry: () => ref.invalidate(aiAdviceProvider(request)),
+  );
+}
+
+/// Carte « Audit approfondi » pour une appli (fichier APK ou appli
+/// installée).
+class AiSubjectAdviceCard extends ConsumerWidget {
+  const new({required this.subject, super.key});
+
+  /// Appli décrite pour l'IA.
+  final AiSubject subject;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _AiCard(
+    state: ref.watch(aiSubjectAdviceProvider(subject)),
+    engineLevel: subject.level,
+    onRetry: () => ref.invalidate(aiSubjectAdviceProvider(subject)),
+  );
+}
+
+class _AiCard extends ConsumerWidget {
+  const new({
+    required this.state,
+    required this.engineLevel,
+    required this.onRetry,
+  });
+
+  final AsyncValue<AiAdviceState> state;
+  final RiskLevel? engineLevel;
+  final VoidCallback onRetry;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(aiAdviceProvider(request));
-    final engineLevel = ref.watch(analysisProvider(request)).value?.level;
+    final engineLevel = this.engineLevel;
     final child = switch (state) {
       AsyncData(value: AiAdviceOff()) => null,
       AsyncData(value: AiAdviceNeedsNotice()) => const _Notice(),
       AsyncData(value: AiAdviceReady(:final advice)) => _Advice(
-        request: request,
+        onRetry: onRetry,
         advice: advice,
         moreWorried:
             engineLevel != null && advice.level.rank > engineLevel.rank,
       ),
       AsyncData(value: AiAdviceUnavailable()) ||
-      AsyncError() => _Unavailable(request: request),
+      AsyncError() => _Unavailable(onRetry: onRetry),
       _ => ref.watch(aiAvailableProvider) ? const _Loading() : null,
     };
     if (child == null) return const SizedBox.shrink();
@@ -113,9 +148,9 @@ class _Loading extends StatelessWidget {
 }
 
 class _Unavailable extends StatelessWidget {
-  const new({required this.request});
+  const new({required this.onRetry});
 
-  final AnalysisRequest request;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +167,7 @@ class _Unavailable extends StatelessWidget {
             color: SafeLinkColors.of(context).textSecondary,
           ),
         ),
-        _RetryButton(request: request),
+        _RetryButton(onRetry: onRetry),
       ],
     );
   }
@@ -184,12 +219,12 @@ class _Notice extends ConsumerWidget {
 
 class _Advice extends StatelessWidget {
   const new({
-    required this.request,
+    required this.onRetry,
     required this.advice,
     required this.moreWorried,
   });
 
-  final AnalysisRequest request;
+  final VoidCallback onRetry;
 
   final AiAdvice advice;
 
@@ -257,26 +292,26 @@ class _Advice extends StatelessWidget {
             color: colors.textSecondary,
           ),
         ),
-        _RetryButton(request: request),
+        _RetryButton(onRetry: onRetry),
       ],
     );
   }
 }
 
 /// Relance l'audit approfondi : nouvelle demande au relais.
-class _RetryButton extends ConsumerWidget {
-  const new({required this.request});
+class _RetryButton extends StatelessWidget {
+  const new({required this.onRetry});
 
-  final AnalysisRequest request;
+  final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Align(
       alignment: AlignmentDirectional.centerEnd,
       child: Padding(
         padding: const EdgeInsets.only(top: 8),
         child: TextButton.icon(
-          onPressed: () => ref.invalidate(aiAdviceProvider(request)),
+          onPressed: onRetry,
           icon: const Icon(SafeIcons.refresh),
           label: Text(AppLocalizations.of(context).aiRetry),
         ),

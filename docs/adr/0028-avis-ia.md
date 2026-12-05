@@ -70,3 +70,18 @@ comparées le 04/12/2026 :
 - Le porteur crée le compte Cloudflare, le jeton et les secrets
   (procédure dans `services/ia/README.md`) puis la variable
   `SAFELINK_AI_URL`.
+
+## Complément du 05/12/2026 : audit approfondi des applis (PR n° 134)
+
+- Choix du porteur : l'audit approfondi s'applique aussi aux fichiers APK
+  et à la fiche d'une appli dans « Mes applis ». Type `appli` accepté par le
+  relais ; consigne : expliquer en mots simples ce que permettent les
+  autorisations et si elles correspondent à ce que l'appli prétend être.
+- Envoyé : nom affiché, identifiant, nom du fichier, version, origine
+  (Google Play, autre magasin, fichier et appli qui l'a installée),
+  services déclarés ou activés, autorisations (sans le préfixe Android, 40
+  au plus), raisons du moteur. Jamais l'empreinte de signature, l'icône ni
+  la liste des autres applis : une seule appli à la fois, à l'ouverture de
+  son résultat ou de sa fiche. Rien pour SafeLink lui-même.
+- L'information du premier envoi et l'écran Confidentialité citent la
+  description de l'appli.

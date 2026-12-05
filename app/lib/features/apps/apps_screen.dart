@@ -6,6 +6,8 @@ import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/ai/ai_advice_card.dart';
+import 'package:safelink/features/ai/ai_app_subject.dart';
 import 'package:safelink/features/apk/apk_screen.dart' show apkMegabytes;
 import 'package:safelink/features/apps/apps_history_views.dart';
 import 'package:safelink/features/apps/apps_scan.dart';
@@ -764,6 +766,8 @@ class _AppDetail extends ConsumerWidget {
               ),
             ),
         const SizedBox(height: 10),
+        if (aiSubjectForInstalledApp(result) case final subject?)
+          AiSubjectAdviceCard(subject: subject),
         SoftCard(child: PermissionsView(permissions: app.grantedPermissions)),
         const SizedBox(height: 18),
         SectionTitle(l10n.appsWhatToDo),
