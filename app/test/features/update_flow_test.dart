@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/transports.dart';
 import 'package:safelink/features/update/update_controller.dart';
@@ -235,6 +236,29 @@ void main() {
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(find.text('Nouvelle version de SafeLink'), findsOneWidget);
+  });
+
+  testWidgets('nouvelle version : pastille sur Paramètres, ligne d’état', (
+    tester,
+  ) async {
+    await pumpSafeLinkApp(
+      tester,
+      online: OnlineChoice.enabled,
+      github: githubWithManifest,
+      dataPublicKey: testUpdateKey,
+      installedBuild: olderDevBuild,
+    );
+    final badge = tester.widget<Badge>(
+      find.ancestor(
+        of: find.byIcon(SafeIcons.settings),
+        matching: find.byType(Badge),
+      ),
+    );
+    expect(badge.isLabelVisible, isTrue);
+    await tapDestination(tester, 'Paramètres');
+    await tester.tap(find.text('Touchez pour l’installer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nouvelle version disponible'), findsWidgets);
   });
 
   testWidgets('recherche à chaque ouverture ; au retour, pas avant 15 min', (
