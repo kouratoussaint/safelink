@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { avisDe, lireDemande, messagesPour, rassure, texteDe } from '../src/avis.js';
+import { avisDe, formeDe, lireDemande, messagesPour, rassure, texteDe } from '../src/avis.js';
 
 const demande = {
   v: 1,
@@ -90,4 +90,14 @@ test('réponses inutilisables', () => {
   );
   assert.equal(long.resume, null);
   assert.deepEqual(long.points, ['1', '2', '3']);
+});
+
+test('contenu en morceaux et forme sans texte', () => {
+  const sortie = {
+    choices: [{ finish_reason: 'length', message: { content: [{ type: 'text', text: 'ab' }], reasoning_content: 'secret' } }],
+  };
+  assert.equal(texteDe(sortie), 'ab');
+  const forme = formeDe(sortie);
+  assert.deepEqual(forme, { cles: ['choices'], fin: 'length', message: ['content', 'reasoning_content'], longueur: 2, reflexion: 6 });
+  assert.equal(JSON.stringify(forme).includes('secret'), false);
 });

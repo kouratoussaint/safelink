@@ -107,8 +107,30 @@ export function texteDe(reponse) {
   if (reponse && typeof reponse.response === 'object' && reponse.response !== null) {
     return JSON.stringify(reponse.response);
   }
-  const choix = reponse?.choices?.[0]?.message?.content;
-  return typeof choix === 'string' ? choix : '';
+  const contenu = reponse?.choices?.[0]?.message?.content;
+  if (typeof contenu === 'string') return contenu;
+  // Contenu en morceaux : [{type: 'text', text: '…'}].
+  if (Array.isArray(contenu)) {
+    return contenu.map((morceau) => (typeof morceau?.text === 'string' ? morceau.text : '')).join('');
+  }
+  return '';
+}
+
+/**
+ * Forme d'une réponse du modèle, sans son contenu : pour comprendre une
+ * réponse illisible sans jamais renvoyer ni journaliser de texte.
+ */
+export function formeDe(reponse) {
+  if (reponse === null || typeof reponse !== 'object') return { type: typeof reponse };
+  const choix = reponse.choices?.[0];
+  const message = choix?.message;
+  return {
+    cles: Object.keys(reponse).slice(0, 10),
+    fin: typeof choix?.finish_reason === 'string' ? choix.finish_reason : null,
+    message: message && typeof message === 'object' ? Object.keys(message).slice(0, 10) : null,
+    longueur: texteDe(reponse).length,
+    reflexion: typeof message?.reasoning_content === 'string' ? message.reasoning_content.length : null,
+  };
 }
 
 /**
