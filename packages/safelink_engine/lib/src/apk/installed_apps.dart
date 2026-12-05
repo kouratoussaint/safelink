@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:safelink_engine/src/apk/safelink_app.dart';
 import 'package:safelink_engine/src/common/signal.dart';
 import 'package:safelink_engine/src/common/verdicts.dart';
 import 'package:safelink_engine/src/url/brands.dart';
@@ -180,6 +181,12 @@ abstract final class InstalledAppSignalCodes {
   /// Nom d'une marque, identifiant d'aucune de ses applis officielles.
   static const fakeBrand = 'APP_FAKE_BRAND';
 
+  /// Identifiant ou nom de SafeLink sans la signature de FasoSoft.
+  static const fakeSafeLink = 'APP_FAKE_SAFELINK';
+
+  /// Appli officielle SafeLink (identifiant et signature de FasoSoft).
+  static const safeLinkOfficial = 'APP_SAFELINK_OFFICIAL';
+
   /// Identifiant d'une appli officielle, installée hors magasin.
   static const officialOutsideStore = 'APP_OFFICIAL_OUTSIDE_STORE';
 
@@ -215,6 +222,7 @@ abstract final class InstalledAppSignalCodes {
 
   /// Tous les codes, du plus grave au plus léger.
   static const all = <String>[
+    fakeSafeLink,
     fakeBrand,
     stealerActive,
     accessibilityOn,
@@ -227,6 +235,7 @@ abstract final class InstalledAppSignalCodes {
     installsApps,
     debugSigned,
     outsideStore,
+    safeLinkOfficial,
   ];
 }
 
@@ -351,6 +360,54 @@ final class InstalledAppAnalyzer {
     // seulement à vérifier (claviers, gestionnaires de mots de passe…).
     final strong = fromStore ? Severity.medium : Severity.high;
     final sensitive = fromStore ? Severity.low : Severity.medium;
+
+    switch (SafeLinkApp.identify(
+      packageName: app.packageName,
+      label: app.label,
+      certificatesSha256: app.certificatesSha256,
+    )) {
+      case SafeLinkIdentity.official:
+        return InstalledAppResult(
+          facts: app,
+          verdict: InstalledAppVerdict.nothingFound,
+          signals: [
+            RiskSignal(
+              code: InstalledAppSignalCodes.safeLinkOfficial,
+              severity: Severity.info,
+              confidence: Confidence.high,
+              reason:
+                  'Appli officielle SafeLink, signée par '
+                  '${SafeLinkApp.publisher}.',
+              source: SignalSource.apkInspection,
+              detectedAt: now,
+              evidence: app.packageName,
+            ),
+          ],
+        );
+      // Google Play vérifie lui-même la signature : la version du Play
+      // Store, signée par Google pour FasoSoft, n'est pas une copie.
+      case SafeLinkIdentity.copy when app.source != InstallSource.playStore:
+        add(
+          InstalledAppSignalCodes.fakeSafeLink,
+          Severity.high,
+          'Porte l’identifiant de SafeLink, mais n’est pas signée par '
+          '${SafeLinkApp.publisher} : c’est une fausse copie de SafeLink.',
+          evidence: app.packageName,
+        );
+      case SafeLinkIdentity.impostor:
+        add(
+          InstalledAppSignalCodes.fakeSafeLink,
+          fromStore ? Severity.medium : Severity.high,
+          'Se présente comme SafeLink, mais ce n’est pas l’appli de '
+          '${SafeLinkApp.publisher} : la vraie a l’identifiant '
+          '${SafeLinkApp.packageName}.',
+          evidence: app.packageName,
+        );
+      case SafeLinkIdentity.copy ||
+          SafeLinkIdentity.unreadableSignature ||
+          SafeLinkIdentity.other:
+        break;
+    }
 
     final brand = _brandOf(app);
     if (brand != null && brand.androidApps.isNotEmpty) {

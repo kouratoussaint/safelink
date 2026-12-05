@@ -13,6 +13,10 @@ import 'analysis_flow_test.dart' as flow;
 
 const _nbsp = '\u00a0';
 
+/// Empreinte de la clé de développement de SafeLink.
+const _devCert =
+    '8127fb60c75d11dda39c5b8c10419c3f6e8f34a53d5936f56c6db4fb99c47553';
+
 /// Fausse « mise à jour » d'argent mobile : lit les SMS et contrôle
 /// l'écran.
 final stealer = ApkInspected(
@@ -171,6 +175,63 @@ void main() {
     await tester.tap(find.text('Choisir un autre fichier'));
     await tester.pumpAndSettle();
     expect(find.text('N’installez surtout pas cette appli.'), findsOneWidget);
+  });
+
+  testWidgets('APK de SafeLink signé par FasoSoft : appli officielle', (
+    tester,
+  ) async {
+    final apk = FakeApkPlatform(
+      picked: 'content://s',
+      files: {
+        'content://s': ApkInspected(
+          const ApkFacts(
+            packageName: 'com.fasosoft.safelink',
+            label: 'SafeLink',
+            fileName: 'SafeLink-0.1.0-dev-2cce5fb-arm64-v8a.apk',
+            targetSdk: 36,
+            permissions: {
+              'android.permission.INTERNET',
+              'android.permission.SYSTEM_ALERT_WINDOW',
+              'android.permission.REQUEST_INSTALL_PACKAGES',
+            },
+            certificateSha256: _devCert,
+          ),
+        ),
+      },
+    );
+    await pumpSafeLinkApp(tester, apkPlatform: apk);
+    await openApkCheck(tester);
+    await tester.tap(find.text('Choisir le fichier APK'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Appli officielle SafeLink : signature vérifiée'),
+      findsOneWidget,
+    );
+    expect(find.text('Hors du Play Store'), findsNothing);
+    expect(find.text('N’installez pas'), findsNothing);
+    await flow.scrollTo(tester, find.text('Vous pouvez la garder'));
+  });
+
+  testWidgets('fausse copie de SafeLink : dangereuse', (tester) async {
+    final apk = FakeApkPlatform(
+      picked: 'content://f',
+      files: {
+        'content://f': ApkInspected(
+          const ApkFacts(
+            packageName: 'com.fasosoft.safelink',
+            label: 'SafeLink',
+            targetSdk: 36,
+            certificateSha256: 'ab',
+          ),
+        ),
+      },
+    );
+    await pumpSafeLinkApp(tester, apkPlatform: apk);
+    await openApkCheck(tester);
+    await tester.tap(find.text('Choisir le fichier APK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appli dangereuse probable'), findsOneWidget);
+    await flow.scrollTo(tester, find.text('Fausse appli de marque'));
   });
 
   testWidgets('fichier trop gros : refus expliqué, autre fichier', (

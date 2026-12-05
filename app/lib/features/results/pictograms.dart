@@ -86,6 +86,11 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
     'APK_NOT_FROM_STORE' ||
     'APP_OUTSIDE_STORE' => p(SafeIcons.playStore, l10n.sigApkNotFromStore),
     'APP_FAKE_BRAND' => p(SafeIcons.shieldWarning, l10n.sigApkFake),
+    'APP_FAKE_SAFELINK' => p(SafeIcons.shieldWarning, l10n.sigApkFake),
+    'APP_SAFELINK_OFFICIAL' => p(
+      SafeIcons.checkCircle,
+      l10n.sigApkSafeLinkOfficial,
+    ),
     'APP_OFFICIAL_OUTSIDE_STORE' => p(SafeIcons.copy, l10n.appsSigOfficialCopy),
     'APP_STEALER_ACTIVE' => p(SafeIcons.wallet, l10n.sigApkStealer),
     'APP_ACCESSIBILITY_ON' => p(
@@ -103,6 +108,11 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
     'APP_INSTALLS_APPS' => p(SafeIcons.installMobile, l10n.sigApkInstallsApps),
     'APP_DEBUG_SIGNED' => p(SafeIcons.key, l10n.sigApkDebug),
     'APK_FAKE_BRAND_APP' => p(SafeIcons.shieldWarning, l10n.sigApkFake),
+    'APK_FAKE_SAFELINK' => p(SafeIcons.shieldWarning, l10n.sigApkFake),
+    'APK_SAFELINK_OFFICIAL' => p(
+      SafeIcons.checkCircle,
+      l10n.sigApkSafeLinkOfficial,
+    ),
     'APK_BRAND_NAME' => p(SafeIcons.badge, l10n.sigApkBrand),
     'APK_READS_SMS' => p(SafeIcons.sms, l10n.sigApkReadsSms),
     'APK_SENDS_SMS' => p(SafeIcons.outgoingMail, l10n.sigApkSendsSms),
@@ -177,6 +187,7 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
     ),
     'APK_DELETE_FILE' => p(SafeIcons.delete, l10n.actApkDeleteFile),
     'APK_USE_STORE' => p(SafeIcons.playStore, l10n.actApkUseStore),
+    'APK_KEEP_SAFELINK' => p(SafeIcons.checkCircle, l10n.actApkKeepSafeLink),
     'APK_IF_INSTALLED' => p(SafeIcons.lockReset, l10n.actApkIfInstalled),
     'APK_WARN_SENDER' => p(SafeIcons.campaign, l10n.actApkWarnSender),
     _ => null,

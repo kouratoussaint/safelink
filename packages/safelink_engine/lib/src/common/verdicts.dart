@@ -123,6 +123,11 @@ enum ApkVerdict {
   /// d'ailleurs que le Play Store.
   cautionApk('CAUTION_APK', RiskLevel.uncertain),
 
+  /// « Appli officielle SafeLink » : identifiant de SafeLink et signature
+  /// de FasoSoft. Seul cas où un APK n'est pas jugé « à vérifier » : le
+  /// certificat ne peut pas être imité.
+  officialSafeLinkApk('OFFICIAL_SAFELINK_APK', RiskLevel.nothingObvious),
+
   /// « Fichier illisible » : pas une appli Android, ou fichier abîmé.
   invalidApk('INVALID_APK', RiskLevel.notAnalyzable);
 

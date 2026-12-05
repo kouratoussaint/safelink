@@ -111,18 +111,23 @@ void main() {
         'HIGH_RISK_APK',
         'SUSPICIOUS_APK',
         'CAUTION_APK',
+        'OFFICIAL_SAFELINK_APK',
         'INVALID_APK',
       ]);
     });
 
-    test('un APK n’est jamais « rien de suspect »', () {
+    test('un APK n’est « rien de suspect » que s’il est SafeLink', () {
       expect(ApkVerdict.highRiskApk.level, RiskLevel.danger);
       expect(ApkVerdict.suspiciousApk.level, RiskLevel.attention);
       expect(ApkVerdict.cautionApk.level, RiskLevel.uncertain);
       expect(ApkVerdict.invalidApk.level, RiskLevel.notAnalyzable);
+      expect(ApkVerdict.officialSafeLinkApk.level, RiskLevel.nothingObvious);
       expect(
-        ApkVerdict.values.map((v) => v.level),
-        isNot(contains(RiskLevel.nothingObvious)),
+        [
+          for (final v in ApkVerdict.values)
+            if (v.level == RiskLevel.nothingObvious) v,
+        ],
+        [ApkVerdict.officialSafeLinkApk],
       );
     });
   });

@@ -6,6 +6,18 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — SafeLink reconnu (05/12/2026)
+
+- L'APK de SafeLink signé par FasoSoft affiche « Appli officielle
+  SafeLink : signature vérifiée », en vert ; une copie qui porte son
+  identifiant ou son nom sans cette signature est signalée comme
+  dangereuse, dans les fichiers APK comme dans « Mes applis ».
+
+### Modifié — Audit approfondi
+
+- L'avis de l'IA s'appelle « Audit approfondi » (« IA SafeLink »), avec un
+  bouton « Relancer l'audit ».
+
 ### Ajouté — Avis de l'IA (ADR 0028)
 
 - Après la vérification d'un lien ou d'un message (et d'une capture), une

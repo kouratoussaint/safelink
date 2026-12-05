@@ -310,6 +310,63 @@ void main() {
     });
   });
 
+  group('SafeLink lui-même', () {
+    const devCert =
+        '8127fb60c75d11dda39c5b8c10419c3f6e8f34a53d5936f56c6db4fb99c47553';
+
+    test('signature de FasoSoft : appli officielle, rien de suspect', () {
+      final r = check(
+        const InstalledAppFacts(
+          packageName: 'com.fasosoft.safelink',
+          label: 'SafeLink',
+          certificateSha256: devCert,
+          requestedPermissions: {
+            'android.permission.REQUEST_INSTALL_PACKAGES',
+            'android.permission.SYSTEM_ALERT_WINDOW',
+          },
+        ),
+      );
+      expect(r.verdict, InstalledAppVerdict.nothingFound);
+      expect(codes(r), [InstalledAppSignalCodes.safeLinkOfficial]);
+    });
+
+    test('identifiant de SafeLink, autre signature, hors magasin : copie', () {
+      final r = check(
+        const InstalledAppFacts(
+          packageName: 'com.fasosoft.safelink',
+          label: 'SafeLink',
+          certificateSha256: 'ab',
+        ),
+      );
+      expect(r.verdict, InstalledAppVerdict.dangerous);
+      expect(codes(r).first, InstalledAppSignalCodes.fakeSafeLink);
+    });
+
+    test('version du Play Store, signée par Google : pas une copie', () {
+      final r = check(
+        const InstalledAppFacts(
+          packageName: 'com.fasosoft.safelink',
+          label: 'SafeLink',
+          installer: play,
+          certificateSha256: 'cd',
+        ),
+      );
+      expect(codes(r), isNot(contains(InstalledAppSignalCodes.fakeSafeLink)));
+      expect(r.verdict, InstalledAppVerdict.nothingFound);
+    });
+
+    test('nom de SafeLink, autre identifiant : fausse appli', () {
+      final r = check(
+        const InstalledAppFacts(
+          packageName: 'com.mise.a.jour',
+          label: 'SafeLink',
+        ),
+      );
+      expect(r.verdict, InstalledAppVerdict.dangerous);
+      expect(codes(r).first, InstalledAppSignalCodes.fakeSafeLink);
+    });
+  });
+
   test('rapport : les plus graves d’abord, puis par nom', () {
     final report = analyzer.report(
       const [

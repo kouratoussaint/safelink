@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:safelink_engine/src/apk/safelink_app.dart';
 import 'package:safelink_engine/src/common/analysis.dart';
 import 'package:safelink_engine/src/common/content_type.dart';
 import 'package:safelink_engine/src/common/notes.dart';
@@ -76,6 +77,13 @@ abstract final class ApkSignalCodes {
   /// Le nom de l'appli ou du fichier cite une marque connue.
   static const brandName = 'APK_BRAND_NAME';
 
+  /// Appli officielle SafeLink : identifiant et signature de FasoSoft.
+  static const safeLinkOfficial = 'APK_SAFELINK_OFFICIAL';
+
+  /// Identifiant ou nom de SafeLink sans la signature de FasoSoft : fausse
+  /// copie de SafeLink.
+  static const fakeSafeLink = 'APK_FAKE_SAFELINK';
+
   /// L'appli porte le nom d'une marque dont SafeLink connaît les applis
   /// officielles, mais n'en a pas l'identifiant : c'est une fausse appli.
   static const fakeBrandApp = 'APK_FAKE_BRAND_APP';
@@ -136,12 +144,14 @@ abstract final class ApkSignalCodes {
   /// Tous les codes, dans l'ordre d'affichage : les pouvoirs, puis les
   /// indices sur l'origine du fichier.
   static const all = <String>[
+    fakeSafeLink,
     fakeBrandApp,
     ...capabilities,
     brandName,
     debugSigned,
     oldTarget,
     notFromStore,
+    safeLinkOfficial,
   ];
 }
 
@@ -162,6 +172,9 @@ abstract final class ApkActionCodes {
   /// Prévenir l'expéditeur.
   static const warnSender = 'APK_WARN_SENDER';
 
+  /// Appli officielle SafeLink : elle peut être installée ou gardée.
+  static const keepSafeLink = 'APK_KEEP_SAFELINK';
+
   /// Tous les codes.
   static const all = <String>[
     doNotInstall,
@@ -169,6 +182,7 @@ abstract final class ApkActionCodes {
     useStore,
     ifInstalled,
     warnSender,
+    keepSafeLink,
   ];
 }
 
@@ -225,8 +239,11 @@ final class ApkAnalysisResult extends AnalysisResult {
   RiskLevel get level => verdict.level;
 }
 
-/// Examine la description d'un APK (règles `apk-1.1.0`).
+/// Examine la description d'un APK (règles `apk-1.2.0`).
 ///
+/// - `OFFICIAL_SAFELINK_APK` : identifiant de SafeLink et signature de
+///   FasoSoft ; un identifiant ou un nom de SafeLink sans cette signature
+///   est une fausse copie (`HIGH_RISK_APK`).
 /// - `HIGH_RISK_APK` : un pouvoir fort (accessibilité, lecture des SMS,
 ///   administrateur de l'appareil, combinaison typique des voleurs d'argent
 ///   mobile), une fausse appli de marque (son nom est celui d'une marque
@@ -244,7 +261,7 @@ final class ApkAnalyzer
     : brandMatcher = brandMatcher ?? BrandMatcher();
 
   /// Version des règles.
-  static const rulesVersion = 'apk-1.1.0';
+  static const rulesVersion = 'apk-1.2.0';
 
   /// En dessous de cette version d'Android visée (6.0), une appli obtient
   /// ses permissions à l'installation, sans les demander.
@@ -296,6 +313,45 @@ final class ApkAnalyzer
         evidence: evidence,
       ),
     );
+
+    final self = SafeLinkApp.identify(
+      packageName: facts.packageName,
+      label: facts.label,
+      certificatesSha256: [?facts.certificateSha256],
+    );
+    if (self == SafeLinkIdentity.official) return _officialSafeLink(facts, now);
+    switch (self) {
+      case SafeLinkIdentity.copy:
+        add(
+          ApkSignalCodes.fakeSafeLink,
+          Severity.high,
+          'Porte l’identifiant de SafeLink (${facts.packageName}), mais '
+          'n’est pas signée par ${SafeLinkApp.publisher} : c’est une fausse '
+          'copie de SafeLink, qui peut voler vos codes.',
+          evidence: facts.packageName,
+        );
+      case SafeLinkIdentity.impostor:
+        add(
+          ApkSignalCodes.fakeSafeLink,
+          Severity.high,
+          'Se présente comme SafeLink, mais ce n’est pas l’appli de '
+          '${SafeLinkApp.publisher} : la vraie a l’identifiant '
+          '${SafeLinkApp.packageName}.',
+          evidence: facts.packageName,
+        );
+      case SafeLinkIdentity.unreadableSignature:
+        add(
+          ApkSignalCodes.fakeSafeLink,
+          Severity.medium,
+          'Porte l’identifiant de SafeLink, mais sa signature n’a pas pu '
+          'être lue : SafeLink ne peut pas vérifier qu’elle vient de '
+          '${SafeLinkApp.publisher}.',
+          confidence: Confidence.medium,
+          evidence: facts.packageName,
+        );
+      case SafeLinkIdentity.official || SafeLinkIdentity.other:
+        break;
+    }
 
     final has = facts.permissions.contains;
     final readsSms =
@@ -542,6 +598,47 @@ final class ApkAnalyzer
     }
     return (null, false);
   }
+
+  /// La vraie appli SafeLink : signature de FasoSoft reconnue.
+  ApkAnalysisResult _officialSafeLink(ApkFacts facts, DateTime now) =>
+      ApkAnalysisResult(
+        verdict: ApkVerdict.officialSafeLinkApk,
+        confidence: Confidence.high,
+        signals: [
+          RiskSignal(
+            code: ApkSignalCodes.safeLinkOfficial,
+            severity: Severity.info,
+            confidence: Confidence.high,
+            reason:
+                'Signée par ${SafeLinkApp.publisher}, l’éditeur de SafeLink '
+                '(empreinte du certificat reconnue).',
+            source: SignalSource.apkInspection,
+            detectedAt: now,
+            evidence: facts.packageName,
+          ),
+        ],
+        limitations: [
+          Limitation(
+            code: ApkLimitationCodes.declaredOnly,
+            description:
+                'Seuls l’identifiant, la signature et les pouvoirs déclarés '
+                'sont examinés : le code de l’appli n’est ni lancé ni '
+                'analysé.',
+          ),
+        ],
+        recommendedActions: [
+          RecommendedAction(
+            code: ApkActionCodes.keepSafeLink,
+            description:
+                'C’est bien SafeLink : vous pouvez l’installer ou la garder. '
+                'Ses autorisations servent à la bulle, à « Mes applis » et '
+                'aux mises à jour.',
+          ),
+        ],
+        analyzedAt: now,
+        rulesVersion: rulesVersion,
+        facts: facts,
+      );
 
   static RecommendedAction _deleteFile() => RecommendedAction(
     code: ApkActionCodes.deleteFile,

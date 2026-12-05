@@ -6,6 +6,7 @@ library;
 
 export 'src/apk/apk_analyzer.dart';
 export 'src/apk/installed_apps.dart';
+export 'src/apk/safelink_app.dart';
 export 'src/combined/combined_analyzer.dart';
 export 'src/common/analysis.dart';
 export 'src/common/codes.dart' show stableCodePattern;
