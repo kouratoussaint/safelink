@@ -67,3 +67,21 @@ certificat à celle de l'appli officielle tranche dans les deux sens.
   empreintes ont une date et se mettent à jour par le fichier de données
   signé, sans nouvelle version de l'appli.
 - Rien n'est envoyé : la comparaison se fait sur le téléphone.
+
+## Complément du 05/12/2026 : SafeLink lui-même (PR n° 133)
+
+- Demande du porteur : l'APK de SafeLink ne doit plus apparaître comme
+  « à vérifier ». Nouveau verdict `OFFICIAL_SAFELINK_APK` (niveau « rien
+  d'évident », en vert) : identifiant `com.fasosoft.safelink` **et**
+  certificat de FasoSoft (`SafeLinkApp.certificatesSha256`, dans le code du
+  moteur et non dans les données téléchargées, pour qu'un fichier de données
+  ne puisse pas l'élargir). Libellé : « Appli officielle SafeLink :
+  signature vérifiée » (la règle de ton interdit « sans danger »).
+- Identifiant de SafeLink avec une autre signature, ou nom « SafeLink »
+  avec un autre identifiant : fausse copie (`APK_FAKE_SAFELINK`,
+  `APP_FAKE_SAFELINK`, indice fort). Signature illisible : à vérifier.
+- Clés connues : `safelink-dev` (test qui la compare à
+  `tools/dev-signing-cert.sha256`). La clé de signature de Google Play est
+  à ajouter dès que le porteur la donne ; d'ici là, un APK extrait de la
+  version du Play Store et partagé comme fichier serait signalé comme
+  copie. Installée depuis Google Play, elle n'est jamais signalée.

@@ -150,6 +150,13 @@ final class VerdictPresentation {
           level: result.level,
           simple: l10n.simpleCautionApk,
         ),
+        ApkVerdict.officialSafeLinkApk => VerdictPresentation(
+          label: l10n.verdictOfficialSafeLinkApk,
+          subtitle: l10n.subtitleOfficialSafeLinkApk,
+          icon: SafeIcons.checkCircle,
+          level: result.level,
+          simple: l10n.simpleOfficialSafeLinkApk,
+        ),
         ApkVerdict.invalidApk => VerdictPresentation(
           label: l10n.verdictInvalidApk,
           subtitle: result.limitations.first.description,

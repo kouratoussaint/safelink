@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:safelink_engine/safelink_engine.dart';
 import 'package:test/test.dart';
 
@@ -49,7 +51,7 @@ void main() {
       expect(r.capabilities, isEmpty);
       expect(r.processing, Processing.localOnly);
       expect(r.privacyImpact, PrivacyImpact.stayedOnDevice);
-      expect(r.rulesVersion, 'apk-1.1.0');
+      expect(r.rulesVersion, 'apk-1.2.0');
       expect(
         [for (final a in r.recommendedActions) a.code],
         [ApkActionCodes.deleteFile, ApkActionCodes.useStore],
@@ -507,11 +509,103 @@ void main() {
     // vérifiée plus haut.
     expect(
       codes(worst).toSet(),
-      ApkSignalCodes.all.toSet().difference({ApkSignalCodes.fakeBrandApp}),
+      ApkSignalCodes.all.toSet().difference({
+        ApkSignalCodes.fakeBrandApp,
+        ApkSignalCodes.fakeSafeLink,
+        ApkSignalCodes.safeLinkOfficial,
+      }),
     );
     expect({
       for (final a in worst.recommendedActions) a.code,
-    }, ApkActionCodes.all.toSet());
+    }, ApkActionCodes.all.toSet().difference({ApkActionCodes.keepSafeLink}));
+  });
+
+  group('SafeLink lui-même', () {
+    const devCert =
+        '8127fb60c75d11dda39c5b8c10419c3f6e8f34a53d5936f56c6db4fb99c47553';
+    const permissions = {
+      'android.permission.INTERNET',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.REQUEST_INSTALL_PACKAGES',
+      'android.permission.QUERY_ALL_PACKAGES',
+    };
+
+    test('signature de FasoSoft : appli officielle, en vert', () {
+      final r = analyze(
+        const ApkFacts(
+          packageName: 'com.fasosoft.safelink',
+          label: 'SafeLink',
+          fileName: 'SafeLink-0.1.0-dev-2cce5fb-arm64-v8a.apk',
+          targetSdk: 36,
+          permissions: permissions,
+          certificateSha256: devCert,
+        ),
+      );
+      expect(r.verdict, ApkVerdict.officialSafeLinkApk);
+      expect(r.level, RiskLevel.nothingObvious);
+      expect(codes(r), [ApkSignalCodes.safeLinkOfficial]);
+      expect(r.signals.single.severity, Severity.info);
+      expect(
+        [for (final a in r.recommendedActions) a.code],
+        [ApkActionCodes.keepSafeLink],
+      );
+      expect(r.facts?.packageName, 'com.fasosoft.safelink');
+    });
+
+    test('la clé de développement contrôlée par la CI est reconnue', () {
+      final file = File('../../tools/dev-signing-cert.sha256');
+      expect(
+        SafeLinkApp.certificatesSha256,
+        contains(file.readAsStringSync().trim().toLowerCase()),
+      );
+    });
+
+    test('empreinte en majuscules reconnue', () {
+      final r = analyze(
+        ApkFacts(
+          packageName: 'com.fasosoft.safelink',
+          certificateSha256: devCert.toUpperCase(),
+        ),
+      );
+      expect(r.verdict, ApkVerdict.officialSafeLinkApk);
+    });
+
+    test('identifiant de SafeLink, autre signature : fausse copie', () {
+      final r = analyze(
+        const ApkFacts(
+          packageName: 'com.fasosoft.safelink',
+          label: 'SafeLink',
+          permissions: permissions,
+          certificateSha256: 'ab',
+        ),
+      );
+      expect(r.verdict, ApkVerdict.highRiskApk);
+      expect(codes(r).first, ApkSignalCodes.fakeSafeLink);
+      expect(r.signals.first.reason, contains('fausse copie de SafeLink'));
+    });
+
+    test('signature illisible : à vérifier, jamais en vert', () {
+      final r = analyze(
+        const ApkFacts(packageName: 'com.fasosoft.safelink', targetSdk: 36),
+      );
+      expect(r.verdict, ApkVerdict.suspiciousApk);
+      expect(codes(r), contains(ApkSignalCodes.fakeSafeLink));
+    });
+
+    test('nom de SafeLink, autre identifiant : fausse appli', () {
+      for (final label in ['SafeLink', 'Safe Link Pro', 'safe-link']) {
+        final r = analyze(
+          ApkFacts(
+            packageName: 'com.mise.a.jour',
+            label: label,
+            targetSdk: 34,
+            certificateSha256: devCert,
+          ),
+        );
+        expect(r.verdict, ApkVerdict.highRiskApk, reason: label);
+        expect(codes(r).first, ApkSignalCodes.fakeSafeLink, reason: label);
+      }
+    });
   });
 
   test('analyseur pur : même résultat pour la même entrée', () {
