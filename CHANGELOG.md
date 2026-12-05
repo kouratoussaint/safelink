@@ -15,6 +15,9 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ### Modifié — Audit approfondi
 
+- L'audit approfondi explique aussi les fichiers APK et les applis de
+  « Mes applis » (nom, origine et autorisations envoyés, jamais la liste
+  des applis).
 - L'avis de l'IA s'appelle « Audit approfondi » (« IA SafeLink »), avec un
   bouton « Relancer l'audit ».
 

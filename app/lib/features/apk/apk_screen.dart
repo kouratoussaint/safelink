@@ -6,6 +6,8 @@ import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/ai/ai_advice_card.dart';
+import 'package:safelink/features/ai/ai_app_subject.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart';
 import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/feedback/false_result.dart';
@@ -302,6 +304,8 @@ class ApkResultView extends ConsumerWidget {
             ),
           ],
         ),
+        if (aiSubjectForApk(result) case final subject?)
+          AiSubjectAdviceCard(subject: subject),
         if (facts != null)
           SoftCard(
             child: PermissionsView(
