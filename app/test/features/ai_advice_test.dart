@@ -142,7 +142,15 @@ void main() {
           find.text('C’est le faux message classique d’Orange Money.'),
         );
         expect(find.text('Il demande votre code secret.'), findsOneWidget);
-        expect(find.text('Gemma (Google) · peut se tromper'), findsOneWidget);
+        expect(find.text('IA SafeLink · peut se tromper'), findsOneWidget);
+        expect(find.textContaining('Gemma'), findsNothing);
+        // Relancer l'audit : nouvelle demande au relais.
+        final retry = find.text('Relancer l’audit');
+        await flow.scrollTo(tester, retry);
+        await tester.tap(retry);
+        await tester.pumpAndSettle();
+        expect(relay.requests, hasLength(2));
+        expect(find.text('Il demande votre code secret.'), findsOneWidget);
       },
     );
 
@@ -204,6 +212,22 @@ void main() {
           'reste valable.',
         ),
       );
+      // Relancer après une panne : l'avis arrive.
+      relay.reply = (
+        200,
+        {
+          'v': 1,
+          'niveau': 'rien',
+          'points': ['Un rendez-vous entre proches.'],
+          'conseils': <String>[],
+        },
+      );
+      final retry = find.text('Relancer l’audit');
+      await flow.scrollTo(tester, retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(relay.requests, hasLength(2));
+      await flow.scrollTo(tester, find.text('Un rendez-vous entre proches.'));
     });
 
     testWidgets('IA plus inquiète : prudence affichée', (tester) async {
