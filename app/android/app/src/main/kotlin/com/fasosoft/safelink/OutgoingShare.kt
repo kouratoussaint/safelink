@@ -65,7 +65,12 @@ internal object OutgoingShare {
         "alerte.bclcc.gov.bf" to "/",
         // Règles de confidentialité de SafeLink (ADR 0025).
         "fasosoft.com" to "/projets/safelink/confidentialite.html",
+        // « Services vocaux Google », pour une voix plus naturelle.
+        "play.google.com" to "/store/apps/details",
     )
+
+    /** Seule fiche du Play Store autorisée. */
+    private const val GOOGLE_TTS_QUERY = "id=com.google.android.tts"
 
     /** Vrai si [url] est l'une des pages officielles de signalement. */
     fun isOfficial(url: String): Boolean {
@@ -73,7 +78,8 @@ internal object OutgoingShare {
         return uri.scheme == "https" &&
             uri.userInfo == null &&
             uri.port == -1 &&
-            OFFICIAL_PAGES[uri.host] == uri.path
+            OFFICIAL_PAGES[uri.host] == uri.path &&
+            (uri.host != "play.google.com" || uri.encodedQuery == GOOGLE_TTS_QUERY)
     }
 
     /** Ouvre [url] dans le navigateur ; `false` si la page n'est pas autorisée. */
