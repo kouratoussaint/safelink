@@ -10,8 +10,8 @@ import 'package:safelink/features/results/result_widgets.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
-/// Carte « Avis de l'IA » sous le résultat du moteur (ADR 0028). Rien ne
-/// s'affiche quand la fonction est absente ou coupée.
+/// Carte « Audit approfondi » (avis de l'IA) sous le résultat du moteur
+/// (ADR 0028). Rien ne s'affiche quand la fonction est absente ou coupée.
 class AiAdviceCard extends ConsumerWidget {
   const new({required this.request, super.key});
 
@@ -134,7 +134,8 @@ class _Unavailable extends StatelessWidget {
   }
 }
 
-/// Information avant le premier envoi : rien ne part sans « D'accord ».
+/// Information avant le premier envoi : rien ne part avant
+/// « Audit approfondi ».
 class _Notice extends ConsumerWidget {
   const new();
 
