@@ -826,7 +826,7 @@
   "privacyIntro": "Pas de compte, pas de publicité, pas de pistage. Voici exactement ce que deviennent vos données.",
   "privacyPhoneTitle": "Reste sur votre téléphone",
   "privacyPhone1": "Le texte de vos messages : jamais envoyé",
-  "privacyPhone2": "L’historique, chiffré, si vous l’activez",
+  "privacyPhone2": "L’historique, chiffré, si vous l’activez, et le bilan du mois (des nombres seulement)",
   "privacyPhone1Ai": "Le texte de vos messages : envoyé seulement pour l’audit approfondi par l’IA, numéros et codes masqués (voir plus bas)",
   "privacySentTitleAi": "Envoyé pour vérifier",
   "privacySentAi": "Cloudflare, pour l’IA SafeLink : le message ou le lien vérifié (numéros, codes et valeurs privées masqués), ou le nom, l’origine et les autorisations de l’appli vérifiée, pour l’audit approfondi. Traité puis effacé, jamais utilisé pour entraîner une IA",
@@ -1494,5 +1494,40 @@
   "inviteFailed": "Le partage n’a pas pu s’ouvrir.",
   "inviteCardTitle": "Aidez vos proches à repérer les arnaques",
   "inviteCardBody": "Parents, amis, collègues : envoyez-leur SafeLink par WhatsApp ou SMS. C’est gratuit.",
-  "inviteButton": "Envoyer SafeLink"
+  "inviteButton": "Envoyer SafeLink",
+  "statsTitle": "Votre bilan de {month}",
+  "@statsTitle": {
+    "placeholders": {
+      "month": {"type": "String"}
+    }
+  },
+  "statsChecks": "{count, plural, =1{vérification} other{vérifications}}",
+  "@statsChecks": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "statsScams": "{count, plural, =1{arnaque repérée} other{arnaques repérées}}",
+  "@statsScams": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "statsWatch": "à surveiller",
+  "statsWellDone": "Bravo : vous avez vérifié avant de tomber dans le piège.",
+  "statsLastMonth": "Mois dernier : {checks, plural, =1{1 vérification} other{{checks} vérifications}}, {scams, plural, =0{aucune arnaque repérée} =1{1 arnaque repérée} other{{scams} arnaques repérées}}.",
+  "@statsLastMonth": {
+    "placeholders": {
+      "checks": {"type": "int"},
+      "scams": {"type": "int"}
+    }
+  },
+  "statsNote": "Seulement des nombres, comptés sur ce téléphone : ni lien, ni message, ni nom d’appli.",
+  "homeStats": "Ce mois-ci : {checks, plural, =1{1 vérification} other{{checks} vérifications}}, {scams, plural, =0{aucune arnaque} =1{1 arnaque repérée} other{{scams} arnaques repérées}}",
+  "@homeStats": {
+    "placeholders": {
+      "checks": {"type": "int"},
+      "scams": {"type": "int"}
+    }
+  }
 }

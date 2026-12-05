@@ -6,6 +6,7 @@ import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/history/history_entry.dart';
 import 'package:safelink/features/history/history_store.dart';
+import 'package:safelink/features/history/monthly_stats.dart';
 
 /// Choix de l'utilisateur pour l'historique.
 enum HistoryChoice {
@@ -114,6 +115,8 @@ class HistoryController extends AsyncNotifier<List<HistoryEntry>> {
 
   /// Supprime toutes les vérifications.
   Future<void> clear() async {
+    // « Effacer tout » efface aussi le bilan du mois.
+    await ref.read(monthlyStatsProvider.notifier).clear();
     if (!await _backend.exists()) return;
     await _change((store) => store.clear());
   }
@@ -144,6 +147,12 @@ class HistoryRecorder extends AsyncNotifier<HistoryEntry?> {
   @override
   Future<HistoryEntry?> build() async {
     final outcome = await ref.watch(analysisProvider(request).future);
+    // Bilan du mois : compté même historique coupé (un nombre seulement).
+    await countCheck(
+      ref,
+      _id ??= request.historyId ?? newHistoryId(),
+      outcome.level,
+    );
     if (ref.read(historyChoiceProvider) != HistoryChoice.enabled) return null;
     return await _save(outcome);
   }

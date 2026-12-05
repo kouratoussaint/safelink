@@ -14,6 +14,7 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/history/monthly_stats_card.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/share/shared_content.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
@@ -235,6 +236,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 1.45,
                     ),
                   ),
+                  const HomeStatsLine(),
                   const UpdateBanner(),
                 ],
               ),

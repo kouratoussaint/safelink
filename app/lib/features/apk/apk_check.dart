@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/features/data/reference_data.dart';
+import 'package:safelink/features/history/monthly_stats.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 // Vérification d'un fichier APK reçu (issue #72) : Android lit sa
@@ -195,5 +196,9 @@ final apkCheckProvider = FutureProvider.autoDispose
         ),
         ApkUnreadable() => analyzer.analyze(null, const AnalysisContext()),
       };
+      if (result != null) {
+        // Bilan du mois : le même fichier n'est compté qu'une fois.
+        await countCheck(ref, 'apk:${request.uri}', result.level);
+      }
       return ApkCheckOutcome(inspection: inspection, result: result);
     }, retry: (_, _) => null);
