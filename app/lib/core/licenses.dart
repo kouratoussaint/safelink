@@ -22,6 +22,8 @@ const embeddedLicenseAssets = [
   ('Leptonica (Tesseract)', 'assets/licenses/leptonica.txt'),
   ('libjpeg (Independent JPEG Group)', 'assets/licenses/ijg-libjpeg.txt'),
   ('libpng', 'assets/licenses/libpng.txt'),
+  // Phrases françaises de « Écouter », voix Piper « siwis ».
+  ('Voix française « siwis » (Piper)', 'assets/licenses/voix-siwis.txt'),
 ];
 
 /// Ajoute les licences des polices et des données embarquées à la page

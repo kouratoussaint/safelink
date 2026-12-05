@@ -48,6 +48,7 @@ flutter:
     - assets/fonts/OFL-PlusJakartaSans.txt
     - assets/licenses/phosphor-mit.txt
     - assets/illustrations/
+    - assets/voix/fr/
     - assets/licenses/public_suffix_list.txt
     - assets/licenses/unicode.txt
     - assets/licenses/zxing-cpp.txt
@@ -56,6 +57,7 @@ flutter:
     - assets/licenses/apache-2.0.txt
     - assets/licenses/leptonica.txt
     - assets/licenses/ijg-libjpeg.txt
+    - assets/licenses/voix-siwis.txt
     - assets/licenses/libpng.txt
   # Polices embarquées : aucune police n'est téléchargée au lancement.
   # Plus Jakarta Sans (SIL Open Font License 1.1) pour tous les textes ;

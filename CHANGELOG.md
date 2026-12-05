@@ -13,6 +13,9 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
   peu moins lente ; choix de la voix dans les Paramètres, et invitation à
   installer Services vocaux Google si le téléphone n'a pas de voix
   naturelle.
+- Voix naturelle de SafeLink : les phrases habituelles (verdict, indices,
+  conseils, quiz) sont lues par une voix enregistrée, même sans Internet ;
+  le reste par la voix du téléphone. Réglage pour la couper.
 
 ### Ajouté — Quiz (05/12/2026)
 

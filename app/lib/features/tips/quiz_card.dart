@@ -83,6 +83,10 @@ class QuizCard extends ConsumerWidget {
                 question.text(l10n),
                 if (answered != null) question.explain(l10n),
               ].join(' '),
+              parts: [
+                question.text(l10n),
+                if (answered != null) question.explain(l10n),
+              ],
             ),
           ),
           const SizedBox(height: 8),

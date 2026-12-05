@@ -1,0 +1,15 @@
+Voix française des phrases fixes de « Écouter »
+
+Les fichiers audio de assets/voix/fr ont été produits par SafeLink avec le
+moteur de synthèse vocale Piper et sa voix « fr_FR-siwis-medium »
+(https://github.com/rhasspy/piper, https://huggingface.co/rhasspy/piper-voices).
+
+Cette voix a été entraînée sur la base « SIWIS French Speech Synthesis
+Database », publiée sous licence Creative Commons Attribution 4.0
+International (CC BY 4.0) : https://creativecommons.org/licenses/by/4.0/
+
+Les fichiers audio de SafeLink sont publiés sous la même licence CC BY 4.0.
+Modifications : textes de SafeLink, débit légèrement ralenti, conversion en
+Opus.
+
+Piper et le dépôt piper-voices : licence MIT.

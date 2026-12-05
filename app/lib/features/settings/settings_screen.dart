@@ -778,6 +778,17 @@ class _VoiceSettings extends ConsumerWidget {
             ],
           ),
         ),
+        // Phrases fixes en voix enregistrée (si l'APK les contient).
+        if ((ref.watch(frenchClipsProvider).value ?? const {}).isNotEmpty)
+          SwitchListTile(
+            title: Text(l10n.settingsNaturalVoice),
+            subtitle: Text(l10n.settingsNaturalVoiceBody),
+            value: ref.watch(naturalVoiceProvider),
+            onChanged: (value) => ref
+                .read(naturalVoiceProvider.notifier)
+                .select(enabled: value)
+                .ignore(),
+          ),
         const TtsVoiceRows(),
       ],
     );

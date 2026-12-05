@@ -17,6 +17,7 @@ class ListenButton extends ConsumerStatefulWidget {
   const new({
     required this.text,
     this.clips = const [],
+    this.parts = const [],
     this.background,
     this.foreground,
     super.key,
@@ -27,6 +28,10 @@ class ListenButton extends ConsumerStatefulWidget {
 
   /// Enregistrements en langue nationale, dans l'ordre (voir `Speech`).
   final List<String> clips;
+
+  /// Phrases de [text] une par une : en français, les phrases fixes sont
+  /// lues par la voix enregistrée (voir `Speech.parts`).
+  final List<String> parts;
 
   /// Fond du bouton ; à défaut, la teinte secondaire du thème.
   final Color? background;
@@ -60,14 +65,17 @@ class _ListenButtonState extends ConsumerState<ListenButton> {
       await _stop();
       return;
     }
+    final language = ref.read(voiceLanguageProvider);
     final files = ref
         .read(voiceRecordingsProvider)
         .value
-        ?.filesFor(ref.read(voiceLanguageProvider), widget.clips);
+        ?.filesFor(language, widget.clips);
     setState(() => _speaking = true);
     var ok = false;
     if (files != null && files.isNotEmpty) {
       ok = await player.play(files);
+    } else if (!language.isRecorded || files == null) {
+      ok = await _speakFrench(speaker, player);
     }
     // Sans enregistrement, ou s'il n'a pas pu être lu : voix du téléphone.
     if (!ok && mounted && _speaking) ok = await speaker.speak(widget.text);
@@ -85,6 +93,30 @@ class _ListenButtonState extends ConsumerState<ListenButton> {
     }
   }
 
+  /// Français : phrases fixes par la voix enregistrée, le reste par la
+  /// voix du téléphone ; faux si rien n'a été lu (la voix du téléphone lit
+  /// alors tout le texte).
+  Future<bool> _speakFrench(Speaker speaker, VoicePlayer player) async {
+    if (widget.parts.isEmpty || !ref.read(naturalVoiceProvider)) return false;
+    final clips = ref.read(frenchClipsProvider).value ?? const {};
+    final steps = frenchSteps(widget.parts, clips);
+    if (!steps.any((s) => s.files.isNotEmpty)) return false;
+    for (final step in steps) {
+      if (!mounted || !_speaking) return true;
+      final played = step.files.isNotEmpty && await player.play(step.files);
+      if (played) continue;
+      // Fichier illisible : la voix du téléphone lit ces phrases.
+      final text =
+          step.text ??
+          [
+            for (final part in widget.parts)
+              if (step.files.contains(clips[part.trim()])) part,
+          ].map(spokenSentence).join(' ');
+      if (!await speaker.speak(spokenSentence(text))) return false;
+    }
+    return true;
+  }
+
   @override
   void dispose() {
     if (_speaking) unawaited(_stop());
@@ -99,6 +131,7 @@ class _ListenButtonState extends ConsumerState<ListenButton> {
         ref.watch(voiceLanguageProvider).isRecorded) {
       ref.watch(voiceRecordingsProvider);
     }
+    if (widget.parts.isNotEmpty) ref.watch(frenchClipsProvider);
     return FilledButton.tonalIcon(
       style: FilledButton.styleFrom(
         minimumSize: const Size(150, 48),

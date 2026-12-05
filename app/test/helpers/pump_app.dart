@@ -97,6 +97,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   Speaker? speaker,
   VoicePlayer? voicePlayer,
   VoiceRecordings? voiceRecordings,
+  Map<String, String>? frenchClips,
   ShortLinkResolver? shortLinks,
   HistoryBackend? historyBackend,
   ShareSource? shareSource,
@@ -161,6 +162,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
         aiTransportProvider.overrideWithValue(aiTransport ?? FakeAiTransport()),
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
         voicePlayerProvider.overrideWithValue(voicePlayer ?? FakeVoicePlayer()),
+        frenchClipsProvider.overrideWith(
+          (ref) async => frenchClips ?? const {},
+        ),
         voiceRecordingsProvider.overrideWith(
           (ref) async => voiceRecordings ?? VoiceRecordings.empty,
         ),
