@@ -59,6 +59,28 @@ internal object OutgoingShare {
         activity.startActivity(chooser)
     }
 
+    /**
+     * Numéros officiels des services clients (fiche d'urgence), et aucun
+     * autre : même liste que `OfficialNumbers` côté Dart.
+     */
+    private val OFFICIAL_NUMBERS = setOf(
+        "127",
+        "121",
+        "+22625334001",
+        "80001257",
+        "+22625491000",
+    )
+
+    /**
+     * Ouvre le clavier d'appel avec [number] déjà composé : la personne
+     * appelle elle-même. `false` si le numéro n'est pas autorisé.
+     */
+    fun dial(activity: Activity, number: String): Boolean {
+        if (number !in OFFICIAL_NUMBERS) return false
+        activity.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+        return true
+    }
+
     /** Pages autorisées : nom du site → chemin. */
     private val OFFICIAL_PAGES = mapOf(
         "www.google.com" to "/safebrowsing/report_phish/",

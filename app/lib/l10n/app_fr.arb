@@ -1552,5 +1552,16 @@
   "settingsRetentionSixMonths": "6 mois",
   "settingsRetentionForever": "Toujours",
   "settingsAppsReminder": "Rappel mensuel : vérifier mes applis",
-  "settingsAppsReminderBody": "Une notification par mois pour regarder si une appli inconnue s’est installée. Rien n’est lu en arrière-plan."
+  "settingsAppsReminderBody": "Une notification par mois pour regarder si une appli inconnue s’est installée. Rien n’est lu en arrière-plan.",
+  "officialNumbersTitle": "Numéros officiels",
+  "officialNumbersIntro": "Le clavier s’ouvre avec le numéro : c’est vous qui appelez. Ne donnez jamais votre code secret, même au service client.",
+  "officialNumbersCall": "Appeler",
+  "officialNumbersFailed": "Le clavier d’appel n’a pas pu s’ouvrir.",
+  "officialNumberPurposeOrangeMoney": "Bloquer le compte, changer le code secret",
+  "officialNumberPurposeOrange": "Bloquer la ligne (puce volée ou perdue)",
+  "officialNumberPurposeMoov": "Assistance : bloquer la ligne ou le compte",
+  "officialNumberPurposeWave": "Service client, appel gratuit",
+  "officialNumberPurposeCoris": "Standard de la banque",
+  "resultVictimLink": "Déjà piégé ? Que faire",
+  "resultVictimLinkBody": "Les gestes à faire tout de suite et les numéros officiels"
 }

@@ -11,6 +11,7 @@ import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/features/share/invite.dart';
+import 'package:safelink/features/tips/official_numbers_block.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/features/tips/tip_sheets.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -252,6 +253,8 @@ class TipDetailScreen extends StatelessWidget {
             ),
         ],
       ),
+      // Fiche d'urgence : les numéros officiels, pour appeler soi-même.
+      if (sheet.id == 'victime') const OfficialNumbersBlock(),
       FilledButton.icon(
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
         icon: const Icon(SafeIcons.shield),
