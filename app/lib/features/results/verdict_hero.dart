@@ -285,6 +285,7 @@ class _VerdictHeroState extends State<VerdictHero>
           ListenButton(
             text: widget.speech.text,
             clips: widget.speech.clips,
+            parts: widget.speech.parts,
             background: theme.colorScheme.surface,
             foreground: color,
           ),
@@ -448,8 +449,13 @@ Speech verdictSpeech(
     if (actions.isNotEmpty) 'what_to_do',
     for (final a in actions) ?clipOf(actionPictogram(a.code, l10n)?.label),
   ];
+  final spokenParts = [
+    for (final part in parts)
+      if (part.trim().isNotEmpty) part.trim(),
+  ];
   return Speech(
-    parts.where((s) => s.trim().isNotEmpty).map(spokenSentence).join(' '),
+    spokenParts.map(spokenSentence).join(' '),
     clips: clips,
+    parts: spokenParts,
   );
 }

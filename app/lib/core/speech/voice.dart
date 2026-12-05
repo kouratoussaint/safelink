@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,10 +36,14 @@ enum VoiceLanguage {
 @immutable
 final class Speech {
   /// Crée un texte à lire.
-  const new(this.text, {this.clips = const []});
+  const new(this.text, {this.clips = const [], this.parts = const []});
 
   /// Texte en français, en phrases courtes.
   final String text;
+
+  /// Phrases de [text], une par une : les phrases fixes sont lues par la
+  /// voix française enregistrée, le reste par la voix du téléphone.
+  final List<String> parts;
 
   /// Identifiants des enregistrements, dans l'ordre (voir [voiceCatalog]).
   final List<String> clips;
@@ -348,3 +354,94 @@ final voicePlayerProvider = Provider<VoicePlayer>((ref) {
   ref.onDispose(player.stop);
   return player;
 });
+
+/// Dossier des phrases françaises enregistrées (voix « siwis », générées par
+/// `tools/voix_fr/generer.py`).
+const frenchVoiceDir = 'assets/voix/fr';
+
+/// Phrases françaises enregistrées : texte exact → fichier.
+final FutureProvider<Map<String, String>> frenchClipsProvider = FutureProvider((
+  ref,
+) async {
+  try {
+    final raw = await rootBundle.loadString('$frenchVoiceDir/index.json');
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, Object?>) return const {};
+    return {
+      for (final MapEntry(:key, :value) in decoded.entries)
+        if (value is String) key: '$frenchVoiceDir/$value',
+    };
+  } on Object {
+    return const {};
+  }
+});
+
+/// Étape de lecture : des fichiers enregistrés, ou une phrase pour la voix
+/// du téléphone.
+@immutable
+final class SpeechStep {
+  /// Crée l'étape.
+  const new({this.files = const [], this.text});
+
+  /// Fichiers à lire l'un après l'autre.
+  final List<String> files;
+
+  /// Phrase pour la voix du téléphone.
+  final String? text;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpeechStep &&
+      listEquals(other.files, files) &&
+      other.text == text;
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(files), text);
+
+  @override
+  String toString() => 'SpeechStep($files, $text)';
+}
+
+/// Étapes de lecture de [parts] : les phrases enregistrées à la suite
+/// forment une seule étape, les autres sont lues par la voix du téléphone.
+List<SpeechStep> frenchSteps(List<String> parts, Map<String, String> clips) {
+  final steps = <SpeechStep>[];
+  var files = <String>[];
+  for (final part in parts) {
+    final text = part.trim();
+    if (text.isEmpty) continue;
+    final file = clips[text];
+    if (file != null) {
+      files.add(file);
+      continue;
+    }
+    if (files.isNotEmpty) {
+      steps.add(SpeechStep(files: files));
+      files = [];
+    }
+    steps.add(SpeechStep(text: text));
+  }
+  if (files.isNotEmpty) steps.add(SpeechStep(files: files));
+  return steps;
+}
+
+/// Vrai si les phrases fixes sont lues par la voix française enregistrée
+/// (par défaut).
+final NotifierProvider<NaturalVoiceController, bool> naturalVoiceProvider =
+    NotifierProvider(NaturalVoiceController.new);
+
+/// Lit et enregistre le choix de la voix enregistrée.
+class NaturalVoiceController extends Notifier<bool> {
+  /// Clé de stockage dans les préférences.
+  static const storageKey = 'natural_voice_v1';
+
+  @override
+  bool build() =>
+      ref.watch(sharedPreferencesProvider).getBool(storageKey) ?? true;
+
+  /// Active ou coupe la voix enregistrée.
+  Future<void> select({required bool enabled}) async {
+    state = enabled;
+    await ref.read(sharedPreferencesProvider).setBool(storageKey, enabled);
+  }
+}

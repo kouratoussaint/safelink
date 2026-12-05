@@ -595,6 +595,8 @@
   "settingsVoiceSection": "Voix de « Écouter »",
   "voiceFrench": "Français",
   "voiceFrenchBody": "Voix du téléphone, lit tout",
+  "settingsNaturalVoice": "Voix naturelle de SafeLink",
+  "settingsNaturalVoiceBody": "Les phrases habituelles (verdict, indices, conseils) sont lues par une voix enregistrée, même sans Internet.",
   "settingsTtsVoice": "Voix française",
   "settingsTtsVoiceAuto": "Automatique (la plus naturelle)",
   "settingsTtsVoiceName": "Voix {n}",
