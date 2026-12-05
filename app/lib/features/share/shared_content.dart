@@ -40,6 +40,7 @@ sealed class SharedContent {
   static SharedContent? fromPlatform(Object? raw) {
     if (raw is! Map) return null;
     if (raw['source'] == 'quick') return SharedRequest.fromPlatform(raw);
+    if (raw['source'] == 'apps-reminder') return const SharedOpenApps();
     final origin = ShareOrigin.parse(raw['source']);
     if (raw['unreadable'] == true) return SharedNothing(origin: origin);
     if (raw['sensitive'] == true) {
@@ -236,6 +237,21 @@ final class SharedImage extends SharedContent {
   String toString() => 'SharedImage(…)';
 }
 
+/// Rappel mensuel touché : ouvrir « Mes applis ».
+final class SharedOpenApps extends SharedContent {
+  /// Crée la demande.
+  const new();
+
+  @override
+  bool operator ==(Object other) => other is SharedOpenApps;
+
+  @override
+  int get hashCode => (SharedOpenApps).hashCode;
+
+  @override
+  String toString() => 'SharedOpenApps()';
+}
+
 /// Partage vide ou illisible, rien de copié, ou texte copié marqué secret.
 final class SharedNothing extends SharedContent {
   /// Crée un partage vide.
@@ -343,6 +359,12 @@ final class ReadCapture extends SharePlan {
   final String uri;
 }
 
+/// Ouvrir « Mes applis » (rappel mensuel).
+final class OpenApps extends SharePlan {
+  /// Crée le plan.
+  const new();
+}
+
 /// Rien d'analysable : l'écran de partage l'explique.
 final class RefuseShared extends SharePlan {
   /// Crée le plan.
@@ -372,6 +394,7 @@ SharePlan planShare(
   if (content case SharedRequest(:final request)) {
     return AnalyzeShared(request);
   }
+  if (content is SharedOpenApps) return const OpenApps();
   if (content case SharedApk(:final uri)) return CheckApk(uri);
   if (content case SharedImage(:final uri)) return ReadCapture(uri);
   if (content is! SharedText) return RefuseShared(content);

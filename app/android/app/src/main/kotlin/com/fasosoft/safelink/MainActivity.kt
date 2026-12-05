@@ -222,6 +222,23 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(messenger, REMINDER_CHANNEL).setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "schedule" -> {
+                        AppsReminder.schedule(this)
+                        result.success(true)
+                    }
+                    "cancel" -> {
+                        AppsReminder.cancel(this)
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: RuntimeException) {
+                result.success(false)
+            }
+        }
         MethodChannel(messenger, ALERTS_CHANNEL).setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
@@ -304,6 +321,12 @@ class MainActivity : FlutterActivity() {
         // Rouverte depuis les applications récentes : Android redonne
         // l'intention d'origine, déjà traitée.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        // Rappel mensuel touché : ouvrir « Mes applis ».
+        if (intent.getBooleanExtra(AppsReminder.EXTRA_OPEN_APPS, false)) {
+            intent.removeExtra(AppsReminder.EXTRA_OPEN_APPS)
+            pending = mapOf("source" to "apps-reminder")
+            return
+        }
         val handOver = if (intent.component?.className == OPEN_CHECK_ALIAS) {
             handedOver(intent)
         } else {
@@ -608,6 +631,7 @@ class MainActivity : FlutterActivity() {
         private const val CAPTURE_CHANNEL = "com.fasosoft.safelink/capture"
         private const val OUTGOING_CHANNEL = "com.fasosoft.safelink/outgoing"
         private const val ALERTS_CHANNEL = "com.fasosoft.safelink/arnaques"
+        private const val REMINDER_CHANNEL = "com.fasosoft.safelink/rappel"
         private const val UPDATES_CHANNEL = "com.fasosoft.safelink/maj"
     }
 }

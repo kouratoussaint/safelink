@@ -13,6 +13,10 @@
     <string name="scam_channel">Arnaques du moment</string>
     <string name="scam_notification_title">Nouvelle arnaque signalée</string>
     <string name="scam_notification_title_many">%1$d nouvelles arnaques signalées</string>
+    <!-- Rappel mensuel « Vérifier mes applis ». -->
+    <string name="reminder_channel">Rappel mensuel</string>
+    <string name="reminder_title">Vérifiez vos applis</string>
+    <string name="reminder_text">Un mois a passé\u00A0: regardez si une appli inconnue s’est installée sur le téléphone.</string>
     <string name="bubble_notification_title">Bulle SafeLink active</string>
     <string name="bubble_notification_text">Un lien copié\u00A0? Touchez ici pour le vérifier.</string>
     <string name="bubble_notification_stop">Arrêter</string>

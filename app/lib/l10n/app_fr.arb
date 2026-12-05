@@ -1550,5 +1550,7 @@
   "settingsRetentionBody": "Les plus anciennes sont effacées toutes seules.",
   "settingsRetentionMonth": "1 mois",
   "settingsRetentionSixMonths": "6 mois",
-  "settingsRetentionForever": "Toujours"
+  "settingsRetentionForever": "Toujours",
+  "settingsAppsReminder": "Rappel mensuel : vérifier mes applis",
+  "settingsAppsReminderBody": "Une notification par mois pour regarder si une appli inconnue s’est installée. Rien n’est lu en arrière-plan."
 }
