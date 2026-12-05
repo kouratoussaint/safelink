@@ -47,6 +47,7 @@ class ShareScreen extends StatelessWidget {
           AnalyzeShared() ||
           CheckApk() ||
           ReadCapture() ||
+          OpenApps() ||
           null => const _RefuseView(content: SharedNothing()),
         },
       ),
@@ -237,6 +238,7 @@ class _RefuseView extends StatelessWidget {
       SharedRequest() ||
       SharedApk() ||
       SharedImage() ||
+      SharedOpenApps() ||
       SharedNothing() => (
         SafeIcons.inbox,
         l10n.shareEmptyTitle,

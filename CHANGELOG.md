@@ -15,6 +15,8 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
   « Explications détaillées ».
 - Durée de conservation de l'historique : 1 mois, 6 mois ou toujours.
 - Pastille sur l'onglet Paramètres quand une nouvelle version attend.
+- Rappel mensuel « Vérifier mes applis », en option : une notification
+  tous les 30 jours ouvre « Mes applis ».
 
 ### Ajouté — Proches et bilan (05/12/2026)
 

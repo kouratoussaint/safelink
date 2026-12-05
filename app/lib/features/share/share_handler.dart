@@ -59,6 +59,8 @@ class _ShareHandlerState extends ConsumerState<ShareHandler> {
         router.go(AppRoutes.apk, extra: ApkCheckRequest(uri));
       case ReadCapture(:final uri):
         router.go(AppRoutes.capture, extra: CaptureRequest(uri));
+      case OpenApps():
+        router.go(AppRoutes.apps);
       case final plan:
         router.go(AppRoutes.share, extra: plan);
     }

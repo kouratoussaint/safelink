@@ -12,6 +12,7 @@ import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/apk/apk_check.dart';
+import 'package:safelink/features/apps/apps_reminder.dart';
 import 'package:safelink/features/apps/apps_scan.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/data/reference_data.dart';
@@ -38,6 +39,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_ai.dart';
 import 'fake_apk.dart';
 import 'fake_apps.dart';
+import 'fake_apps_reminder.dart';
 import 'fake_capture.dart';
 import 'fake_google.dart';
 import 'fake_online.dart';
@@ -112,6 +114,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   DataBundle? referenceData,
   DateTime? now,
   ScamAlertsPlatform? scamAlerts,
+  FakeAppsReminder? appsReminder,
   HttpReply Function(Uri uri)? github,
   String? dataPublicKey,
   InstalledBuild? installedBuild,
@@ -194,6 +197,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
         nowProvider.overrideWithValue(() => now ?? DateTime.now()),
         scamAlertsPlatformProvider.overrideWithValue(
           scamAlerts ?? FakeScamAlerts(),
+        ),
+        appsReminderPlatformProvider.overrideWithValue(
+          appsReminder ?? FakeAppsReminder(),
         ),
         // Jamais de vrai téléchargement des données de référence.
         dataTransportProvider.overrideWithValue(

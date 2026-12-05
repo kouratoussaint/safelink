@@ -9,6 +9,7 @@ import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/ai/ai_advice.dart';
+import 'package:safelink/features/apps/apps_reminder.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/feedback/problem_report.dart';
@@ -115,13 +116,17 @@ class SettingsScreen extends ConsumerWidget {
             const _VoiceSettings(),
             const SizedBox(height: 12),
             const _ThemeSettings(),
-            // Alertes : seulement si cette version reçoit les données
-            // signées du projet.
-            if (ref.watch(dataPublicKeyProvider).isNotEmpty) ...[
-              const SizedBox(height: 20),
-              GroupLabel(l10n.settingsAlertsSection),
-              const GroupedCard(children: [_ScamNotificationsSwitch()]),
-            ],
+            const SizedBox(height: 20),
+            GroupLabel(l10n.settingsAlertsSection),
+            GroupedCard(
+              children: [
+                // Seulement si cette version reçoit les données signées du
+                // projet.
+                if (ref.watch(dataPublicKeyProvider).isNotEmpty)
+                  const _ScamNotificationsSwitch(),
+                const _AppsReminderSwitch(),
+              ],
+            ),
             const SizedBox(height: 20),
             GroupLabel(l10n.settingsShortcutsSection),
             const _ShortcutSettings(),
@@ -685,6 +690,41 @@ class _ScamNotificationsSwitch extends ConsumerWidget {
                   );
               }
             },
+    );
+  }
+}
+
+/// Rappel mensuel « Vérifier mes applis ».
+class _AppsReminderSwitch extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return SwitchListTile(
+      secondary: PictoBadge(
+        icon: SafeIcons.apps,
+        color: Theme.of(context).colorScheme.primary,
+        size: 40,
+      ),
+      title: Text(l10n.settingsAppsReminder),
+      subtitle: Text(l10n.settingsAppsReminderBody),
+      value: ref.watch(appsReminderProvider),
+      onChanged: (value) async {
+        final controller = ref.read(appsReminderProvider.notifier);
+        if (!value) {
+          await controller.disable();
+          return;
+        }
+        final messenger = ScaffoldMessenger.of(context);
+        if (!await controller.enable()) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(content: Text(l10n.settingsScamNotificationsDenied)),
+            );
+        }
+      },
     );
   }
 }
