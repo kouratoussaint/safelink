@@ -103,47 +103,48 @@ void main() {
     });
   });
 
-  group('carte « Avis de l’IA »', () {
+  group('carte « Audit approfondi »', () {
     Future<void> check(WidgetTester tester, String text) async {
       await flow.enterText(tester, text);
       await flow.analyze(tester, 'Vérifier');
     }
 
-    testWidgets('information d’abord : rien n’est envoyé avant « D’accord »', (
-      tester,
-    ) async {
-      final relay = FakeAiTransport(
-        reply: (
-          200,
-          {
-            'v': 1,
-            'niveau': 'danger',
-            'resume': 'C’est le faux message classique d’Orange Money.',
-            'points': ['Il demande votre code secret.'],
-            'conseils': ['Ne donnez jamais votre code.'],
-          },
-        ),
-      );
-      await pumpSafeLinkApp(
-        tester,
-        aiRelayUrl: _relay,
-        online: OnlineChoice.enabled,
-        aiTransport: relay,
-      );
-      await check(tester, _scam);
-      await flow.scrollTo(tester, find.text('Un deuxième avis par une IA'));
-      expect(relay.requests, isEmpty);
-      await tester.tap(find.text('D’accord'));
-      await tester.pumpAndSettle();
-      expect(relay.requests, hasLength(1));
-      expect(relay.requests.single['texte'], isNot(contains('4821')));
-      await flow.scrollTo(
-        tester,
-        find.text('C’est le faux message classique d’Orange Money.'),
-      );
-      expect(find.text('Il demande votre code secret.'), findsOneWidget);
-      expect(find.text('Gemma (Google) · peut se tromper'), findsOneWidget);
-    });
+    testWidgets(
+      'information d’abord : rien n’est envoyé avant « Audit approfondi »',
+      (tester) async {
+        final relay = FakeAiTransport(
+          reply: (
+            200,
+            {
+              'v': 1,
+              'niveau': 'danger',
+              'resume': 'C’est le faux message classique d’Orange Money.',
+              'points': ['Il demande votre code secret.'],
+              'conseils': ['Ne donnez jamais votre code.'],
+            },
+          ),
+        );
+        await pumpSafeLinkApp(
+          tester,
+          aiRelayUrl: _relay,
+          online: OnlineChoice.enabled,
+          aiTransport: relay,
+        );
+        await check(tester, _scam);
+        await flow.scrollTo(tester, find.text('Un deuxième avis par une IA'));
+        expect(relay.requests, isEmpty);
+        await tester.tap(find.text('Audit approfondi').last);
+        await tester.pumpAndSettle();
+        expect(relay.requests, hasLength(1));
+        expect(relay.requests.single['texte'], isNot(contains('4821')));
+        await flow.scrollTo(
+          tester,
+          find.text('C’est le faux message classique d’Orange Money.'),
+        );
+        expect(find.text('Il demande votre code secret.'), findsOneWidget);
+        expect(find.text('Gemma (Google) · peut se tromper'), findsOneWidget);
+      },
+    );
 
     testWidgets('« Non merci » : avis coupé, rien envoyé', (tester) async {
       final relay = FakeAiTransport();
@@ -199,7 +200,7 @@ void main() {
       await flow.scrollTo(
         tester,
         find.text(
-          'Avis de l’IA indisponible pour le moment. Le résultat ci-dessus '
+          'Audit approfondi indisponible pour le moment. Le résultat ci-dessus '
           'reste valable.',
         ),
       );
@@ -238,7 +239,7 @@ void main() {
       final relay = FakeAiTransport();
       await pumpSafeLinkApp(tester, aiTransport: relay);
       await check(tester, _scam);
-      expect(find.text('Avis de l’IA', skipOffstage: false), findsNothing);
+      expect(find.text('Audit approfondi', skipOffstage: false), findsNothing);
       expect(relay.requests, isEmpty);
     });
   });
