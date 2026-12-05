@@ -7,6 +7,7 @@ import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 
+import '../features/analysis_flow_test.dart' as flow;
 import '../helpers/fake_shortcuts.dart';
 import '../helpers/pump_app.dart';
 
@@ -19,6 +20,7 @@ void main() {
     expect(currentBrightness(tester), Brightness.light);
 
     await tapDestination(tester, 'Paramètres');
+    await flow.scrollTo(tester, find.text('Sombre'));
     await tester.tap(find.text('Sombre'));
     await tester.pumpAndSettle();
 
@@ -47,10 +49,11 @@ void main() {
       preferences: {ThemeModeController.storageKey: 'inconnu'},
     );
     await tapDestination(tester, 'Paramètres');
-    final group = tester.widget<RadioGroup<ThemeMode>>(
-      find.byType(RadioGroup<ThemeMode>),
+    await flow.scrollTo(tester, find.text('Sombre'));
+    final segments = tester.widget<SegmentedButton<ThemeMode>>(
+      find.byType(SegmentedButton<ThemeMode>),
     );
-    expect(group.groupValue, ThemeMode.system);
+    expect(segments.selected, {ThemeMode.system});
   });
 
   testWidgets('« À propos » : FasoSoft, version, licence, sans le dépôt', (

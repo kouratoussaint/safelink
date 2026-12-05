@@ -23,8 +23,11 @@ import 'package:safelink/features/tips/scam_notifications.dart';
 import 'package:safelink/features/update/update_controller.dart';
 import 'package:safelink/features/update/update_offer.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
+import 'package:safelink_engine/safelink_engine.dart';
 
-/// Paramètres de l'application.
+/// Paramètres de l'application, du plus utile au plus rare : état d'un coup
+/// d'œil, vérifications, voix et affichage, alertes, raccourcis, données,
+/// aide et informations.
 class SettingsScreen extends ConsumerWidget {
   const new({super.key});
 
@@ -33,19 +36,16 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
-    final mode = ref.watch(themeModeProvider);
-    final options = [
-      (ThemeMode.system, l10n.themeSystem),
-      (ThemeMode.light, l10n.themeLight),
-      (ThemeMode.dark, l10n.themeDark),
-    ];
+    final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
     return Scaffold(
       appBar: TabAppBar(title: l10n.settingsTitle),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
-            GroupLabel(l10n.settingsOnlineSection),
+            const _StatusCard(),
+            const SizedBox(height: 20),
+            GroupLabel(l10n.settingsChecksSection),
             GroupedCard(
               children: [
                 SwitchListTile(
@@ -55,21 +55,27 @@ class SettingsScreen extends ConsumerWidget {
                     size: 40,
                   ),
                   title: Text(l10n.settingsOnlineSwitch),
-                  subtitle: Text(
-                    ref.watch(googleEnabledProvider)
-                        ? l10n.settingsOnlineGoogleSwitchBody
-                        : l10n.settingsOnlineSwitchBody,
-                  ),
-                  value:
-                      ref.watch(onlineChoiceProvider) == OnlineChoice.enabled,
+                  subtitle: Text(l10n.settingsOnlineShortBody),
+                  value: online,
                   onChanged: (value) => ref
                       .read(onlineChoiceProvider.notifier)
                       .select(enabled: value),
                 ),
-                // Avis de l'IA : seulement si cette version a un relais et
-                // avec la vérification en ligne (ADR 0028).
-                if (ref.watch(aiRelayUrlProvider).isNotEmpty &&
-                    ref.watch(onlineChoiceProvider) == OnlineChoice.enabled)
+                CardRow(
+                  leading: PictoBadge(
+                    icon: SafeIcons.lock,
+                    color: colors.textSecondary,
+                    size: 40,
+                  ),
+                  title: l10n.settingsWhoReceivesTitle,
+                  subtitle: ref.watch(googleEnabledProvider)
+                      ? l10n.settingsOnlineGoogleSwitchBody
+                      : l10n.settingsOnlineSwitchBody,
+                  onTap: () => context.go(AppRoutes.privacy),
+                ),
+                // Audit approfondi : seulement si cette version a un relais ;
+                // grisé sans la vérification en ligne (ADR 0028).
+                if (ref.watch(aiRelayUrlProvider).isNotEmpty)
                   SwitchListTile(
                     secondary: PictoBadge(
                       icon: SafeIcons.magic,
@@ -77,45 +83,18 @@ class SettingsScreen extends ConsumerWidget {
                       size: 40,
                     ),
                     title: Text(l10n.settingsAiSwitch),
-                    subtitle: Text(l10n.settingsAiSwitchBody),
-                    value: ref.watch(aiChoiceProvider),
-                    onChanged: (value) => ref
-                        .read(aiChoiceProvider.notifier)
-                        .select(enabled: value),
+                    subtitle: Text(
+                      online
+                          ? l10n.settingsAiSwitchBody
+                          : l10n.settingsNeedsOnline,
+                    ),
+                    value: online && ref.watch(aiChoiceProvider),
+                    onChanged: online
+                        ? (value) => ref
+                              .read(aiChoiceProvider.notifier)
+                              .select(enabled: value)
+                        : null,
                   ),
-                // Seulement avec la vérification en ligne, qui la permet.
-                if (ref.watch(dataPublicKeyProvider).isNotEmpty &&
-                    ref.watch(onlineChoiceProvider) == OnlineChoice.enabled)
-                  const _ScamNotificationsSwitch(),
-              ],
-            ),
-            const SizedBox(height: 20),
-            GroupLabel(l10n.settingsHistorySection),
-            const _HistorySettings(),
-            const SizedBox(height: 20),
-            GroupLabel(l10n.settingsAppearanceSection),
-            GroupedCard(
-              children: [
-                RadioGroup<ThemeMode>(
-                  groupValue: mode,
-                  onChanged: (value) {
-                    if (value != null) {
-                      ref
-                          .read(themeModeProvider.notifier)
-                          .select(value)
-                          .ignore();
-                    }
-                  },
-                  child: Column(
-                    children: [
-                      for (final (value, label) in options)
-                        RadioListTile<ThemeMode>(
-                          value: value,
-                          title: Text(label),
-                        ),
-                    ],
-                  ),
-                ),
                 SwitchListTile(
                   secondary: PictoBadge(
                     icon: SafeIcons.tune,
@@ -132,11 +111,23 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 20),
-            GroupLabel(l10n.settingsVoiceSection),
+            GroupLabel(l10n.settingsDisplaySection),
             const _VoiceSettings(),
+            const SizedBox(height: 12),
+            const _ThemeSettings(),
+            // Alertes : seulement si cette version reçoit les données
+            // signées du projet.
+            if (ref.watch(dataPublicKeyProvider).isNotEmpty) ...[
+              const SizedBox(height: 20),
+              GroupLabel(l10n.settingsAlertsSection),
+              const GroupedCard(children: [_ScamNotificationsSwitch()]),
+            ],
             const SizedBox(height: 20),
             GroupLabel(l10n.settingsShortcutsSection),
             const _ShortcutSettings(),
+            const SizedBox(height: 20),
+            GroupLabel(l10n.settingsDataSection),
+            const _HistorySettings(),
             const SizedBox(height: 20),
             GroupLabel(l10n.settingsAboutSection),
             GroupedCard(
@@ -161,6 +152,13 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: l10n.settingsPrivacySubtitle,
                   onTap: () => context.go(AppRoutes.privacy),
                 ),
+                const InviteRow(),
+                // Caché tant que l'adresse de contact n'est pas choisie.
+                if (ref.watch(contactAddressProvider) != null)
+                  const ReportProblemRow(),
+                // Version du Play Store : il la met à jour lui-même.
+                if (!ref.watch(installedBuildProvider).fromPlayStore)
+                  const _UpdateRow(),
                 CardRow(
                   leading: PictoBadge(
                     icon: SafeIcons.info,
@@ -171,13 +169,6 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: l10n.settingsAboutSubtitle,
                   onTap: () => context.go(AppRoutes.about),
                 ),
-                const InviteRow(),
-                // Version du Play Store : il la met à jour lui-même.
-                if (!ref.watch(installedBuildProvider).fromPlayStore)
-                  const _UpdateRow(),
-                // Caché tant que l'adresse de contact n'est pas choisie.
-                if (ref.watch(contactAddressProvider) != null)
-                  const ReportProblemRow(),
               ],
             ),
             Padding(
@@ -192,6 +183,122 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// État de SafeLink d'un coup d'œil : vérification en ligne, audit
+/// approfondi, listes à jour, nouvelle version.
+class _StatusCard extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = SafeLinkColors.of(context);
+    final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
+    final relay = ref.watch(aiRelayUrlProvider).isNotEmpty;
+    final ai = online && ref.watch(aiChoiceProvider);
+    final update = switch (ref.watch(updateControllerProvider)) {
+      UpdateAvailable() || UpdateReady() => true,
+      _ => false,
+    };
+    Widget row(
+      String title,
+      String value, {
+      required bool on,
+      VoidCallback? onTap,
+    }) => CardRow(
+      leading: Icon(
+        on ? SafeIcons.checkCircle : SafeIcons.circle,
+        color: on ? colors.success : colors.textSecondary,
+      ),
+      title: title,
+      subtitle: value,
+      onTap: onTap,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GroupLabel(l10n.settingsStatusTitle),
+        GroupedCard(
+          children: [
+            row(
+              l10n.settingsStatusOnline,
+              online ? l10n.settingsStatusOn : l10n.settingsStatusOff,
+              on: online,
+            ),
+            if (relay)
+              row(
+                l10n.settingsStatusAi,
+                ai ? l10n.settingsStatusAiOn : l10n.settingsStatusAiOff,
+                on: ai,
+              ),
+            row(l10n.aboutDataLabel, switch (ref
+                .watch(referenceDataProvider)
+                .value) {
+              final DataBundle bundle => l10n.aboutDataUpdated(
+                bundle.publishedAt.toLocal(),
+              ),
+              null => l10n.aboutDataEmbedded,
+            }, on: true),
+            if (update)
+              CardRow(
+                leading: Badge(
+                  child: Icon(
+                    SafeIcons.systemUpdate,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                title: l10n.updateAvailableTitle,
+                subtitle: l10n.settingsStatusUpdateBody,
+                onTap: () => context.goBelow(AppRoutes.updateSegment),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Thème sur une seule ligne : selon le téléphone, clair ou sombre.
+class _ThemeSettings extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final mode = ref.watch(themeModeProvider);
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.settingsThemeLabel,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          SegmentedButton<ThemeMode>(
+            showSelectedIcon: false,
+            segments: [
+              for (final (value, label) in [
+                (ThemeMode.system, l10n.themeSystemShort),
+                (ThemeMode.light, l10n.themeLight),
+                (ThemeMode.dark, l10n.themeDark),
+              ])
+                ButtonSegment(
+                  value: value,
+                  label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+                ),
+            ],
+            selected: {mode},
+            onSelectionChanged: (selection) => ref
+                .read(themeModeProvider.notifier)
+                .select(selection.single)
+                .ignore(),
+          ),
+        ],
       ),
     );
   }
@@ -227,6 +334,35 @@ class _HistorySettings extends ConsumerWidget {
               await confirmStopHistory(context, ref);
             }
           },
+        ),
+        ListTile(
+          leading: PictoBadge(
+            icon: SafeIcons.event,
+            color: colors.info,
+            size: 40,
+          ),
+          title: Text(l10n.settingsRetentionTitle),
+          subtitle: Text(l10n.settingsRetentionBody),
+          trailing: DropdownButton<HistoryRetention>(
+            value: ref.watch(historyRetentionProvider),
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final (value, label) in [
+                (HistoryRetention.month, l10n.settingsRetentionMonth),
+                (HistoryRetention.sixMonths, l10n.settingsRetentionSixMonths),
+                (HistoryRetention.forever, l10n.settingsRetentionForever),
+              ])
+                DropdownMenuItem(value: value, child: Text(label)),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                ref
+                    .read(historyRetentionProvider.notifier)
+                    .select(value)
+                    .ignore();
+              }
+            },
+          ),
         ),
         ListTile(
           leading: PictoBadge(
@@ -515,7 +651,10 @@ class _ScamNotificationsSwitch extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final enabled = ref.watch(scamNotificationsProvider);
+    // Grisé sans la vérification en ligne, qui permet de recevoir les
+    // nouvelles arnaques.
+    final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
+    final enabled = online && ref.watch(scamNotificationsProvider);
     return SwitchListTile(
       secondary: PictoBadge(
         icon: SafeIcons.notificationsActive,
@@ -523,23 +662,29 @@ class _ScamNotificationsSwitch extends ConsumerWidget {
         size: 40,
       ),
       title: Text(l10n.settingsScamNotifications),
-      subtitle: Text(l10n.settingsScamNotificationsBody),
+      subtitle: Text(
+        online ? l10n.settingsScamNotificationsBody : l10n.settingsNeedsOnline,
+      ),
       value: enabled,
-      onChanged: (value) async {
-        final controller = ref.read(scamNotificationsProvider.notifier);
-        if (!value) {
-          await controller.disable();
-          return;
-        }
-        final messenger = ScaffoldMessenger.of(context);
-        if (!await controller.enable()) {
-          messenger
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(content: Text(l10n.settingsScamNotificationsDenied)),
-            );
-        }
-      },
+      onChanged: !online
+          ? null
+          : (value) async {
+              final controller = ref.read(scamNotificationsProvider.notifier);
+              if (!value) {
+                await controller.disable();
+                return;
+              }
+              final messenger = ScaffoldMessenger.of(context);
+              if (!await controller.enable()) {
+                messenger
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(l10n.settingsScamNotificationsDenied),
+                    ),
+                  );
+              }
+            },
     );
   }
 }

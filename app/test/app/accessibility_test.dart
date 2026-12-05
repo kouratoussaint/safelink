@@ -271,8 +271,8 @@ void main() {
     await pumpSafeLinkApp(tester);
     await tapDestination(tester, 'Paramètres');
     expect(
-      tester.getSemantics(find.text('Apparence')),
-      matchesSemantics(label: 'Apparence', isHeader: true),
+      tester.getSemantics(find.text('Vérifications')),
+      matchesSemantics(label: 'Vérifications', isHeader: true),
     );
     handle.dispose();
   });

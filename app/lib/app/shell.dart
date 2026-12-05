@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/tab_history.dart';
 import 'package:safelink/core/icons/duo_icon.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/features/update/update_controller.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Structure commune aux quatre onglets, avec la barre de navigation.
@@ -197,14 +199,30 @@ class _AppShellState extends State<AppShell> {
           label: l10n.navTips,
         ),
         NavigationDestination(
-          icon: const Icon(SafeIcons.settings),
-          selectedIcon: const DuoIcon(
-            SafeIcons.settings,
-            accent: Color(0x9900C2A8),
+          icon: const _UpdateBadge(child: Icon(SafeIcons.settings)),
+          selectedIcon: const _UpdateBadge(
+            child: DuoIcon(SafeIcons.settings, accent: Color(0x9900C2A8)),
           ),
           label: l10n.navSettings,
         ),
       ],
     );
+  }
+}
+
+/// Pastille sur l'onglet Paramètres quand une nouvelle version de SafeLink
+/// attend d'être installée.
+class _UpdateBadge extends ConsumerWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final available = switch (ref.watch(updateControllerProvider)) {
+      UpdateAvailable() || UpdateReady() => true,
+      _ => false,
+    };
+    return Badge(isLabelVisible: available, child: child);
   }
 }

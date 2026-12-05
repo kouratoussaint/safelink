@@ -50,6 +50,63 @@ class HistoryChoiceController extends Notifier<HistoryChoice> {
   }
 }
 
+/// Durée de conservation des vérifications.
+enum HistoryRetention {
+  /// Un mois (31 jours).
+  month(Duration(days: 31)),
+
+  /// Six mois (183 jours).
+  sixMonths(Duration(days: 183)),
+
+  /// Sans limite (par défaut).
+  forever(null);
+
+  new(this.duration);
+
+  /// Durée ; `null` : sans limite.
+  final Duration? duration;
+
+  /// Date avant laquelle une vérification est effacée ; `null` : aucune.
+  DateTime? cutoff(DateTime now) => switch (duration) {
+    final d? => now.subtract(d),
+    null => null,
+  };
+}
+
+/// Durée de conservation choisie.
+final historyRetentionProvider =
+    NotifierProvider<HistoryRetentionController, HistoryRetention>(
+      HistoryRetentionController.new,
+    );
+
+/// Lit et enregistre la durée de conservation.
+class HistoryRetentionController extends Notifier<HistoryRetention> {
+  /// Clé de stockage dans les préférences.
+  static const storageKey = 'history_retention';
+
+  @override
+  HistoryRetention build() {
+    final stored = ref.watch(sharedPreferencesProvider).getString(storageKey);
+    return HistoryRetention.values.firstWhere(
+      (r) => r.name == stored,
+      orElse: () => HistoryRetention.forever,
+    );
+  }
+
+  /// Change la durée ; les vérifications plus anciennes sont effacées.
+  Future<void> select(HistoryRetention retention) async {
+    state = retention;
+    await ref
+        .read(sharedPreferencesProvider)
+        .setString(storageKey, retention.name);
+  }
+}
+
+/// Horloge de la durée de conservation ; remplacée dans les tests.
+final Provider<DateTime Function()> historyClockProvider = Provider(
+  (ref) => DateTime.now,
+);
+
 /// Accès au stockage ; remplacé dans les tests.
 final Provider<HistoryBackend> historyBackendProvider = Provider(
   (ref) => SqfliteHistoryBackend(),
@@ -85,8 +142,18 @@ class HistoryController extends AsyncNotifier<List<HistoryEntry>> {
     // Tant que rien n'a été enregistré, aucun fichier n'est créé.
     if (!await backend.exists()) return const [];
     final store = await backend.open();
+    await _prune(store, ref.watch(historyRetentionProvider));
     _stamp = await store.stamp();
     return await store.entries();
+  }
+
+  /// Efface les vérifications plus anciennes que la durée choisie.
+  Future<void> _prune(HistoryStore store, HistoryRetention retention) async {
+    final cutoff = retention.cutoff(ref.read(historyClockProvider)());
+    if (cutoff == null) return;
+    for (final entry in await store.entries()) {
+      if (entry.analyzedAt.isBefore(cutoff)) await store.delete(entry.id);
+    }
   }
 
   Future<void> _reloadIfChanged() async {
@@ -99,6 +166,7 @@ class HistoryController extends AsyncNotifier<List<HistoryEntry>> {
   Future<void> _change(Future<void> Function(HistoryStore store) action) async {
     final store = await _backend.open();
     await action(store);
+    await _prune(store, ref.read(historyRetentionProvider));
     _stamp = await store.stamp();
     state = AsyncData(await store.entries());
   }
