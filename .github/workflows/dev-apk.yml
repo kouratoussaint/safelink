@@ -85,9 +85,10 @@ jobs:
           # Clé d'API Google (Safe Browsing, photo des pages). Absente : ces
           # services sont simplement désactivés dans l'APK (ADR 0011).
           SAFELINK_GOOGLE_API_KEY: ${{ secrets.SAFELINK_GOOGLE_API_KEY }}
-          # Adresse du relais « Avis de l'IA » (ADR 0028), variable du dépôt
-          # (pas un secret). Absente : pas d'avis de l'IA dans l'APK.
-          SAFELINK_AI_URL: ${{ vars.SAFELINK_AI_URL }}
+          # Adresse du relais « Audit approfondi » (ADR 0028) : variable du
+          # dépôt, sinon secret du même nom, sinon le relais FasoSoft (adresse
+          # publique, pas un secret).
+          SAFELINK_AI_URL: ${{ vars.SAFELINK_AI_URL || secrets.SAFELINK_AI_URL || 'https://safelink-ia.fasosoft.workers.dev/v1/avis' }}
         run: |
           flutter pub get --enforce-lockfile
           flutter build apk --release --split-per-abi \
@@ -213,6 +214,7 @@ jobs:
             else
               echo "- Services Google (Safe Browsing, photo des pages) : désactivés, secret \`SAFELINK_GOOGLE_API_KEY\` absent."
             fi
+            echo "- Audit approfondi (IA Gemma sur Cloudflare) : activé, relais \`safelink-ia\`."
             echo "- Empreintes des fichiers : \`SHA256SUMS.txt\`."
           } > notes.md
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

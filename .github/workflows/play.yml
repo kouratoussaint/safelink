@@ -91,9 +91,10 @@ jobs:
         env:
           SAFELINK_STORE: play
           SAFELINK_GOOGLE_API_KEY: ${{ secrets.SAFELINK_GOOGLE_API_KEY }}
-          # Adresse du relais « Avis de l'IA » (ADR 0028), variable du dépôt
-          # (pas un secret). Absente : pas d'avis de l'IA dans l'APK.
-          SAFELINK_AI_URL: ${{ vars.SAFELINK_AI_URL }}
+          # Adresse du relais « Audit approfondi » (ADR 0028) : variable du
+          # dépôt, sinon secret du même nom, sinon le relais FasoSoft (adresse
+          # publique, pas un secret).
+          SAFELINK_AI_URL: ${{ vars.SAFELINK_AI_URL || secrets.SAFELINK_AI_URL || 'https://safelink-ia.fasosoft.workers.dev/v1/avis' }}
         run: |
           flutter pub get --enforce-lockfile
           # Numéro de build croissant : le Play Store refuse un numéro déjà
