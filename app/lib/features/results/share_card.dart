@@ -439,6 +439,10 @@ abstract interface class OutgoingSharePlatform {
   /// menu n'a pas pu s'ouvrir.
   Future<bool> shareImage(Uint8List png, String title);
 
+  /// Ouvre le menu de partage avec le texte [text] (invitation à installer
+  /// SafeLink) ; `false` si le menu n'a pas pu s'ouvrir.
+  Future<bool> shareText(String text, String title);
+
   /// Ouvre dans le navigateur l'une des pages officielles de signalement ;
   /// `false` si la page n'est pas autorisée ou n'a pas pu s'ouvrir.
   Future<bool> openOfficial(Uri page);
@@ -467,6 +471,21 @@ final class PlatformOutgoingShare implements OutgoingSharePlatform {
     try {
       return await _channel.invokeMethod<bool>('shareImage', {
             'png': png,
+            'title': title,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> shareText(String text, String title) async {
+    try {
+      return await _channel.invokeMethod<bool>('shareText', {
+            'text': text,
             'title': title,
           }) ??
           false;

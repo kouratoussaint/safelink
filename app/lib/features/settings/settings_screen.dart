@@ -17,6 +17,7 @@ import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_dialogs.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
+import 'package:safelink/features/share/invite.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 import 'package:safelink/features/tips/scam_notifications.dart';
 import 'package:safelink/features/update/update_controller.dart';
@@ -170,6 +171,7 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: l10n.settingsAboutSubtitle,
                   onTap: () => context.go(AppRoutes.about),
                 ),
+                const InviteRow(),
                 // Version du Play Store : il la met à jour lui-même.
                 if (!ref.watch(installedBuildProvider).fromPlayStore)
                   const _UpdateRow(),

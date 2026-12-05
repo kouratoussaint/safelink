@@ -167,6 +167,20 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                "shareText" -> {
+                    val text = call.argument<String>("text") ?: ""
+                    val title = call.argument<String>("title") ?: ""
+                    if (text.isBlank()) {
+                        result.success(false)
+                    } else {
+                        try {
+                            OutgoingShare.shareText(this, text, title)
+                            result.success(true)
+                        } catch (e: RuntimeException) {
+                            result.success(false)
+                        }
+                    }
+                }
                 "openOfficial" -> {
                     val url = call.argument<String>("url") ?: ""
                     try {

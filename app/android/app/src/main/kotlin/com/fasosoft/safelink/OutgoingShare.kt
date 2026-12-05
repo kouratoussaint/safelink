@@ -43,6 +43,22 @@ internal object OutgoingShare {
         activity.startActivity(chooser)
     }
 
+    /**
+     * Ouvre le menu de partage avec un texte (invitation à installer
+     * SafeLink) ; SafeLink est retiré de la liste.
+     */
+    fun shareText(activity: Activity, text: String, title: String) {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        val chooser = Intent.createChooser(send, title)
+            .putExtra(
+                Intent.EXTRA_EXCLUDE_COMPONENTS,
+                arrayOf(ComponentName(activity, MainActivity::class.java)),
+            )
+        activity.startActivity(chooser)
+    }
+
     /** Pages autorisées : nom du site → chemin. */
     private val OFFICIAL_PAGES = mapOf(
         "www.google.com" to "/safebrowsing/report_phish/",

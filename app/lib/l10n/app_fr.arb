@@ -826,7 +826,7 @@
   "privacyIntro": "Pas de compte, pas de publicité, pas de pistage. Voici exactement ce que deviennent vos données.",
   "privacyPhoneTitle": "Reste sur votre téléphone",
   "privacyPhone1": "Le texte de vos messages : jamais envoyé",
-  "privacyPhone2": "L’historique, chiffré, si vous l’activez",
+  "privacyPhone2": "L’historique, chiffré, si vous l’activez, et le bilan du mois (des nombres seulement)",
   "privacyPhone1Ai": "Le texte de vos messages : envoyé seulement pour l’audit approfondi par l’IA, numéros et codes masqués (voir plus bas)",
   "privacySentTitleAi": "Envoyé pour vérifier",
   "privacySentAi": "Cloudflare, pour l’IA SafeLink : le message ou le lien vérifié (numéros, codes et valeurs privées masqués), ou le nom, l’origine et les autorisations de l’appli vérifiée, pour l’audit approfondi. Traité puis effacé, jamais utilisé pour entraîner une IA",
@@ -840,7 +840,7 @@
   "aiAdviceTitle": "Ce qu’elle conseille",
   "aiFootnote": "Audit fait par une intelligence artificielle : elle peut se tromper. Ne suivez jamais un conseil qui vous demande de payer ou de donner un code.",
   "aiNoticeTitle": "Un deuxième avis par une IA",
-  "aiNoticeBody": "Pour mieux expliquer le résultat, SafeLink peut demander l’avis de l’IA SafeLink. Le message ou le lien (numéros et codes masqués), ou la description de l’appli (nom, origine, autorisations), est envoyé à notre prestataire Cloudflare. Il n’est ni gardé, ni utilisé pour entraîner l’IA. Appuyez sur « Audit approfondi » pour le lancer ; vous pouvez l’arrêter dans Paramètres.",
+  "aiNoticeBody": "Pour mieux expliquer le résultat, SafeLink peut demander l’avis de l’IA SafeLink. Le message ou le lien (numéros et codes masqués), ou la description de l’appli (nom, origine, autorisations), est envoyé à notre prestataire Cloudflare. Il n’est ni gardé, ni utilisé pour entraîner l’IA. Appuyez sur « Audit approfondi » pour le lancer ; vous pouvez l’arrêter dans Paramètres.",
   "aiNoticeAccept": "Audit approfondi",
   "aiNoticeRefuse": "Non merci",
   "settingsAiSwitch": "Audit approfondi",
@@ -1300,7 +1300,7 @@
   "@appsScanAgain": {"description": "Relancer la vérification."},
   "appsSigOfficialCopy": "Copie d’une appli officielle",
   "@appsSigOfficialCopy": {"description": "Pictogramme : identifiant officiel installé hors magasin."},
-  "privacyPhoneApps": "La liste de vos applis, lue seulement quand vous lancez « Vérifier mes applis », jamais envoyée ; si l’historique est activé, le dernier rapport est gardé chiffré sur le téléphone",
+  "privacyPhoneApps": "La liste de vos applis, lue seulement quand vous lancez « Vérifier mes applis », jamais envoyée ; si l’historique est activé, le dernier rapport est gardé chiffré sur le téléphone",
   "@privacyPhoneApps": {"description": "Confidentialité : applis installées."},
   "apkTitle": "Fichier APK",
   "apkRunning": "Examen du fichier…",
@@ -1335,8 +1335,8 @@
   "verdictCautionApk": "Aucun pouvoir dangereux relevé",
   "subtitleCautionApk": "Un fichier reçu reste moins fiable qu’une appli du Play Store.",
   "simpleCautionApk": "Aucun pouvoir dangereux trouvé. Installez-la seulement si vous savez d’où elle vient.",
-  "verdictOfficialSafeLinkApk": "Appli officielle SafeLink : signature vérifiée",
-  "subtitleOfficialSafeLinkApk": "Signée par FasoSoft, l’éditeur de SafeLink. Ses autorisations servent à la bulle, à « Mes applis » et aux mises à jour.",
+  "verdictOfficialSafeLinkApk": "Appli officielle SafeLink : signature vérifiée",
+  "subtitleOfficialSafeLinkApk": "Signée par FasoSoft, l’éditeur de SafeLink. Ses autorisations servent à la bulle, à « Mes applis » et aux mises à jour.",
   "simpleOfficialSafeLinkApk": "C’est la vraie appli SafeLink, signée par FasoSoft.",
   "sigApkSafeLinkOfficial": "Appli officielle SafeLink",
   "actApkKeepSafeLink": "Vous pouvez la garder",
@@ -1482,5 +1482,52 @@
   "problemBody": "Version de SafeLink : {version}\nAndroid : {android}\nDepuis : {place}\n\nCe qui s’est passé :\n",
   "@problemBody": {"placeholders": {"version": {"type": "String"}, "android": {"type": "String"}, "place": {"type": "String"}}},
   "problemPlaceSettings": "Paramètres",
-  "problemPlaceAnalysisError": "analyse qui n’a pas abouti"
+  "problemPlaceAnalysisError": "analyse qui n’a pas abouti",
+  "inviteTitle": "Faire connaître SafeLink",
+  "inviteSubtitle": "Envoyez SafeLink à un proche",
+  "inviteMessage": "J’utilise SafeLink pour repérer les arnaques avant de cliquer : faux messages d’Orange Money, de Moov Money ou de Wave, liens piégés, fausses applis. C’est gratuit et sans publicité. Installez-le depuis le Play Store : {link}",
+  "@inviteMessage": {
+    "placeholders": {
+      "link": {"type": "String"}
+    }
+  },
+  "inviteFailed": "Le partage n’a pas pu s’ouvrir.",
+  "inviteCardTitle": "Aidez vos proches à repérer les arnaques",
+  "inviteCardBody": "Parents, amis, collègues : envoyez-leur SafeLink par WhatsApp ou SMS. C’est gratuit.",
+  "inviteButton": "Envoyer SafeLink",
+  "statsTitle": "Votre bilan de {month}",
+  "@statsTitle": {
+    "placeholders": {
+      "month": {"type": "String"}
+    }
+  },
+  "statsChecks": "{count, plural, =1{vérification} other{vérifications}}",
+  "@statsChecks": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "statsScams": "{count, plural, =1{arnaque repérée} other{arnaques repérées}}",
+  "@statsScams": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "statsWatch": "à surveiller",
+  "statsWellDone": "Bravo : vous avez vérifié avant de tomber dans le piège.",
+  "statsLastMonth": "Mois dernier : {checks, plural, =1{1 vérification} other{{checks} vérifications}}, {scams, plural, =0{aucune arnaque repérée} =1{1 arnaque repérée} other{{scams} arnaques repérées}}.",
+  "@statsLastMonth": {
+    "placeholders": {
+      "checks": {"type": "int"},
+      "scams": {"type": "int"}
+    }
+  },
+  "statsNote": "Seulement des nombres, comptés sur ce téléphone : ni lien, ni message, ni nom d’appli.",
+  "homeStats": "Ce mois-ci : {checks, plural, =1{1 vérification} other{{checks} vérifications}}, {scams, plural, =0{aucune arnaque} =1{1 arnaque repérée} other{{scams} arnaques repérées}}",
+  "@homeStats": {
+    "placeholders": {
+      "checks": {"type": "int"},
+      "scams": {"type": "int"}
+    }
+  }
 }

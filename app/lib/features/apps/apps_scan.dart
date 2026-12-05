@@ -8,6 +8,7 @@ import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_entry.dart';
 import 'package:safelink/features/history/history_store.dart';
+import 'package:safelink/features/history/monthly_stats.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 // « Mes applis » (ADR 0024) : Android liste les applis installées
@@ -378,6 +379,13 @@ class AppsScanController extends Notifier<AsyncValue<AppsScan>?> {
       );
     });
     state = result;
+    if (result case AsyncData(:final value)) {
+      await countCheck(
+        ref,
+        'apps:${value.report.scannedAt.toIso8601String()}',
+        value.report.worst.level,
+      );
+    }
     if (result case AsyncData(:final value)
         when ref.read(historyChoiceProvider) == HistoryChoice.enabled) {
       await _save(value);

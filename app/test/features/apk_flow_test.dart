@@ -204,7 +204,7 @@ void main() {
     await tester.tap(find.text('Choisir le fichier APK'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Appli officielle SafeLink : signature vérifiée'),
+      find.text('Appli officielle SafeLink$_nbsp: signature vérifiée'),
       findsOneWidget,
     );
     expect(find.text('Hors du Play Store'), findsNothing);

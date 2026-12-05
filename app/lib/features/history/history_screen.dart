@@ -10,6 +10,7 @@ import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_dialogs.dart';
 import 'package:safelink/features/history/history_entry.dart';
 import 'package:safelink/features/history/history_presentation.dart';
+import 'package:safelink/features/history/monthly_stats_card.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -87,6 +88,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final now = DateTime.now();
     final shown = _filter.apply(entries, now);
     final rows = <Widget>[
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: MonthlyStatsCard(),
+      ),
       if (choice != HistoryChoice.enabled)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -395,6 +400,7 @@ class _EmptyState extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const MonthlyStatsCard(),
           LayoutBuilder(
             builder: (context, constraints) => Center(
               child: Illustration(
