@@ -17,6 +17,7 @@ final class VerdictPresentation {
     required this.icon,
     required this.level,
     this.simple = '',
+    this.technicalInHero = true,
   });
 
   /// Présentation du verdict d'un lien.
@@ -198,6 +199,7 @@ final class VerdictPresentation {
         subtitle: l10n.combinedBody,
         icon: iconOf(level),
         level: level,
+        technicalInHero: false,
         simple: switch (level) {
           RiskLevel.danger => l10n.simpleCombinedDanger,
           RiskLevel.attention => l10n.simpleCombinedAttention,
@@ -221,6 +223,11 @@ final class VerdictPresentation {
 
   /// Phrase courte en mots simples, affichée hors du mode expert.
   final String simple;
+
+  /// Faux si [subtitle] décrit la méthode (synthèse d'un message et de ses
+  /// liens) plutôt que le verdict : il n'est alors pas montré sous le
+  /// verdict, même en mode expert.
+  final bool technicalInHero;
 
   /// Mot d'alerte, très court, affiché en grand.
   static String heroWord(AppLocalizations l10n, RiskLevel level) =>

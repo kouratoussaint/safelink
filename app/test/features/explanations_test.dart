@@ -216,6 +216,7 @@ void main() {
       await flow.enterText(tester, 'https://lefaso.net/');
       await flow.analyze(tester, 'Vérifier');
 
+      await flow.scrollTo(tester, find.text('Site web'));
       expect(find.text('Site web'), findsOneWidget);
       expect(find.text('Ce lien mène au site lefaso.net.'), findsOneWidget);
       handle.dispose();

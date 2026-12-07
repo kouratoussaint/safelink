@@ -306,7 +306,12 @@ void main() {
       await enterText(tester, scamMessage);
       await analyze(tester, 'Vérifier');
 
-      expect(find.text('Synthèse : Danger'), findsOneWidget);
+      expect(
+        find.text('Ce message ou son lien est dangereux. Ne répondez pas.'),
+        findsOneWidget,
+      );
+      // Synthèse du message et de ses liens : pas de texte sur la méthode.
+      expect(find.textContaining('Niveau le plus sévère'), findsNothing);
       await scrollTo(tester, find.text('Forts indices d’arnaque'));
       expect(find.text('Forts indices d’arnaque'), findsOneWidget);
       expect(find.text('Indices dans le texte'), findsOneWidget);
