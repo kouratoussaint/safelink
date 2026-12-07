@@ -26,7 +26,7 @@ dependencies:
   go_router: ^18.1.4
   http2: ^3.2.0
   intl: any
-  material_ui: ^1.11.1
+  material_ui: ^1.12.0
   package_info_plus: ^10.2.2
   path: ^1.9.1
   safelink_engine:
