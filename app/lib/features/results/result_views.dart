@@ -22,6 +22,7 @@ import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/report.dart';
 import 'package:safelink/features/results/result_summary.dart';
 import 'package:safelink/features/results/result_widgets.dart';
+import 'package:safelink/features/results/sentence_readings.dart';
 import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/results/verdict_hero.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
@@ -295,6 +296,7 @@ class MessageResultView extends ConsumerWidget {
     this.header = const [],
     this.afterVerdict = const [],
     this.footer = const [],
+    this.showSentences = true,
     super.key,
   });
 
@@ -306,6 +308,10 @@ class MessageResultView extends ConsumerWidget {
 
   /// Éléments ajoutés juste sous le verdict (capture annotée).
   final List<Widget> afterVerdict;
+
+  /// Montre « Phrase par phrase ». Faux quand la capture annotée encadre
+  /// déjà les phrases, avec leur sens en légende.
+  final bool showSentences;
 
   final CombinedResult result;
 
@@ -346,6 +352,7 @@ class MessageResultView extends ConsumerWidget {
         ],
       ),
     ];
+    final sentences = visibleReadings(message);
     final extraction = message.extraction;
     final contents = extraction == null
         ? const <ContentLine>[]
@@ -369,6 +376,8 @@ class MessageResultView extends ConsumerWidget {
       ),
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
       ...afterVerdict,
+      if (showSentences && sentences.isNotEmpty)
+        SentenceReadingsSection(readings: sentences),
       if (extraction != null &&
           message.verdict != MessageVerdict.invalidMessage)
         MessageContentsCard(extraction: extraction),

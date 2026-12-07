@@ -68,7 +68,7 @@ void main() {
     await scanner.read('tel:*144*2*1*70123456*5000%23');
     await tester.pumpAndSettle();
     expect(find.byType(MessageResultView), findsOneWidget);
-    await flow.scrollTo(tester, find.textContaining('*144*2*1'));
+    await flow.scrollTo(tester, find.textContaining('*144*2*1').last);
   });
 
   testWidgets('plusieurs liens : choix, titre « QR code lu »', (tester) async {

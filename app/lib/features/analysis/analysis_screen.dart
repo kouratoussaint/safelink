@@ -85,6 +85,7 @@ class AnalysisScreen extends ConsumerWidget {
                 if (request.capture != null)
                   CaptureResultCard(request: request, outcome: value),
               ],
+              showSentences: request.capture?.layout == null,
               footer: [
                 AiAdviceCard(request: request),
                 HistoryPanel(request: request),

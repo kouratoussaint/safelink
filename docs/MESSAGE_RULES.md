@@ -1,7 +1,7 @@
 # Règles d'analyse des messages
 
-Règles `message-1.3.0`, dictionnaires `fr-1.1.0` (`MessageDictionary.french`)
-et `en-1.1.0` (`MessageDictionary.english`), moteur `safelink_engine`, plan de
+Règles `message-1.4.0`, dictionnaires `fr-1.2.0` (`MessageDictionary.french`)
+et `en-1.2.0` (`MessageDictionary.english`), moteur `safelink_engine`, plan de
 numérotation `bf-2023-05-04`. Tout se passe sur l'appareil : SafeLink ne lit jamais
 les SMS, notifications ou conversations ; il n'analyse que le texte collé,
 saisi ou partagé volontairement.
@@ -42,7 +42,9 @@ Un indice relevé seulement dans un passage cité descend au niveau faible.
 | `MSG_MISTAKEN_TRANSFER` | forte | Variante locale | Transfert « par erreur » avec demande de le renvoyer (moyenne sans demande) |
 | `MSG_USSD_TRANSFER` | forte | Variante locale | Instruction de composer un code USSD contenant un numéro ou un montant (moyenne sans instruction). `*144#` seul n'est pas un indice |
 | `MSG_FAKE_ALERT` | forte | Fausse alerte | Le message affirme que le téléphone est piraté ou infecté (« votre Android a été piraté », « nous avons détecté 3 virus ») et ordonne de le « nettoyer » tout de suite : supprimer les virus, installer un antivirus, appeler un « support » (moyenne sans cet ordre). Une mise en garde (« méfiez-vous des fausses alertes ») ne compte pas ; « Attention ! » en tête de l'alerte n'en fait pas une mise en garde |
+| `MSG_FAKE_RELATIVE` | forte | Faux proche | Une personne qui dit avoir changé de numéro ou de téléphone (ou écrire avec le téléphone d'un ami) demande de l'argent : « c'est moi, j'ai changé de numéro… aide-moi avec 15 000 F » |
 | `MSG_PAYMENT_REQUEST` | moyenne | Paiement ou frais anticipés | Payer ou envoyer de l'argent avec des frais (dossier, déblocage, taxe, amende, caution…), un but (recevoir, débloquer, éviter…), un numéro destinataire ou une menace. Une facture, un reçu ou « sans frais » ne comptent pas |
+| `MSG_MONEY_ASK` | faible | Faux proche | Demande d'argent familière (« aide-moi avec », « envoie-moi », « prête-moi », « fais un dépôt sur ce numéro ») dans une phrase qui parle d'argent ou d'une somme ; moyenne si le message raconte une difficulté |
 | `MSG_PRIZE` | moyenne | Gain ou cadeau | « vous avez gagné » suivi d'un objet ou d'une somme, gagnant, tirage au sort, loterie, « doublez votre argent », somme « en attente »… |
 | `MSG_ACCOUNT_THREAT` | moyenne | Menace de blocage | Compte, carte, ligne ou SIM qui « sera suspendu », « bloqué »… |
 | `MSG_OFF_CHANNEL` | moyenne | Sortie du canal officiel | Inviter à écrire ou appeler sur WhatsApp, Telegram, en privé… |
@@ -52,11 +54,31 @@ Un indice relevé seulement dans un passage cité descend au niveau faible.
 | `MSG_IMPERSONATION` | faible | Usurpation déclarée | Service client, « votre banque », agent, administration, marque citée. Le nom cité n'est jamais tenu pour authentifié |
 | `MSG_CALL_NUMBER` | faible | Sortie du canal officiel | Inviter à appeler ou contacter un numéro écrit dans le message |
 | `MSG_LINK_ACTION` | faible | Lien trompeur | Demander d'agir sur un lien : cliquer, confirmer, réactiver, payer… |
+| `MSG_NEW_NUMBER` | faible | Faux proche | « j'ai changé de numéro », « mon nouveau numéro », « mon téléphone est gâté », « je t'écris avec le numéro d'un ami » |
+| `MSG_DISTRESS` | faible | Faux proche | Récit d'une difficulté (« je suis à l'hôpital », « j'ai eu un accident », « je suis bloqué ») ; relevé seulement si le message demande de l'argent |
 | `MSG_URGENCY` | faible | Urgence ou pression | « urgent », « dernier délai », « sous 24 h », « aujourd'hui seulement »… |
 | `MSG_DEFANGED_LINK` | information | Lien trompeur | Lien écrit sous forme déguisée ; il est analysé sous sa forme réelle |
 
 Les liens repérés sont aussi analysés un par un selon
 [URL_RULES.md](URL_RULES.md).
+
+Menace (`MSG_ACCOUNT_THREAT`) : aussi un bien « vendu », « saisi »,
+« détruit » ou « confisqué » faute de paiement (« sinon elle sera vendue aux
+enchères »).
+
+## Lecture phrase par phrase
+
+Depuis `message-1.4.0`, le résultat donne aussi la lecture de chaque phrase
+qui porte un indice (`MessageAnalysisResult.readings`, `MessageReader`) : la
+phrase entière, ses sens (`SentenceMeaning`, du plus grave au plus léger),
+sa gravité et les passages précis. Le sens d'une demande d'argent dépend du
+reste du message : faux proche si la personne dit avoir changé de numéro,
+frais à l'avance s'il y a un gain (ou des frais à payer pour recevoir ou
+débloquer), paiement sous la menace si la phrase menace, demande d'argent
+pour une difficulté si le message en raconte une. Quand le paiement fait un
+message à haut risque (gain, organisme, urgence ou menace), sa phrase est
+la plus grave. L'application encadre la phrase entière sur la capture et
+dit son sens en mots simples (« Ici, on vous demande de l'argent… »).
 
 ## Numéros de téléphone
 

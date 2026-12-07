@@ -6,6 +6,19 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Lecture phrase par phrase et faux proche
+
+- Le moteur lit chaque phrase qui pose problème et dit ce qu'elle fait, en
+  tenant compte de tout le message : « Ici, une personne qui dit être un
+  proche, avec un autre numéro, vous demande de l'argent… ». Section
+  « Phrase par phrase » sous le verdict ; sur une capture, la phrase entière
+  est encadrée, avec son sens en légende.
+- Nouvelle famille d'indices « faux proche » : changement de numéro ou
+  téléphone emprunté, récit d'une difficulté, demandes d'argent familières
+  (« aide-moi avec 15 000 F », « fais un dépôt sur ce numéro ») ; un bien
+  « vendu aux enchères » faute de paiement compte comme une menace.
+  Règles `message-1.4.0`, dictionnaires `fr-1.2.0` et `en-1.2.0`.
+
 ### Modifié — Verdict clair sous le mot d'alerte
 
 - Le résultat montre toujours un verdict clair sous « Attention ! » ou

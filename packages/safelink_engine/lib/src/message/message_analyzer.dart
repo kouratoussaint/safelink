@@ -6,6 +6,7 @@ import 'package:safelink_engine/src/common/verdicts.dart';
 import 'package:safelink_engine/src/message/message_dictionary.dart';
 import 'package:safelink_engine/src/message/message_extraction.dart';
 import 'package:safelink_engine/src/message/message_grammar.dart';
+import 'package:safelink_engine/src/message/message_reading.dart';
 import 'package:safelink_engine/src/message/message_rules.dart';
 import 'package:safelink_engine/src/message/message_text.dart';
 
@@ -22,7 +23,9 @@ final class MessageAnalysisResult extends AnalysisResult {
     required super.analyzedAt,
     required super.rulesVersion,
     this.extraction,
+    List<SentenceReading> readings = const [],
   }) : findings = List.unmodifiable(findings),
+       readings = List.unmodifiable(readings),
        super(
          contentType: ContentType.message,
          signals: [for (final f in findings) f.signal],
@@ -38,6 +41,10 @@ final class MessageAnalysisResult extends AnalysisResult {
 
   /// Indices, avec les passages à surligner.
   final List<MessageFinding> findings;
+
+  /// Phrases qui portent un indice, avec ce qu'elles font (« on vous
+  /// demande de l'argent… »), dans l'ordre du texte.
+  final List<SentenceReading> readings;
 
   /// Liens, numéros, codes USSD et montants repérés ; absent si le message
   /// n'a pas pu être analysé.
@@ -186,7 +193,7 @@ final class MessageAnalyzer
   static const defaultMaxLength = 10000;
 
   /// Version des règles d'analyse des messages.
-  static const rulesVersion = 'message-1.3.0';
+  static const rulesVersion = 'message-1.4.0';
 
   /// Taille maximale acceptée, en caractères.
   final int maxLength;
@@ -261,6 +268,7 @@ final class MessageAnalyzer
       verdict: verdict,
       confidence: confidence,
       findings: findings,
+      readings: MessageReader.read(prepared, extraction, findings),
       extraction: extraction,
       limitations: _limitations(language, extraction),
       recommendedActions: recommendedActionsFor(verdict, findings),
@@ -374,6 +382,13 @@ final class MessageAnalyzer
               'n’appelez aucun « support ». Pour vérifier votre téléphone, '
               'utilisez Play Protect dans le Play Store, ou « Mes applis » '
               'dans SafeLink.',
+        ),
+      if (categories.contains(MessageSignalCategory.fakeRelative))
+        action(
+          'CALL_USUAL_NUMBER',
+          'Avant d’envoyer de l’argent, appelez la personne sur le numéro '
+              'que vous connaissez déjà, ou demandez à un proche commun. Ne '
+              'rappelez pas le numéro du message.',
         ),
       if (categories.contains(MessageSignalCategory.payment) ||
           categories.contains(MessageSignalCategory.prize))

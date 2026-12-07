@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/results/sentence_readings.dart';
+import 'package:safelink/l10n/generated/app_localizations.dart';
 
 import '../helpers/pump_app.dart';
 
@@ -338,6 +340,44 @@ void main() {
       await pressBack(tester);
       await tester.pumpAndSettle();
       expect(appBarTitle('Résultat de l’analyse'), findsOneWidget);
+    });
+
+    testWidgets('phrase par phrase : chaque phrase et son sens', (
+      tester,
+    ) async {
+      await pumpSafeLinkApp(tester);
+      await enterText(
+        tester,
+        'Bonsoir maman, mon téléphone est gâté, je t’écris avec le numéro '
+        'd’un ami. Fais un dépôt de 10 000 F sur ce numéro stp, c’est '
+        'urgent.',
+      );
+      await analyze(tester, 'Vérifier');
+      await scrollTo(tester, find.text('Phrase par phrase'));
+      final l10n = lookupAppLocalizations(const Locale('fr'));
+      await scrollTo(tester, find.text(l10n.sentenceMeaningFakeRelative));
+      expect(
+        find.descendant(
+          of: find.byType(SentenceReadingCard),
+          matching: find.textContaining(RegExp(r'Fais un dépôt de 10\s000\sF')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.sentencesAlso(l10n.sigUrgency)), findsOneWidget);
+      await scrollTo(tester, find.text(l10n.sentenceMeaningNewNumber));
+    });
+
+    testWidgets('mise en garde citée : pas de phrase mise en cause', (
+      tester,
+    ) async {
+      await pumpSafeLinkApp(tester);
+      await enterText(
+        tester,
+        'Prudence : des escrocs écrivent "Envoyez-moi votre code secret". '
+        'Ne répondez jamais.',
+      );
+      await analyze(tester, 'Vérifier');
+      expect(find.text('Phrase par phrase'), findsNothing);
     });
 
     testWidgets('message ordinaire : prudence maintenue', (tester) async {

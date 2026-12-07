@@ -41,6 +41,10 @@ enum MessageSignalCategory {
   /// Fausse alerte : téléphone « piraté » ou « infecté », à « nettoyer »
   /// tout de suite.
   fakeAlert,
+
+  /// Variante locale : faux proche. Une personne qui dirait avoir changé
+  /// de numéro, ou raconte une difficulté, demande de l'argent.
+  fakeRelative,
 }
 
 /// Expression du dictionnaire : motif sur le texte replié (minuscules,
@@ -93,6 +97,9 @@ final class MessageDictionary {
     required this.linkActionVerbs,
     this.infectionClaims = const [],
     this.cleanupActions = const [],
+    this.numberChanges = const [],
+    this.distressStories = const [],
+    this.moneyAsks = const [],
     MessageGrammar? grammar,
   }) : grammar = grammar ?? MessageGrammar.french;
 
@@ -171,9 +178,23 @@ final class MessageDictionary {
   /// appeler un « support ».
   final List<PhrasePattern> cleanupActions;
 
+  /// La personne dirait avoir changé de numéro ou de téléphone, ou écrire
+  /// depuis le téléphone d'un autre : « j'ai changé de numéro », « je
+  /// t'écris avec le numéro d'un ami ».
+  final List<PhrasePattern> numberChanges;
+
+  /// Récit d'une difficulté à la première personne : « je suis à
+  /// l'hôpital », « j'ai eu un accident », « je suis bloqué ».
+  final List<PhrasePattern> distressStories;
+
+  /// Demandes d'argent familières, entre proches : « aide-moi avec 15 000 »,
+  /// « fais un dépôt sur ce numéro », « prête-moi 5 000 ». Elles ne comptent
+  /// que si la phrase parle d'argent (somme, « argent », « dépôt »…).
+  final List<PhrasePattern> moneyAsks;
+
   /// Dictionnaire français du MVP.
   static final MessageDictionary french = MessageDictionary(
-    version: 'fr-1.1.0',
+    version: 'fr-1.2.0',
     transmissionVerbs:
         r'(?:r?envoi\w*|r?envoy\w*|communiqu\w*|donn\w*|transmet\w*|'
         r'transmis|partag\w*|dict\w*|indiqu\w*|fourni\w*|remet\w*|'
@@ -299,6 +320,13 @@ final class MessageDictionary {
       PhrasePattern(
         'warning',
         '(?<![a-z])dernier (?:avertissement|rappel)(?![a-z])',
+      ),
+      PhrasePattern(
+        'goods_lost',
+        '(?<![a-z])(?:sinon|faute de (?:paiement|quoi)|a defaut|passe ce '
+            r'delai)(?![a-z])[^.!?\n]{0,40}?(?<![a-z])(?:sera|seront|va etre|'
+            'vont etre) (?:vendu|saisi|detruit|confisque|renvoye|retourne|'
+            'mis aux encheres)(?:es?|s)?(?![a-z])',
       ),
     ],
     infectionClaims: [
@@ -432,12 +460,88 @@ final class MessageDictionary {
         'connecte-toi|mettez a jour|verifiez|reactivez|suivez|'
         'rendez-vous|accedez|recuperez|reclamez|payez|inscrivez-vous|'
         'telechargez|installez|ouvrez|activez|completez|renseignez)',
+    numberChanges: [
+      PhrasePattern(
+        'changed_number',
+        "(?<![a-z])(?:j'?ai|je viens de|on m'a) (?:change|changer|perdu|"
+            'casse|vole|bloque)r? (?:de |mon |ma )?(?:numero|num|puce|'
+            'telephone|portable|tel|phone|carte sim|sim)(?![a-z])',
+      ),
+      PhrasePattern(
+        'new_number',
+        '(?<![a-z])(?:mon|ma|c.est|voici) (?:nouveau|nouvelle|new) '
+            '(?:numero|num|puce|contact|telephone)(?![a-z])',
+      ),
+      PhrasePattern(
+        'borrowed_phone',
+        '(?<![a-z])(?:numero|num|telephone|portable|phone|tel|puce) '
+            "(?:d'un|d'une|de mon|de ma|de) (?:ami|amie|pote|frere|soeur|"
+            "collegue|voisin|voisine|camarade|quelqu'un|emprunt|"
+            'infirmier|infirmiere|docteur|medecin|policier)(?![a-z])',
+      ),
+      PhrasePattern(
+        'broken_phone',
+        '(?<![a-z])(?:mon|ma) (?:telephone|portable|phone|tel|puce|ecran) '
+            "(?:est |a |s'est |s est )?(?:ete )?(?:gate|gates|casse|"
+            'tombe en panne|en panne|perdu|vole|bloque|endommage|'
+            'mort|eteint)(?![a-z])',
+      ),
+    ],
+    distressStories: [
+      PhrasePattern(
+        'in_trouble',
+        "(?<![a-z])(?:je suis|suis|j'?ai ete|on est|nous sommes) "
+            "(?:a l'hopital|hospitalise|hospitalisee|malade|bloque|bloquee|"
+            'coince|coincee|arrete|arretee|en garde a vue|en prison|au '
+            'commissariat|en panne|en difficulte|dans (?:un |le )?probleme|'
+            'en danger|accidente|accidentee|agresse|agressee|'
+            'perdu|perdue|a la frontiere|a la douane)(?![a-z])',
+      ),
+      PhrasePattern(
+        'accident',
+        "(?<![a-z])(?:j'?ai|on a|nous avons) (?:eu|fait) (?:un |une )?"
+            '(?:accident|probleme|souci|panne|operation|urgence)(?![a-z])',
+      ),
+      PhrasePattern(
+        'need_help',
+        "(?<![a-z])(?:j'?ai besoin|aide[- ]moi|aidez[- ]moi|sauve[- ]moi|"
+            'sauvez[- ]moi|depanne[- ]moi|depannez[- ]moi)(?![a-z])',
+      ),
+    ],
+    moneyAsks: [
+      PhrasePattern(
+        'help_me_with',
+        '(?<![a-z])(?:aide|aidez|depanne|depannez|soutiens|soutenez)'
+            '[- ]moi (?:avec|de|par|en)(?![a-z])',
+      ),
+      PhrasePattern(
+        'lend_me',
+        '(?<![a-z])(?:prete|pretez|avance|avancez|envoie|envoyez|envoi|'
+            'donne|donnez|mets|mettez|transfere|transferez|recharge|'
+            'rechargez|fais|faites|fait|depose|deposez)[- ](?:moi|nous)'
+            '(?![a-z])',
+      ),
+      PhrasePattern(
+        'make_deposit',
+        '(?<![a-z])(?:fais|fait|faites|faire)(?: moi| nous)? (?:un |une |le |'
+            'mon |vite un )?(?:depot|transfert|envoi|retrait|versement|'
+            'recharge)(?![a-z])',
+      ),
+      PhrasePattern(
+        'to_this_number',
+        '(?<![a-z])(?:envoie|envoyez|envoi|depose|deposez|transfere|'
+            'transferez|verse|versez|mets|mettez|recharge|rechargez)'
+            r'(?![a-z])[^.!?\n]{0,40}?(?<![a-z])(?:sur|a|au|dans) (?:ce|cet|'
+            'mon|le|notre|son) (?:nouveau )?(?:numero|num|compte|puce)'
+            '(?![a-z])',
+      ),
+    ],
   );
 
   /// Dictionnaire anglais : arnaques aux codes, faux gains et héritages,
   /// offres d'emploi, placements en cryptomonnaie, colis bloqués.
   static final MessageDictionary english = MessageDictionary(
-    version: 'en-1.1.0',
+    version: 'en-1.2.0',
     grammar: MessageGrammar.english,
     // « send you » décrit l'envoi d'un code au destinataire, pas une
     // demande : « we will send you a code ».
@@ -736,5 +840,47 @@ final class MessageDictionary {
         'confirm|update|validate|reactivate|unlock|restore|claim|redeem|'
         'register|sign up|download|install|activate|complete|fill|go to|'
         'renew)',
+    numberChanges: [
+      PhrasePattern(
+        'changed_number',
+        "(?<![a-z])(?:i(?:'ve| have)? (?:changed|lost|broke|dropped)|i got "
+            'a new) (?:my )?(?:number|phone|sim|mobile)(?![a-z])',
+      ),
+      PhrasePattern(
+        'new_number',
+        "(?<![a-z])(?:my|this is my|it'?s my|its my) new "
+            '(?:number|phone|contact)(?![a-z])',
+      ),
+      PhrasePattern(
+        'borrowed_phone',
+        "(?<![a-z])(?:a friend'?s|someone'?s|my friend'?s) "
+            '(?:phone|number|mobile)(?![a-z])',
+      ),
+    ],
+    distressStories: [
+      PhrasePattern(
+        'in_trouble',
+        "(?<![a-z])(?:i'?m|i am|we are|we're) (?:in (?:the )?hospital|"
+            'stuck|stranded|arrested|in trouble|in jail|in danger|sick)'
+            '(?![a-z])',
+      ),
+      PhrasePattern(
+        'accident',
+        '(?<![a-z])(?:i|we) (?:had|have had|just had) an? '
+            '(?:accident|emergency|problem)(?![a-z])',
+      ),
+    ],
+    moneyAsks: [
+      PhrasePattern(
+        'send_me',
+        '(?<![a-z])(?:send|lend|loan|give|transfer|wire|top up|forward) '
+            '(?:me|us)(?![a-z])',
+      ),
+      PhrasePattern(
+        'can_you_send',
+        '(?<![a-z])(?:can|could|would) you (?:please )?(?:send|lend|'
+            'transfer|pay|help me with)(?![a-z])',
+      ),
+    ],
   );
 }
