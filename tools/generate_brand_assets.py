@@ -7,7 +7,9 @@ Produit, à partir de la géométrie définie ci-dessous :
 - docs/brand/safelink_icon.svg et safelink_mono.svg : icône complète et
   version monochrome, pour la documentation et les visuels ;
 - les icônes adaptatives Android (premier plan, monochrome) en VectorDrawable ;
-- les icônes PNG héritées (Android 7.x) de 48 à 192 px.
+- les icônes PNG héritées (Android 7.x) de 48 à 192 px ;
+- les icônes de l'appli macOS (16 à 1024 px) : carré arrondi de 824 px
+  sur une toile de 1 024 px, comme les icônes de macOS.
 
 Prérequis : Python 3 et `rsvg-convert` (paquet librsvg2-bin).
 Usage, depuis la racine du dépôt : python3 tools/generate_brand_assets.py
@@ -19,6 +21,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "app/android/app/src/main/res"
+MACOS_ICONS = ROOT / "app/macos/Runner/Assets.xcassets/AppIcon.appiconset"
 
 NAVY, TURQUOISE, LIGHT = "#081E33", "#00C2A8", "#D9FBF6"
 # Turquoise assombrie du thème clair (contraste 5,3:1 sur blanc).
@@ -171,6 +174,30 @@ def main() -> int:
         subprocess.run(
             ["rsvg-convert", "-w", str(size), "-h", str(size),
              str(icon_path), "-o", str(out)],
+            check=True,
+        )
+        print(f"écrit : {out.relative_to(ROOT)}")
+
+    # macOS : le carré arrondi occupe 824 px sur 1 024 (marges de 100 px),
+    # avec une ombre douce, comme les icônes du système.
+    mac_icon = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">\n'
+        f"{GENERATED}\n<title>SafeLink</title>\n"
+        '<defs><filter id="o" x="-10%" y="-10%" width="120%" height="130%">'
+        '<feDropShadow dx="0" dy="10" stdDeviation="12" flood-opacity="0.3"/>'
+        "</filter></defs>\n"
+        f'<rect x="100" y="100" width="824" height="824" rx="185" '
+        f'fill="{NAVY}" filter="url(#o)"/>\n'
+        '<g transform="translate(512 512) scale(10.1) translate(-54 -54.5)">'
+        f"{mark}</g>\n</svg>\n"
+    )
+    mac_icon_path = ROOT / "docs/brand/safelink_icon_macos.svg"
+    write(mac_icon_path, mac_icon)
+    for size in (16, 32, 64, 128, 256, 512, 1024):
+        out = MACOS_ICONS / f"app_icon_{size}.png"
+        subprocess.run(
+            ["rsvg-convert", "-w", str(size), "-h", str(size),
+             str(mac_icon_path), "-o", str(out)],
             check=True,
         )
         print(f"écrit : {out.relative_to(ROOT)}")

@@ -9,6 +9,7 @@ analyzer:
     - lib/l10n/generated/**
     - build/**
     - android/**
+    - macos/**
 
 linter:
   rules:

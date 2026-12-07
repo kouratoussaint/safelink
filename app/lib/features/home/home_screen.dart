@@ -8,6 +8,7 @@ import 'package:safelink/core/icons/duo_icon.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
+import 'package:safelink/core/platform/platform_features.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/brand_palette.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -162,6 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
       label: Text(l10n.homeAnalyze),
       onPressed: _canAnalyze ? _analyze : null,
     );
+    final features = PlatformFeatures.current();
     Widget quick(
       IconData icon,
       Color tint,
@@ -325,51 +327,69 @@ class _HomeScreenState extends State<HomeScreen> {
                   SectionTitle(l10n.homeQuickTitle),
                   TileGrid(
                     children: [
-                      quick(
-                        SafeIcons.qrCode,
-                        BrandPalette.accentBlue,
-                        l10n.homeQrTitle,
-                        l10n.homeQrSubtitle,
-                        () => context.push(AppRoutes.scanner),
-                      ),
-                      quick(
-                        SafeIcons.screenshot,
-                        BrandPalette.violet,
-                        l10n.homeCaptureTitle,
-                        l10n.homeCaptureSubtitle,
-                        () => context.go(AppRoutes.capture),
-                      ),
-                      quick(
-                        SafeIcons.android,
-                        BrandPalette.amber,
-                        l10n.homeApkTitle,
-                        l10n.homeApkSubtitle,
-                        () => context.go(AppRoutes.apk),
-                      ),
-                      quick(
-                        SafeIcons.share,
-                        BrandPalette.turquoise,
-                        l10n.homeShareRowTitle,
-                        l10n.homeShareRowSubtitle,
-                        () => context.go(AppRoutes.help),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  GroupedCard(
-                    children: [
-                      CardRow(
-                        leading: const PictoBadge(
-                          icon: SafeIcons.apps,
-                          color: BrandPalette.turquoise,
-                          size: 46,
+                      if (features.cameraScanner)
+                        quick(
+                          SafeIcons.qrCode,
+                          BrandPalette.accentBlue,
+                          l10n.homeQrTitle,
+                          l10n.homeQrSubtitle,
+                          () => context.push(AppRoutes.scanner),
                         ),
-                        title: l10n.homeAppsTitle,
-                        subtitle: l10n.homeAppsSubtitle,
-                        onTap: () => context.go(AppRoutes.apps),
-                      ),
+                      if (features.captureReading)
+                        quick(
+                          SafeIcons.screenshot,
+                          BrandPalette.violet,
+                          l10n.homeCaptureTitle,
+                          features.desktop
+                              ? l10n.homeDesktopCaptureSubtitle
+                              : l10n.homeCaptureSubtitle,
+                          () => context.go(AppRoutes.capture),
+                        ),
+                      if (features.apkCheck)
+                        quick(
+                          SafeIcons.android,
+                          BrandPalette.amber,
+                          l10n.homeApkTitle,
+                          l10n.homeApkSubtitle,
+                          () => context.go(AppRoutes.apk),
+                        ),
+                      if (features.systemShortcuts)
+                        quick(
+                          SafeIcons.share,
+                          BrandPalette.turquoise,
+                          l10n.homeShareRowTitle,
+                          l10n.homeShareRowSubtitle,
+                          () => context.go(AppRoutes.help),
+                        ),
+                      // Sur Mac, les conseils prennent la place des
+                      // raccourcis d'Android.
+                      if (features.desktop)
+                        quick(
+                          SafeIcons.lightbulb,
+                          BrandPalette.amber,
+                          l10n.homeTipsTileTitle,
+                          l10n.homeTipsTileSubtitle,
+                          () => context.go(AppRoutes.tips),
+                        ),
                     ],
                   ),
+                  if (features.installedApps) ...[
+                    const SizedBox(height: 10),
+                    GroupedCard(
+                      children: [
+                        CardRow(
+                          leading: const PictoBadge(
+                            icon: SafeIcons.apps,
+                            color: BrandPalette.turquoise,
+                            size: 46,
+                          ),
+                          title: l10n.homeAppsTitle,
+                          subtitle: l10n.homeAppsSubtitle,
+                          onTap: () => context.go(AppRoutes.apps),
+                        ),
+                      ],
+                    ),
+                  ],
                   const LatestScamAlert(),
                 ],
               ),

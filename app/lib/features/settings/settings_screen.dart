@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/platform_features.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
 import 'package:safelink/core/speech/voice.dart';
@@ -39,6 +40,7 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
     final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
+    final features = ref.watch(platformFeaturesProvider);
     return Scaffold(
       appBar: TabAppBar(title: l10n.settingsTitle),
       body: SafeArea(
@@ -118,20 +120,26 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             const _ThemeSettings(),
             const SizedBox(height: 20),
-            GroupLabel(l10n.settingsAlertsSection),
-            GroupedCard(
-              children: [
-                // Seulement si cette version reçoit les données signées du
-                // projet.
-                if (ref.watch(dataPublicKeyProvider).isNotEmpty)
-                  const _ScamNotificationsSwitch(),
-                const _AppsReminderSwitch(),
-              ],
-            ),
-            const SizedBox(height: 20),
-            GroupLabel(l10n.settingsShortcutsSection),
-            const _ShortcutSettings(),
-            const SizedBox(height: 20),
+            // Notifications et rappel : Android seulement.
+            if (features.scamNotifications || features.installedApps) ...[
+              GroupLabel(l10n.settingsAlertsSection),
+              GroupedCard(
+                children: [
+                  // Seulement si cette version reçoit les données signées du
+                  // projet.
+                  if (features.scamNotifications &&
+                      ref.watch(dataPublicKeyProvider).isNotEmpty)
+                    const _ScamNotificationsSwitch(),
+                  if (features.installedApps) const _AppsReminderSwitch(),
+                ],
+              ),
+              const SizedBox(height: 20),
+            ],
+            if (features.systemShortcuts) ...[
+              GroupLabel(l10n.settingsShortcutsSection),
+              const _ShortcutSettings(),
+              const SizedBox(height: 20),
+            ],
             GroupLabel(l10n.settingsDataSection),
             const _HistorySettings(),
             const SizedBox(height: 20),
@@ -163,7 +171,8 @@ class SettingsScreen extends ConsumerWidget {
                 if (ref.watch(contactAddressProvider) != null)
                   const ReportProblemRow(),
                 // Version du Play Store : il la met à jour lui-même.
-                if (!ref.watch(installedBuildProvider).fromPlayStore)
+                if (features.inAppUpdates &&
+                    !ref.watch(installedBuildProvider).fromPlayStore)
                   const _UpdateRow(),
                 CardRow(
                   leading: PictoBadge(

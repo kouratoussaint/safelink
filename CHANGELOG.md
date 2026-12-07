@@ -6,6 +6,17 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Version Mac (ADR 0029, docs/MACOS.md)
+
+- SafeLink pour Mac (Apple Silicon et Intel, macOS 12+) : vérifier un lien
+  ou un message, une capture d'écran ou une image (texte lu par Vision sur
+  le Mac, QR codes), historique, conseils, arnaques du moment, quiz, voix.
+- Fonctions d'Android cachées sur Mac (caméra, APK, « Mes applis »,
+  raccourcis, notifications, mise à jour intégrée).
+- Workflow « Appli macOS » : zip ajouté à chaque pré-version de
+  développement. Pas encore signé par Apple : première ouverture par
+  « Ouvrir quand même ».
+
 ### Modifié — Voix (05/12/2026)
 
 - Lecture à voix haute plus naturelle : SafeLink prend la meilleure voix
