@@ -14,6 +14,15 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Ton rassurant, jamais de promesse de sécurité** (03/12/2026) : « messages et textes plus rassurants sans affirmation de sécurité à 100 % », la présentation doit le faire sentir. Développeur affiché : **FasoSoft** ; **pas d'adresse du dépôt GitHub dans l'appli** (PR n° 109).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
+
+## Version Mac (PR n° 144, ADR 0029, 07/12/2026)
+- Demande du porteur : « peut-on faire la version windows et Mac ? » puis « commence plutôt la version macos ». Windows et extension de navigateur proposés, pas commencés.
+- `app/macos` : SafeLink, `com.fasosoft.safelink`, macOS 12+, universelle (Apple Silicon et Intel, 61 Mo installée, zip ≈ 27 Mo), bac à sable (réseau sortant, fichiers choisis en lecture), fenêtre 440 × 860, menus en français, icône générée par `tools/generate_brand_assets.py`.
+- Swift (`MainFlutterWindow.swift`) : canal `capture` (NSOpenPanel, Vision français/anglais, mots et cadres comme Tesseract, copie privée effacée) et `outgoing` (NSSharingServicePicker, pages officielles, e-mail, version du système). Autres canaux absents : MissingPluginException déjà gérée.
+- `PlatformFeatures` (`core/platform/platform_features.dart`) : caméra, APK, Mes applis, raccourcis, notifications, mise à jour intégrée cachés sur Mac ; Accueil : capture (texte et QR) + « Reconnaître les arnaques » ; contenu limité à 720 points. Historique : `MacOsOptions(usesDataProtectionKeychain: false)`. Voix : WebM non lu par macOS → voix du Mac.
+- CI « Appli macOS » : compile sur PR ; sur push, ajoute `SafeLink-<version>-dev-<sha>-macos.zip` (+ `.sha256`) à `dev-<sha>` ; lance l'appli 20 s et garde une capture d'écran en artefact (premier essai : présentation affichée correctement).
+- Signature ad hoc ; ni Developer ID ni notarisation (99 $/an) : première ouverture par Réglages Système › Confidentialité et sécurité › « Ouvrir quand même » (docs/MACOS.md).
+
 ## Publication des APK de développement
 - Depuis le 27/11/2026 (PR n° 45, demande du porteur) : **APK optimisés (build release)**, environ 20,6 Mo (arm64-v8a) et 18,8 Mo (armeabi-v7a) depuis la vérification en ligne, au lieu de 100,5 et 79,4 Mo en debug ; même clé ; permissions (Internet seulement) et alignement 16 Ko vérifiés avant publication. apksigner 0.9 (build-tools 37) change le format de sortie (« V2 Signer: ») : les deux formats sont lus.
 - `.github/workflows/dev-apk.yml` : à chaque push sur `main` ou `lot-*/**`, pré-version `dev-<sha7>` avec `SafeLink-<version>-dev-<sha7>-arm64-v8a.apk`, `…-armeabi-v7a.apk`, `SHA256SUMS.txt` ; notes avec tableau fichier / taille / pour qui. Lien : `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/<fichier>`. Les 5 dernières sont conservées.
