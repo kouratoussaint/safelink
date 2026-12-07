@@ -15,7 +15,7 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
-## Lecture phrase par phrase et faux proche (PR n° 149, 07/12/2026)
+## Lecture phrase par phrase et faux proche (PR n° 152, 07/12/2026)
 - Demande du porteur : « pour les captures ça se base plus sur des mots et non des phrases entières ; les phrases doivent être analysées et comprises, ensuite faire les soulignements et les interprétations ». Choix : lecture par phrase hors ligne ; affichage « phrase entière + explication ».
 - Constat avant : « Mon frère c'est moi Ali, j'ai changé de numéro… aide-moi avec 15 000 F » → aucun indice ; « mon téléphone est gâté… fais un dépôt de 10 000 sur ce numéro, c'est urgent » → seulement « urgent ».
 - Moteur (`message-1.4.0`, `fr-1.2.0`, `en-1.2.0`) : `MessageReader` / `SentenceReading` / `SentenceMeaning` (`message_reading.dart`) ; `MessageFinding.spanSeverities` ; catégorie `fakeRelative` : `MSG_FAKE_RELATIVE` (fort : nouveau numéro + demande d'argent), `MSG_MONEY_ASK` (faible, moyen avec un malheur), `MSG_NEW_NUMBER`, `MSG_DISTRESS` (faibles) ; geste `CALL_USUAL_NUMBER` ; menace `goods_lost` (« sinon elle sera vendue aux enchères »). Somme sans devise (« envoie-moi 5000 ») reconnue hors numéro de téléphone. Mises en garde et hypothèses écartées.
