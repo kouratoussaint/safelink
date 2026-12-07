@@ -3,7 +3,9 @@ name: Appli macOS
 # Compile SafeLink pour Mac (Apple Silicon et Intel) sur un Mac de GitHub.
 # - Sur une PR : vérifie seulement que l'appli compile.
 # - À chaque mise à jour de main ou d'une branche de lot : ajoute
-#   « SafeLink-<version>-dev-<révision>-macos.zip » à la pré-version
+#   « SafeLink-<version>-dev-<révision>-macos.dmg » (image disque à ouvrir,
+#   SafeLink à glisser dans Applications) et le même contenu en .zip à la
+#   pré-version
 #   « dev-<révision> » créée par le workflow « APK de développement ».
 #
 # L'appli n'est ni signée avec un certificat Developer ID ni notarisée par
@@ -106,8 +108,24 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent \
             app/build/macos/Build/Products/Release/SafeLink.app "dist/$name"
           (cd dist && shasum -a 256 "$name" | tee "$name.sha256")
-          ls -l dist
           echo "ZIP_NAME=$name" >> "$GITHUB_ENV"
+
+      - name: Image disque (DMG)
+        run: |
+          version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' app/pubspec.yaml)"
+          name="SafeLink-${version}-dev-${GITHUB_SHA::7}-macos.dmg"
+          # Contenu de l'image : l'appli et un raccourci vers Applications,
+          # pour l'installer en la glissant.
+          stage="$RUNNER_TEMP/dmg"
+          mkdir -p "$stage"
+          ditto app/build/macos/Build/Products/Release/SafeLink.app "$stage/SafeLink.app"
+          ln -s /Applications "$stage/Applications"
+          hdiutil create -volname "SafeLink" -srcfolder "$stage" \
+            -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "dist/$name"
+          hdiutil verify "dist/$name"
+          (cd dist && shasum -a 256 "$name" | tee "$name.sha256")
+          ls -l dist
+          echo "DMG_NAME=$name" >> "$GITHUB_ENV"
 
       - name: Garder l'archive (artefact)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -129,9 +147,10 @@ jobs:
           # l'attend au plus 40 minutes.
           for _ in $(seq 1 80); do
             if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              gh release upload "$tag" "dist/$ZIP_NAME" "dist/$ZIP_NAME.sha256" \
+              gh release upload "$tag" "dist/$DMG_NAME" "dist/$DMG_NAME.sha256" \
+                "dist/$ZIP_NAME" "dist/$ZIP_NAME.sha256" \
                 --repo "$GITHUB_REPOSITORY" --clobber
-              echo "Ajouté à $tag : $ZIP_NAME"
+              echo "Ajouté à $tag : $DMG_NAME, $ZIP_NAME"
               exit 0
             fi
             sleep 30

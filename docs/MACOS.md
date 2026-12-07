@@ -20,16 +20,19 @@ arnaques, mise à jour intégrée. L'appli ne les propose pas
 
 ## Télécharger
 À chaque version de développement, la pré-version GitHub `dev-<révision>`
-contient `SafeLink-<version>-dev-<révision>-macos.zip` (et son empreinte
-SHA-256 dans le fichier `.sha256`).
+contient `SafeLink-<version>-dev-<révision>-macos.dmg` (image disque) et le
+même contenu en `.zip`, chacun avec son empreinte SHA-256 (fichier
+`.sha256`).
 
 ## Première ouverture
 L'appli n'est pas encore signée par un certificat « Developer ID » d'Apple
 ni notarisée (il faut l'adhésion payante au programme développeur d'Apple).
 macOS la bloque donc au premier lancement :
 
-1. Ouvrir le zip téléchargé : `SafeLink.app` apparaît. Le glisser dans
-   **Applications**.
+1. Ouvrir le DMG téléchargé : une fenêtre montre SafeLink et le dossier
+   Applications. Glisser SafeLink sur **Applications**, puis éjecter
+   l'image disque. (Avec le zip : l'ouvrir, puis glisser `SafeLink.app`
+   dans Applications.)
 2. Double-cliquer sur SafeLink : macOS affiche « Impossible de vérifier le
    développeur » (ou « Apple n'a pas pu vérifier… »). Cliquer sur **OK**
    (ou **Terminé**).

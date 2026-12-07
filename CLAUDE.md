@@ -29,7 +29,7 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - **À chaque mise à jour, donner les liens GitHub directs des APK avec la taille de chacun** :
   - `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.1.0-dev-<sha7>-arm64-v8a.apk`
   - `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.1.0-dev-<sha7>-armeabi-v7a.apk`
-  - Mac (workflow « Appli macOS », ajouté à la même pré-version quelques minutes après) : `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.1.0-dev-<sha7>-macos.zip`
+  - Mac (workflow « Appli macOS », ajouté à la même pré-version quelques minutes après) : `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.1.0-dev-<sha7>-macos.dmg` (et `…-macos.zip`)
 - Garder la signature **`safelink-dev`**. Ne jamais bloquer la génération des APK.
 - Vérification en ligne activée par défaut. Ne pas afficher « Sur le téléphone / En ligne » à l'écran. Pas d'adresse du dépôt GitHub dans l'appli.
 - Les alertes « Arnaques du moment » sont rédigées par Claude puis **validées par le porteur** avant publication (`packages/safelink_engine/data/scams.json`).

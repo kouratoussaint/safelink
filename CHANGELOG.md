@@ -13,8 +13,8 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
   le Mac, QR codes), historique, conseils, arnaques du moment, quiz, voix.
 - Fonctions d'Android cachées sur Mac (caméra, APK, « Mes applis »,
   raccourcis, notifications, mise à jour intégrée).
-- Workflow « Appli macOS » : zip ajouté à chaque pré-version de
-  développement. Pas encore signé par Apple : première ouverture par
+- Workflow « Appli macOS » : DMG (SafeLink à glisser dans Applications)
+  et zip ajoutés à chaque pré-version de développement. Pas encore signé par Apple : première ouverture par
   « Ouvrir quand même ».
 
 ### Modifié — Voix (05/12/2026)
