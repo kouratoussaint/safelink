@@ -64,17 +64,32 @@ abstract final class MessageSignalCodes {
   /// le « nettoyer » tout de suite).
   static const fakeAlert = 'MSG_FAKE_ALERT';
 
+  /// Faux proche : une personne qui dit avoir changé de numéro (ou écrire
+  /// depuis le téléphone d'un autre) demande de l'argent.
+  static const fakeRelative = 'MSG_FAKE_RELATIVE';
+
+  /// Demande d'argent familière, entre proches (« aide-moi avec 15 000 »).
+  static const moneyAsk = 'MSG_MONEY_ASK';
+
+  /// La personne dit avoir changé de numéro ou de téléphone.
+  static const newNumber = 'MSG_NEW_NUMBER';
+
+  /// Récit d'une difficulté : hôpital, accident, blocage…
+  static const distress = 'MSG_DISTRESS';
+
   /// Tous les codes, dans l'ordre de `docs/MESSAGE_RULES.md`.
   static const List<String> all = [
     credentialsRequest, secretEntry, mistakenTransfer, ussdTransfer, //
     fakeAlert,
+    fakeRelative,
     paymentRequest,
+    moneyAsk,
     prize,
     accountThreat,
     offChannel,
     linkBrandMismatch,
     phoneBrandMismatch, selection, impersonation, callNumber, linkAction,
-    urgency, defangedLink,
+    newNumber, distress, urgency, defangedLink,
   ];
 
   /// Catégorie du cahier des charges de chaque code.
@@ -96,6 +111,10 @@ abstract final class MessageSignalCodes {
     impersonation: MessageSignalCategory.impersonation,
     phoneBrandMismatch: MessageSignalCategory.impersonation,
     urgency: MessageSignalCategory.urgency,
+    fakeRelative: MessageSignalCategory.fakeRelative,
+    moneyAsk: MessageSignalCategory.fakeRelative,
+    newNumber: MessageSignalCategory.fakeRelative,
+    distress: MessageSignalCategory.fakeRelative,
   };
 }
 
@@ -108,7 +127,19 @@ final class MessageFinding {
     required this.category,
     required List<MessageSpan> spans,
     required this.quoted,
-  }) : spans = List.unmodifiable(spans);
+    List<Severity>? spanSeverities,
+  }) : spans = List.unmodifiable(spans),
+       spanSeverities = List.unmodifiable(
+         spanSeverities ?? [for (final _ in spans) signal.severity],
+       ) {
+    if (this.spanSeverities.length != spans.length) {
+      throw ArgumentError.value(
+        spanSeverities,
+        'spanSeverities',
+        'une gravité par passage',
+      );
+    }
+  }
 
   /// Indice, avec gravité, confiance, explication et extrait expurgé.
   final RiskSignal signal;
@@ -118,6 +149,10 @@ final class MessageFinding {
 
   /// Passages concernés, en positions du texte d'origine.
   final List<MessageSpan> spans;
+
+  /// Gravité de chaque passage de [spans] (abaissée s'il est cité) : un
+  /// même indice peut être fort dans une phrase et faible dans une autre.
+  final List<Severity> spanSeverities;
 
   /// Vrai si l'indice n'apparaît que dans un passage cité : sa gravité est
   /// alors abaissée et il ne compte pas dans les combinaisons fortes.
@@ -252,6 +287,7 @@ final class MessageRules {
     _mistakenTransfer(context);
     _ussd(context);
     _payment(context);
+    _fakeRelative(context);
     _patterns(
       context,
       dictionary.prizes,
@@ -480,6 +516,119 @@ final class MessageRules {
       );
     }
   }
+
+  /// Faux proche (variante locale très répandue) : « c'est moi, j'ai
+  /// changé de numéro… je suis à l'hôpital… aide-moi avec 15 000 F ». Une
+  /// demande d'argent familière n'est qu'un indice faible ; avec un
+  /// changement de numéro (ou un téléphone emprunté), c'est un indice fort ;
+  /// avec le récit d'une difficulté, un indice moyen. Les mises en garde
+  /// et les hypothèses (« si quelqu'un vous dit qu'il a changé de
+  /// numéro… ») ne comptent pas.
+  void _fakeRelative(_Context c) {
+    List<MessageSpan> found(List<PhrasePattern> patterns) => [
+      for (final pattern in patterns)
+        for (final match in pattern.regex.allMatches(c.text))
+          if (MessageSpan(match.start, match.end) case final span
+              when !c.isNegated(span) && !c.isWarningOrHypothetical(span))
+            span,
+    ];
+    final numbers = found(dictionary.numberChanges);
+    final stories = found(dictionary.distressStories);
+    final payments = [
+      for (final o in c.occurrences(MessageSignalCodes.paymentRequest))
+        c.message.folded.toFolded(o.span.start),
+    ];
+    final asks = <MessageSpan>[];
+    for (final span in found(dictionary.moneyAsks)) {
+      final sentence = c.message.sentenceAt(span.start);
+      if (asks.any(sentence.contains)) continue;
+      final text = sentence.of(c.text);
+      final original = c.message.folded.toOriginal(
+        sentence.start,
+        sentence.end,
+      );
+      final money =
+          grammar.moneyWords.hasMatch(text) ||
+          c.extraction.amounts.any((a) => original.contains(a.span)) ||
+          _bareSum(c, sentence);
+      if (!money) continue;
+      asks.add(MessageSpan(span.start, sentence.end));
+    }
+    // Les demandes de paiement déjà relevées comptent aussi.
+    final allAsks = [
+      ...asks,
+      for (final start in payments) c.message.sentenceAt(start),
+    ];
+    for (final span in numbers) {
+      c.add(
+        MessageSignalCodes.newNumber,
+        Severity.low,
+        Confidence.low,
+        'Le message dit venir d’une personne qui a changé de numéro ou de '
+        'téléphone. Rien ne prouve que c’est bien elle.',
+        span,
+      );
+    }
+    if (allAsks.isEmpty) return;
+    for (final span in stories) {
+      c.add(
+        MessageSignalCodes.distress,
+        Severity.low,
+        Confidence.low,
+        'Le message raconte une difficulté (hôpital, accident, blocage…) '
+        'avant de demander de l’argent : une histoire qui émeut pousse à '
+        'agir sans vérifier.',
+        span,
+      );
+    }
+    for (final span in allAsks) {
+      if (numbers.isNotEmpty) {
+        c.add(
+          MessageSignalCodes.fakeRelative,
+          Severity.high,
+          Confidence.medium,
+          'Une personne qui dit avoir changé de numéro (ou écrire avec le '
+          'téléphone d’un autre) demande de l’argent : c’est l’arnaque du '
+          'faux proche. Appelez-la sur son numéro habituel avant d’envoyer '
+          'quoi que ce soit.',
+          _trim(c.text, span),
+        );
+      } else if (asks.contains(span)) {
+        c.add(
+          MessageSignalCodes.moneyAsk,
+          stories.isEmpty ? Severity.low : Severity.medium,
+          stories.isEmpty ? Confidence.low : Confidence.medium,
+          stories.isEmpty
+              ? 'Le message demande de l’argent. Avant d’envoyer, vérifiez '
+                    'par un appel que la demande vient bien de la personne.'
+              : 'Le message demande de l’argent en racontant une difficulté. '
+                    'Appelez la personne, ou un proche commun, avant '
+                    'd’envoyer quoi que ce soit.',
+          _trim(c.text, span),
+        );
+      }
+    }
+  }
+
+  /// Somme écrite sans devise dans [sentence] (« envoie-moi 5000 ») :
+  /// nombre de 3 à 7 chiffres, avec ou sans espace des milliers, qui n'est
+  /// ni un numéro de téléphone ni une heure.
+  bool _bareSum(_Context c, MessageSpan sentence) {
+    for (final match in _sum.allMatches(sentence.of(c.text))) {
+      final start = c.message.folded
+          .toOriginal(sentence.start + match.start, sentence.start + match.end)
+          .start;
+      final inPhone = c.extraction.phoneNumbers.any(
+        (p) => p.span.start <= start && start < p.span.end,
+      );
+      if (!inPhone) return true;
+    }
+    return false;
+  }
+
+  static final _sum = RegExp(
+    r'(?<![\d:h])(?:\d{1,3}(?:[ .]\d{3}){1,2}|\d{3,7})(?![\d:])',
+  );
 
   void _offChannelRules(_Context c) {
     for (final match in _offChannel.allMatches(c.text)) {
@@ -854,6 +1003,9 @@ final class _Context {
   /// Vrai si [span] est nié dans sa proposition.
   bool isNegated(MessageSpan span) => message.isNegated(span, grammar: grammar);
 
+  /// Occurrences déjà relevées de [code].
+  List<_Occurrence> occurrences(String code) => _occurrences[code] ?? const [];
+
   bool isWarning(MessageSpan span) =>
       grammar.warningContext.hasMatch(message.sentenceAt(span.start).of(text));
 
@@ -952,6 +1104,13 @@ final class _Context {
       ),
       category: MessageSignalCodes.categories[code]!,
       spans: [for (final o in occurrences) o.span],
+      spanSeverities: [
+        for (final o in occurrences)
+          if (o.quoted && o.severity != Severity.info)
+            Severity.low
+          else
+            o.severity,
+      ],
       quoted: quoted,
     );
   }

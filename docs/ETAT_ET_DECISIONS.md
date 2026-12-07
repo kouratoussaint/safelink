@@ -15,6 +15,14 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Lecture phrase par phrase et faux proche (PR n° 152, 07/12/2026)
+- Demande du porteur : « pour les captures ça se base plus sur des mots et non des phrases entières ; les phrases doivent être analysées et comprises, ensuite faire les soulignements et les interprétations ». Choix : lecture par phrase hors ligne ; affichage « phrase entière + explication ».
+- Constat avant : « Mon frère c'est moi Ali, j'ai changé de numéro… aide-moi avec 15 000 F » → aucun indice ; « mon téléphone est gâté… fais un dépôt de 10 000 sur ce numéro, c'est urgent » → seulement « urgent ».
+- Moteur (`message-1.4.0`, `fr-1.2.0`, `en-1.2.0`) : `MessageReader` / `SentenceReading` / `SentenceMeaning` (`message_reading.dart`) ; `MessageFinding.spanSeverities` ; catégorie `fakeRelative` : `MSG_FAKE_RELATIVE` (fort : nouveau numéro + demande d'argent), `MSG_MONEY_ASK` (faible, moyen avec un malheur), `MSG_NEW_NUMBER`, `MSG_DISTRESS` (faibles) ; geste `CALL_USUAL_NUMBER` ; menace `goods_lost` (« sinon elle sera vendue aux enchères »). Somme sans devise (« envoie-moi 5000 ») reconnue hors numéro de téléphone. Mises en garde et hypothèses écartées.
+- Corpus : +14 messages français, +2 anglais (206 et 158) ; rappel 100 %, 0 légitime en « Forts indices », légitimes signalés 2,2 % / 1,5 %.
+- Appli : section « Phrase par phrase » (`sentence_readings.dart`) ; capture annotée : phrase entière encadrée si ponctuée ou sur 2 lignes au plus (360 caractères au plus), sinon passages précis ; 5 phrases de voix ajoutées (n° 82 à 86, `docs/VOIX.md`), voix Piper régénérées.
+- Tests : moteur 1120, appli 724.
+
 ## Verdict clair en tête (PR n° 148, 07/12/2026)
 - Retour du porteur (capture d'un faux message « douanes, motos ») : « après le attention on doit voir un verdict ou avis clair et non le texte Niveau le plus sévère… ; le texte vous avez bien fait de vérifier reste ». En mode expert, le héros montrait le libellé « Synthèse : Attention » et la précision technique au lieu de la phrase simple.
 - `VerdictHero` : phrase simple toujours en titre ; mode expert : libellé et précision en petit, gris, après ; `VerdictPresentation.technicalInHero` (faux pour `forCombined`). Annonce TalkBack : mot d'alerte, verdict, puis libellé. « Écouter » inchangé.

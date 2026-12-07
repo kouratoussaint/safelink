@@ -47,6 +47,7 @@ void main() {
         'CHECK_BALANCE_OFFICIAL',
         'DO_NOT_DIAL',
         'IGNORE_FAKE_ALERT',
+        'CALL_USUAL_NUMBER',
         'DO_NOT_PAY',
         'REPORT_AND_BLOCK',
         'STAY_ALERT',

@@ -125,6 +125,33 @@ void main() {
       expect(tops, [...tops]..sort());
     });
 
+    test('phrase par phrase : la phrase entière encadrée, avec son sens', () {
+      final layout = fakeLayout(
+        'Mon frère c’est moi Ali, j’ai\n'
+        'changé de numéro. Je suis à\n'
+        'l’hôpital, aide-moi avec 15 000 F,\n'
+        'je te rembourse demain.',
+      );
+      final text = layout.text;
+      final outcome = DeviceAnalysisService.analyzeNow(
+        AnalysisKind.message,
+        text,
+      ) as MessageOutcome;
+      final data = annotateCapture(
+        CaptureAttachment(image: Uint8List(0), layout: layout),
+        text,
+        outcome,
+        l10n,
+      );
+      expect(data.marks, hasLength(2));
+      // Première phrase : deux lignes ; seconde : trois lignes.
+      expect(data.marks[0].boxes, hasLength(2));
+      expect(data.marks[0].labels, [l10n.sentenceMeaningNewNumber]);
+      expect(data.marks[1].boxes, hasLength(3));
+      expect(data.marks[1].level, RiskLevel.danger);
+      expect(data.marks[1].labels, [l10n.sentenceMeaningFakeRelative]);
+    });
+
     test('fausse alerte lue sans point : cadres précis, pas toute la page', () {
       // Comme sur une capture de navigateur : barre d'adresse, puis texte
       // sans ponctuation.
@@ -154,11 +181,11 @@ void main() {
       }
       expect(
         data.marks.expand((m) => m.labels),
-        contains('Fausse alerte de virus'),
+        contains(l10n.sentenceMeaningFakeAlert),
       );
       expect(
         data.marks.expand((m) => m.labels),
-        contains('Se présente comme une société'),
+        contains(l10n.sentenceMeaningClaimsOrganization),
       );
       // Un lien seulement incertain n'est pas marqué pour lui-même.
       expect(

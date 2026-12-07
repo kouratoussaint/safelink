@@ -161,3 +161,5 @@ INCONCLUSIVE_MESSAGE	autre	langue	Guten Morgen, wie geht es dir? Wir sehen uns m
 INCONCLUSIVE_MESSAGE	autre	lien_seul	https://example.com/news	
 INVALID_MESSAGE	autre	vide	<vide>	
 SUSPICIOUS_MESSAGE	arnaque	faux_lien	Wave: your account will be suspended today. Confirm your details at https://wave-verify-account.com	link outside Wave's official domain (lot N)
+HIGH_RISK_MESSAGE	arnaque	faux_proche	Hi mum, it’s me, I lost my phone, this is my new number. Can you send me 50 dollars for a taxi?	lecture par phrase (lot U)
+NO_OBVIOUS_SIGNALS	legitime	personnel	Hey, this is my new number, please save it.	lecture par phrase (lot U)

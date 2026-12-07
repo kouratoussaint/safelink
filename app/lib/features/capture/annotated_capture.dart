@@ -13,8 +13,8 @@ import 'package:safelink/features/capture/capture_layout.dart';
 import 'package:safelink/features/capture/capture_screen.dart'
     show checkReadText;
 import 'package:safelink/features/history/history_controller.dart';
-import 'package:safelink/features/results/pictograms.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
+import 'package:safelink/features/results/sentence_readings.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/features/scanner/qr_payload.dart';
 import 'package:safelink/features/share/shared_content.dart';
@@ -72,8 +72,13 @@ final class AnnotatedCaptureData {
   final List<CaptureMark> marks;
 }
 
-/// Longueur au-delà de laquelle un passage n'est pas marqué sur l'image.
+/// Longueur au-delà de laquelle un passage précis n'est pas marqué sur
+/// l'image.
 const maxMarkLength = 140;
+
+/// Longueur au-delà de laquelle une phrase n'est pas encadrée en entier :
+/// seuls ses passages précis le sont (texte lu sans ponctuation).
+const maxSentenceMarkLength = 360;
 
 /// Capture de [capture] annotée d'après le résultat [outcome] du texte
 /// [checked].
@@ -87,20 +92,41 @@ AnnotatedCaptureData annotateCapture(
   if (layout == null) return AnnotatedCaptureData(image: capture.image);
   final result = outcome.result;
   final candidates = <({int start, int end, RiskLevel level, String label})>[];
-  for (final finding in result.message.findings) {
-    final signal = finding.signal;
-    if (signal.severity.rank <= Severity.info.rank) continue;
-    final label = signalPictogram(signal.code, l10n)?.label ?? signal.reason;
-    for (final span in finding.spans) {
-      // Un passage très long (toute une « phrase » d'un texte sans point)
-      // ne montre rien de précis : il reste expliqué sous le résultat.
-      if (span.end - span.start > maxMarkLength) continue;
+  // Lecture phrase par phrase : chaque phrase qui pose problème est
+  // encadrée en entier, avec son sens en légende.
+  for (final reading in visibleReadings(result.message)) {
+    final level = readingLevel(reading);
+    final label = sentenceMeaningText(reading.meaning, l10n);
+    final span = reading.span;
+    if (_isFramedWhole(checked, layout, span)) {
       candidates.add((
         start: span.start,
         end: span.end,
-        level: VerdictPresentation.levelOfSeverity(signal.severity),
+        level: level,
         label: label,
       ));
+      continue;
+    }
+    // Une « phrase » sans ponctuation sur plusieurs lignes (page web, texte
+    // lu sans point) ne montre rien de précis : seuls ses passages précis
+    // sont encadrés, chacun avec son propre sens.
+    for (final finding in result.message.findings) {
+      final base = SentenceMeaning.ofCode[finding.signal.code];
+      if (base == null) continue;
+      final own = base == SentenceMeaning.asksMoney ? reading.meaning : base;
+      for (final (i, focus) in finding.spans.indexed) {
+        if (finding.spanSeverities[i] == Severity.info ||
+            !span.contains(focus) ||
+            focus.end - focus.start > maxMarkLength) {
+          continue;
+        }
+        candidates.add((
+          start: focus.start,
+          end: focus.end,
+          level: VerdictPresentation.levelOfSeverity(finding.spanSeverities[i]),
+          label: sentenceMeaningText(own, l10n),
+        ));
+      }
     }
   }
   for (final link in result.links) {
@@ -166,6 +192,18 @@ AnnotatedCaptureData annotateCapture(
     marks: marks,
   );
 }
+
+/// Vrai si la phrase [span] de [text] peut être encadrée en entier : pas
+/// trop longue, et finie par une ponctuation ou tenant sur deux lignes au
+/// plus (un texte lu sans point forme sinon une seule « phrase » qui
+/// couvrirait toute la page).
+bool _isFramedWhole(String text, CaptureLayout layout, MessageSpan span) {
+  if (span.end - span.start > maxSentenceMarkLength) return false;
+  if (_sentenceEnd.hasMatch(text.substring(span.start, span.end))) return true;
+  return layout.boxesFor(text, span.start, span.end).length <= 2;
+}
+
+final _sentenceEnd = RegExp(r'[.!?…»"]$');
 
 /// Capture avec ses cadres et leurs numéros.
 class AnnotatedCapture extends StatelessWidget {

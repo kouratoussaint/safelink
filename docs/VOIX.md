@@ -155,6 +155,21 @@ elle veut être citée dans « À propos », et sous quel nom.
 | --- | --- | --- |
 | 81 | `act_ignore_fake_alert` | N’installez rien, fermez la page |
 
+## Indices des messages
+
+| N° | Fichier | Texte français |
+| --- | --- | --- |
+| 82 | `sig_fake_relative` | Faux proche qui demande de l’argent |
+| 83 | `sig_money_ask` | Demande de l’argent à un proche |
+| 84 | `sig_new_number` | Dit avoir changé de numéro |
+| 85 | `sig_distress` | Raconte un malheur |
+
+## Que faire
+
+| N° | Fichier | Texte français |
+| --- | --- | --- |
+| 86 | `act_call_usual_number` | Appelez la personne sur son numéro habituel |
+
 ## Langues
 
 | Dossier | Langue |

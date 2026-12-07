@@ -83,6 +83,10 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
     'MSG_URGENCY' => p(SafeIcons.timer, l10n.sigUrgency),
     'MSG_LINK_ACTION' => p(SafeIcons.touch, l10n.sigLinkAction),
     'MSG_DEFANGED_LINK' => p(SafeIcons.link, l10n.sigDefanged),
+    'MSG_FAKE_RELATIVE' => p(SafeIcons.personOff, l10n.sigFakeRelative),
+    'MSG_MONEY_ASK' => p(SafeIcons.payments, l10n.sigMoneyAsk),
+    'MSG_NEW_NUMBER' => p(SafeIcons.phoneForwarded, l10n.sigNewNumber),
+    'MSG_DISTRESS' => p(SafeIcons.emergency, l10n.sigDistress),
     'APK_NOT_FROM_STORE' ||
     'APP_OUTSIDE_STORE' => p(SafeIcons.playStore, l10n.sigApkNotFromStore),
     'APP_FAKE_BRAND' => p(SafeIcons.shieldWarning, l10n.sigApkFake),
@@ -175,6 +179,7 @@ Pictogram? signalPictogram(String code, AppLocalizations l10n) {
     'DO_NOT_PAY' => p(SafeIcons.moneyOff, l10n.actDoNotPay, forbid: true),
     'REPORT_AND_BLOCK' => p(SafeIcons.block, l10n.actReportAndBlock),
     'STAY_ALERT' => p(SafeIcons.visibility, l10n.actStayAlert),
+    'CALL_USUAL_NUMBER' => p(SafeIcons.phoneInTalk, l10n.actCallUsualNumber),
     'STAY_ON_OFFICIAL_CHANNELS' => p(
       SafeIcons.verifiedUser,
       l10n.actStayOfficial,

@@ -244,6 +244,19 @@ montrés qu'à qui le demande.
   boutons « Coller » et « Vérifier » (les vignettes « Lien » et « Message »
   ont été remplacées par ce champ unique le 02/12/2026).
 
+## Phrase par phrase (07/12/2026)
+
+Demande du porteur : analyser et comprendre les phrases entières, puis
+souligner et interpréter, au lieu de mots isolés. Section « Phrase par
+phrase » juste sous le verdict : chaque phrase en cause, entre guillemets
+(codes et numéros masqués, sommes visibles et jamais coupées), avec une
+barre de couleur selon sa gravité, son sens en gras (« Ici, on vous
+demande… ») et « Aussi : … » pour ses autres signes. Phrases citées
+écartées ; phrases d'indice faible montrées seulement si le message est
+jugé suspect ou dangereux. Sur une capture annotée, la phrase entière est
+encadrée (sens en légende) et la section n'est pas répétée ; un texte lu
+sans ponctuation sur plusieurs lignes garde des cadres précis.
+
 ## Verdict clair en tête (07/12/2026)
 
 Demande du porteur : après le mot d'alerte, « un verdict ou avis clair »,

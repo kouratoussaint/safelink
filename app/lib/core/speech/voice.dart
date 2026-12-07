@@ -178,6 +178,12 @@ final List<VoiceClip> voiceCatalog = [
   // déjà remise aux personnes qui enregistrent.
   VoiceClip('sig_fake_alert', .messageSignal, (l) => l.sigFakeAlert),
   VoiceClip('act_ignore_fake_alert', .advice, (l) => l.actIgnoreFakeAlert),
+  // Ajoutées le 07/12/2026 (faux proche), à la fin elles aussi.
+  VoiceClip('sig_fake_relative', .messageSignal, (l) => l.sigFakeRelative),
+  VoiceClip('sig_money_ask', .messageSignal, (l) => l.sigMoneyAsk),
+  VoiceClip('sig_new_number', .messageSignal, (l) => l.sigNewNumber),
+  VoiceClip('sig_distress', .messageSignal, (l) => l.sigDistress),
+  VoiceClip('act_call_usual_number', .advice, (l) => l.actCallUsualNumber),
 ];
 
 /// Identifiant de l'enregistrement dont le texte français est [french]

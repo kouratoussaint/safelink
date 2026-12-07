@@ -177,7 +177,7 @@ void main() {
     await pumpSafeLinkApp(
       tester,
       capturePlatform: capture,
-      captureQrReader: fakeQrReader('WIFI:T:WPA;S:Maquis;P:secret;;'),
+      captureQrReader: fakeQrReader('WIFI:T:WPA;S:Maquis;P:Kp7wz9xq;;'),
     );
     await openCapture(tester);
     await pickCapture(tester);
@@ -187,7 +187,7 @@ void main() {
         'Ce QR code donne accès à un réseau Wi-Fi$_nbsp: rien à vérifier.',
       ),
     );
-    expect(find.textContaining('secret'), findsNothing);
+    expect(find.textContaining('Kp7wz9xq'), findsNothing);
     expect(find.text('Vérifier le QR code'), findsNothing);
   });
 
