@@ -81,6 +81,22 @@ jobs:
           plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist"
           du -sh "$app"
 
+      # Lance l'appli sur le Mac de GitHub : elle doit tenir 20 s sans
+      # planter ; la capture de l'écran est gardée avec l'archive.
+      - name: Lancer l'appli (essai)
+        run: |
+          app="$PWD/app/build/macos/Build/Products/Release/SafeLink.app"
+          mkdir -p dist
+          open -n "$app"
+          sleep 20
+          if ! pgrep -x SafeLink >/dev/null; then
+            echo "::error::SafeLink s'est arrêtée au lancement."
+            log show --last 2m --predicate 'process == "SafeLink"' --style compact | tail -n 60 || true
+            exit 1
+          fi
+          screencapture -x dist/capture-lancement.png || true
+          pkill -x SafeLink || true
+
       - name: Archive zip
         run: |
           version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' app/pubspec.yaml)"
@@ -99,6 +115,9 @@ jobs:
           name: safelink-macos
           path: dist/
           retention-days: 7
+
+      - name: Retirer la capture avant la publication
+        run: rm -f dist/capture-lancement.png
 
       - name: Ajouter à la pré-version de développement
         if: github.event_name == 'push' && github.repository == 'kouratoussaint/safelink'
