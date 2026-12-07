@@ -26,7 +26,12 @@ final class SecureHistoryKeyStore implements HistoryKeyStore {
   const new();
 
   static const _name = 'history_key_v1';
-  static const _storage = FlutterSecureStorage();
+  // Mac : trousseau de session, sans « Keychain Sharing » (qui exigerait
+  // un profil de provisionnement Apple et empêcherait l'appli de se lancer
+  // sur un autre Mac).
+  static const _storage = FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
 
   @override
   Future<List<int>?> read() async {
