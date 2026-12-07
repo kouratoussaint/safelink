@@ -244,6 +244,18 @@ montrés qu'à qui le demande.
   boutons « Coller » et « Vérifier » (les vignettes « Lien » et « Message »
   ont été remplacées par ce champ unique le 02/12/2026).
 
+## Verdict clair en tête (07/12/2026)
+
+Demande du porteur : après le mot d'alerte, « un verdict ou avis clair »,
+et non un texte sur la méthode (« Niveau le plus sévère entre le texte et
+ses liens… »). Sous la pastille, toujours la phrase simple du verdict
+(« Ce message cache peut-être un piège. »), en gras, **dans les deux
+modes** ; puis « Vous avez bien fait de vérifier avant d'agir » (Danger,
+Attention). En mode expert seulement, le libellé technique (« Lien
+suspect ») et sa précision suivent en petit, en gris — sauf pour la
+synthèse d'un message et de ses liens, dont le libellé et la précision
+décrivent la méthode (`VerdictPresentation.technicalInHero = false`).
+
 ## Ton des textes : rassurer sans promettre (03/12/2026)
 
 Demande du porteur du projet : des textes « plus rassurants, sans

@@ -117,7 +117,18 @@ class _VerdictHeroState extends State<VerdictHero>
     final p = widget.presentation;
     final color = VerdictPresentation.colorOf(context, p.level);
     final word = VerdictPresentation.heroWord(l10n, p.level);
-    final sentence = widget.expert || p.simple.isEmpty ? p.subtitle : p.simple;
+    // Toujours un verdict clair sous le mot d'alerte ; en mode expert, le
+    // détail technique vient ensuite, en petit.
+    final sentence = p.simple.isEmpty ? p.subtitle : p.simple;
+    final caption = widget.expert && p.technicalInHero ? p.label : null;
+    final detail =
+        widget.expert &&
+            p.technicalInHero &&
+            p.simple.isNotEmpty &&
+            p.subtitle.isNotEmpty &&
+            p.subtitle != sentence
+        ? p.subtitle
+        : null;
     final confidence = widget.confidence == null
         ? null
         : VerdictPresentation.confidenceLabel(l10n, widget.confidence!);
@@ -144,9 +155,10 @@ class _VerdictHeroState extends State<VerdictHero>
             container: true,
             header: true,
             label: [
-              p.label,
               word,
               sentence,
+              ?caption,
+              ?detail,
               ?confidence,
             ].where((s) => s.isNotEmpty).map(spokenSentence).join(' '),
             child: ExcludeSemantics(
@@ -183,40 +195,42 @@ class _VerdictHeroState extends State<VerdictHero>
                       ),
                     ),
                   ),
-                  if (widget.expert) ...[
-                    SizedBox(height: compact ? 6 : 10),
-                    Text(
-                      p.label,
-                      textAlign: TextAlign.center,
-                      style:
-                          (compact
-                                  ? theme.textTheme.titleLarge
-                                  : theme.textTheme.headlineSmall)
-                              ?.copyWith(height: 1.2),
-                    ),
-                  ],
                   if (sentence.isNotEmpty) ...[
-                    SizedBox(height: widget.expert ? 4 : (compact ? 6 : 10)),
+                    SizedBox(height: compact ? 6 : 10),
                     Text(
                       sentence,
                       textAlign: TextAlign.center,
-                      style: widget.expert
-                          ? (compact
-                                    ? theme.textTheme.bodyLarge
-                                    : theme.textTheme.titleMedium)
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                  height: 1.45,
-                                )
-                          : (compact
-                                    ? theme.textTheme.titleMedium
-                                    : theme.textTheme.titleLarge)
-                                ?.copyWith(
-                                  fontFamily: AppTheme.headingFont,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.2,
-                                  height: 1.3,
-                                ),
+                      style:
+                          (compact
+                                  ? theme.textTheme.titleMedium
+                                  : theme.textTheme.titleLarge)
+                              ?.copyWith(
+                                fontFamily: AppTheme.headingFont,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                                height: 1.3,
+                              ),
+                    ),
+                  ],
+                  if (caption != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      caption,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                  if (detail != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      detail,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.textSecondary,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                   // Danger ou alerte : rassurer sur le bon réflexe.

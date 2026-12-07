@@ -87,7 +87,7 @@ void main() {
         ]),
       );
       expect(appBarTitle('Résultat de l’analyse'), findsOneWidget);
-      expect(find.textContaining('Synthèse'), findsOneWidget);
+      expect(find.textContaining('Ce message'), findsWidgets);
     });
 
     testWidgets('texte et lien : « Tout le message »', (tester) async {
@@ -110,7 +110,10 @@ void main() {
       await tester.tap(find.text('Tout le message'));
       await tester.pumpAndSettle();
       expect(appBarTitle('Résultat de l’analyse'), findsOneWidget);
-      expect(find.text('Synthèse : Danger'), findsOneWidget);
+      expect(
+        find.text('Ce message ou son lien est dangereux. Ne répondez pas.'),
+        findsOneWidget,
+      );
 
       // L'écran de partage est remplacé : Retour ramène à l'accueil.
       await flow.pressBack(tester);

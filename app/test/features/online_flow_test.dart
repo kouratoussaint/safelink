@@ -255,7 +255,10 @@ void main() {
         tester,
         'Salut, voici les photos de la fête : https://photos-fete.com/a',
       );
-      expect(find.text('Synthèse : Danger'), findsOneWidget);
+      expect(
+        find.text('Ce message ou son lien est dangereux. Ne répondez pas.'),
+        findsOneWidget,
+      );
       await flow.scrollTo(tester, find.text('https://photos-fete.com/a'));
       expect(
         find.text(

@@ -15,6 +15,10 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Verdict clair en tête (PR n° 148, 07/12/2026)
+- Retour du porteur (capture d'un faux message « douanes, motos ») : « après le attention on doit voir un verdict ou avis clair et non le texte Niveau le plus sévère… ; le texte vous avez bien fait de vérifier reste ». En mode expert, le héros montrait le libellé « Synthèse : Attention » et la précision technique au lieu de la phrase simple.
+- `VerdictHero` : phrase simple toujours en titre ; mode expert : libellé et précision en petit, gris, après ; `VerdictPresentation.technicalInHero` (faux pour `forCombined`). Annonce TalkBack : mot d'alerte, verdict, puis libellé. « Écouter » inchangé.
+
 ## Relance de l'audit et fenêtre Mac (PR n° 147, 07/12/2026)
 - Retour du porteur : « la taille de l'écran de la version macOS est petite, aussi le bouton de relance de l'analyse approfondie semble ne pas fonctionner, que ce soit sur Mac ou Android ». Cause : la demande partait bien, mais Riverpod garde l'ancien avis (AsyncData en cours de rechargement) → aucune attente visible, et le relais (température 0,2) rendait presque le même avis.
 - Correctif : `_Loading(again: true)` (« Nouvel audit en cours… ») tant que `isLoading`, heure de l'avis (« Audit fait à / Nouvel audit fait à 15 h 32 », `aiClockProvider`), `aiRetriesProvider` → `relance: true` dans la demande ; relais : `relance` lu, consigne « réexamine… de façon indépendante », température 0,7 (`temperaturePour`). Test : attente visible, deuxième demande avec `relance`.

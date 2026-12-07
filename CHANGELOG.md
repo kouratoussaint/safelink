@@ -6,6 +6,14 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — Verdict clair sous le mot d'alerte
+
+- Le résultat montre toujours un verdict clair sous « Attention ! » ou
+  « Danger ! » (par exemple « Ce message cache peut-être un piège. »),
+  aussi en mode expert ; « Synthèse : … » et « Niveau le plus sévère entre
+  le texte et ses liens… » ne s'affichent plus en tête. En mode expert, le
+  libellé technique suit en petit.
+
 ### Corrigé — « Relancer l'audit » et fenêtre Mac
 
 - « Relancer l'audit » : l'attente se voit (« Nouvel audit en cours… »),

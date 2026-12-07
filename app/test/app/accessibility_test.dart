@@ -259,7 +259,10 @@ void main() {
     await flow.analyze(tester, 'Vérifier');
     final node = tester.getSemantics(find.text('Lien suspect'));
     expect(node, isSemantics(isHeader: true));
-    expect(node.label, startsWith('Lien suspect'));
+    // Le mot d'alerte et le verdict clair d'abord, le libellé technique
+    // ensuite.
+    expect(node.label, startsWith('Attention'));
+    expect(node.label, contains('Lien suspect'));
     expect(node.label, contains('Confiance : élevée'));
     handle.dispose();
   });
