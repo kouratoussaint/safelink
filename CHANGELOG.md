@@ -6,6 +6,16 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Corrigé — « Relancer l'audit » et fenêtre Mac
+
+- « Relancer l'audit » : l'attente se voit (« Nouvel audit en cours… »),
+  l'heure de l'avis est affichée (« Nouvel audit fait à 15 h 32 ») et le
+  relais refait un examen indépendant (`relance`, température 0,7).
+  Avant, l'ancien avis restait affiché pendant la nouvelle demande et la
+  réponse était presque identique : rien ne semblait se passer.
+- Mac : fenêtre plus grande au premier lancement, plein écran possible,
+  textes agrandis de 12 %, contenu jusqu'à 860 points.
+
 ### Ajouté — Version Mac (ADR 0029, docs/MACOS.md)
 
 - SafeLink pour Mac (Apple Silicon et Intel, macOS 12+) : vérifier un lien

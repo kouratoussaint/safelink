@@ -145,10 +145,35 @@ final class AiAdviceNeedsNotice extends AiAdviceState {
 
 /// Avis reçu.
 final class AiAdviceReady extends AiAdviceState {
-  const new(this.advice);
+  const new(this.advice, {this.receivedAt, this.retried = false});
 
   final AiAdvice advice;
+
+  /// Heure de la réponse, montrée sous l'avis.
+  final DateTime? receivedAt;
+
+  /// Vrai si l'avis répond à « Relancer l'audit ».
+  final bool retried;
 }
+
+/// Vérifications (ou applis) dont l'audit a été relancé : la demande
+/// suivante le dit au relais, qui refait un examen indépendant.
+final NotifierProvider<AiRetries, Set<Object>> aiRetriesProvider =
+    NotifierProvider(AiRetries.new);
+
+/// Audits relancés pendant cette session.
+class AiRetries extends Notifier<Set<Object>> {
+  @override
+  Set<Object> build() => const {};
+
+  /// Note la relance de l'audit de [key].
+  void mark(Object key) => state = {...state, key};
+}
+
+/// Heure des réponses ; remplacée dans les tests.
+final Provider<DateTime Function()> aiClockProvider = Provider(
+  (ref) => DateTime.now,
+);
 
 /// Pas de réponse (hors ligne, quota du jour épuisé, erreur).
 final class AiAdviceUnavailable extends AiAdviceState {
@@ -275,7 +300,13 @@ final aiAdviceProvider = FutureProvider.autoDispose
       final outcome = await ref.watch(analysisProvider(request).future);
       final body = aiRequestBody(request, outcome);
       if (body == null) return const AiAdviceOff();
-      return await _askRelay(ref, body, outcome.level);
+      final retried = ref.read(aiRetriesProvider).contains(request);
+      return await _askRelay(
+        ref,
+        {...body, if (retried) 'relance': true},
+        outcome.level,
+        retried: retried,
+      );
     });
 
 /// Contenu décrit pour l'IA hors d'une vérification de lien ou de message :
@@ -331,7 +362,13 @@ final class AiSubject {
 final aiSubjectAdviceProvider = FutureProvider.autoDispose
     .family<AiAdviceState, AiSubject>((ref, subject) async {
       if (!ref.watch(aiAvailableProvider)) return const AiAdviceOff();
-      return await _askRelay(ref, subject.body, subject.level);
+      final retried = ref.read(aiRetriesProvider).contains(subject);
+      return await _askRelay(
+        ref,
+        {...subject.body, if (retried) 'relance': true},
+        subject.level,
+        retried: retried,
+      );
     });
 
 /// Demande l'avis au relais, après l'information ; jamais plus doux que
@@ -339,8 +376,9 @@ final aiSubjectAdviceProvider = FutureProvider.autoDispose
 Future<AiAdviceState> _askRelay(
   Ref ref,
   Map<String, Object?> body,
-  RiskLevel engineLevel,
-) async {
+  RiskLevel engineLevel, {
+  bool retried = false,
+}) async {
   if (!ref.watch(aiNoticeSeenProvider)) return const AiAdviceNeedsNotice();
   try {
     final (status, json) = await ref
@@ -358,9 +396,15 @@ Future<AiAdviceState> _askRelay(
           points: advice.points,
           advice: advice.advice,
         ),
+        receivedAt: ref.read(aiClockProvider)(),
+        retried: retried,
       );
     }
-    return AiAdviceReady(advice);
+    return AiAdviceReady(
+      advice,
+      receivedAt: ref.read(aiClockProvider)(),
+      retried: retried,
+    );
   } on Object {
     return const AiAdviceUnavailable();
   }

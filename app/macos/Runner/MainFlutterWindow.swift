@@ -3,8 +3,9 @@ import FlutterMacOS
 import UniformTypeIdentifiers
 import Vision
 
-/// Fenêtre de SafeLink : format téléphone au premier lancement
-/// (440 × 860), redimensionnable, jamais plus étroite que 360 points.
+/// Fenêtre de SafeLink : grande au premier lancement (jusqu'à 1 024 × 1 000
+/// points, sans dépasser l'écran), redimensionnable, plein écran possible,
+/// jamais plus petite que 480 × 640. La taille choisie est retenue.
 class MainFlutterWindow: NSWindow {
   private var channels: SafeLinkChannels?
 
@@ -12,15 +13,19 @@ class MainFlutterWindow: NSWindow {
     let flutterViewController = FlutterViewController()
     self.contentViewController = flutterViewController
     self.title = "SafeLink"
-    self.contentMinSize = NSSize(width: 360, height: 560)
-    let size = NSSize(width: 440, height: 860)
+    self.contentMinSize = NSSize(width: 480, height: 640)
+    self.collectionBehavior.insert(.fullScreenPrimary)
     if let screen = NSScreen.main?.visibleFrame {
+      let size = NSSize(
+        width: min(1024, max(480, screen.width * 0.8)),
+        height: min(1000, max(640, screen.height * 0.92)))
       let origin = NSPoint(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2)
       self.setFrame(NSRect(origin: origin, size: size), display: true)
     } else {
-      self.setContentSize(size)
+      self.setContentSize(NSSize(width: 900, height: 860))
     }
-    self.setFrameAutosaveName("SafeLink")
+    // Nouveau nom : l'ancienne petite fenêtre retenue n'est pas reprise.
+    self.setFrameAutosaveName("SafeLinkFenetre")
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     channels = SafeLinkChannels(controller: flutterViewController, window: self)

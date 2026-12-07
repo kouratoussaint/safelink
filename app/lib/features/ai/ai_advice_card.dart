@@ -23,7 +23,10 @@ class AiAdviceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => _AiCard(
     state: ref.watch(aiAdviceProvider(request)),
     engineLevel: ref.watch(analysisProvider(request)).value?.level,
-    onRetry: () => ref.invalidate(aiAdviceProvider(request)),
+    onRetry: () {
+      ref.read(aiRetriesProvider.notifier).mark(request);
+      ref.invalidate(aiAdviceProvider(request));
+    },
   );
 }
 
@@ -39,7 +42,10 @@ class AiSubjectAdviceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => _AiCard(
     state: ref.watch(aiSubjectAdviceProvider(subject)),
     engineLevel: subject.level,
-    onRetry: () => ref.invalidate(aiSubjectAdviceProvider(subject)),
+    onRetry: () {
+      ref.read(aiRetriesProvider.notifier).mark(subject);
+      ref.invalidate(aiSubjectAdviceProvider(subject));
+    },
   );
 }
 
@@ -58,13 +64,20 @@ class _AiCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final engineLevel = this.engineLevel;
     final child = switch (state) {
+      // Pendant une relance, l'ancien avis reste en mémoire : on montre
+      // qu'un nouvel audit est en cours.
+      AsyncValue(isLoading: true, hasValue: true) => const _Loading(
+        again: true,
+      ),
       AsyncData(value: AiAdviceOff()) => null,
       AsyncData(value: AiAdviceNeedsNotice()) => const _Notice(),
-      AsyncData(value: AiAdviceReady(:final advice)) => _Advice(
+      AsyncData(value: final AiAdviceReady ready) => _Advice(
         onRetry: onRetry,
-        advice: advice,
+        advice: ready.advice,
+        receivedAt: ready.receivedAt,
+        retried: ready.retried,
         moreWorried:
-            engineLevel != null && advice.level.rank > engineLevel.rank,
+            engineLevel != null && ready.advice.level.rank > engineLevel.rank,
       ),
       AsyncData(value: AiAdviceUnavailable()) ||
       AsyncError() => _Unavailable(onRetry: onRetry),
@@ -122,7 +135,10 @@ class _Header extends StatelessWidget {
 }
 
 class _Loading extends StatelessWidget {
-  const new();
+  const new({this.again = false});
+
+  /// Vrai pendant une relance de l'audit.
+  final bool again;
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +155,12 @@ class _Loading extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2.5),
             ),
             const SizedBox(width: 12),
-            Expanded(child: Text(l10n.aiLoading)),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(again ? l10n.aiLoadingAgain : l10n.aiLoading),
+              ),
+            ),
           ],
         ),
       ],
@@ -222,7 +243,15 @@ class _Advice extends StatelessWidget {
     required this.onRetry,
     required this.advice,
     required this.moreWorried,
+    this.receivedAt,
+    this.retried = false,
   });
+
+  /// Heure de la réponse.
+  final DateTime? receivedAt;
+
+  /// Vrai si l'avis répond à une relance.
+  final bool retried;
 
   final VoidCallback onRetry;
 
@@ -286,6 +315,16 @@ class _Advice extends StatelessWidget {
           BulletList(items: advice.advice, icon: SafeIcons.check),
         ],
         const SizedBox(height: 12),
+        if (receivedAt case final time?)
+          Text(
+            retried
+                ? l10n.aiReceivedAgainAt(_hour(time))
+                : l10n.aiReceivedAt(_hour(time)),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         Text(
           l10n.aiFootnote,
           style: theme.textTheme.bodySmall?.copyWith(
@@ -318,4 +357,10 @@ class _RetryButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Heure lisible : « 15 h 32 ».
+String _hour(DateTime time) {
+  final local = time.toLocal();
+  return '${local.hour} h ${local.minute.toString().padLeft(2, '0')}';
 }

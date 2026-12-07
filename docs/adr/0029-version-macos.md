@@ -14,8 +14,12 @@ n'existe pas sur Mac.
 ## Décision
 
 - **Dossier `app/macos`** (Flutter), identifiant `com.fasosoft.safelink`,
-  nom « SafeLink », macOS 12 minimum, fenêtre au format téléphone
-  (440 × 860), contenu limité à 720 points quand on l'élargit. Icône
+  nom « SafeLink », macOS 12 minimum. Fenêtre grande au premier lancement
+  (jusqu'à 1 024 × 1 000 points, 80 % de la largeur et 92 % de la hauteur
+  de l'écran au plus), plein écran possible, textes agrandis de 12 %,
+  contenu limité à 860 points (07/12/2026, retour du porteur : « la
+  taille de l'écran de la version macOS est petite » ; avant :
+  440 × 860 et 720 points). Icône
   générée par `tools/generate_brand_assets.py`.
 - **Bac à sable** d'Apple : réseau sortant et fichiers choisis par
   l'utilisateur (lecture) seulement.
