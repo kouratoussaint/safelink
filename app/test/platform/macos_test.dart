@@ -67,5 +67,7 @@ void main() {
     await pumpSafeLinkApp(tester, size: const Size(1400, 900));
     final scaffold = tester.getSize(find.byType(Scaffold).first);
     expect(scaffold.width, desktopMaxWidth);
+    final context = tester.element(find.byType(Scaffold).first);
+    expect(MediaQuery.textScalerOf(context).scale(10), closeTo(11.2, 0.01));
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

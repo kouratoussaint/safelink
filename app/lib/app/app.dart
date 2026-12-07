@@ -8,7 +8,10 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Largeur maximale du contenu sur ordinateur.
-const double desktopMaxWidth = 720;
+const double desktopMaxWidth = 860;
+
+/// Agrandissement des textes sur ordinateur.
+const double desktopTextScale = 1.12;
 
 /// Racine de l'application SafeLink.
 class SafeLinkApp extends ConsumerWidget {
@@ -23,18 +26,31 @@ class SafeLinkApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
-      // Sur ordinateur, une fenêtre élargie garde une colonne lisible,
-      // centrée sur le fond de page.
+      // Sur ordinateur : textes un peu plus grands (on lit plus loin de
+      // l'écran) et, dans une fenêtre très large, une colonne centrée sur
+      // le fond de page.
       builder: ref.watch(platformFeaturesProvider).desktop
-          ? (context, child) => ColoredBox(
-              color: SafeLinkColors.of(context).canvas,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: desktopMaxWidth),
-                  child: child,
+          ? (context, child) {
+              final media = MediaQuery.of(context);
+              return MediaQuery(
+                data: media.copyWith(
+                  textScaler: TextScaler.linear(
+                    media.textScaler.scale(desktopTextScale),
+                  ),
                 ),
-              ),
-            )
+                child: ColoredBox(
+                  color: SafeLinkColors.of(context).canvas,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: desktopMaxWidth,
+                      ),
+                      child: child,
+                    ),
+                  ),
+                ),
+              );
+            }
           : null,
       locale: const Locale('fr'),
       supportedLocales: AppLocalizations.supportedLocales,

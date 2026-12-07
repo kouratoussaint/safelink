@@ -6,7 +6,7 @@
 // qu'à cette réponse (Workers AI : pas de conservation, pas
 // d'entraînement).
 
-import { avisDe, formeDe, lireDemande, messagesPour, texteDe } from './avis.js';
+import { avisDe, formeDe, lireDemande, messagesPour, temperaturePour, texteDe } from './avis.js';
 
 const TAILLE_MAX = 16 * 1024;
 
@@ -43,7 +43,7 @@ export default {
         // Gemma 4 peut réfléchir avant de répondre : de la marge pour que
         // la réponse elle-même ne soit pas coupée.
         max_completion_tokens: 2000,
-        temperature: 0.2,
+        temperature: temperaturePour(lu.demande),
       });
     } catch {
       // Quota du jour épuisé ou modèle indisponible : l'appli garde le

@@ -14,12 +14,16 @@ final class FakeAiTransport implements AiTransport {
   /// Demandes reçues.
   final List<Map<String, Object?>> requests = [];
 
+  /// Temps de réponse simulé.
+  Duration delay = Duration.zero;
+
   @override
   Future<(int, Map<String, Object?>?)> post(
     Uri uri,
     Map<String, Object?> body,
   ) async {
     requests.add(body);
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
     if (error case final e?) throw e;
     return reply;
   }

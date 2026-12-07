@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { avisDe, formeDe, lireDemande, messagesPour, rassure, texteDe } from '../src/avis.js';
+import { avisDe, formeDe, lireDemande, messagesPour, rassure, temperaturePour, texteDe } from '../src/avis.js';
 
 const demande = {
   v: 1,
@@ -112,4 +112,17 @@ test('contenu en morceaux et forme sans texte', () => {
   const forme = formeDe(sortie);
   assert.deepEqual(forme, { cles: ['choices'], fin: 'length', message: ['content', 'reasoning_content'], longueur: 2, reflexion: 6 });
   assert.equal(JSON.stringify(forme).includes('secret'), false);
+});
+
+test('relance : nouvel examen demandé, plus de variété', () => {
+  const base = { v: 1, type: 'message', texte: 'Bonjour', moteur: { niveau: 'rien', indices: [] } };
+  const premier = lireDemande(base).demande;
+  const relance = lireDemande({ ...base, relance: true }).demande;
+  assert.equal(premier.relance, false);
+  assert.equal(relance.relance, true);
+  assert.equal(lireDemande({ ...base, relance: 'oui' }).demande.relance, false);
+  assert.equal(temperaturePour(premier), 0.2);
+  assert.equal(temperaturePour(relance), 0.7);
+  assert.ok(!messagesPour(premier)[1].content.includes('nouvel audit'));
+  assert.ok(messagesPour(relance)[1].content.includes('nouvel audit'));
 });

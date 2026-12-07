@@ -160,6 +160,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
         // Pas d'avis de l'IA sauf demande, jamais de vraie connexion.
         aiRelayUrlProvider.overrideWithValue(aiRelayUrl),
         aiTransportProvider.overrideWithValue(aiTransport ?? FakeAiTransport()),
+        aiClockProvider.overrideWithValue(() => DateTime(2026, 12, 7, 15, 32)),
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
         voicePlayerProvider.overrideWithValue(voicePlayer ?? FakeVoicePlayer()),
         frenchClipsProvider.overrideWith(

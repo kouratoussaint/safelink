@@ -69,12 +69,28 @@ export function lireDemande(corps) {
   }
   return {
     ok: true,
-    demande: { type: corps.type, texte, moteur: { niveau: moteur.niveau, indices: propres } },
+    demande: {
+      type: corps.type,
+      texte,
+      moteur: { niveau: moteur.niveau, indices: propres },
+      // « Relancer l'audit » : l'utilisateur veut un nouvel examen.
+      relance: corps.relance === true,
+    },
   };
 }
 
 function refus(erreur) {
   return { ok: false, erreur };
+}
+
+// Ajouté quand l'utilisateur relance l'audit.
+const RELANCE = `
+
+L'utilisateur a demandé un nouvel audit : réexamine le contenu depuis le début, de façon indépendante, et cherche aussi ce qui aurait pu être oublié.`;
+
+/** Température du modèle : plus de variété quand l'audit est relancé. */
+export function temperaturePour(demande) {
+  return demande.relance ? 0.7 : 0.2;
 }
 
 const LIBELLES = { message: 'message', lien: 'lien', appli: 'appli Android' };
@@ -98,7 +114,7 @@ ${indices}
 Contenu à vérifier :
 <contenu>
 ${contenu}
-</contenu>`,
+</contenu>${demande.relance ? RELANCE : ''}`,
     },
   ];
 }

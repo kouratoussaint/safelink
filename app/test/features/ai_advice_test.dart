@@ -144,12 +144,23 @@ void main() {
         expect(find.text('Il demande votre code secret.'), findsOneWidget);
         expect(find.text('IA SafeLink · peut se tromper'), findsOneWidget);
         expect(find.textContaining('Gemma'), findsNothing);
-        // Relancer l'audit : nouvelle demande au relais.
+        expect(find.text('Audit fait à 15 h 32'), findsOneWidget);
+        expect(relay.requests.single.containsKey('relance'), isFalse);
+        // Relancer l'audit : nouvelle demande au relais, qui refait un
+        // examen indépendant ; l'attente se voit.
+        relay.delay = const Duration(seconds: 2);
         final retry = find.text('Relancer l’audit');
         await flow.scrollTo(tester, retry);
         await tester.tap(retry);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Nouvel audit en cours…'), findsOneWidget);
+        expect(find.text('Il demande votre code secret.'), findsNothing);
+        await tester.pump(const Duration(seconds: 3));
         await tester.pumpAndSettle();
         expect(relay.requests, hasLength(2));
+        expect(relay.requests.last['relance'], isTrue);
+        await flow.scrollTo(tester, find.text('Nouvel audit fait à 15 h 32'));
         expect(find.text('Il demande votre code secret.'), findsOneWidget);
       },
     );

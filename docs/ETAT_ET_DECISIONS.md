@@ -15,6 +15,11 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Relance de l'audit et fenêtre Mac (PR n° 147, 07/12/2026)
+- Retour du porteur : « la taille de l'écran de la version macOS est petite, aussi le bouton de relance de l'analyse approfondie semble ne pas fonctionner, que ce soit sur Mac ou Android ». Cause : la demande partait bien, mais Riverpod garde l'ancien avis (AsyncData en cours de rechargement) → aucune attente visible, et le relais (température 0,2) rendait presque le même avis.
+- Correctif : `_Loading(again: true)` (« Nouvel audit en cours… ») tant que `isLoading`, heure de l'avis (« Audit fait à / Nouvel audit fait à 15 h 32 », `aiClockProvider`), `aiRetriesProvider` → `relance: true` dans la demande ; relais : `relance` lu, consigne « réexamine… de façon indépendante », température 0,7 (`temperaturePour`). Test : attente visible, deuxième demande avec `relance`.
+- Mac : fenêtre jusqu'à 1 024 × 1 000 (80 % × 92 % de l'écran), minimum 480 × 640, plein écran, nouveau nom de fenêtre retenue (`SafeLinkFenetre`), textes × 1,12 (`desktopTextScale`), contenu 860 points.
+
 ## Version Mac (PR n° 144, ADR 0029, 07/12/2026)
 - Demande du porteur : « peut-on faire la version windows et Mac ? » puis « commence plutôt la version macos ». Windows et extension de navigateur proposés, pas commencés.
 - `app/macos` : SafeLink, `com.fasosoft.safelink`, macOS 12+, universelle (Apple Silicon et Intel, 61 Mo installée, zip ≈ 27 Mo), bac à sable (réseau sortant, fichiers choisis en lecture), fenêtre 440 × 860, menus en français, icône générée par `tools/generate_brand_assets.py`.
