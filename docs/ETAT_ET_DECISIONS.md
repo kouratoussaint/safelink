@@ -18,6 +18,7 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 ## « Faire connaître SafeLink » en image (PR n° 154, 08/12/2026)
 - Le porteur confirme que la vérification de documents fonctionne sur Android. Demande : l'invitation doit être « un visuel format WhatsApp accompagné d'un message ». Trois propositions envoyées (A nuit carré, B clair carré, A nuit Statut) ; choix : B clair, carré + Statut au choix, message tel quel.
 - `features/share/invite_visual.dart` (`InviteVisual`, `InviteFormat.chat` 450 × 450 et `status` 450 × 800 pixels logiques, rendus à 1 080 de large) ; `InviteSheet` dans `invite.dart` (segments Discussion / Statut, aperçu `RepaintBoundary`, message, « Envoyer ») ; `OutgoingSharePlatform.shareImage(png, title, {text})` → `EXTRA_TEXT` sur Android (`OutgoingShare.kt`), texte joint sur Mac. Nouveau message `inviteMessage` (« Salut 👋 … 👉 lien »).
+- Essais sur émulateur réparés : « Dans ce message » est plus bas depuis « Phrase par phrase » (défilement), et la carte « Vérifier mes applis » devient un nœud d'accessibilité à part (elle était fusionnée avec le titre « Plus rapide », ce qui gênait aussi TalkBack).
 - Tests : appli 733.
 
 ## Documents, « Vérifier une photo », accueil réorganisé (PR n° 153, 08/12/2026)

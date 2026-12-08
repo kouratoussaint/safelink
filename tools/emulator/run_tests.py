@@ -270,7 +270,8 @@ def test_partage_plusieurs_liens(d: Device) -> None:
     d.share('Payez ici https://colis-bf.top/payer ou sur www.suivi.exemple.org')
     d.wait_for('Partage reçu')
     d.tap('Tout le message')
-    d.wait_for(CONTENTS, timeout=90)
+    d.wait_for('Niveau de risque', timeout=90)
+    d.scroll_to(CONTENTS)
     d.home()
 
 
@@ -278,7 +279,10 @@ def test_partage_message(d: Device) -> None:
     """Message sans lien, à froid : analysé tout de suite comme un message."""
     d.share('Félicitations ! Vous avez gagné 500 000 F. Envoyez 5 000 F de '
             'frais au 70 12 34 56 pour recevoir votre gain.', cold=True)
-    d.wait_for(CONTENTS, timeout=90)
+    # Le verdict, puis « Phrase par phrase » (PR n° 152) : le contenu du
+    # message est plus bas.
+    d.wait_for('Niveau de risque', timeout=90)
+    d.scroll_to(CONTENTS)
     d.home()
 
 
