@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, immutable, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/features/community/community_api.dart';
 
 // Notifications des alertes de la communauté (ADR 0031, choix du porteur :
 // envoi instantané par Firebase Cloud Messaging). Le téléphone s'abonne au
@@ -15,8 +16,8 @@ import 'package:safelink/core/settings/preferences.dart';
 // seulement : sur Mac, les notifications d'Apple demanderaient une
 // adhésion payante.
 
-// Valeurs par défaut vides tant que le projet Firebase n'est pas créé.
-// ignore_for_file: avoid_redundant_argument_values
+// Valeurs publiques du projet Firebase « safelink-50267 » (elles figurent
+// dans chaque APK ; la clé est à restreindre à l'appli Android).
 const _apiKey = String.fromEnvironment(
   'SAFELINK_FIREBASE_API_KEY',
   defaultValue: _defaultApiKey,
@@ -36,10 +37,10 @@ const _projectId = String.fromEnvironment(
 
 // Identifiants publics du projet Firebase « SafeLink » (ils figurent dans
 // chaque appli installée), renseignés une fois le projet créé.
-const _defaultApiKey = '';
-const _defaultAppId = '';
-const _defaultSenderId = '';
-const _defaultProjectId = '';
+const _defaultApiKey = 'AIzaSyAxDMyeNWWPpsH5WwFNlUETWpnuDTe33ig';
+const _defaultAppId = '1:259529535055:android:9c8ea9ab5f0d44d876843a';
+const _defaultSenderId = '259529535055';
+const _defaultProjectId = 'safelink-50267';
 
 /// Sujet auquel tous les téléphones s'abonnent.
 const alertsTopic = 'alertes';
@@ -171,12 +172,14 @@ final class FirebasePushPlatform implements PushPlatform {
   }
 }
 
-/// Vrai si cette version peut recevoir les alertes (Android, Firebase
-/// renseigné).
+/// Vrai si cette version peut recevoir les alertes : Android, Firebase
+/// renseigné, et serveur des alertes configuré (sans lui, il n'y a rien à
+/// recevoir : ni abonnement, ni demande d'autorisation).
 bool get pushSupported =>
     !kIsWeb &&
     defaultTargetPlatform == TargetPlatform.android &&
-    pushConfigured;
+    pushConfigured &&
+    communityConfigured;
 
 /// Accès aux notifications.
 final Provider<PushPlatform> pushPlatformProvider = Provider(

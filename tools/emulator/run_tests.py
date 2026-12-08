@@ -228,6 +228,10 @@ def test_installation(d: Device) -> None:
     """Installation neuve, présentation de première ouverture jusqu'à l'accueil."""
     adb('uninstall', PKG, check=False)
     adb('install', '-r', str(ARGS.apk), timeout=240)
+    # Android 13 et plus : les alertes de la communauté demandent
+    # l'autorisation des notifications au premier lancement ; accordée
+    # d'avance pour que la question ne cache pas l'écran.
+    d.grant('POST_NOTIFICATIONS')
     sh('logcat -c', check=False)
     d.start(f'-n {MAIN}')
     d.wait_for('Vérifiez avant de cliquer', timeout=60)
