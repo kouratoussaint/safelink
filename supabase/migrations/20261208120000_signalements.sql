@@ -91,6 +91,8 @@ create policy "admin modifie les alertes" on public.alerts
 revoke all on public.reports from anon;
 revoke insert, update, delete on public.alerts from anon;
 grant select on public.alerts to anon;
+revoke all on public.reports from authenticated;
+revoke all on public.alerts from authenticated;
 grant select, update on public.reports to authenticated;
 grant select, update on public.alerts to authenticated;
 
@@ -107,3 +109,4 @@ as $$
   where client_hash = hash and created_at > now() - interval '24 hours';
 $$;
 revoke all on function public.reports_last_day(text) from public, anon, authenticated;
+grant execute on function public.reports_last_day(text) to service_role;

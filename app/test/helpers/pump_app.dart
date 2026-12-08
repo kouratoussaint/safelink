@@ -192,10 +192,11 @@ Future<SharedPreferences> pumpSafeLinkApp(
           documentPlatform ?? FakeDocumentPlatform(),
         ),
         documentIsolateProvider.overrideWithValue(false),
-        if (communityTransport != null) ...[
+        // Sans serveur simulé, pas de signalements : jamais d'appel réseau
+        // pendant les tests.
+        communityEnabledProvider.overrideWithValue(communityTransport != null),
+        if (communityTransport != null)
           communityTransportProvider.overrideWithValue(communityTransport),
-          communityEnabledProvider.overrideWithValue(true),
-        ],
         sessionVaultProvider.overrideWithValue(
           sessionVault ?? MemorySessionVault(),
         ),

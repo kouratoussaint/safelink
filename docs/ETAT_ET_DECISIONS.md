@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Serveur des signalements en ligne (PR n° 157, 08/12/2026)
+- Le porteur a créé l'organisation SAFELINK et le projet « SafeLink » (`mvqmznxqgzvolyacjbfs`, Stockholm) dans un autre compte Supabase, puis a reconnecté le connecteur de Claude en autorisant SAFELINK.
+- Migration appliquée (droits resserrés : `authenticated` n'a que lecture et mise à jour, RLS en plus ; `reports_last_day` exécutable par `service_role` seul) ; `rls_auto_enable()` (créée avec le projet) n'est plus appelable par l'API publique. Fonctions `signaler` et `publier` déployées, `verify_jwt` désactivé (`signaler` est publique et bornée ; `publier` vérifie le compte par `/auth/v1/user`).
+- Essais réels : alertes lisibles (200), signalements fermés au public (401), signalement vide refusé (400), `publier` sans compte administrateur refusé (403), signalement d'essai accepté (201).
+- Appli : adresse et clé anon (publique) par défaut ; dans les tests, les signalements sont coupés sans serveur simulé.
+
 ## Firebase renseigné, consigne Mac (PR n° 156, 08/12/2026)
 - Valeurs publiques Firebase données par le porteur : projet `safelink-50267`, numéro `259529535055`, appli `1:259529535055:android:9c8ea9ab5f0d44d876843a`, clé Android de Firebase (publique par conception, à restreindre à l'appli). Écrites par défaut dans `push_alerts.dart`.
 - Les notifications ne démarrent (abonnement, demande d'autorisation) que si le serveur Supabase est aussi configuré. Essais sur émulateur : POST_NOTIFICATIONS accordée dès l'installation.
