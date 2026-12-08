@@ -260,6 +260,23 @@ montrés qu'à qui le demande.
   retrait, suppression d'un compte, nouvelle notification) demandent une
   confirmation.
 
+## Console modernisée (08/12/2026, ADR 0036)
+
+- En-tête en dégradé de la couleur principale : photo du membre, « Bonjour,
+  … », rôle, « N signalement(s) attendent votre examen » et bouton
+  « Examiner » (onglet Signalements), illustration « alerte » ou
+  « bouclier » quand rien n'attend.
+- Onglets avec icône ; pastille rouge sur Signalements.
+- Tuiles : pastille ronde colorée de l'icône, valeur en gras, libellé, et
+  flèche d'évolution (▲ vert, ▼ rouge, = gris) ; TalkBack lit « …, 20 % par
+  rapport à la période précédente ».
+- Sections à icône ; opérateurs avec pastille à l'initiale aux couleurs de
+  la marque ; colonnes « jour de la semaine » et « heure » (la plus haute
+  en couleur pleine).
+- Bouton « Exporter » (barre du haut) : signalements ou statistiques en
+  CSV.
+- Modérateur : « Console de modération », trois onglets.
+
 ## Profil, points et badges (08/12/2026, ADR 0035)
 
 - En-tête du profil : photo (ou initiale) cerclée de la couleur du niveau,

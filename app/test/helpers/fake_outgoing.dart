@@ -38,6 +38,20 @@ class FakeOutgoingShare implements OutgoingSharePlatform {
     return opens;
   }
 
+  /// Fichiers partagés : octets, nom, type.
+  final files = <(Uint8List, String, String)>[];
+
+  @override
+  Future<bool> shareFile(
+    Uint8List bytes,
+    String name,
+    String title, {
+    String mime = 'text/csv',
+  }) async {
+    files.add((bytes, name, mime));
+    return opens;
+  }
+
   @override
   Future<bool> openOfficial(Uri page) async {
     if (!OfficialPages.allows(page)) return false;

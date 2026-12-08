@@ -379,6 +379,19 @@ export const ADMIN_ACTIONS = {
   supprimer_compte: 'user',
 };
 
+/** Rôles de l'équipe (étape 3) : le modérateur examine les signalements
+ * et gère les alertes ; l'administrateur fait tout, comptes compris. */
+export const ROLES = ['admin', 'moderateur'];
+
+/** Vrai si le rôle [role] peut faire l'action [action]. */
+export function allowedFor(role, action) {
+  if (role === 'admin') return Object.hasOwn(ADMIN_ACTIONS, action);
+  if (role === 'moderateur') {
+    return ['report', 'alert'].includes(ADMIN_ACTIONS[action]);
+  }
+  return false;
+}
+
 /** Élément d'une alerte écrite à la main, normalisé comme un signalement. */
 export function normalizeElement(kind, element) {
   const item = cleanText(element, 500);
@@ -448,8 +461,14 @@ export function parseAdminAction(body) {
   // l'administrateur la retire (chiffre mal flouté, visage…).
   if (action === 'valider') value.withImage = body.sans_image !== true;
   if (action === 'role') {
-    if (typeof body.admin !== 'boolean') return { ok: false, error: 'ROLE' };
-    value.admin = body.admin;
+    // « role » : admin, moderateur ou aucun ; « admin » (booléen) : ancienne
+    // console.
+    let role;
+    if (typeof body.role === 'string') role = body.role;
+    else if (typeof body.admin === 'boolean') role = body.admin ? 'admin' : 'aucun';
+    if (role !== 'aucun' && !ROLES.includes(role)) return { ok: false, error: 'ROLE' };
+    value.role = role;
+    value.admin = role === 'admin';
   }
   return { ok: true, value };
 }

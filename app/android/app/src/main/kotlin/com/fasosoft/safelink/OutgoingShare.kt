@@ -46,6 +46,32 @@ internal object OutgoingShare {
     }
 
     /**
+     * Partage un fichier produit par SafeLink (export CSV de la console
+     * d'administration) : écrit dans `cache/partage/`, prêté le temps du
+     * partage. [name] ne garde que lettres, chiffres, points, tirets ;
+     * seuls les types texte (CSV) sont acceptés.
+     */
+    fun shareFile(activity: Activity, bytes: ByteArray, name: String, mime: String, title: String) {
+        require(mime == "text/csv" || mime == "text/plain")
+        val safeName = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80)
+        val folder = File(activity.cacheDir, DIRECTORY).apply { mkdirs() }
+        folder.listFiles()?.forEach { it.delete() }
+        val file = File(folder, safeName.ifBlank { "safelink.csv" }).apply { writeBytes(bytes) }
+        val uri = FileProvider.getUriForFile(activity, activity.packageName + ".partage", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType(mime)
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri("", uri)
+        val chooser = Intent.createChooser(send, title)
+            .putExtra(
+                Intent.EXTRA_EXCLUDE_COMPONENTS,
+                arrayOf(ComponentName(activity, MainActivity::class.java)),
+            )
+        activity.startActivity(chooser)
+    }
+
+    /**
      * Ouvre le menu de partage avec un texte (invitation à installer
      * SafeLink) ; SafeLink est retiré de la liste.
      */

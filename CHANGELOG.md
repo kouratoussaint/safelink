@@ -6,6 +6,21 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Console modernisée et modérateurs
+
+- Console : en-tête illustré (photo, salutation, rôle, signalements en
+  attente, « Examiner »), onglets à icônes, tuiles colorées avec
+  évolution par rapport à la période précédente.
+- Statistiques : par opérateur ou service visé (Orange, Moov, Wave, Coris,
+  Telecel, LONAB, WhatsApp et Facebook), par jour de la semaine, par heure,
+  alertes les plus reçues, examens par membre de l'équipe.
+- Export CSV des signalements et des statistiques.
+- Rôle « modérateur » : signalements et alertes, sans les comptes ni le
+  journal ; « Console de modération ». ADR 0036.
+- Serveur : migration `console_moderateurs` (`is_staff`,
+  `report_operator`, `admin_stats` détaillée, `admin_users` avec le rôle),
+  fonction `admin` (rôles).
+
 ### Ajouté — Profil, photo, points et badges
 
 - Photo de profil (Android) : choisie dans la galerie, recadrée en carré

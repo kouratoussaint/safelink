@@ -532,6 +532,11 @@ class _ProfileView extends ConsumerWidget {
                                   l10n.accountAdminBadge,
                                   color: theme.colorScheme.primary,
                                 ),
+                              if (session.isModerator)
+                                _Chip(
+                                  l10n.accountModeratorBadge,
+                                  color: theme.colorScheme.primary,
+                                ),
                             ],
                           ),
                         ],
@@ -737,7 +742,7 @@ Future<void> deleteAccountFlow(BuildContext context, WidgetRef ref) async {
 final FutureProvider<int> adminPendingCountProvider =
     FutureProvider.autoDispose((ref) async {
       final session = await ref.read(accountProvider.notifier).fresh();
-      if (session == null || !session.isAdmin) return 0;
+      if (session == null || !session.isStaff) return 0;
       return (await ref.watch(communityApiProvider).pendingReports(session))
           .length;
     }, retry: (_, _) => null);
@@ -750,7 +755,7 @@ class AdminConsoleCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(accountProvider).value;
-    if (session == null || !session.isAdmin) return const SizedBox.shrink();
+    if (session == null || !session.isStaff) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
@@ -766,7 +771,9 @@ class AdminConsoleCard extends ConsumerWidget {
               size: 40,
               filled: true,
             ),
-            title: l10n.accountAdminConsole,
+            title: session.isAdmin
+                ? l10n.accountAdminConsole
+                : l10n.consoleTitleModerator,
             subtitle: pending > 0
                 ? l10n.settingsAdminPending('$pending')
                 : l10n.settingsAdminNoPending,
