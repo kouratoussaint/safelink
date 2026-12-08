@@ -6,6 +6,17 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Retours, modération, alertes dans l'analyse (étape 4b)
+
+- « Ce résultat est faux ? » : le retour part directement à l'équipe
+  (ce qui part est montré, « s'inquiète pour rien » / « n'a pas vu le
+  danger », commentaire masqué) ; l'e-mail reste possible. ADR 0038.
+- Console, onglet « Modération » : retours à traiter / traités, photos de
+  profil à retirer (modérateurs compris).
+- Résultats : carte « Signalé par la communauté » quand un lien ou un
+  numéro correspond à une alerte publiée ; elle ouvre la fiche de l'alerte.
+- Serveur : migration `retours_moderation`, fonctions `retour` et `admin`.
+
 ### Ajouté — Contenus gérés depuis la console (étape 4a)
 
 - Onglet « Contenus » : arnaques du moment publiées tout de suite sur tous

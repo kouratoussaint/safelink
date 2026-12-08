@@ -160,6 +160,29 @@ final FutureProvider<List<Announcement>> adminAnnouncementsProvider =
           .announcements(token: session.accessToken);
     }, retry: (_, _) => null);
 
+/// Retours « résultat faux » : traités ou non.
+final NotifierProvider<ValueController<bool>, bool>
+adminFeedbackHandledProvider = NotifierProvider.autoDispose(
+  () => ValueController(false),
+);
+
+/// Retours « Ce résultat est faux ? » (étape 4b).
+final FutureProvider<List<AdminFeedback>> adminFeedbackProvider =
+    FutureProvider.autoDispose((ref) async {
+      final handled = ref.watch(adminFeedbackHandledProvider);
+      final session = await _session(ref);
+      return await ref
+          .watch(communityApiProvider)
+          .adminFeedback(session, handled: handled);
+    }, retry: (_, _) => null);
+
+/// Photos de profil à modérer (étape 4b).
+final FutureProvider<List<AdminAvatar>> adminAvatarsProvider =
+    FutureProvider.autoDispose((ref) async {
+      final session = await _session(ref);
+      return await ref.watch(communityApiProvider).adminAvatars(session);
+    }, retry: (_, _) => null);
+
 /// Envoie [action] à la fonction `admin`, montre le résultat et recharge
 /// la console. Rend la réponse du serveur, ou `null` en cas d'échec.
 Future<Map<String, Object?>?> runAdminAction(
@@ -191,6 +214,8 @@ Future<Map<String, Object?>?> runAdminAction(
       ..invalidate(adminLogProvider)
       ..invalidate(adminScamsProvider)
       ..invalidate(adminAnnouncementsProvider)
+      ..invalidate(adminFeedbackProvider)
+      ..invalidate(adminAvatarsProvider)
       ..invalidate(remoteScamsProvider)
       ..invalidate(announcementsProvider);
     if (action['action'] == 'reglage') {

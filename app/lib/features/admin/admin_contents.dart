@@ -32,7 +32,7 @@ class AdminContentsTab extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          _Header(
+          ContentHeader(
             icon: SafeIcons.lightbulb,
             title: l10n.contentsScams,
             hint: l10n.contentsScamsHint,
@@ -44,7 +44,7 @@ class AdminContentsTab extends ConsumerWidget {
           ),
           _ScamList(onEdit: (scam) => _editScam(context, ref, scam)),
           const SizedBox(height: 24),
-          _Header(
+          ContentHeader(
             icon: SafeIcons.campaign,
             title: l10n.contentsAnnouncements,
             hint: l10n.contentsAnnouncementsHint,
@@ -57,7 +57,7 @@ class AdminContentsTab extends ConsumerWidget {
           _AnnouncementList(onEdit: (a) => _editAnnouncement(context, ref, a)),
           if (admin) ...[
             const SizedBox(height: 24),
-            _Header(
+            ContentHeader(
               icon: SafeIcons.tune,
               title: l10n.contentsSettings,
               hint: l10n.contentsSettingsHint,
@@ -102,12 +102,14 @@ class AdminContentsTab extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+/// En-tête d'une section de la console : pastille, titre, aide, action.
+class ContentHeader extends StatelessWidget {
   const new({
     required this.icon,
     required this.title,
     required this.hint,
     this.action,
+    super.key,
   });
 
   final IconData icon;
@@ -163,7 +165,8 @@ class _Header extends StatelessWidget {
   }
 }
 
-Widget _loading<T>(
+/// Chargement, erreur ou contenu d'une liste de la console.
+Widget adminLoading<T>(
   BuildContext context,
   AsyncValue<T> value,
   Widget Function(T data) builder,
@@ -187,7 +190,7 @@ class _ScamList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = SafeLinkColors.of(context);
-    return _loading(context, ref.watch(adminScamsProvider), (scams) {
+    return adminLoading(context, ref.watch(adminScamsProvider), (scams) {
       if (scams.isEmpty) return SoftCard(child: Text(l10n.contentsNoScam));
       return GroupedCard(
         children: [
@@ -256,7 +259,7 @@ class _AnnouncementList extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = SafeLinkColors.of(context);
     final now = DateTime.now();
-    return _loading(context, ref.watch(adminAnnouncementsProvider), (list) {
+    return adminLoading(context, ref.watch(adminAnnouncementsProvider), (list) {
       if (list.isEmpty) {
         return SoftCard(child: Text(l10n.contentsNoAnnouncement));
       }

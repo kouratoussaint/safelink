@@ -10,6 +10,7 @@ import 'package:safelink/features/ai/ai_advice_card.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/analysis/analysis_steps.dart';
 import 'package:safelink/features/capture/annotated_capture.dart';
+import 'package:safelink/features/community/community_match.dart';
 import 'package:safelink/features/document/document_screen.dart';
 import 'package:safelink/features/feedback/problem_report.dart';
 import 'package:safelink/features/history/history_controller.dart';
@@ -63,6 +64,7 @@ class AnalysisScreen extends ConsumerWidget {
               destination: value.destinationOf(result),
               online: linkOnlineStatus(result, value.online),
               onRetry: () => ref.invalidate(analysisProvider(request)),
+              afterVerdict: [CommunityMatchCard(outcome: value)],
               footer: [
                 AiAdviceCard(request: request),
                 HistoryPanel(request: request),
@@ -83,6 +85,7 @@ class AnalysisScreen extends ConsumerWidget {
                 ),
               ),
               afterVerdict: [
+                CommunityMatchCard(outcome: value),
                 if (request.capture != null)
                   CaptureResultCard(request: request, outcome: value),
                 if (value.document case final document?)

@@ -11,6 +11,7 @@ import 'package:safelink/features/account/rewards_views.dart';
 import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_export.dart';
 import 'package:safelink/features/admin/admin_models.dart';
+import 'package:safelink/features/admin/admin_moderation.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
@@ -209,7 +210,7 @@ class _Console extends ConsumerWidget {
     final pending = ref.watch(adminStatsProvider).value?.reports['pending'];
     final admin = session.isAdmin;
     return DefaultTabController(
-      length: admin ? 6 : 4,
+      length: admin ? 7 : 5,
       child: Scaffold(
         appBar: AppBar(
           title: Text(admin ? l10n.consoleTitle : l10n.consoleTitleModerator),
@@ -254,6 +255,10 @@ class _Console extends ConsumerWidget {
                 icon: const Icon(SafeIcons.article, size: 20),
                 text: l10n.consoleTabContents,
               ),
+              Tab(
+                icon: const Icon(SafeIcons.factCheck, size: 20),
+                text: l10n.consoleTabModeration,
+              ),
               if (admin) ...[
                 Tab(
                   icon: const Icon(SafeIcons.groups, size: 20),
@@ -273,6 +278,7 @@ class _Console extends ConsumerWidget {
             const _ReportsTab(),
             const _AlertsTab(),
             const AdminContentsTab(),
+            const AdminModerationTab(),
             if (admin) ...[_UsersTab(selfId: session.userId), const _LogTab()],
           ],
         ),

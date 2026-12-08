@@ -41,6 +41,7 @@ class LinkResultView extends ConsumerWidget {
     this.online = OnlineStatus.notRequested,
     this.onRetry,
     this.header = const [],
+    this.afterVerdict = const [],
     this.footer = const [],
     super.key,
   });
@@ -49,6 +50,9 @@ class LinkResultView extends ConsumerWidget {
 
   /// Éléments ajoutés en haut.
   final List<Widget> header;
+
+  /// Éléments ajoutés juste sous le verdict (signalé par la communauté).
+  final List<Widget> afterVerdict;
 
   /// Vraie destination analysée, si le lien est raccourci.
   final UrlAnalysisResult? destination;
@@ -122,6 +126,7 @@ class LinkResultView extends ConsumerWidget {
               : IdentityText.of(l10n, identity).spoken,
         ),
       ),
+      ...afterVerdict,
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
       if (details != null)
         AddressBar(
