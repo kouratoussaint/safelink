@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/report_sheet.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
@@ -34,11 +37,20 @@ String alertDate(DateTime date) {
 
 /// « Alertes de la communauté » : arnaques signalées par des utilisateurs
 /// et vérifiées par l'équipe SafeLink avant d'être publiées.
-class CommunityAlertsScreen extends ConsumerWidget {
+class CommunityAlertsScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CommunityAlertsScreen> createState() =>
+      _CommunityAlertsScreenState();
+}
+
+class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
+  /// Type affiché ; null : toutes.
+  ReportKind? _filter;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
@@ -86,11 +98,24 @@ class CommunityAlertsScreen extends ConsumerWidget {
                   ),
                 ],
                 AsyncData(:final value) => [
+                  _Filters(
+                    kinds: {for (final a in value) a.kind},
+                    selected: _filter,
+                    onSelected: (kind) => setState(() => _filter = kind),
+                  ),
+                  const SizedBox(height: 12),
                   for (final alert in value)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: CommunityAlertCard(alert: alert),
-                    ),
+                    if (_filter == null || alert.kind == _filter)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: AlertCompactCard(
+                          alert: alert,
+                          onTap: () => context.go(
+                            AppRoutes.communityAlert(alert.id),
+                            extra: alert,
+                          ),
+                        ),
+                      ),
                 ],
                 AsyncError() => [
                   Text(l10n.alertsError, textAlign: TextAlign.center),
@@ -118,7 +143,56 @@ class CommunityAlertsScreen extends ConsumerWidget {
   }
 }
 
-/// Une alerte : titre, texte, élément neutralisé, date.
+/// Filtres par type, seulement pour les types présents.
+class _Filters extends StatelessWidget {
+  const new({
+    required this.kinds,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final Set<ReportKind> kinds;
+  final ReportKind? selected;
+  final ValueChanged<ReportKind?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    if (kinds.length < 2) return const SizedBox.shrink();
+    String label(ReportKind kind) => switch (kind) {
+      ReportKind.link => l10n.alertsFilterLinks,
+      ReportKind.message => l10n.alertsFilterMessages,
+      ReportKind.app => l10n.alertsFilterApps,
+      ReportKind.phone => l10n.alertsFilterPhones,
+      ReportKind.document => l10n.alertsFilterDocuments,
+    };
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          ChoiceChip(
+            label: Text(l10n.alertsFilterAll),
+            selected: selected == null,
+            onSelected: (_) => onSelected(null),
+          ),
+          for (final kind in ReportKind.values)
+            if (kinds.contains(kind)) ...[
+              const SizedBox(width: 8),
+              ChoiceChip(
+                avatar: Icon(alertKindIcon(kind), size: 16),
+                label: Text(label(kind)),
+                selected: selected == kind,
+                onSelected: (_) => onSelected(selected == kind ? null : kind),
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Une alerte en entier, pour la console d'administration : titre, texte,
+/// élément neutralisé, date.
 class CommunityAlertCard extends StatelessWidget {
   const new({required this.alert, this.trailing, super.key});
 

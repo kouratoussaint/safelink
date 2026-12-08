@@ -35,7 +35,7 @@ void main() {
   ) async {
     await pumpSafeLinkApp(tester, outgoingShare: outgoing);
     await tapDestination(tester, 'Paramètres');
-    final row = find.text('Faire connaître SafeLink');
+    final row = find.text('Partager SafeLink');
     await flow.scrollTo(tester, row);
     await tester.tap(row);
     await tester.pumpAndSettle();
@@ -53,7 +53,7 @@ void main() {
 
     await sendNow(tester);
     final (png, title) = outgoing.shared.single;
-    expect(title, 'Faire connaître SafeLink');
+    expect(title, 'Partager SafeLink');
     expect(await pngSize(tester, png), (1080, 1080));
     final text = outgoing.captions.single!;
     expect(text, contains(safeLinkStoreUrl));

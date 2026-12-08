@@ -97,6 +97,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _password2 = TextEditingController();
   final _code = TextEditingController();
   _Step _step = _Step.signIn;
   bool _busy = false;
@@ -108,6 +109,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _password2.dispose();
     _code.dispose();
     super.dispose();
   }
@@ -119,7 +121,21 @@ class _SignInViewState extends ConsumerState<_SignInView> {
     _error = null;
     _code.clear();
     if (step == _Step.reset) _password.clear();
+    _password2.clear();
   });
+
+  /// Création ou nouveau mot de passe : il est saisi deux fois.
+  bool get _repeats => _step == _Step.signUp || _step == _Step.reset;
+
+  bool get _mismatch =>
+      _repeats &&
+      _password2.text.isNotEmpty &&
+      _password2.text != _password.text;
+
+  bool get _canSubmit =>
+      !_busy &&
+      (!_repeats ||
+          (_password.text.isNotEmpty && _password2.text == _password.text));
 
   Future<void> _run(Future<void> Function() action) async {
     final l10n = AppLocalizations.of(context);
@@ -252,7 +268,24 @@ class _SignInViewState extends ConsumerState<_SignInView> {
           onPressed: () => setState(() => _showPassword = !_showPassword),
         ),
       ),
+      onChanged: (_) => setState(() {}),
       onSubmitted: (_) => _submit(),
+    );
+    final repeatField = TextField(
+      controller: _password2,
+      obscureText: !_showPassword,
+      autofillHints: const [AutofillHints.newPassword],
+      decoration: InputDecoration(
+        labelText: l10n.accountPasswordRepeat,
+        errorText: _mismatch ? l10n.accountPasswordMismatch : null,
+        helperText: _password2.text.isNotEmpty && !_mismatch
+            ? l10n.accountPasswordMatch
+            : null,
+      ),
+      onChanged: (_) => setState(() {}),
+      onSubmitted: (_) {
+        if (_canSubmit) unawaited(_submit());
+      },
     );
     final codeField = TextField(
       controller: _code,
@@ -333,6 +366,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
                   const SizedBox(height: 4),
                 ],
                 if (entry || _step == _Step.reset) passwordField,
+                if (_repeats) ...[const SizedBox(height: 12), repeatField],
                 if (_error case final error?) ...[
                   const SizedBox(height: 12),
                   Text(error, style: TextStyle(color: colors.danger)),
@@ -342,7 +376,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
                   ),
-                  onPressed: _busy ? null : _submit,
+                  onPressed: _canSubmit ? _submit : null,
                   child: _busy
                       ? const SizedBox.square(
                           dimension: 20,
@@ -425,42 +459,6 @@ class _ProfileView extends ConsumerWidget {
     }
   }
 
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.accountDeleteTitle),
-        content: Text(l10n.accountDeleteBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.accountCancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: SafeLinkColors.of(context).danger,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.accountDeleteConfirm),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref.read(accountProvider.notifier).deleteAccount();
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));
-    } on Object catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(accountErrorText(e, l10n))));
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -537,50 +535,9 @@ class _ProfileView extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (session.isAdmin) ...[
-                const SizedBox(height: 16),
-                GroupedCard(
-                  children: [
-                    CardRow(
-                      leading: PictoBadge(
-                        icon: SafeIcons.adminPanel,
-                        color: theme.colorScheme.primary,
-                        size: 40,
-                        filled: true,
-                      ),
-                      title: l10n.accountAdminConsole,
-                      subtitle: l10n.accountAdminConsoleSubtitle,
-                      onTap: () => context.goBelow(AppRoutes.adminSegment),
-                    ),
-                  ],
-                ),
-              ],
               const SizedBox(height: 20),
               GroupLabel(l10n.accountMyReports),
               const _MyReports(),
-              const SizedBox(height: 20),
-              GroupedCard(
-                children: [
-                  CardRow(
-                    leading: PictoBadge(
-                      icon: SafeIcons.exchange,
-                      color: colors.textSecondary,
-                      size: 40,
-                    ),
-                    title: l10n.accountSignOut,
-                    onTap: () => ref.read(accountProvider.notifier).signOut(),
-                  ),
-                  CardRow(
-                    leading: PictoBadge(
-                      icon: SafeIcons.personOff,
-                      color: colors.danger,
-                      size: 40,
-                    ),
-                    title: l10n.accountDelete,
-                    onTap: () => _delete(context, ref),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
@@ -714,6 +671,134 @@ class AccountCard extends ConsumerWidget {
           onTap: () => context.goBelow(AppRoutes.accountSegment),
         ),
       ],
+    );
+  }
+}
+
+/// Supprime le compte connecté après confirmation.
+Future<void> deleteAccountFlow(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.accountDeleteTitle),
+      content: Text(l10n.accountDeleteBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.accountCancel),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: SafeLinkColors.of(context).danger,
+          ),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.accountDeleteConfirm),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(accountProvider.notifier).deleteAccount();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));
+  } on Object catch (e) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(accountErrorText(e, l10n))));
+  }
+}
+
+/// Signalements à examiner (console d'administration), pour la carte des
+/// Paramètres.
+final FutureProvider<int> adminPendingCountProvider =
+    FutureProvider.autoDispose((ref) async {
+      final session = await ref.read(accountProvider.notifier).fresh();
+      if (session == null || !session.isAdmin) return 0;
+      return (await ref.watch(communityApiProvider).pendingReports(session))
+          .length;
+    }, retry: (_, _) => null);
+
+/// Carte « Console d'administration » des Paramètres, pour un
+/// administrateur seulement.
+class AdminConsoleCard extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(accountProvider).value;
+    if (session == null || !session.isAdmin) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final pending = ref.watch(adminPendingCountProvider).value ?? 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: GroupedCard(
+        children: [
+          CardRow(
+            leading: PictoBadge(
+              icon: SafeIcons.adminPanel,
+              color: theme.colorScheme.primary,
+              size: 40,
+              filled: true,
+            ),
+            title: l10n.accountAdminConsole,
+            subtitle: pending > 0
+                ? l10n.settingsAdminPending('$pending')
+                : l10n.settingsAdminNoPending,
+            trailing: pending > 0
+                ? Badge(label: Text('$pending'), backgroundColor: colors.danger)
+                : null,
+            onTap: () => context.goBelow(AppRoutes.adminSegment),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// « Supprimer mon compte » et « Se déconnecter », en bas des Paramètres,
+/// seulement quand un compte est connecté.
+class AccountActions extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(accountProvider).value == null) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context);
+    final colors = SafeLinkColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              foregroundColor: colors.danger,
+              side: BorderSide(color: colors.danger, width: 1.5),
+            ),
+            icon: const Icon(SafeIcons.delete),
+            label: Text(l10n.accountDelete),
+            onPressed: () => deleteAccountFlow(context, ref),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.tonalIcon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            icon: const Icon(SafeIcons.exchange),
+            label: Text(l10n.accountSignOut),
+            onPressed: () => ref.read(accountProvider.notifier).signOut(),
+          ),
+        ],
+      ),
     );
   }
 }

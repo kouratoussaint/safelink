@@ -223,7 +223,8 @@ void main() {
       await openShortcuts(tester);
       expect(find.text('Ajouter'), findsNothing);
       expect(find.textContaining('touchez le crayon'), findsOneWidget);
-      expect(find.text('Sélection de texte'), findsOneWidget);
+      // Retiré des raccourcis (demande du porteur du 08/12/2026).
+      expect(find.text('Sélection de texte'), findsNothing);
     });
   });
 

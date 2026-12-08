@@ -34,12 +34,13 @@ void main() {
     );
     await tapDestination(tester, 'Paramètres');
     final labels = [
+      'Mes données',
       'Vérifications',
       'Voix et affichage',
+      'Notifications',
       'Raccourcis',
-      'Mes données',
-      'Faire connaître SafeLink',
       'Aide et informations',
+      'Partager SafeLink',
     ];
     double top(String label) => tester.getTopLeft(find.text(label)).dy;
     for (var i = 1; i < labels.length; i++) {

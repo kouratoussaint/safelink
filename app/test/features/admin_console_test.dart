@@ -54,6 +54,9 @@ typedef CommunityReplyLike = (int, Object?);
 
 Future<void> openConsole(WidgetTester tester) async {
   await signInAccount(tester);
+  // La console est dans les Paramètres, sous « Mon compte ».
+  await tester.tap(find.byTooltip('Retour'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Console d’administration'));
   await tester.pumpAndSettle();
 }

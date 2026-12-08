@@ -143,6 +143,8 @@ export function alertFromReport(report, { title, body } = {}) {
     report_id: report.id,
     kind: report.kind,
     element: report.element,
+    excerpt: report.excerpt ?? null,
+    signals: Array.isArray(report.signals) ? report.signals.slice(0, 30) : [],
     title: head,
     body: text,
     level: report.level === 'danger' ? 'danger' : 'attention',

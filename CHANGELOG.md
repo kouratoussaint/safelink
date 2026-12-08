@@ -6,6 +6,32 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Alertes présentées telles qu'elles ont été analysées
+
+- Onglet « Alertes » en cartes compactes : niveau (Danger, Attention),
+  type, ancienneté, titre et l'élément tel qu'il a été reçu — un lien
+  neutralisé (site et chemin), un message en bulle de discussion, une
+  appli avec ses initiales, un numéro en grand — et « Signalé par
+  N personnes ». Filtres par type.
+- Toucher une alerte ouvre sa fiche : l'élément en entier (numéros masqués),
+  la lecture phrase par phrase et « Pourquoi c'est une arnaque » avec les
+  mots des résultats de SafeLink (analyse refaite sur le téléphone), « Ce
+  qu'il faut faire », « Je l'ai reçu aussi » (une fois par téléphone) et
+  « Prévenir un proche ».
+- Serveur : migration `alertes_riches` (extrait, indices, nombre de
+  signalements et de confirmations), fonction `confirmer`.
+
+### Modifié — Paramètres et compte
+
+- Ordre : Mon compte, Console d'administration (administrateurs, avec le
+  nombre de signalements à examiner), Mes données, Vérifications, Voix et
+  affichage, Notifications, Raccourcis ; puis Aide et informations,
+  Partager SafeLink ; enfin « Supprimer mon compte » et « Se déconnecter »,
+  affichés seulement avec un compte connecté.
+- « Faire connaître SafeLink » devient « Partager SafeLink ».
+- « Sélection de texte » retirée des Raccourcis.
+- Création de compte et nouveau mot de passe : à saisir deux fois.
+
 ### Ajouté — Console d'administration
 
 - Tableau de bord (7, 30 ou 90 jours) : chiffres clés, graphiques par jour,

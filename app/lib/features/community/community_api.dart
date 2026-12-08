@@ -184,6 +184,10 @@ final class CommunityAlert {
     this.retractedAt,
     this.updatedAt,
     this.manual = false,
+    this.excerpt,
+    this.signals = const [],
+    this.reportsCount = 1,
+    this.confirmations = 0,
   });
 
   /// Lit une ligne de la table `alerts`.
@@ -199,6 +203,13 @@ final class CommunityAlert {
     retractedAt: _date(json['retracted_at']),
     updatedAt: _date(json['updated_at']),
     manual: json['manual'] == true,
+    excerpt: json['excerpt'] as String?,
+    signals: [
+      for (final s in (json['signals'] as List<Object?>?) ?? const [])
+        if (s is String) s,
+    ],
+    reportsCount: (json['reports_count'] as num?)?.toInt() ?? 1,
+    confirmations: (json['confirmations'] as num?)?.toInt() ?? 0,
   );
 
   final String id;
@@ -216,6 +227,40 @@ final class CommunityAlert {
 
   /// Écrite à la main par un administrateur (sans signalement).
   final bool manual;
+
+  /// Extrait du message d'où vient l'élément (chiffres masqués).
+  final String? excerpt;
+
+  /// Indices relevés par SafeLink au moment du signalement.
+  final List<String> signals;
+
+  /// Signalements du même élément.
+  final int reportsCount;
+
+  /// « Je l'ai reçu aussi ».
+  final int confirmations;
+
+  /// Personnes qui ont signalé ou reçu l'élément.
+  int get people => reportsCount + confirmations;
+
+  /// Même alerte, avec [confirmations] mis à jour.
+  CommunityAlert withConfirmations(int confirmations) => CommunityAlert(
+    id: id,
+    kind: kind,
+    element: element,
+    title: title,
+    body: body,
+    level: level,
+    publishedAt: publishedAt,
+    notifiedAt: notifiedAt,
+    retractedAt: retractedAt,
+    updatedAt: updatedAt,
+    manual: manual,
+    excerpt: excerpt,
+    signals: signals,
+    reportsCount: reportsCount,
+    confirmations: confirmations,
+  );
 }
 
 /// Signalement reçu, vu par l'administrateur.
@@ -549,6 +594,25 @@ final class CommunityApi {
       201 || 200 => ReportSendResult.sent,
       429 => ReportSendResult.limit,
       _ => ReportSendResult.failed,
+    };
+  }
+
+  /// « Je l'ai reçu aussi » : rend le nombre de confirmations de l'alerte.
+  Future<int> confirmAlert(
+    String alertId, {
+    required String installation,
+    AccountSession? session,
+  }) async {
+    final (status, reply) = await transport.send(
+      'POST',
+      _uri('/functions/v1/confirmer'),
+      headers: _headers(session?.accessToken),
+      body: {'id': alertId, 'installation': installation},
+    );
+    _check(status, reply);
+    return switch (reply) {
+      {'confirmations': final num n} => n.toInt(),
+      _ => throw CommunityException(status),
     };
   }
 

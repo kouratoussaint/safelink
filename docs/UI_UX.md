@@ -260,6 +260,35 @@ montrés qu'à qui le demande.
   retrait, suppression d'un compte, nouvelle notification) demandent une
   confirmation.
 
+## Alertes compactes et leur fiche ; Paramètres réordonnés (08/12/2026)
+
+Demandes du porteur : alertes « présentées tel que ça a été analysé »,
+compactes mais comprises dès la première vue, fiche complète au toucher ;
+console, déconnexion et suppression du compte dans les Paramètres.
+
+- Carte compacte : bande de couleur du niveau, étiquette « Danger » ou
+  « Attention », type et ancienneté (« il y a 2 h »), titre, puis
+  l'élément dans sa forme d'origine : lien neutralisé en monospace (site,
+  puis chemin en plus petit), message en bulle de discussion (3 lignes),
+  appli en tuile d'initiales avec son nom entre guillemets, numéro en
+  grand groupé par deux, document en carte de fichier. En bas : « Signalé
+  par N personnes » (signalements + « Je l'ai reçu aussi »). Filtres par
+  type seulement s'il y en a au moins deux.
+- Fiche (`/alertes/:id`) : en-tête teinté par le niveau ; « Tel qu'il a
+  été reçu » (message) ou « Ce qui a été signalé » ; phrase par phrase,
+  « Pourquoi c'est une arnaque » et « Ce qu'il faut faire » refaits sur le
+  téléphone par le moteur de SafeLink, avec les mots des résultats ;
+  conseils fixes pour un numéro ou une appli. Boutons « Je l'ai reçu
+  aussi » (une fois, retenu sur le téléphone) et « Prévenir un proche »
+  (texte d'alerte neutralisé et lien du Play Store).
+- Paramètres : Mon compte, Console d'administration (pastille du nombre à
+  examiner), Mes données, Vérifications, Voix et affichage, Notifications,
+  Raccourcis ; Aide et informations, Partager SafeLink ; « Supprimer mon
+  compte » (contour rouge) puis « Se déconnecter », seulement avec un
+  compte connecté. La console est à `/parametres/administration`.
+- Mot de passe à saisir deux fois (création et nouveau mot de passe) :
+  message sous le second champ, bouton grisé tant qu'ils diffèrent.
+
 ## Onglet Alertes et Paramètres en rubriques (08/12/2026)
 
 Demandes du porteur : alertes de la communauté dans la barre du bas, bouton

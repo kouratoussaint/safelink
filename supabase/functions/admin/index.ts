@@ -123,6 +123,11 @@ Deno.serve(async (request) => {
       if (!report) return json(404, { error: 'REPORT' });
       const alert = alertFromReport(report, { title: action.title, body: action.body });
       if (action.level) alert.level = action.level;
+      // Nombre de personnes qui ont signalé le même élément.
+      const same = await rest(
+        `reports?kind=eq.${encodeURIComponent(report.kind)}&element=eq.${encodeURIComponent(report.element)}&select=id`,
+      );
+      alert.reports_count = same.ok ? (await same.json()).length : 1;
       const created = await rest('alerts', {
         method: 'POST',
         body: JSON.stringify({ ...alert, published_by: admin.id }),

@@ -12,7 +12,7 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 const safeLinkStoreUrl =
     'https://play.google.com/store/apps/details?id=com.fasosoft.safelink';
 
-/// Ouvre la feuille « Faire connaître SafeLink » : image à choisir
+/// Ouvre la feuille « Partager SafeLink » : image à choisir
 /// (discussion ou Statut), envoyée avec un court message et le lien du Play
 /// Store. Rien n'est envoyé par SafeLink : la personne choisit l'appli et le
 /// destinataire.
@@ -25,7 +25,7 @@ Future<void> inviteFriend(BuildContext context, WidgetRef ref) =>
       builder: (context) => const InviteSheet(),
     );
 
-/// Feuille « Faire connaître SafeLink » : aperçu exact de l'image, choix du
+/// Feuille « Partager SafeLink » : aperçu exact de l'image, choix du
 /// format, puis « Envoyer ».
 class InviteSheet extends ConsumerStatefulWidget {
   const new({super.key});
@@ -165,7 +165,7 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
   }
 }
 
-/// Ligne « Faire connaître SafeLink » des Paramètres.
+/// Ligne « Partager SafeLink » des Paramètres.
 class InviteRow extends ConsumerWidget {
   const new({super.key});
 

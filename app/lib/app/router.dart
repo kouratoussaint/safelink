@@ -11,7 +11,9 @@ import 'package:safelink/features/apk/apk_screen.dart';
 import 'package:safelink/features/apps/apps_screen.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/capture/capture_screen.dart';
+import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
+import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/push_listener.dart';
 import 'package:safelink/features/data/data_updater.dart';
 import 'package:safelink/features/document/document_check.dart';
@@ -209,6 +211,17 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.communityAlerts,
                 builder: (context, state) => const CommunityAlertsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => AlertDetailScreen(
+                      alertId: state.pathParameters['id']!,
+                      alert: state.extra is CommunityAlert
+                          ? state.extra! as CommunityAlert
+                          : null,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -246,12 +259,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: AppRoutes.accountSegment,
                     builder: (context, state) => const AccountScreen(),
-                    routes: [
-                      GoRoute(
-                        path: AppRoutes.adminSegment,
-                        builder: (context, state) => const AdminScreen(),
-                      ),
-                    ],
+                  ),
+                  GoRoute(
+                    path: AppRoutes.adminSegment,
+                    builder: (context, state) => const AdminScreen(),
                   ),
                   GoRoute(
                     path: SettingsSegments.checks,

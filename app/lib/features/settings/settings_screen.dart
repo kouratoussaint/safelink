@@ -68,9 +68,17 @@ class SettingsScreen extends ConsumerWidget {
             if (ref.watch(communityEnabledProvider)) ...[
               const AccountCard(),
               const SizedBox(height: 16),
+              const AdminConsoleCard(),
             ],
             GroupedCard(
               children: [
+                section(
+                  SafeIcons.history,
+                  colors.info,
+                  l10n.settingsDataSection,
+                  l10n.settingsDataSummary,
+                  SettingsSegments.data,
+                ),
                 section(
                   SafeIcons.travelExplore,
                   theme.colorScheme.primary,
@@ -101,19 +109,11 @@ class SettingsScreen extends ConsumerWidget {
                     l10n.settingsShortcutsSummary,
                     SettingsSegments.shortcuts,
                   ),
-                section(
-                  SafeIcons.history,
-                  colors.info,
-                  l10n.settingsDataSection,
-                  l10n.settingsDataSummary,
-                  SettingsSegments.data,
-                ),
               ],
             ),
             const SizedBox(height: 16),
             GroupedCard(
               children: [
-                const InviteRow(),
                 section(
                   SafeIcons.help,
                   colors.textSecondary,
@@ -121,8 +121,10 @@ class SettingsScreen extends ConsumerWidget {
                   l10n.settingsAboutSummary,
                   SettingsSegments.info,
                 ),
+                const InviteRow(),
               ],
             ),
+            if (ref.watch(communityEnabledProvider)) const AccountActions(),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
               child: Text(
@@ -701,15 +703,6 @@ class _ShortcutSettingsState extends ConsumerState<_ShortcutSettings> {
                   child: Text(l10n.settingsWidgetAdd),
                 )
               : null,
-        ),
-        CardRow(
-          leading: PictoBadge(
-            icon: SafeIcons.textFields,
-            color: colors.info,
-            size: 40,
-          ),
-          title: l10n.settingsSelectionTitle,
-          subtitle: l10n.settingsSelectionBody,
         ),
       ],
     );
