@@ -227,7 +227,9 @@ void main() {
     expect(find.text('Danger'), findsOneWidget);
     expect(find.text('Signalé par 1 personne'), findsOneWidget);
     // Lecture publique : la clé publique seulement, pas de compte.
-    final (_, _, headers, _) = server.requests.single;
+    final (_, _, headers, _) = server.requests.firstWhere(
+      (r) => r.$2.path == '/rest/v1/alerts',
+    );
     expect(headers['authorization'], 'Bearer ${headers['apikey']}');
   });
 

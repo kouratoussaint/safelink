@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Contenus gérés depuis la console (PR n° 165, ADR 0037, 08/12/2026) — étape 4a
+- Choix E1 du porteur : arnaques du moment publiées depuis la console (table `scam_alerts`, fusionnées avec le fichier signé dans `scamAlertsProvider`) ; annonces (`announcements`, bandeaux de l'Accueil, `RemoteBanners`) ; réglages à distance (`app_settings` : maintenance, version minimale, `features` signalements / photos / audit_ia ; `remoteSettingsProvider` gardé hors ligne) ; alertes `pinned` et `expires_at`.
+- Appli : `lib/features/community/remote_content.dart`, `lib/features/admin/admin_contents.dart` (onglet « Contenus »).
+- Serveur déployé le 08/12/2026 : migration `gestion_contenus`, fonction `admin`. Migration `console_moderateurs` appliquée le 08/12/2026 avec l'accord du porteur.
+- Restent : 4b (retours « résultat faux » dans la console, modération des photos de profil, liste de la communauté utilisée pendant l'analyse), 4c (marques et applis officielles, conseils et quiz).
+
 ## Console modernisée, statistiques, modérateurs (PR n° 164, ADR 0036, 08/12/2026) — étape 3
 - Choix B et F du porteur. Rôle `moderateur` (signalements et alertes) ; `is_staff()` côté base, `allowedFor` côté fonction `admin`, onglets Comptes et Journal cachés dans l'appli ; « Console de modération ».
 - `admin_stats` : période précédente, opérateurs (`report_operator`), jours, heures, alertes les plus reçues, examens par membre. Export CSV (`admin_export.dart`, `shareFile` côté Android).

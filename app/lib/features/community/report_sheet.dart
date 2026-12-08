@@ -10,6 +10,7 @@ import 'package:safelink/features/capture/capture_layout.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/photo_redaction.dart';
+import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/features/results/sentence_readings.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -200,7 +201,13 @@ class ReportButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(communityEnabledProvider)) return const SizedBox.shrink();
-    final candidates = reportCandidates(outcome, capture: capture);
+    // Réglages à distance : signalements ou captures suspendus.
+    final settings = ref.watch(remoteSettingsProvider);
+    if (!settings.allows('signalements')) return const SizedBox.shrink();
+    final candidates = reportCandidates(
+      outcome,
+      capture: settings.allows('photos') ? capture : null,
+    );
     if (candidates.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return Padding(

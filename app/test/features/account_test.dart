@@ -290,7 +290,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(3), 'motdepasse8');
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
-    expect(server.requests, isEmpty);
+    expect(server.bodies('/auth/v1/signup'), isEmpty);
   });
 
   testWidgets(

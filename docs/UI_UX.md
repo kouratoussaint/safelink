@@ -260,6 +260,19 @@ montrés qu'à qui le demande.
   retrait, suppression d'un compte, nouvelle notification) demandent une
   confirmation.
 
+## Contenus gérés depuis la console (08/12/2026, ADR 0037)
+
+- Accueil : bandeaux en tête, pastille ronde colorée + titre + texte ;
+  maintenance (orange) et mise à jour nécessaire (rouge) restent tant que
+  le réglage est actif ; annonces (bleu, ou rouge si « importante ») avec
+  une croix « Fermer l'annonce ».
+- Alertes : punaise devant le niveau d'une alerte épinglée ; dans la
+  fiche, puces « Épinglée » et « Jusqu'au … ».
+- Console, onglet « Contenus » : trois sections à icône (Arnaques du
+  moment, Annonces, Réglages à distance) avec une phrase qui dit où et
+  quand le contenu apparaît ; listes avec menu Modifier, Retirer ou
+  Republier.
+
 ## Console modernisée (08/12/2026, ADR 0036)
 
 - En-tête en dégradé de la couleur principale : photo du membre, « Bonjour,

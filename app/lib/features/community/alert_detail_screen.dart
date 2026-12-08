@@ -274,6 +274,24 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(alert.body, style: theme.textTheme.bodyLarge),
+                    if (alert.pinned || alert.expiresAt != null) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          if (alert.pinned)
+                            Chip(
+                              avatar: const Icon(SafeIcons.pin, size: 16),
+                              label: Text(l10n.alertPinned),
+                            ),
+                          if (alert.expiresAt case final at?)
+                            Chip(
+                              avatar: const Icon(SafeIcons.timer, size: 16),
+                              label: Text(l10n.alertUntil(alertDate(at))),
+                            ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Row(
                       children: [

@@ -6,6 +6,18 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Contenus gérés depuis la console (étape 4a)
+
+- Onglet « Contenus » : arnaques du moment publiées tout de suite sur tous
+  les téléphones (fusionnées avec le fichier signé), annonces avec date de
+  fin, réglages à distance (maintenance, version minimale, signalements,
+  captures, audit approfondi). ADR 0037.
+- Accueil : bandeaux « Maintenance en cours », « Mise à jour nécessaire »
+  et annonces (à fermer).
+- Alertes : épingler en tête, date de fin (1, 7 ou 30 jours).
+- Serveur : migration `gestion_contenus` (`scam_alerts`, `announcements`,
+  `app_settings`, `alerts.pinned` / `expires_at`), fonction `admin`.
+
 ### Ajouté — Console modernisée et modérateurs
 
 - Console : en-tête illustré (photo, salutation, rôle, signalements en

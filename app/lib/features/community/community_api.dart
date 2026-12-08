@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/account/rewards.dart';
 import 'package:safelink/features/admin/admin_models.dart';
+import 'package:safelink_engine/safelink_engine.dart' show ScamAlert;
 
 // Signalements et alertes de la communauté (08/12/2026, ADR 0031) : un
 // utilisateur signale un élément dangereux, l'administrateur le valide, et
@@ -212,6 +213,8 @@ final class CommunityAlert {
     this.reportsCount = 1,
     this.confirmations = 0,
     this.imagePath,
+    this.pinned = false,
+    this.expiresAt,
   });
 
   /// Lit une ligne de la table `alerts`.
@@ -235,6 +238,8 @@ final class CommunityAlert {
     reportsCount: (json['reports_count'] as num?)?.toInt() ?? 1,
     confirmations: (json['confirmations'] as num?)?.toInt() ?? 0,
     imagePath: json['image_path'] as String?,
+    pinned: json['pinned'] == true,
+    expiresAt: _date(json['expires_at']),
   );
 
   final String id;
@@ -267,6 +272,12 @@ final class CommunityAlert {
 
   /// Capture publiée avec l'alerte (dossier public `alertes`).
   final String? imagePath;
+
+  /// Épinglée en tête de la liste.
+  final bool pinned;
+
+  /// Date de fin : l'alerte disparaît ensuite.
+  final DateTime? expiresAt;
 
   /// Personnes qui ont signalé ou reçu l'élément.
   int get people => reportsCount + confirmations;
@@ -301,6 +312,8 @@ final class CommunityAlert {
     reportsCount: reportsCount,
     confirmations: confirmations,
     imagePath: imagePath,
+    pinned: pinned,
+    expiresAt: expiresAt,
   );
 }
 
@@ -716,6 +729,54 @@ final class CommunityApi {
     return status == 200 ? bytes : null;
   }
 
+  /// Arnaques du moment publiées depuis la console (toutes, publiées ou
+  /// non, pour l'équipe avec [token]).
+  Future<List<RemoteScam>> scamAlerts({String? token}) async {
+    final (status, body) = await transport.send(
+      'GET',
+      _uri('/rest/v1/scam_alerts', {
+        'select': '*',
+        'order': 'since.desc',
+        'limit': '100',
+      }),
+      headers: _headers(token),
+    );
+    if (status != 200 || body is! List) throw CommunityException(status);
+    return [
+      for (final row in body)
+        if (row is Map<String, Object?>) ?RemoteScam.tryParse(row),
+    ];
+  }
+
+  /// Annonces en cours (toutes pour l'équipe avec [token]).
+  Future<List<Announcement>> announcements({String? token}) async {
+    final (status, body) = await transport.send(
+      'GET',
+      _uri('/rest/v1/announcements', {
+        'select': '*',
+        'order': 'created_at.desc',
+        'limit': '50',
+      }),
+      headers: _headers(token),
+    );
+    if (status != 200 || body is! List) throw CommunityException(status);
+    return [
+      for (final row in body)
+        if (row is Map<String, Object?>) Announcement.fromJson(row),
+    ];
+  }
+
+  /// Réglages à distance.
+  Future<RemoteSettings> settings() async {
+    final (status, body) = await transport.send(
+      'GET',
+      _uri('/rest/v1/app_settings', {'select': 'key,value'}),
+      headers: _headers(),
+    );
+    if (status != 200 || body is! List) throw CommunityException(status);
+    return RemoteSettings.fromRows(body);
+  }
+
   /// « Je l'ai reçu aussi » : rend le nombre de confirmations de l'alerte.
   Future<int> confirmAlert(
     String alertId, {
@@ -741,7 +802,7 @@ final class CommunityApi {
       'GET',
       _uri('/rest/v1/alerts', {
         'select': '*',
-        'order': 'published_at.desc',
+        'order': 'pinned.desc,published_at.desc',
         'limit': '$limit',
       }),
       headers: _headers(token),
@@ -1189,3 +1250,140 @@ final Provider<String> installationIdProvider = Provider((ref) {
 
 DateTime? _date(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;
+
+/// Arnaque du moment publiée depuis la console (étape 4a, choix E1).
+@immutable
+final class RemoteScam {
+  const new({required this.alert, this.published = true});
+
+  /// Lit une ligne de `scam_alerts` ; `null` si elle est invalide.
+  static RemoteScam? tryParse(Map<String, Object?> json) {
+    final id = json['id'];
+    final title = json['title'];
+    final summary = json['summary'];
+    final since = DateTime.tryParse(json['since'] as String? ?? '');
+    if (id is! String || title is! String || summary is! String) return null;
+    if (since == null) return null;
+    return RemoteScam(
+      alert: ScamAlert(
+        id: id,
+        title: title,
+        summary: summary,
+        signs: [
+          for (final s in (json['signs'] as List<Object?>?) ?? const [])
+            if (s is String) s,
+        ],
+        since: since,
+        source: json['source'] as String?,
+      ),
+      published: json['published'] != false,
+    );
+  }
+
+  final ScamAlert alert;
+  final bool published;
+}
+
+/// Annonce de l'équipe SafeLink (étape 4a).
+@immutable
+final class Announcement {
+  const new({
+    required this.id,
+    required this.title,
+    required this.body,
+    this.important = false,
+    this.endsAt,
+    this.published = true,
+  });
+
+  factory fromJson(Map<String, Object?> json) => Announcement(
+    id: json['id'] as String? ?? '',
+    title: json['title'] as String? ?? '',
+    body: json['body'] as String? ?? '',
+    important: json['level'] == 'important',
+    endsAt: _date(json['ends_at']),
+    published: json['published'] != false,
+  );
+
+  final String id;
+  final String title;
+  final String body;
+  final bool important;
+  final DateTime? endsAt;
+  final bool published;
+}
+
+/// Réglages à distance (étape 4a) : maintenance, version minimale,
+/// fonctions activables. Par défaut, tout fonctionne.
+@immutable
+final class RemoteSettings {
+  const new({
+    this.maintenance = false,
+    this.maintenanceMessage = '',
+    this.minBuild = 0,
+    this.minVersionMessage = '',
+    this.features = const {},
+  });
+
+  /// Lit les lignes de `app_settings`.
+  factory fromRows(List<Object?> rows) {
+    Map<String, Object?> of(String key) {
+      for (final row in rows) {
+        if (row
+            case {'key': final String k, 'value': final Map<String, Object?> v}
+            when k == key) {
+          return v;
+        }
+      }
+      return const {};
+    }
+
+    final maintenance = of('maintenance');
+    final version = of('min_version');
+    return RemoteSettings(
+      maintenance: maintenance['active'] == true,
+      maintenanceMessage: maintenance['message'] as String? ?? '',
+      minBuild: (version['build'] as num?)?.toInt() ?? 0,
+      minVersionMessage: version['message'] as String? ?? '',
+      features: {
+        for (final MapEntry(:key, :value) in of('features').entries)
+          if (value is bool) key: value,
+      },
+    );
+  }
+
+  /// Relit [toJson].
+  factory fromJson(Map<String, Object?> json) => RemoteSettings(
+    maintenance: json['maintenance'] == true,
+    maintenanceMessage: json['maintenance_message'] as String? ?? '',
+    minBuild: (json['min_build'] as num?)?.toInt() ?? 0,
+    minVersionMessage: json['min_version_message'] as String? ?? '',
+    features: {
+      for (final MapEntry(:key, :value)
+          in ((json['features'] as Map<String, Object?>?) ?? const {}).entries)
+        if (value is bool) key: value,
+    },
+  );
+
+  final bool maintenance;
+  final String maintenanceMessage;
+
+  /// Numéro de version (Android) en dessous duquel la mise à jour est
+  /// demandée ; 0 : aucune.
+  final int minBuild;
+  final String minVersionMessage;
+
+  /// Fonctions activables : `signalements`, `audit_ia`, `photos`.
+  final Map<String, bool> features;
+
+  /// Vrai si la fonction [key] est active (oui par défaut).
+  bool allows(String key) => features[key] ?? true;
+
+  Map<String, Object?> toJson() => {
+    'maintenance': maintenance,
+    'maintenance_message': maintenanceMessage,
+    'min_build': minBuild,
+    'min_version_message': minVersionMessage,
+    'features': features,
+  };
+}

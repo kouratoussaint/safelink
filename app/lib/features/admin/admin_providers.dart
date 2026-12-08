@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 // État de la console d'administration (ADR 0033) : période du tableau de
@@ -141,6 +142,24 @@ final FutureProvider<List<AdminLogEntry>> adminLogProvider =
       return await ref.watch(communityApiProvider).adminLog(session);
     }, retry: (_, _) => null);
 
+/// Arnaques du moment, publiées ou retirées (onglet Contenus).
+final FutureProvider<List<RemoteScam>> adminScamsProvider =
+    FutureProvider.autoDispose((ref) async {
+      final session = await _session(ref);
+      return await ref
+          .watch(communityApiProvider)
+          .scamAlerts(token: session.accessToken);
+    }, retry: (_, _) => null);
+
+/// Annonces, en cours ou passées (onglet Contenus).
+final FutureProvider<List<Announcement>> adminAnnouncementsProvider =
+    FutureProvider.autoDispose((ref) async {
+      final session = await _session(ref);
+      return await ref
+          .watch(communityApiProvider)
+          .announcements(token: session.accessToken);
+    }, retry: (_, _) => null);
+
 /// Envoie [action] à la fonction `admin`, montre le résultat et recharge
 /// la console. Rend la réponse du serveur, ou `null` en cas d'échec.
 Future<Map<String, Object?>?> runAdminAction(
@@ -169,7 +188,14 @@ Future<Map<String, Object?>?> runAdminAction(
       ..invalidate(adminReportsProvider)
       ..invalidate(adminAlertsProvider)
       ..invalidate(adminUsersProvider)
-      ..invalidate(adminLogProvider);
+      ..invalidate(adminLogProvider)
+      ..invalidate(adminScamsProvider)
+      ..invalidate(adminAnnouncementsProvider)
+      ..invalidate(remoteScamsProvider)
+      ..invalidate(announcementsProvider);
+    if (action['action'] == 'reglage') {
+      await ref.read(remoteSettingsProvider.notifier).refresh();
+    }
     return reply;
   } on CommunityException catch (e) {
     show(e.code == 'SELF' ? l10n.consoleSelf : l10n.adminActionFailed);

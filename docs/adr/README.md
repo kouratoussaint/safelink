@@ -42,3 +42,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0034](0034-alertes-photo.md) | Alertes « photo » : captures floutées sur le téléphone, revues avant publication | Accepté |
 | [0035](0035-points-profil.md) | Profil, photo, points, niveaux et badges | Accepté |
 | [0036](0036-console-moderateurs.md) | Console modernisée, statistiques détaillées, rôle modérateur, export CSV | Accepté |
+| [0037](0037-contenus-console.md) | Contenus gérés depuis la console : arnaques du moment, annonces, réglages à distance, alertes épinglées et datées | Accepté |
