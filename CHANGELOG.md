@@ -6,6 +6,19 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Signalements et alertes de la communauté
+
+- Après un résultat risqué, « Signaler aux autres utilisateurs » : on
+  choisit l'élément (lien, numéro, document ou extrait masqué), un motif et
+  un commentaire facultatif. Rien sur l'utilisateur n'est envoyé ; 10
+  signalements par jour au plus.
+- L'équipe SafeLink valide ou refuse chaque signalement dans l'« Espace
+  administrateur » (Paramètres) ; une alerte validée est publiée dans
+  « Alertes de la communauté » et peut être envoyée en notification à tous
+  (Firebase). Notifications activées par défaut, coupables dans les
+  Paramètres. Serveur Supabase (`supabase/`), ADR 0031. Rien n'apparaît
+  tant que le serveur n'est pas configuré.
+
 ### Modifié — « Faire connaître SafeLink » en image
 
 - L'invitation part maintenant en image (style clair validé par le porteur),

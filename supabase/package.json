@@ -1,0 +1,10 @@
+{
+  "name": "safelink-signalements",
+  "private": true,
+  "type": "module",
+  "description": "Signalements et alertes de la communauté SafeLink (Supabase, ADR 0031).",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "test": "node --test"
+  }
+}

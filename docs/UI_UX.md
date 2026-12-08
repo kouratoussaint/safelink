@@ -244,6 +244,24 @@ montrés qu'à qui le demande.
   boutons « Coller » et « Vérifier » (les vignettes « Lien » et « Message »
   ont été remplacées par ce champ unique le 02/12/2026).
 
+## Signalements et alertes de la communauté (08/12/2026)
+
+- Le bouton « Signaler aux autres utilisateurs » n'apparaît que sous un
+  résultat « danger » ou « attention » qui contient un élément à signaler,
+  et seulement si le serveur est configuré.
+- La feuille dit d'abord que l'équipe vérifie avant d'alerter, puis
+  propose l'élément (choix par boutons radio, le plus utile en premier :
+  lien, numéro, document, extrait masqué), le motif deviné et modifiable,
+  un commentaire facultatif (« N'écrivez ni votre nom ni votre numéro »)
+  et ce qui part, en une phrase.
+- Dans les alertes, les liens sont neutralisés (`site[.]com`) et ne sont
+  jamais cliquables ; les numéros sont groupés par deux.
+- Texte d'alerte proposé à l'administrateur : prudent (« signalé comme
+  suspect », « ne payez rien, ne donnez aucun code »), jamais de
+  promesse ; il le relit et peut le modifier. La notification est
+  proposée, mais décochée si une alerte est déjà partie dans les dernières
+  24 heures, pour ne pas lasser.
+
 ## « Faire connaître SafeLink » en image (08/12/2026)
 
 Demande du porteur : un visuel au format WhatsApp avec un message, et non

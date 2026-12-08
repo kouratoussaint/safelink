@@ -11,6 +11,8 @@
     <!-- Bulle flottante. -->
     <string name="bubble_channel">Bulle SafeLink</string>
     <string name="scam_channel">Arnaques du moment</string>
+    <string name="community_channel">Alertes de la communauté</string>
+    <string name="community_channel_description">Arnaques signalées par des utilisateurs et vérifiées par l’équipe SafeLink</string>
     <string name="scam_notification_title">Nouvelle arnaque signalée</string>
     <string name="scam_notification_title_many">%1$d nouvelles arnaques signalées</string>
     <!-- Rappel mensuel « Vérifier mes applis ». -->

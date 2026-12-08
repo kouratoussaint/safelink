@@ -1,6 +1,8 @@
 package com.fasosoft.safelink
 
 import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
@@ -64,6 +66,22 @@ class MainActivity : FlutterActivity() {
         // Bulle choisie et toujours permise : la relancer (par exemple après
         // un redémarrage du téléphone).
         BubbleService.startIfEnabled(this)
+        createCommunityChannel()
+    }
+
+    /**
+     * Canal des « Alertes de la communauté » (ADR 0031) : les notifications
+     * envoyées par Firebase y arrivent quand l'appli est fermée.
+     */
+    private fun createCommunityChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(
+                COMMUNITY_CHANNEL_ID,
+                getString(R.string.community_channel),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply { description = getString(R.string.community_channel_description) },
+        )
     }
 
     override fun onResume() {
@@ -692,6 +710,7 @@ class MainActivity : FlutterActivity() {
         private const val CAPTURE_CHANNEL = "com.fasosoft.safelink/capture"
         private const val REQUEST_PICK_DOCUMENT = 45
         private const val DOCUMENT_CHANNEL = "com.fasosoft.safelink/document"
+        const val COMMUNITY_CHANNEL_ID = "safelink_alertes"
         private val DOCUMENT_NAME = Regex(
             "\\.(pdf|docx?|docm|xlsx?|xlsm|pptx?|pptm|odt|ods|odp|rtf|html?|zip)$",
         )

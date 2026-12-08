@@ -10,6 +10,7 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/capture/annotated_capture.dart';
+import 'package:safelink/features/community/report_sheet.dart';
 import 'package:safelink/features/feedback/false_result.dart';
 import 'package:safelink/features/online/short_links.dart';
 import 'package:safelink/features/results/checklist.dart';
@@ -611,6 +612,7 @@ class ResultActions extends StatelessWidget {
             label: Text(l10n.newAnalysis),
             onPressed: () => context.go(AppRoutes.home),
           ),
+          ReportButton(outcome: outcome),
           FalseResultButton(report: FalseResultReport.ofOutcome(outcome)),
         ],
       ),

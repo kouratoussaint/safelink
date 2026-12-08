@@ -61,9 +61,30 @@ HTTPS.
 | Service d'un lien raccourci (bit.ly…) | Ce lien | Connaître sa vraie destination, sans l'ouvrir ([ADR 0012](adr/0012-liens-raccourcis.md)) |
 | GitHub | Rien sur vous (seulement la demande de fichiers publics : les listes une fois par jour au plus, aussi en arrière-plan si vous activez « Prévenir des nouvelles arnaques », [ADR 0020](adr/0020-notifications-arnaques.md) ; l'annonce des mises à jour à chaque ouverture de l'appli) | Recevoir les listes de marques et d'arnaques signées par le projet ([ADR 0019](adr/0019-donnees-signees.md)) et l'annonce signée des mises à jour ; télécharger une nouvelle version, seulement quand vous le demandez ([ADR 0023](adr/0023-mises-a-jour.md)) |
 
+## Signalements et alertes de la communauté
+
+Si la version en dispose ([ADR 0031](adr/0031-signalements-communaute.md)) :
+
+- **Signaler aux autres utilisateurs**, seulement quand vous le touchez,
+  après un résultat risqué : vous choisissez l'élément à envoyer (le lien
+  sans ses paramètres, le numéro trouvé dans le message, le nom du
+  document, ou un extrait du message dont les chiffres et e-mails sont
+  masqués), avec l'avis de SafeLink, un motif et un commentaire
+  facultatif. Rien sur vous : ni votre nom, ni votre numéro, ni vos
+  contacts. Un identifiant tiré au hasard à l'installation limite le
+  nombre de signalements par jour ; le serveur n'en garde qu'une empreinte.
+  Destinataire : le serveur de SafeLink chez Supabase (Union européenne).
+  L'équipe SafeLink lit le signalement avant toute alerte.
+- **Recevoir les alertes** (activé par défaut, interrupteur dans les
+  Paramètres) : le téléphone s'abonne aux alertes chez Firebase Cloud
+  Messaging (Google), qui attribue un identifiant d'installation pour
+  remettre les notifications. Aucun message, lien ou résultat de vos
+  vérifications n'y est envoyé.
+
 ## Jamais
 
-- Ni compte, ni publicité, ni pistage.
+- Ni compte (sauf l'espace administrateur de l'équipe SafeLink), ni
+  publicité, ni pistage.
 - SafeLink ne lit ni vos SMS ni ce que vous copiez : vous choisissez ce
   que vous lui donnez (coller, partager, sélectionner, ou toucher la tuile
   « SafeLink » ou la bulle pour vérifier le texte copié, lu à ce moment
@@ -131,6 +152,9 @@ HTTPS.
   **Absente de la version du Play Store**, qui est mise à jour par le Play
   Store : ni cette autorisation, ni l'annonce des mises à jour
   ([ADR 0025](adr/0025-version-play-store.md)).
+- **Recevoir les notifications de Firebase**
+  (`com.google.android.c2dm.permission.RECEIVE`, accordée à
+  l'installation) : remettre les alertes de la communauté.
 - **Voir les applis installées** (`QUERY_ALL_PACKAGES`, accordée à
   l'installation, sans question) : utilisée seulement par « Vérifier mes
   applis », à votre demande ([ADR 0024](adr/0024-mes-applis.md)).

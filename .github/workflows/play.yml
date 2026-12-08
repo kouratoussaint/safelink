@@ -133,6 +133,7 @@ jobs:
             android.permission.RECEIVE_BOOT_COMPLETED
             android.permission.WAKE_LOCK
             android.permission.QUERY_ALL_PACKAGES
+            com.google.android.c2dm.permission.RECEIVE
             com.fasosoft.safelink.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
           )
           mapfile -t declared < <(

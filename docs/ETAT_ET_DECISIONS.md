@@ -15,6 +15,15 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Signalements et alertes de la communauté (PR n° 155, ADR 0031, 08/12/2026)
+- Demande du porteur : après un résultat risqué, signaler l'élément ; validation par l'administrateur ; notification à tous les utilisateurs ; base des signalements ; à terme, administration dans SafeLink et comptes. Choix : Supabase, Firebase (envoi instantané), l'élément seul, notifications activées et coupables, projet Supabase dans une **nouvelle organisation** (l'organisation FASOSOFT a déjà ses 2 projets gratuits).
+- Serveur `supabase/` : migration (`reports`, `alerts`, RLS, `is_admin()` par `app_metadata.role = admin`, `reports_last_day`), fonctions `signaler` (validation, masquage, empreinte salée de l'installation, 10 par jour) et `publier` (valider / refuser / retirer, FCM HTTP v1 sujet `alertes`), code partagé `_shared/signalements.js` testé par `node --test` (workflow « Signalements »).
+- Appli `features/community/` : `CommunityApi`, `ReportButton` / `ReportSheet`, `CommunityAlertsScreen` (`/accueil/alertes`), `AdminScreen` (`/parametres/administration`, session chiffrée), `PushListener` (Firebase seulement sur Android et si configuré), section « Communauté » des Paramètres. Rien n'apparaît sans `SAFELINK_SUPABASE_URL` / `SAFELINK_SUPABASE_ANON_KEY` (ni sans les valeurs publiques Firebase pour les notifications).
+- Firebase ajoute `com.google.android.c2dm.permission.RECEIVE` : autorisée dans ci.yml, dev-apk.yml, play.yml. APK arm64 : 19,9 Mo en local.
+- Clés ARB : `reportTitle` / `reportFailed` existaient déjà (« Signaler l'arnaque ») : celles de la communauté s'appellent `reportCommunityTitle` / `reportCommunityFailed`.
+- À faire côté porteur : créer l'organisation Supabase, envoyer les valeurs publiques Firebase (ID du projet, numéro d'expéditeur, ID de l'appli Android, clé Web), déposer le compte de service Firebase dans le secret Supabase `SAFELINK_FCM_SERVICE_ACCOUNT` (jamais dans la conversation), donner l'e-mail administrateur.
+- Tests : appli 743, signalements 7.
+
 ## « Faire connaître SafeLink » en image (PR n° 154, 08/12/2026)
 - Le porteur confirme que la vérification de documents fonctionne sur Android. Demande : l'invitation doit être « un visuel format WhatsApp accompagné d'un message ». Trois propositions envoyées (A nuit carré, B clair carré, A nuit Statut) ; choix : B clair, carré + Statut au choix, message tel quel.
 - `features/share/invite_visual.dart` (`InviteVisual`, `InviteFormat.chat` 450 × 450 et `status` 450 × 800 pixels logiques, rendus à 1 080 de large) ; `InviteSheet` dans `invite.dart` (segments Discussion / Statut, aperçu `RepaintBoundary`, message, « Envoyer ») ; `OutgoingSharePlatform.shareImage(png, title, {text})` → `EXTRA_TEXT` sur Android (`OutgoingShare.kt`), texte joint sur Mac. Nouveau message `inviteMessage` (« Salut 👋 … 👉 lien »).
