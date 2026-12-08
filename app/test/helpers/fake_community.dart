@@ -1,3 +1,4 @@
+import 'package:safelink/features/account/google_auth.dart';
 import 'package:safelink/features/community/community_api.dart';
 
 /// Serveur des signalements simulé : il note chaque requête et répond
@@ -63,13 +64,119 @@ Map<String, Object?> reportJson({
   'comment': 'Reçu ce matin',
 };
 
+/// Compte, en JSON (réponse de `auth/v1/user`).
+Map<String, Object?> userJson({
+  bool admin = true,
+  String email = 'admin@fasosoft.com',
+  String? name,
+  String provider = 'email',
+}) => {
+  'id': '33333333-3333-3333-3333-333333333333',
+  'email': email,
+  'app_metadata': {'role': ?(admin ? 'admin' : null), 'provider': provider},
+  'user_metadata': {'name': ?name},
+};
+
 /// Réponse de connexion d'un compte.
-Map<String, Object?> sessionJson({bool admin = true}) => {
+Map<String, Object?> sessionJson({
+  bool admin = true,
+  String email = 'admin@fasosoft.com',
+  String? name,
+  String provider = 'email',
+}) => {
   'access_token': 'jeton-acces',
   'refresh_token': 'jeton-renouvellement',
   'expires_in': 3600,
-  'user': {
-    'email': 'admin@fasosoft.com',
-    'app_metadata': {'role': ?(admin ? 'admin' : null)},
+  'user': userJson(admin: admin, email: email, name: name, provider: provider),
+};
+
+/// Connexion Google simulée.
+class FakeGoogleAuth implements GoogleAuth {
+  new({this.token = 'jeton-google'});
+
+  /// Jeton rendu ; `null` : la personne annule.
+  final String? token;
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<String?> idToken() async => token;
+
+  @override
+  Future<void> signOut() async {}
+}
+
+/// Statistiques de la console, en JSON (réponse de `admin_stats`).
+Map<String, Object?> statsJson({int pending = 1}) => {
+  'days': 30,
+  'reports': {
+    'total': 12,
+    'pending': pending,
+    'validated': 6,
+    'rejected': 2,
+    'today': 3,
+    'period': 12,
+    'with_account': 4,
+    'oldest_pending': '2026-12-06T08:00:00Z',
+    'review_hours': 5.5,
   },
+  'alerts': {
+    'total': 7,
+    'active': 6,
+    'retracted': 1,
+    'notified': 5,
+    'period': 7,
+  },
+  'accounts': {
+    'total': 40,
+    'admins': 2,
+    'google': 15,
+    'confirmed': 38,
+    'period': 12,
+    'week': 5,
+    'active': 22,
+    'blocked': 1,
+  },
+  'by_kind': {'link': 7, 'phone': 5},
+  'by_motive': {'mobile_money': 8, 'fake_site': 4},
+  'by_level': {'danger': 10, 'attention': 2},
+  'per_day': [
+    for (var d = 1; d <= 3; d++)
+      {
+        'day': '2026-12-0$d',
+        'received': d * 2,
+        'validated': d,
+        'rejected': 1,
+        'accounts': d,
+      },
+  ],
+  'top': [
+    {
+      'kind': 'phone',
+      'element': '+22670123456',
+      'n': 4,
+      'pending': 1,
+      'last_at': '2026-12-08T09:00:00Z',
+    },
+  ],
+};
+
+/// Compte vu par la console (réponse de `admin_users`).
+Map<String, Object?> adminUserJson({
+  String id = '44444444-4444-4444-4444-444444444444',
+  String email = 'awa@exemple.bf',
+  bool admin = false,
+  String? bannedUntil,
+}) => {
+  'id': id,
+  'email': email,
+  'name': 'Awa',
+  'provider': 'google',
+  'is_admin': admin,
+  'confirmed': true,
+  'created_at': '2026-12-01T10:00:00Z',
+  'last_sign_in_at': '2026-12-08T10:00:00Z',
+  'banned_until': bannedUntil,
+  'reports': 3,
 };

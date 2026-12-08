@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
-import 'package:safelink/features/community/admin_screen.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/report_sheet.dart';
@@ -151,63 +151,20 @@ void main() {
     expect(headers['authorization'], 'Bearer ${headers['apikey']}');
   });
 
-  testWidgets('administration : connexion, validation avec notification', (
+  testWidgets('compte sans rôle administrateur : pas de console', (
     tester,
   ) async {
     final server = FakeCommunityTransport({
-      'POST /auth/v1/token': (200, sessionJson()),
-      'GET /rest/v1/reports': (200, [reportJson()]),
-      'GET /rest/v1/alerts': (200, <Object?>[]),
-      'POST /functions/v1/publier': (
-        201,
-        {'status': 'validated', 'notified': true},
-      ),
-    });
-    await pumpSafeLinkApp(tester, communityTransport: server);
-    await openSettings(tester, SettingsSection.info);
-    await flow.scrollTo(tester, find.text('Espace administrateur'));
-    await tester.tap(find.text('Espace administrateur'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'admin@fasosoft.com');
-    await tester.enterText(find.byType(TextField).at(1), 'motdepasse');
-    await tester.tap(find.text('Se connecter'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AdminScreen), findsOneWidget);
-    expect(find.text('À examiner (1)'), findsOneWidget);
-    expect(find.text('+226 70 12 34 56'), findsOneWidget);
-    expect(find.text('Commentaire : Reçu ce matin'), findsOneWidget);
-    await tester.tap(find.text('Valider…'));
-    await tester.pumpAndSettle();
-    // Texte proposé, prudent, modifiable ; notification proposée.
-    expect(find.textContaining('signalé comme suspect'), findsOneWidget);
-    await tester.tap(find.text('Publier'));
-    await tester.pumpAndSettle();
-    expect(find.text('Alerte publiée.'), findsOneWidget);
-
-    final publish = server.bodies('/functions/v1/publier').single;
-    expect(publish['action'], 'valider');
-    expect(publish['id'], reportJson()['id']);
-    expect(publish['notifier'], isTrue);
-    expect(publish['title'], 'Arnaque à l’argent mobile signalée');
-    final (_, _, headers, _) = server.requests.lastWhere(
-      (r) => r.$2.path == '/functions/v1/publier',
-    );
-    expect(headers['authorization'], 'Bearer jeton-acces');
-  });
-
-  testWidgets('compte sans rôle administrateur : refusé', (tester) async {
-    final server = FakeCommunityTransport({
       'POST /auth/v1/token': (200, sessionJson(admin: false)),
+      'GET /rest/v1/reports': (200, <Object?>[]),
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
-    await openSettings(tester, SettingsSection.info);
-    await flow.scrollTo(tester, find.text('Espace administrateur'));
-    await tester.tap(find.text('Espace administrateur'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'x@y.bf');
-    await tester.enterText(find.byType(TextField).at(1), 'motdepasse');
-    await tester.tap(find.text('Se connecter'));
+    await signInAccount(tester, email: 'x@y.bf');
+    expect(find.text('Mon compte'), findsOneWidget);
+    expect(find.text('Console d’administration'), findsNothing);
+    // Même par l'adresse directe : refusé.
+    GoRouter.of(tester.element(find.byType(Scaffold).last))
+        .go('/parametres/compte/administration');
     await tester.pumpAndSettle();
     expect(find.textContaining('n’a pas accès'), findsOneWidget);
     expect(find.text('À examiner'), findsNothing);
@@ -218,14 +175,7 @@ void main() {
       'POST /auth/v1/token': (400, {'error_code': 'invalid_credentials'}),
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
-    await openSettings(tester, SettingsSection.info);
-    await flow.scrollTo(tester, find.text('Espace administrateur'));
-    await tester.tap(find.text('Espace administrateur'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'x@y.bf');
-    await tester.enterText(find.byType(TextField).at(1), 'faux');
-    await tester.tap(find.text('Se connecter'));
-    await tester.pumpAndSettle();
+    await signInAccount(tester, email: 'x@y.bf', password: 'faux');
     expect(find.text('Adresse ou mot de passe refusé.'), findsOneWidget);
   });
 }

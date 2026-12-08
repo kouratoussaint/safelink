@@ -1,0 +1,341 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:safelink/features/admin/admin_console.dart';
+import 'package:safelink/features/admin/admin_models.dart';
+
+import '../helpers/fake_community.dart';
+import '../helpers/pump_app.dart';
+import 'analysis_flow_test.dart' as flow;
+
+/// Serveur d'un administrateur, avec les réponses de la console.
+FakeCommunityTransport adminServer([Map<String, CommunityReplyLike>? more]) =>
+    FakeCommunityTransport({
+      'POST /auth/v1/token': (200, sessionJson()),
+      'GET /rest/v1/reports': (200, <Object?>[]),
+      'POST /rest/v1/rpc/admin_stats': (200, statsJson()),
+      'POST /rest/v1/rpc/admin_reports': (
+        200,
+        [
+          {...reportJson(), 'status': 'pending', 'duplicates': 3},
+        ],
+      ),
+      'POST /rest/v1/rpc/admin_users': (
+        200,
+        [
+          adminUserJson(),
+          adminUserJson(
+            id: '33333333-3333-3333-3333-333333333333',
+            email: 'admin@fasosoft.com',
+            admin: true,
+          ),
+        ],
+      ),
+      'GET /rest/v1/alerts': (
+        200,
+        [alertJson(notifiedAt: '2026-12-01T10:00:00Z')],
+      ),
+      'GET /rest/v1/admin_log': (
+        200,
+        [
+          {
+            'at': '2026-12-08T11:00:00Z',
+            'admin_email': 'admin@fasosoft.com',
+            'action': 'role',
+            'target_type': 'user',
+            'detail': {'admin': true, 'email': 'awa@exemple.bf'},
+          },
+        ],
+      ),
+      'POST /functions/v1/admin': (200, {'status': 'ok', 'notified': true}),
+      ...?more,
+    });
+
+typedef CommunityReplyLike = (int, Object?);
+
+Future<void> openConsole(WidgetTester tester) async {
+  await signInAccount(tester);
+  await tester.tap(find.text('Console d’administration'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> openTab(WidgetTester tester, String tab) async {
+  final target = find.descendant(
+    of: find.byType(TabBar),
+    matching: find.text(tab),
+  );
+  final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+  // La barre d'onglets défile : on la fait glisser vers la gauche tant que
+  // l'onglet n'est pas à l'écran.
+  for (var i = 0; i < 5 && tester.getRect(target).right > width; i++) {
+    await tester.dragFrom(
+      Offset(width - 20, tester.getCenter(target).dy),
+      const Offset(-150, 0),
+    );
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('tableau de bord : chiffres, graphiques, répartitions', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final server = adminServer();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    expect(find.byType(AdminScreen), findsOneWidget);
+    expect(find.text('Console d’administration'), findsOneWidget);
+    // Indicateurs.
+    expect(find.bySemanticsLabel('À examiner : 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Taux de validation : 75 %'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Délai moyen d’examen : 5,5 h'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('Comptes : 40'), findsOneWidget);
+    expect(
+      find.textContaining('Le plus ancien attend depuis le 06/12/2026'),
+      findsOneWidget,
+    );
+    // Période demandée au serveur, puis changée.
+    expect(server.bodies('/rest/v1/rpc/admin_stats').last, {'days': 30});
+    await tester.tap(find.text('7 jours'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/rest/v1/rpc/admin_stats').last, {'days': 7});
+    // Répartitions et éléments les plus signalés.
+    await flow.scrollTo(tester, find.text('Par type'));
+    expect(
+      find.bySemanticsLabel(RegExp('Arnaque à l’argent mobile : 8')),
+      findsOneWidget,
+    );
+    await flow.scrollTo(tester, find.text('+226 70 12 34 56'));
+    expect(find.text('4 fois · 1 à examiner'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('signalements : valider avec notification', (tester) async {
+    final server = adminServer();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Signalements');
+    expect(
+      server.bodies('/rest/v1/rpc/admin_reports').last['status_filter'],
+      'pending',
+    );
+    expect(find.text('+226 70 12 34 56'), findsOneWidget);
+    expect(find.text('Signalé 3 fois'), findsOneWidget);
+    expect(find.text('Commentaire : Reçu ce matin'), findsOneWidget);
+    await tester.tap(find.text('Valider…'));
+    await tester.pumpAndSettle();
+    // Texte proposé, prudent, modifiable.
+    expect(find.textContaining('signalé comme suspect'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Publier'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alerte publiée et envoyée à tous.'), findsOneWidget);
+    final body = server.bodies('/functions/v1/admin').single;
+    expect(body['action'], 'valider');
+    expect(body['id'], reportJson()['id']);
+    expect(body['notifier'], isTrue);
+    expect(body['level'], 'danger');
+    expect(body['title'], 'Arnaque à l’argent mobile signalée');
+    final (_, _, headers, _) = server.requests.lastWhere(
+      (r) => r.$2.path == '/functions/v1/admin',
+    );
+    expect(headers['authorization'], 'Bearer jeton-acces');
+  });
+
+  testWidgets('signalements : refuser avec une note ; filtres', (tester) async {
+    final server = adminServer();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Signalements');
+    await tester.tap(find.widgetWithText(TextButton, 'Refuser'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Doublon');
+    await tester.tap(find.widgetWithText(FilledButton, 'Refuser'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/admin').single, {
+      'action': 'refuser',
+      'id': reportJson()['id'],
+      'note': 'Doublon',
+    });
+    // Filtre « Tous » et recherche.
+    await tester.tap(find.text('Tous'));
+    await tester.pumpAndSettle();
+    expect(
+      server.bodies('/rest/v1/rpc/admin_reports').last['status_filter'],
+      isNull,
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Rechercher (lien, numéro, texte)'),
+      '7012',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(server.bodies('/rest/v1/rpc/admin_reports').last['search'], '7012');
+  });
+
+  testWidgets('signalements : sélection, refus en lot', (tester) async {
+    final server = adminServer();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Signalements');
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    expect(find.text('1 sélectionnés'), findsOneWidget);
+    await tester.tap(find.text('Refuser (1)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Refuser'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/admin').single['ids'], [
+      reportJson()['id'],
+    ]);
+  });
+
+  testWidgets('alertes : nouvelle alerte écrite à la main', (tester) async {
+    final server = adminServer();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Alertes');
+    expect(find.text('Faux bonus Orange'), findsOneWidget);
+    expect(find.textContaining('Notifiée le 01/12/2026'), findsOneWidget);
+    await tester.tap(find.text('Nouvelle alerte'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Élément (lien, numéro, nom…)'),
+      'faux-wave.top',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Titre'),
+      'Faux Wave',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Texte'),
+      'Un faux site Wave demande votre code : ne le donnez pas.',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Publier'));
+    await tester.pumpAndSettle();
+    final body = server.bodies('/functions/v1/admin').single;
+    expect(body['action'], 'creer');
+    expect(body['kind'], 'link');
+    expect(body['element'], 'faux-wave.top');
+    expect(body['notifier'], isFalse);
+  });
+
+  testWidgets('alertes : modifier, retirer', (tester) async {
+    final server = adminServer();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Alertes');
+    await tester.tap(find.text('Modifier'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Titre'),
+      'Faux bonus Orange Money',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(
+      server.bodies('/functions/v1/admin').last['title'],
+      'Faux bonus Orange Money',
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Retirer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Retirer'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/admin').last, {
+      'action': 'retirer',
+      'id': alertJson()['id'],
+    });
+  });
+
+  testWidgets('comptes : liste, rendre administrateur ; soi-même exclu', (
+    tester,
+  ) async {
+    final server = adminServer();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Comptes');
+    expect(find.text('Awa'), findsOneWidget);
+    expect(find.textContaining('3 signalements'), findsWidgets);
+    expect(find.textContaining('(vous)'), findsOneWidget);
+    await tester.tap(find.text('Awa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rendre administrateur'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/admin').single, {
+      'action': 'role',
+      'id': '44444444-4444-4444-4444-444444444444',
+      'admin': true,
+    });
+  });
+
+  testWidgets('comptes : supprimer après confirmation', (tester) async {
+    final server = adminServer();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Comptes');
+    await tester.tap(find.text('Awa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Supprimer le compte'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('awa@exemple.bf'), findsWidgets);
+    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
+    await tester.pumpAndSettle();
+    expect(
+      server.bodies('/functions/v1/admin').single['action'],
+      'supprimer_compte',
+    );
+  });
+
+  testWidgets('journal : qui a fait quoi', (tester) async {
+    await pumpSafeLinkApp(tester, communityTransport: adminServer());
+    await openConsole(tester);
+    await openTab(tester, 'Journal');
+    expect(
+      find.text('admin@fasosoft.com a nommé un administrateur'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('awa@exemple.bf'), findsOneWidget);
+  });
+
+  testWidgets('action refusée sur soi-même : message clair', (tester) async {
+    final server = adminServer({
+      'POST /functions/v1/admin': (400, {'error': 'SELF'}),
+    });
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Comptes');
+    await tester.tap(find.text('Awa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bloquer le compte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Impossible sur votre propre compte.'), findsOneWidget);
+  });
+
+  testWidgets('chargement impossible : réessayer', (tester) async {
+    final server = adminServer({'POST /rest/v1/rpc/admin_stats': (500, null)});
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    expect(
+      find.text('Chargement impossible. Vérifiez la connexion.'),
+      findsOneWidget,
+    );
+    expect(find.text('Réessayer'), findsOneWidget);
+  });
+
+  test('statistiques : taux de validation et valeurs manquantes', () {
+    final stats = AdminStats.fromJson(statsJson());
+    expect(stats.validationRate, 0.75);
+    expect(stats.perDay, hasLength(3));
+    expect(stats.top.single.count, 4);
+    expect(AdminStats.fromJson(const {}).validationRate, isNull);
+    final user = AdminUser.fromJson(
+      adminUserJson(bannedUntil: '2126-01-01T00:00:00Z'),
+    );
+    expect(user.blockedAt(DateTime(2026, 12, 8)), isTrue);
+  });
+}

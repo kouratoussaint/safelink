@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:safelink/features/account/google_auth.dart';
 import 'package:safelink/features/community/community_api.dart';
 
 /// Coffre de la session : stockage chiffré du téléphone ; remplacé dans
@@ -57,8 +58,8 @@ final Provider<DateTime Function()> sessionClockProvider = Provider(
   (ref) => DateTime.now,
 );
 
-/// Compte connecté, ou `null`. Pour l'instant, seul l'administrateur se
-/// connecte ; les comptes des utilisateurs viendront plus tard (ADR 0031).
+/// Compte connecté, ou `null`. Les comptes sont facultatifs : SafeLink
+/// s'utilise sans (ADR 0032).
 final AsyncNotifierProvider<AccountController, AccountSession?>
 accountProvider = AsyncNotifierProvider(AccountController.new);
 
@@ -76,14 +77,83 @@ class AccountController extends AsyncNotifier<AccountSession?> {
     }
   }
 
+  CommunityApi get _api => ref.read(communityApiProvider);
+
+  Future<void> _open(AccountSession session) async {
+    await ref.read(sessionVaultProvider).write(session.encode());
+    state = AsyncData(session);
+  }
+
   /// Se connecte ; lève [CommunityException] si l'e-mail ou le mot de
   /// passe est refusé.
   Future<void> signIn(String email, String password) async {
-    final session = await ref
-        .read(communityApiProvider)
-        .signIn(email, password);
-    await ref.read(sessionVaultProvider).write(session.encode());
-    state = AsyncData(session);
+    await _open(await _api.signIn(email, password));
+  }
+
+  /// Crée un compte. Rend vrai si le compte est ouvert tout de suite, faux
+  /// si un code de confirmation a été envoyé par e-mail.
+  Future<bool> signUp(String email, String password, {String? name}) async {
+    final session = await _api.signUp(email, password, name: name);
+    if (session == null) return false;
+    await _open(session);
+    return true;
+  }
+
+  /// Confirme le compte avec le code reçu par e-mail.
+  Future<void> confirm(String email, String code) async {
+    await _open(await _api.verifyCode(email, code, EmailCodeKind.signup));
+  }
+
+  /// Renvoie le code de confirmation.
+  Future<void> resendCode(String email) async {
+    await _api.resendCode(email);
+  }
+
+  /// Envoie un code pour choisir un nouveau mot de passe.
+  Future<void> recover(String email) async {
+    await _api.recover(email);
+  }
+
+  /// Nouveau mot de passe, avec le code reçu par e-mail.
+  Future<void> resetPassword(String email, String code, String password) async {
+    final session = await _api.verifyCode(email, code, EmailCodeKind.recovery);
+    await _open(await _api.updateAccount(session, password: password));
+  }
+
+  /// Connexion avec un compte Google. Rend faux si la personne annule.
+  Future<bool> signInWithGoogle() async {
+    final token = await ref.read(googleAuthProvider).idToken();
+    if (token == null) return false;
+    await _open(await _api.signInWithGoogle(token));
+    return true;
+  }
+
+  /// Change le nom affiché.
+  Future<void> rename(String name) async {
+    final session = await fresh();
+    if (session == null) throw const CommunityException(401);
+    await _open(await _api.updateAccount(session, name: name));
+  }
+
+  /// Relit le compte sur le serveur (nom, rôle d'administrateur).
+  Future<void> reload() async {
+    final session = await fresh();
+    if (session == null) return;
+    try {
+      await _open(await _api.currentUser(session));
+    } on CommunityException {
+      // Sans réseau : on garde ce qu'on sait.
+    }
+  }
+
+  /// Supprime le compte, puis ferme la session.
+  Future<void> deleteAccount() async {
+    final session = await fresh();
+    if (session == null) throw const CommunityException(401);
+    await _api.deleteAccount(session);
+    state = const AsyncData(null);
+    await ref.read(sessionVaultProvider).delete();
+    await ref.read(googleAuthProvider).signOut();
   }
 
   /// Session valide (renouvelée si besoin) ; `null` si déconnecté ou si le
@@ -112,5 +182,6 @@ class AccountController extends AsyncNotifier<AccountSession?> {
     if (session != null) {
       unawaited(ref.read(communityApiProvider).signOut(session));
     }
+    await ref.read(googleAuthProvider).signOut();
   }
 }

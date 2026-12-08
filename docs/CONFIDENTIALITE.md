@@ -81,10 +81,20 @@ Si la version en dispose ([ADR 0031](adr/0031-signalements-communaute.md)) :
   remettre les notifications. Aucun message, lien ou résultat de vos
   vérifications n'y est envoyé.
 
+## Compte (facultatif)
+
+SafeLink s'utilise sans compte ([ADR 0032](adr/0032-comptes.md)). Si vous
+en créez un, le serveur de SafeLink chez Supabase (Union européenne) garde
+votre adresse e-mail, le nom choisi (facultatif), la façon de vous
+connecter (e-mail ou Google) et le lien vers vos signalements, pour que
+vous voyiez leur suite. Avec Google, Google sait que vous vous connectez à
+SafeLink. Votre historique, « Mes applis » et vos réglages restent sur le
+téléphone. « Supprimer mon compte » efface le compte et l'adresse ; vos
+signalements restent, sans lien avec vous.
+
 ## Jamais
 
-- Ni compte (sauf l'espace administrateur de l'équipe SafeLink), ni
-  publicité, ni pistage.
+- Ni compte obligatoire, ni publicité, ni pistage.
 - SafeLink ne lit ni vos SMS ni ce que vous copiez : vous choisissez ce
   que vous lui donnez (coller, partager, sélectionner, ou toucher la tuile
   « SafeLink » ou la bulle pour vérifier le texte copié, lu à ce moment

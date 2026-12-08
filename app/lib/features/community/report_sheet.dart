@@ -4,6 +4,7 @@ import 'package:safelink/core/build_info.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/results/sentence_readings.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -218,12 +219,15 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
 
   Future<void> _send() async {
     setState(() => _sending = true);
+    // Avec un compte : le signalement apparaît dans « Mon compte ».
+    final session = await ref.read(accountProvider.notifier).fresh();
     final result = await ref
         .read(communityApiProvider)
         .report(
           _draft.copyWith(motive: _motive, comment: _comment.text),
           installation: ref.read(installationIdProvider),
           appVersion: gitRevision,
+          session: session,
         );
     if (!mounted) return;
     setState(() {
@@ -350,7 +354,9 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    l10n.reportPrivacy,
+                    ref.watch(accountProvider).value == null
+                        ? l10n.reportPrivacy
+                        : '${l10n.reportPrivacy} ${l10n.reportWithAccount}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.textSecondary,
                     ),

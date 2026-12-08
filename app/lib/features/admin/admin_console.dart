@@ -1,0 +1,1829 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/admin/admin_models.dart';
+import 'package:safelink/features/admin/admin_providers.dart';
+import 'package:safelink/features/community/account_session.dart';
+import 'package:safelink/features/community/alerts_screen.dart';
+import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/report_sheet.dart';
+import 'package:safelink/l10n/generated/app_localizations.dart';
+
+// Console d'administration de SafeLink (ADR 0033, demande du porteur du
+// 08/12/2026 : « vraie console complète en statistiques et
+// fonctionnalités »). Ouverte depuis « Mon compte » d'un administrateur.
+// Statistiques limitées aux signalements et aux comptes : rien sur l'usage
+// de l'appli (choix du porteur).
+
+String _day(DateTime at) {
+  final d = at.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(d.day)}/${two(d.month)}/${d.year}';
+}
+
+String _dayTime(DateTime at) {
+  final d = at.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${_day(d)} ${two(d.hour)}:${two(d.minute)}';
+}
+
+/// Élément affiché sans être cliquable : lien neutralisé, numéro groupé.
+String consoleElement(String kind, String element) => switch (kind) {
+  'link' =>
+    element.replaceFirst(RegExp('^https?://'), '').replaceAll('.', '[.]'),
+  'phone' => groupDigits(element),
+  _ => element,
+};
+
+String _kindLabel(String kind, AppLocalizations l10n) => switch (kind) {
+  'link' => l10n.consoleKindLink,
+  'phone' => l10n.consoleKindPhone,
+  'document' => l10n.consoleKindDocument,
+  'app' => l10n.consoleKindApp,
+  _ => l10n.consoleKindMessage,
+};
+
+String _levelLabel(String level, AppLocalizations l10n) => switch (level) {
+  'danger' => l10n.consoleLevelDanger,
+  'attention' => l10n.consoleLevelAttention,
+  _ => l10n.consoleLevelUncertain,
+};
+
+IconData _kindIcon(String kind) => switch (kind) {
+  'link' => SafeIcons.link,
+  'phone' => SafeIcons.phone,
+  'document' => SafeIcons.description,
+  'app' => SafeIcons.android,
+  _ => SafeIcons.sms,
+};
+
+/// Titre proposé pour l'alerte d'un signalement.
+String defaultAlertTitle(ReportMotive motive, AppLocalizations l10n) =>
+    switch (motive) {
+      ReportMotive.mobileMoney => l10n.alertTitleMobileMoney,
+      ReportMotive.gain => l10n.alertTitleGain,
+      ReportMotive.fakeSite => l10n.alertTitleFakeSite,
+      ReportMotive.fakeApp => l10n.alertTitleFakeApp,
+      ReportMotive.impersonation => l10n.alertTitleImpersonation,
+      ReportMotive.other => l10n.alertTitleOther,
+    };
+
+/// Texte proposé pour l'alerte d'un signalement (prudent : « signalé
+/// comme suspect »).
+String defaultAlertBody(PendingReport report, AppLocalizations l10n) {
+  final what = switch (report.kind) {
+    ReportKind.link => l10n.alertWhatLink(
+      consoleElement('link', report.element),
+    ),
+    ReportKind.phone => l10n.alertWhatPhone(groupDigits(report.element)),
+    ReportKind.message => l10n.alertWhatMessage,
+    ReportKind.document => l10n.alertWhatDocument,
+    ReportKind.app => l10n.alertWhatApp,
+  };
+  return l10n.alertDefaultBody(what);
+}
+
+/// Console d'administration : réservée aux comptes administrateurs (rôle
+/// posé sur le serveur, vérifié par la base et par la fonction `admin`).
+class AdminScreen extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return switch (ref.watch(accountProvider)) {
+      AsyncData(value: final session?) when session.isAdmin => _Console(
+        session: session,
+      ),
+      AsyncData(value: final session?) => Scaffold(
+        appBar: AppBar(title: Text(l10n.consoleTitle)),
+        body: _Centered(
+          icon: SafeIcons.block,
+          text: l10n.adminNotAllowed(session.email),
+        ),
+      ),
+      AsyncData() || AsyncError() => Scaffold(
+        appBar: AppBar(title: Text(l10n.consoleTitle)),
+        body: _Centered(
+          icon: SafeIcons.account,
+          text: l10n.accountSignInNeeded,
+          action: FilledButton(
+            onPressed: () => context.goUp(),
+            child: Text(l10n.accountSignIn),
+          ),
+        ),
+      ),
+      _ => Scaffold(
+        appBar: AppBar(title: Text(l10n.consoleTitle)),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+    };
+  }
+}
+
+class _Centered extends StatelessWidget {
+  const new({required this.icon, required this.text, this.action});
+
+  final IconData icon;
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(24),
+    children: [
+      Icon(icon, size: 48, color: Theme.of(context).colorScheme.primary),
+      const SizedBox(height: 12),
+      Text(text, textAlign: TextAlign.center),
+      if (action case final a?) ...[const SizedBox(height: 16), a],
+    ],
+  );
+}
+
+class _Console extends ConsumerWidget {
+  const new({required this.session});
+
+  final AccountSession session;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final pending = ref.watch(adminStatsProvider).value?.reports['pending'];
+    return DefaultTabController(
+      length: 5,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.consoleTitle),
+          bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: l10n.consoleTabDashboard),
+              Tab(
+                child: Badge(
+                  isLabelVisible: (pending ?? 0) > 0,
+                  label: Text('${pending ?? 0}'),
+                  offset: const Offset(14, -4),
+                  child: Text(l10n.consoleTabReports),
+                ),
+              ),
+              Tab(text: l10n.consoleTabAlerts),
+              Tab(text: l10n.consoleTabUsers),
+              Tab(text: l10n.consoleTabLog),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            const _Dashboard(),
+            const _ReportsTab(),
+            const _AlertsTab(),
+            _UsersTab(selfId: session.userId),
+            const _LogTab(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Chargement, erreur avec « Réessayer », ou contenu.
+Widget _async<T>(
+  BuildContext context,
+  AsyncValue<T> value,
+  VoidCallback retry,
+  Widget Function(T data) builder,
+) {
+  final l10n = AppLocalizations.of(context);
+  return switch (value) {
+    AsyncData(:final value) => builder(value),
+    AsyncError() => _Centered(
+      icon: SafeIcons.cloudOff,
+      text: l10n.consoleLoadError,
+      action: OutlinedButton.icon(
+        icon: const Icon(SafeIcons.refresh),
+        label: Text(l10n.consoleRetry),
+        onPressed: retry,
+      ),
+    ),
+    _ => const Center(child: CircularProgressIndicator()),
+  };
+}
+
+// --- Tableau de bord ---------------------------------------------------
+
+class _Dashboard extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final days = ref.watch(adminPeriodProvider);
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(adminStatsProvider.future),
+      child: _async(
+        context,
+        ref.watch(adminStatsProvider),
+        () => ref.invalidate(adminStatsProvider),
+        (stats) {
+          final rate = stats.validationRate;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              SegmentedButton<int>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final d in const [7, 30, 90])
+                    ButtonSegment(
+                      value: d,
+                      label: Text(l10n.consolePeriod('$d')),
+                    ),
+                ],
+                selected: {days},
+                onSelectionChanged: (s) =>
+                    ref.read(adminPeriodProvider.notifier).set(s.single),
+              ),
+              const SizedBox(height: 16),
+              _KpiGrid(
+                tiles: [
+                  _kpi(
+                    l10n.consoleKpiPending,
+                    '${stats.reports['pending'] ?? 0}',
+                    SafeIcons.inbox,
+                    highlight: (stats.reports['pending'] ?? 0) > 0,
+                  ),
+                  _kpi(
+                    l10n.consoleKpiToday,
+                    '${stats.reports['today'] ?? 0}',
+                    SafeIcons.event,
+                  ),
+                  _kpi(
+                    l10n.consoleKpiPeriod,
+                    '${stats.reports['period'] ?? 0}',
+                    SafeIcons.campaign,
+                  ),
+                  _kpi(
+                    l10n.consoleKpiRate,
+                    rate == null
+                        ? '—'
+                        : l10n.consolePercent('${(rate * 100).round()}'),
+                    SafeIcons.factCheck,
+                  ),
+                  _kpi(
+                    l10n.consoleKpiDelay,
+                    stats.reviewHours == null
+                        ? '—'
+                        : l10n.consoleHours(
+                            stats.reviewHours!
+                                .toStringAsFixed(1)
+                                .replaceAll('.', ','),
+                          ),
+                    SafeIcons.timer,
+                  ),
+                  _kpi(
+                    l10n.consoleKpiAlerts,
+                    '${stats.alerts['active'] ?? 0}',
+                    SafeIcons.notificationsActive,
+                  ),
+                  _kpi(
+                    l10n.consoleKpiNotified,
+                    '${stats.alerts['notified'] ?? 0}',
+                    SafeIcons.notifications,
+                  ),
+                  _kpi(
+                    l10n.consoleKpiAccounts,
+                    '${stats.accounts['total'] ?? 0}',
+                    SafeIcons.groups,
+                  ),
+                  _kpi(
+                    l10n.consoleKpiNewAccounts,
+                    '${stats.accounts['week'] ?? 0}',
+                    SafeIcons.groupAdd,
+                  ),
+                  _kpi(
+                    l10n.consoleKpiActive,
+                    '${stats.accounts['active'] ?? 0}',
+                    SafeIcons.verifiedUser,
+                  ),
+                ],
+              ),
+              if (stats.oldestPending case final at?) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.consoleOldestPending(_day(at)),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.warning,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              GroupLabel(l10n.consoleChartReports),
+              SoftCard(
+                child: _DayChart(
+                  days: stats.perDay,
+                  series: [
+                    (
+                      l10n.consoleChartReceived,
+                      theme.colorScheme.primary,
+                      (d) => d.received,
+                    ),
+                    (
+                      l10n.consoleChartReviewed,
+                      colors.warning,
+                      (d) => d.validated + d.rejected,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              GroupLabel(l10n.consoleChartAccounts),
+              SoftCard(
+                child: _DayChart(
+                  days: stats.perDay,
+                  series: [
+                    (l10n.consoleKpiAccounts, colors.info, (d) => d.accounts),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.consoleAccountsSummary(
+                  '${stats.accounts['total'] ?? 0}',
+                  '${stats.accounts['admins'] ?? 0}',
+                  '${stats.accounts['google'] ?? 0}',
+                  '${stats.accounts['blocked'] ?? 0}',
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+              Text(
+                l10n.consoleReportsWithAccount(
+                  '${stats.reports['with_account'] ?? 0}',
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 20),
+              if ((stats.reports['period'] ?? 0) == 0)
+                SoftCard(child: Text(l10n.consoleEmptyPeriod))
+              else ...[
+                GroupLabel(l10n.consoleByKind),
+                _Breakdown(
+                  counts: {
+                    for (final MapEntry(:key, :value) in stats.byKind.entries)
+                      _kindLabel(key, l10n): value,
+                  },
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: 16),
+                GroupLabel(l10n.consoleByMotive),
+                _Breakdown(
+                  counts: {
+                    for (final MapEntry(:key, :value) in stats.byMotive.entries)
+                      reportMotiveLabel(ReportMotive.of(key), l10n): value,
+                  },
+                  color: colors.warning,
+                ),
+                const SizedBox(height: 16),
+                GroupLabel(l10n.consoleByLevel),
+                _Breakdown(
+                  counts: {
+                    for (final MapEntry(:key, :value) in stats.byLevel.entries)
+                      _levelLabel(key, l10n): value,
+                  },
+                  color: colors.danger,
+                ),
+                const SizedBox(height: 16),
+                GroupLabel(l10n.consoleTop),
+                GroupedCard(
+                  children: [
+                    for (final top in stats.top)
+                      CardRow(
+                        leading: Icon(_kindIcon(top.kind)),
+                        title: consoleElement(top.kind, top.element),
+                        subtitle: l10n.consoleTopCount(
+                          '${top.count}',
+                          '${top.pending}',
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+typedef _Kpi = (String label, String value, IconData icon, {bool highlight});
+
+_Kpi _kpi(
+  String label,
+  String value,
+  IconData icon, {
+  bool highlight = false,
+}) => (label, value, icon, highlight: highlight);
+
+class _KpiGrid extends StatelessWidget {
+  const new({required this.tiles});
+
+  final List<_Kpi> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth > 560 ? 3 : 2;
+        final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final (label, value, icon, :highlight) in tiles)
+              SizedBox(
+                width: width,
+                child: Semantics(
+                  container: true,
+                  label: '$label : $value',
+                  excludeSemantics: true,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: highlight
+                          ? theme.colorScheme.primaryContainer
+                          : theme.colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(icon, size: 20, color: colors.textSecondary),
+                          const SizedBox(height: 6),
+                          Text(
+                            value,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            label,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+typedef _Series = (String label, Color color, int Function(DayCount) value);
+
+/// Barres par jour (une couleur par série), avec légende et total.
+class _DayChart extends StatelessWidget {
+  const new({required this.days, required this.series});
+
+  final List<DayCount> days;
+  final List<_Series> series;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final values = [
+      for (final (_, _, value) in series) [for (final d in days) value(d)],
+    ];
+    final peak = values.expand((v) => v).fold(0, math.max);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 16,
+          children: [
+            for (var i = 0; i < series.length; i++)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: series[i].$2,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${series[i].$1} : ${values[i].fold(0, (a, b) => a + b)}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Semantics(
+          label: [
+            for (var i = 0; i < series.length; i++)
+              '${series[i].$1} : ${values[i].fold(0, (a, b) => a + b)}',
+          ].join(', '),
+          child: SizedBox(
+            height: 120,
+            child: CustomPaint(
+              painter: _BarsPainter(
+                values: values,
+                colors: [for (final s in series) s.$2],
+                peak: peak,
+                grid: colors.divider,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        if (days.isNotEmpty)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(_day(days.first.day), style: theme.textTheme.labelSmall),
+              Text('max $peak', style: theme.textTheme.labelSmall),
+              Text(_day(days.last.day), style: theme.textTheme.labelSmall),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _BarsPainter extends CustomPainter {
+  const new({
+    required this.values,
+    required this.colors,
+    required this.peak,
+    required this.grid,
+  });
+
+  final List<List<int>> values;
+  final List<Color> colors;
+  final int peak;
+  final Color grid;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    canvas.drawLine(
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+      line,
+    );
+    if (values.isEmpty || values.first.isEmpty) return;
+    final count = values.first.length;
+    final slot = size.width / count;
+    final barWidth = math.max(1, slot * 0.8 / values.length);
+    for (var s = 0; s < values.length; s++) {
+      final paint = Paint()..color = colors[s];
+      for (var i = 0; i < count; i++) {
+        final v = values[s][i];
+        if (v == 0 || peak == 0) continue;
+        final h = math.max(2, size.height * v / peak);
+        final left = i * slot + slot * 0.1 + s * barWidth;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(left, size.height - h, barWidth - 0.5, h.toDouble()),
+            const Radius.circular(2),
+          ),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarsPainter old) =>
+      old.values != values || old.peak != peak || old.colors != colors;
+}
+
+/// Barres horizontales : une ligne par catégorie, triées.
+class _Breakdown extends StatelessWidget {
+  const new({required this.counts, required this.color});
+
+  final Map<String, int> counts;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final entries = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final total = entries.fold(0, (a, e) => a + e.value);
+    return SoftCard(
+      child: Column(
+        children: [
+          for (final e in entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Semantics(
+                label: '${e.key} : ${e.value}',
+                excludeSemantics: true,
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Text(e.key, style: theme.textTheme.bodySmall),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 4,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: total == 0 ? 0 : e.value / total,
+                          minHeight: 10,
+                          color: color,
+                          backgroundColor: color.withValues(alpha: 0.12),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 40,
+                      child: Text(
+                        '${e.value}',
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// --- Signalements ------------------------------------------------------
+
+class _ReportsTab extends ConsumerStatefulWidget {
+  const new();
+
+  @override
+  ConsumerState<_ReportsTab> createState() => _ReportsTabState();
+}
+
+class _ReportsTabState extends ConsumerState<_ReportsTab> {
+  final _search = TextEditingController();
+  final _selected = <String>{};
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _setFilter(ReportFilter Function(ReportFilter) change) {
+    ref
+        .read(adminReportFilterProvider.notifier)
+        .set(change(ref.read(adminReportFilterProvider)));
+    setState(_selected.clear);
+  }
+
+  Future<void> _rejectSelected() async {
+    final l10n = AppLocalizations.of(context);
+    final note = await _askNote(context, l10n.consoleRejectTitle);
+    if (note == null || !mounted) return;
+    await runAdminAction(context, ref, {
+      'action': 'refuser',
+      'ids': _selected.toList(),
+      'note': note,
+    }, message: (r) => l10n.consoleRejectedCount('${r['count'] ?? 0}'));
+    if (mounted) setState(_selected.clear);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final filter = ref.watch(adminReportFilterProvider);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final (value, label) in [
+                      ('pending', l10n.consoleFilterPending),
+                      ('validated', l10n.consoleFilterValidated),
+                      ('rejected', l10n.consoleFilterRejected),
+                      (null, l10n.consoleFilterAll),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(label),
+                          selected: filter.status == value,
+                          onSelected: (_) => _setFilter(
+                            (f) => f.copyWith(status: () => value),
+                          ),
+                        ),
+                      ),
+                    DropdownButton<String?>(
+                      value: filter.kind,
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        DropdownMenuItem(
+                          child: Text(l10n.consoleFilterAllKinds),
+                        ),
+                        for (final kind in ReportKind.values)
+                          DropdownMenuItem(
+                            value: kind.code,
+                            child: Text(_kindLabel(kind.code, l10n)),
+                          ),
+                      ],
+                      onChanged: (value) =>
+                          _setFilter((f) => f.copyWith(kind: () => value)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _search,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  isDense: true,
+                  prefixIcon: const Icon(SafeIcons.search),
+                  labelText: l10n.consoleSearch,
+                ),
+                onSubmitted: (text) =>
+                    _setFilter((f) => f.copyWith(search: text)),
+              ),
+              if (_selected.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.consoleSelected('${_selected.length}'),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(_selected.clear),
+                        child: Text(l10n.adminCancel),
+                      ),
+                      FilledButton.tonal(
+                        onPressed: _rejectSelected,
+                        child: Text(
+                          l10n.consoleRejectSelection('${_selected.length}'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(adminReportsProvider.future),
+            child: _async(
+              context,
+              ref.watch(adminReportsProvider),
+              () => ref.invalidate(adminReportsProvider),
+              (reports) => reports.isEmpty
+                  ? _Centered(
+                      icon: SafeIcons.inbox,
+                      text: l10n.consoleReportsEmpty,
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      children: [
+                        for (final report in reports)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _ReportCard(
+                              report: report,
+                              selected: _selected.contains(report.id),
+                              onSelect: report.status == 'pending'
+                                  ? (value) => setState(
+                                      () => value
+                                          ? _selected.add(report.id)
+                                          : _selected.remove(report.id),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Note demandée avant un refus (vide permise). `null` : annulé.
+Future<String?> _askNote(
+  BuildContext context,
+  String title, {
+  String initial = '',
+  String? confirm,
+}) => showDialog<String>(
+  context: context,
+  builder: (context) => TextPromptDialog(
+    title: title,
+    label: AppLocalizations.of(context).consoleNoteHint,
+    initial: initial,
+    confirm: confirm ?? AppLocalizations.of(context).adminReject,
+    maxLength: 500,
+    maxLines: 3,
+  ),
+);
+
+/// Boîte de dialogue avec un champ de texte ; elle garde son champ jusqu'à
+/// sa fermeture complète.
+class TextPromptDialog extends StatefulWidget {
+  const new({
+    required this.title,
+    required this.label,
+    required this.confirm,
+    this.initial = '',
+    this.maxLength,
+    this.maxLines = 1,
+    this.capitalization = TextCapitalization.sentences,
+    super.key,
+  });
+
+  final String title;
+  final String label;
+  final String confirm;
+  final String initial;
+  final int? maxLength;
+  final int maxLines;
+  final TextCapitalization capitalization;
+
+  @override
+  State<TextPromptDialog> createState() => _TextPromptDialogState();
+}
+
+class _TextPromptDialogState extends State<TextPromptDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: widget.maxLength,
+        maxLines: widget.maxLines,
+        textCapitalization: widget.capitalization,
+        decoration: InputDecoration(labelText: widget.label),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.adminCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(widget.confirm),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReportCard extends ConsumerWidget {
+  const new({required this.report, required this.selected, this.onSelect});
+
+  final PendingReport report;
+  final bool selected;
+  final ValueChanged<bool>? onSelect;
+
+  Future<void> _validate(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final alerts = ref.read(adminAlertsProvider).value ?? const [];
+    final recent = alerts.any(
+      (a) =>
+          a.notifiedAt != null &&
+          DateTime.now().difference(a.notifiedAt!) < const Duration(days: 1),
+    );
+    final result = await showDialog<_AlertDraft>(
+      context: context,
+      builder: (context) => _AlertDialog(
+        title: l10n.adminValidateTitle,
+        confirm: l10n.adminPublish,
+        initial: _AlertDraft(
+          title: defaultAlertTitle(report.motive, l10n),
+          body: defaultAlertBody(report, l10n),
+          level: report.level == 'danger' ? 'danger' : 'attention',
+          notify: !recent,
+        ),
+        warnRecent: recent,
+      ),
+    );
+    if (result == null || !context.mounted) return;
+    await runAdminAction(
+      context,
+      ref,
+      {
+        'action': 'valider',
+        'id': report.id,
+        'title': result.title,
+        'body': result.body,
+        'level': result.level,
+        'notifier': result.notify,
+      },
+      message: (reply) => switch (reply['notified']) {
+        true => l10n.consolePublishedNotified,
+        _ when result.notify => l10n.adminValidatedNotSent,
+        _ => l10n.adminValidated,
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final statusColor = switch (report.status) {
+      'validated' => colors.success,
+      'rejected' => colors.textSecondary,
+      _ => colors.warning,
+    };
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (onSelect case final select?)
+                Checkbox(value: selected, onChanged: (v) => select(v ?? false)),
+              Icon(_kindIcon(report.kind.code), size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  consoleElement(report.kind.code, report.element),
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              _Tag(switch (report.status) {
+                'validated' => l10n.consoleStatusValidated,
+                'rejected' => l10n.consoleStatusRejected,
+                _ => l10n.consoleStatusPending,
+              }, statusColor),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _Tag(reportMotiveLabel(report.motive, l10n), colors.info),
+              _Tag(
+                _levelLabel(report.level, l10n),
+                report.level == 'danger' ? colors.danger : colors.warning,
+              ),
+              if (report.duplicates > 1)
+                _Tag(
+                  l10n.consoleDuplicates('${report.duplicates}'),
+                  colors.danger,
+                ),
+              if (report.withAccount)
+                _Tag(l10n.consoleWithAccount, colors.textSecondary),
+            ],
+          ),
+          if (report.excerpt case final excerpt?) ...[
+            const SizedBox(height: 8),
+            Text('« $excerpt »', style: theme.textTheme.bodyMedium),
+          ],
+          if (report.comment case final comment?) ...[
+            const SizedBox(height: 6),
+            Text(l10n.adminComment(comment), style: theme.textTheme.bodySmall),
+          ],
+          if (report.signals.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              l10n.consoleSignals(report.signals.join(', ')),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
+          if (report.adminNote case final note?) ...[
+            const SizedBox(height: 6),
+            Text(
+              l10n.consoleNote(note),
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            [
+              _dayTime(report.createdAt),
+              if (report.reviewedAt case final at?)
+                l10n.consoleReviewedOn(_day(at)),
+              ?report.appVersion,
+            ].join(' · '),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 4,
+            children: [
+              TextButton(
+                onPressed: () async {
+                  final note = await _askNote(
+                    context,
+                    l10n.consoleAddNote,
+                    initial: report.adminNote ?? '',
+                    confirm: l10n.consoleSave,
+                  );
+                  if (note == null || !context.mounted) return;
+                  await runAdminAction(context, ref, {
+                    'action': 'note',
+                    'id': report.id,
+                    'note': note,
+                  });
+                },
+                child: Text(l10n.consoleAddNote),
+              ),
+              if (report.status == 'pending') ...[
+                TextButton(
+                  onPressed: () async {
+                    final note = await _askNote(
+                      context,
+                      l10n.consoleRejectTitle,
+                    );
+                    if (note == null || !context.mounted) return;
+                    await runAdminAction(context, ref, {
+                      'action': 'refuser',
+                      'id': report.id,
+                      'note': note,
+                    }, message: (_) => l10n.adminRejected);
+                  },
+                  child: Text(l10n.adminReject),
+                ),
+                FilledButton(
+                  onPressed: () => _validate(context, ref),
+                  child: Text(l10n.adminValidate),
+                ),
+              ] else
+                OutlinedButton(
+                  onPressed: () => runAdminAction(context, ref, {
+                    'action': 'rouvrir',
+                    'id': report.id,
+                  }),
+                  child: Text(l10n.consoleReopen),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const new(this.label, this.color);
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
+      ),
+    ),
+  );
+}
+
+// --- Alertes ------------------------------------------------------------
+
+@immutable
+final class _AlertDraft {
+  const new({
+    required this.title,
+    required this.body,
+    required this.level,
+    required this.notify,
+    this.kind = 'link',
+    this.element = '',
+  });
+
+  final String title;
+  final String body;
+  final String level;
+  final bool notify;
+  final String kind;
+  final String element;
+}
+
+/// Titre, texte, niveau (et, pour une alerte écrite à la main, type et
+/// élément), avec le choix de prévenir tout le monde.
+class _AlertDialog extends StatefulWidget {
+  const new({
+    required this.title,
+    required this.confirm,
+    required this.initial,
+    this.withElement = false,
+    this.withNotify = true,
+    this.warnRecent = false,
+  });
+
+  final String title;
+  final String confirm;
+  final _AlertDraft initial;
+  final bool withElement;
+  final bool withNotify;
+  final bool warnRecent;
+
+  @override
+  State<_AlertDialog> createState() => _AlertDialogState();
+}
+
+class _AlertDialogState extends State<_AlertDialog> {
+  late final _title = TextEditingController(text: widget.initial.title);
+  late final _body = TextEditingController(text: widget.initial.body);
+  late final _element = TextEditingController(text: widget.initial.element);
+  late String _level = widget.initial.level;
+  late String _kind = widget.initial.kind;
+  late bool _notify = widget.initial.notify;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    _element.dispose();
+    super.dispose();
+  }
+
+  bool get _valid =>
+      _title.text.trim().length >= 3 &&
+      _body.text.trim().length >= 10 &&
+      (!widget.withElement || _element.text.trim().isNotEmpty);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = SafeLinkColors.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.withElement) ...[
+            DropdownButtonFormField<String>(
+              initialValue: _kind,
+              decoration: InputDecoration(labelText: l10n.consoleAlertKind),
+              items: [
+                for (final kind in ReportKind.values)
+                  DropdownMenuItem(
+                    value: kind.code,
+                    child: Text(_kindLabel(kind.code, l10n)),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _kind = v ?? _kind),
+            ),
+            TextField(
+              controller: _element,
+              decoration: InputDecoration(labelText: l10n.consoleAlertElement),
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
+          TextField(
+            controller: _title,
+            maxLength: 80,
+            decoration: InputDecoration(labelText: l10n.adminAlertTitle),
+            onChanged: (_) => setState(() {}),
+          ),
+          TextField(
+            controller: _body,
+            maxLength: 400,
+            maxLines: 4,
+            decoration: InputDecoration(labelText: l10n.adminAlertBody),
+            onChanged: (_) => setState(() {}),
+          ),
+          DropdownButtonFormField<String>(
+            initialValue: _level,
+            decoration: InputDecoration(labelText: l10n.consoleAlertLevel),
+            items: [
+              DropdownMenuItem(
+                value: 'danger',
+                child: Text(l10n.consoleLevelDanger),
+              ),
+              DropdownMenuItem(
+                value: 'attention',
+                child: Text(l10n.consoleLevelAttention),
+              ),
+            ],
+            onChanged: (v) => setState(() => _level = v ?? _level),
+          ),
+          if (widget.withNotify) ...[
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.adminNotifyAll),
+              value: _notify,
+              onChanged: (v) => setState(() => _notify = v),
+            ),
+            if (widget.warnRecent)
+              Text(
+                l10n.adminNotifiedToday,
+                style: TextStyle(color: colors.warning),
+              ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.adminCancel),
+        ),
+        FilledButton(
+          onPressed: _valid
+              ? () => Navigator.pop(
+                  context,
+                  _AlertDraft(
+                    title: _title.text.trim(),
+                    body: _body.text.trim(),
+                    level: _level,
+                    notify: widget.withNotify && _notify,
+                    kind: _kind,
+                    element: _element.text.trim(),
+                  ),
+                )
+              : null,
+          child: Text(widget.confirm),
+        ),
+      ],
+    );
+  }
+}
+
+class _AlertsTab extends ConsumerStatefulWidget {
+  const new();
+
+  @override
+  ConsumerState<_AlertsTab> createState() => _AlertsTabState();
+}
+
+class _AlertsTabState extends ConsumerState<_AlertsTab> {
+  bool _retracted = false;
+
+  Future<void> _create() async {
+    final l10n = AppLocalizations.of(context);
+    final draft = await showDialog<_AlertDraft>(
+      context: context,
+      builder: (context) => _AlertDialog(
+        title: l10n.consoleNewAlert,
+        confirm: l10n.adminPublish,
+        withElement: true,
+        initial: const _AlertDraft(
+          title: '',
+          body: '',
+          level: 'danger',
+          notify: false,
+        ),
+      ),
+    );
+    if (draft == null || !mounted) return;
+    await runAdminAction(
+      context,
+      ref,
+      {
+        'action': 'creer',
+        'kind': draft.kind,
+        'element': draft.element,
+        'title': draft.title,
+        'body': draft.body,
+        'level': draft.level,
+        'notifier': draft.notify,
+      },
+      message: (reply) => reply['notified'] == true
+          ? l10n.consolePublishedNotified
+          : l10n.adminValidated,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: false,
+                      label: Text(l10n.consoleAlertsActive),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      label: Text(l10n.consoleAlertsRetracted),
+                    ),
+                  ],
+                  selected: {_retracted},
+                  onSelectionChanged: (s) =>
+                      setState(() => _retracted = s.single),
+                ),
+                FilledButton.icon(
+                  icon: const Icon(SafeIcons.newItem),
+                  label: Text(l10n.consoleNewAlert),
+                  onPressed: _create,
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.refresh(adminAlertsProvider.future),
+              child: _async(
+                context,
+                ref.watch(adminAlertsProvider),
+                () => ref.invalidate(adminAlertsProvider),
+                (all) {
+                  final alerts = [
+                    for (final a in all)
+                      if ((a.retractedAt != null) == _retracted) a,
+                  ];
+                  if (alerts.isEmpty) {
+                    return _Centered(
+                      icon: SafeIcons.notifications,
+                      text: l10n.consoleAlertsEmpty,
+                    );
+                  }
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    children: [
+                      for (final alert in alerts)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: CommunityAlertCard(
+                            alert: alert,
+                            trailing: _AlertActions(alert: alert),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AlertActions extends ConsumerWidget {
+  const new({required this.alert});
+
+  final CommunityAlert alert;
+
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final draft = await showDialog<_AlertDraft>(
+      context: context,
+      builder: (context) => _AlertDialog(
+        title: l10n.consoleEdit,
+        confirm: l10n.consoleSave,
+        withNotify: false,
+        initial: _AlertDraft(
+          title: alert.title,
+          body: alert.body,
+          level: alert.level,
+          notify: false,
+        ),
+      ),
+    );
+    if (draft == null || !context.mounted) return;
+    await runAdminAction(context, ref, {
+      'action': 'modifier',
+      'id': alert.id,
+      'title': draft.title,
+      'body': draft.body,
+      'level': draft.level,
+    });
+  }
+
+  Future<bool> _confirm(BuildContext context, String title, String body) async {
+    final l10n = AppLocalizations.of(context);
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: Text(body),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l10n.adminCancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(title),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final active = alert.retractedAt == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          [
+            if (alert.manual) l10n.consoleManual,
+            if (alert.notifiedAt case final at?)
+              l10n.consoleNotifiedOn(_day(at)),
+            if (alert.updatedAt case final at?) l10n.consoleUpdatedOn(_day(at)),
+          ].join(' · '),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: colors.textSecondary,
+          ),
+        ),
+        Wrap(
+          spacing: 4,
+          children: [
+            TextButton(
+              onPressed: () => _edit(context, ref),
+              child: Text(l10n.consoleEdit),
+            ),
+            if (active) ...[
+              TextButton(
+                onPressed: () async {
+                  if (!await _confirm(
+                        context,
+                        l10n.consoleNotifySend,
+                        l10n.consoleNotifyConfirm,
+                      ) ||
+                      !context.mounted) {
+                    return;
+                  }
+                  await runAdminAction(
+                    context,
+                    ref,
+                    {'action': 'notifier', 'id': alert.id},
+                    message: (r) => r['notified'] == true
+                        ? l10n.consoleNotified
+                        : l10n.adminActionFailed,
+                  );
+                },
+                child: Text(l10n.consoleNotifyAgain),
+              ),
+              TextButton(
+                onPressed: () async {
+                  if (!await _confirm(
+                        context,
+                        l10n.adminRetract,
+                        l10n.adminRetractBody(alert.title),
+                      ) ||
+                      !context.mounted) {
+                    return;
+                  }
+                  await runAdminAction(context, ref, {
+                    'action': 'retirer',
+                    'id': alert.id,
+                  }, message: (_) => l10n.adminRetractedDone);
+                },
+                child: Text(l10n.adminRetract),
+              ),
+            ] else
+              TextButton(
+                onPressed: () => runAdminAction(context, ref, {
+                  'action': 'republier',
+                  'id': alert.id,
+                }),
+                child: Text(l10n.consoleRepublish),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// --- Comptes -------------------------------------------------------------
+
+class _UsersTab extends ConsumerStatefulWidget {
+  const new({required this.selfId});
+
+  final String selfId;
+
+  @override
+  ConsumerState<_UsersTab> createState() => _UsersTabState();
+}
+
+class _UsersTabState extends ConsumerState<_UsersTab> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _actions(AdminUser user) async {
+    final l10n = AppLocalizations.of(context);
+    final blocked = user.blockedAt(DateTime.now());
+    final action = await showModalBottomSheet<Map<String, Object?>>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(user.name ?? user.email),
+              subtitle: Text(user.email),
+            ),
+            ListTile(
+              leading: const Icon(SafeIcons.adminPanel),
+              title: Text(
+                user.isAdmin ? l10n.consoleRemoveAdmin : l10n.consoleMakeAdmin,
+              ),
+              onTap: () => Navigator.pop(context, {
+                'action': 'role',
+                'id': user.id,
+                'admin': !user.isAdmin,
+              }),
+            ),
+            ListTile(
+              leading: const Icon(SafeIcons.block),
+              title: Text(blocked ? l10n.consoleUnblock : l10n.consoleBlock),
+              onTap: () => Navigator.pop(context, {
+                'action': blocked ? 'debloquer' : 'bloquer',
+                'id': user.id,
+              }),
+            ),
+            ListTile(
+              leading: Icon(
+                SafeIcons.personOff,
+                color: SafeLinkColors.of(context).danger,
+              ),
+              title: Text(l10n.consoleDeleteUser),
+              onTap: () => Navigator.pop(context, {
+                'action': 'supprimer_compte',
+                'id': user.id,
+              }),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    if (action['action'] == 'supprimer_compte') {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.consoleDeleteUser),
+          content: Text(l10n.consoleDeleteUserConfirm(user.email)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.adminCancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: SafeLinkColors.of(context).danger,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.accountDeleteConfirm),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    if (!mounted) return;
+    await runAdminAction(context, ref, action);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = SafeLinkColors.of(context);
+    final now = DateTime.now();
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: TextField(
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              isDense: true,
+              prefixIcon: const Icon(SafeIcons.search),
+              labelText: l10n.consoleUsersSearch,
+            ),
+            onSubmitted: (text) =>
+                ref.read(adminUserSearchProvider.notifier).set(text),
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(adminUsersProvider.future),
+            child: _async(
+              context,
+              ref.watch(adminUsersProvider),
+              () => ref.invalidate(adminUsersProvider),
+              (users) => users.isEmpty
+                  ? _Centered(
+                      icon: SafeIcons.groups,
+                      text: l10n.consoleUsersEmpty,
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      children: [
+                        GroupedCard(
+                          children: [
+                            for (final user in users)
+                              CardRow(
+                                leading: CircleAvatar(
+                                  radius: 18,
+                                  child: Text(
+                                    (user.name ?? user.email).isEmpty
+                                        ? '?'
+                                        : (user.name ?? user.email)
+                                              .characters
+                                              .first
+                                              .toUpperCase(),
+                                  ),
+                                ),
+                                title: [
+                                  user.name ?? user.email,
+                                  if (user.id == widget.selfId)
+                                    '(${l10n.consoleYou})',
+                                ].join(' '),
+                                subtitle: [
+                                  if (user.name != null) user.email,
+                                  l10n.consoleUserMeta(
+                                    _day(user.createdAt),
+                                    '${user.reports}',
+                                  ),
+                                  if (user.lastSignInAt case final at?)
+                                    l10n.consoleUserLastSeen(_day(at))
+                                  else
+                                    l10n.consoleUserNeverSeen,
+                                  [
+                                    if (user.isAdmin) l10n.consoleUserAdmin,
+                                    if (user.provider == 'google')
+                                      l10n.consoleUserGoogle,
+                                    if (!user.confirmed)
+                                      l10n.consoleUserUnconfirmed,
+                                    if (user.blockedAt(now))
+                                      l10n.consoleUserBlocked,
+                                  ].join(' · '),
+                                ].where((s) => s.isNotEmpty).join('\n'),
+                                trailing: user.blockedAt(now)
+                                    ? Icon(
+                                        SafeIcons.block,
+                                        color: colors.danger,
+                                      )
+                                    : null,
+                                onTap: user.id == widget.selfId
+                                    ? null
+                                    : () => _actions(user),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// --- Journal ------------------------------------------------------------
+
+String _logLabel(AdminLogEntry entry, AppLocalizations l10n) =>
+    switch (entry.action) {
+      'valider' => l10n.consoleLogValidate,
+      'refuser' => l10n.consoleLogReject,
+      'rouvrir' => l10n.consoleLogReopen,
+      'note' => l10n.consoleLogNote,
+      'creer' => l10n.consoleLogCreate,
+      'modifier' => l10n.consoleLogEdit,
+      'retirer' => l10n.consoleLogRetract,
+      'republier' => l10n.consoleLogRepublish,
+      'notifier' => l10n.consoleLogNotify,
+      'role' when entry.detail['admin'] == true => l10n.consoleLogRoleOn,
+      'role' => l10n.consoleLogRoleOff,
+      'bloquer' => l10n.consoleLogBlock,
+      'debloquer' => l10n.consoleLogUnblock,
+      'supprimer_compte' => l10n.consoleLogDeleteUser,
+      final other => l10n.consoleLogOther(other),
+    };
+
+class _LogTab extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(adminLogProvider.future),
+      child: _async(
+        context,
+        ref.watch(adminLogProvider),
+        () => ref.invalidate(adminLogProvider),
+        (entries) => entries.isEmpty
+            ? _Centered(icon: SafeIcons.history, text: l10n.consoleLogEmpty)
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                children: [
+                  GroupedCard(
+                    children: [
+                      for (final entry in entries)
+                        CardRow(
+                          leading: const Icon(SafeIcons.history),
+                          title:
+                              '${entry.adminEmail ?? '?'} '
+                              '${_logLabel(entry, l10n)}',
+                          subtitle: [
+                            _dayTime(entry.at),
+                            if (entry.detail['title'] case final String t) t,
+                            if (entry.detail['email'] case final String e) e,
+                            if (entry.detail['note'] case final String n) n,
+                          ].join(' · '),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}

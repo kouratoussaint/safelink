@@ -13,6 +13,20 @@ const url = Deno.env.get('SUPABASE_URL')!;
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const salt = Deno.env.get('SAFELINK_REPORT_SALT') ?? serviceKey.slice(-32);
 
+const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+
+// Compte de la personne qui signale, si elle est connectée (ADR 0032).
+async function account(request: Request): Promise<string | null> {
+  const auth = request.headers.get('authorization');
+  if (!auth?.startsWith('Bearer ') || auth === `Bearer ${anonKey}`) return null;
+  const response = await fetch(`${url}/auth/v1/user`, {
+    headers: { apikey: serviceKey, authorization: auth },
+  });
+  if (!response.ok) return null;
+  const user = await response.json();
+  return typeof user?.id === 'string' ? user.id : null;
+}
+
 const admin = {
   apikey: serviceKey,
   authorization: `Bearer ${serviceKey}`,
@@ -46,7 +60,11 @@ Deno.serve(async (request) => {
   const insert = await fetch(`${url}/rest/v1/reports`, {
     method: 'POST',
     headers: { ...admin, prefer: 'return=minimal' },
-    body: JSON.stringify({ ...report, client_hash: hash }),
+    body: JSON.stringify({
+      ...report,
+      client_hash: hash,
+      user_id: await account(request),
+    }),
   });
   if (!insert.ok) return json(503, { error: 'DATABASE' });
   return json(201, { status: 'pending' });

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/app/shell.dart';
+import 'package:safelink/features/account/account_screen.dart';
+import 'package:safelink/features/admin/admin_console.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/apk/apk_check.dart';
@@ -9,7 +11,6 @@ import 'package:safelink/features/apk/apk_screen.dart';
 import 'package:safelink/features/apps/apps_screen.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/capture/capture_screen.dart';
-import 'package:safelink/features/community/admin_screen.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/push_listener.dart';
 import 'package:safelink/features/data/data_updater.dart';
@@ -243,6 +244,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   _updateRoute(),
                   GoRoute(
+                    path: AppRoutes.accountSegment,
+                    builder: (context, state) => const AccountScreen(),
+                    routes: [
+                      GoRoute(
+                        path: AppRoutes.adminSegment,
+                        builder: (context, state) => const AdminScreen(),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
                     path: SettingsSegments.checks,
                     builder: (context, state) => const ChecksSettingsScreen(),
                     routes: [_privacyRoute()],
@@ -268,10 +279,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: SettingsSegments.info,
                     builder: (context, state) => const InfoSettingsScreen(),
                     routes: [
-                      GoRoute(
-                        path: AppRoutes.adminSegment,
-                        builder: (context, state) => const AdminScreen(),
-                      ),
                       GoRoute(
                         path: AppRoutes.aboutSegment,
                         builder: (context, state) => const AboutScreen(),

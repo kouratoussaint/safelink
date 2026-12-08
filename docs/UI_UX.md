@@ -244,6 +244,22 @@ montrés qu'à qui le demande.
   boutons « Coller » et « Vérifier » (les vignettes « Lien » et « Message »
   ont été remplacées par ce champ unique le 02/12/2026).
 
+## Comptes et console d'administration (08/12/2026)
+
+- « Mon compte » en tête des Paramètres : avatar à l'initiale, nom et
+  adresse, ou « Se connecter ou créer un compte » avec « Facultatif ».
+- Connexion et création sur le même écran (choix en haut), code à 6
+  chiffres dans un champ numérique, « Mot de passe oublié ? »,
+  « Continuer avec Google » sous un séparateur « ou ». Retour remonte
+  d'une étape avant de quitter l'écran.
+- Console : cinq onglets défilants ; pastille rouge du nombre à examiner
+  sur « Signalements » ; indicateurs en tuiles (le « À examiner » en
+  couleur s'il en reste) ; graphiques à barres dessinés par l'appli, avec
+  légende et total lus par TalkBack ; éléments toujours neutralisés
+  (`site[.]com`, numéros groupés par deux). Les actions graves (refus,
+  retrait, suppression d'un compte, nouvelle notification) demandent une
+  confirmation.
+
 ## Onglet Alertes et Paramètres en rubriques (08/12/2026)
 
 Demandes du porteur : alertes de la communauté dans la barre du bas, bouton
