@@ -181,6 +181,38 @@ class MainActivity : FlutterActivity() {
                     if (path != null) fileWorker.execute { CaptureReader.discard(this, path) }
                     result.success(null)
                 }
+                // Photo de profil (étape 2) : octets de l'image choisie, lus
+                // sans copie, 15 Mo au plus.
+                "bytes" -> {
+                    val uri = call.argument<String>("uri")?.let(Uri::parse)
+                    if (uri == null) {
+                        result.success(null)
+                    } else {
+                        fileWorker.execute {
+                            val bytes = try {
+                                contentResolver.openInputStream(uri)?.use { input ->
+                                    val limit = 15 * 1024 * 1024
+                                    val out = java.io.ByteArrayOutputStream()
+                                    val buffer = ByteArray(64 * 1024)
+                                    var tooBig = false
+                                    while (true) {
+                                        val n = input.read(buffer)
+                                        if (n < 0) break
+                                        out.write(buffer, 0, n)
+                                        if (out.size() > limit) {
+                                            tooBig = true
+                                            break
+                                        }
+                                    }
+                                    if (tooBig) null else out.toByteArray()
+                                }
+                            } catch (e: Exception) {
+                                null
+                            }
+                            mainThread.post { result.success(bytes) }
+                        }
+                    }
+                }
                 else -> result.notImplemented()
             }
         }

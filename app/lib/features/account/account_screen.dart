@@ -8,6 +8,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/account/google_auth.dart';
+import 'package:safelink/features/account/rewards_views.dart';
 import 'package:safelink/features/admin/admin_console.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
@@ -464,16 +465,28 @@ class _ProfileView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
-    final initial = session.displayName.isEmpty
-        ? '?'
-        : session.displayName.characters.first.toUpperCase();
+    final rewards = ref.watch(rewardsProvider);
+    final stats = rewards.value;
+    // Nouveaux points depuis la dernière visite : « Bravo ».
+    ref.listen(rewardsProvider, (_, next) {
+      if (next case AsyncData(value: final value?)) {
+        final news = takeRewardNews(ref, session.userId, value);
+        if (news != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) unawaited(showBravo(context, news));
+          });
+        }
+      }
+    });
     return Scaffold(
       appBar: AppBar(title: Text(l10n.accountTitle)),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
             await ref.read(accountProvider.notifier).reload();
-            ref.invalidate(myReportsProvider);
+            ref
+              ..invalidate(myReportsProvider)
+              ..invalidate(rewardsProvider);
           },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -481,15 +494,12 @@ class _ProfileView extends ConsumerWidget {
               SoftCard(
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: theme.colorScheme.primaryContainer,
-                      child: Text(
-                        initial,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
-                      ),
+                    ProfileAvatar(
+                      name: session.displayName,
+                      stats: stats,
+                      onEdit: profilePhotoAvailable() && stats != null
+                          ? () => editProfilePhoto(context, ref, stats)
+                          : null,
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -535,6 +545,17 @@ class _ProfileView extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (stats != null) ...[
+                const SizedBox(height: 16),
+                RewardsCard(stats: stats),
+                const SizedBox(height: 20),
+                GroupLabel(l10n.badgesTitle),
+                BadgesGrid(stats: stats),
+              ] else if (rewards is AsyncLoading)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
               const SizedBox(height: 20),
               GroupLabel(l10n.accountMyReports),
               const _MyReports(),
@@ -642,6 +663,7 @@ class AccountCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final session = ref.watch(accountProvider).value;
+    final stats = session == null ? null : ref.watch(rewardsProvider).value;
     return GroupedCard(
       children: [
         CardRow(
@@ -651,21 +673,18 @@ class AccountCard extends ConsumerWidget {
                   color: theme.colorScheme.primary,
                   size: 40,
                 )
-              : CircleAvatar(
-                  radius: 20,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Text(
-                    session.displayName.isEmpty
-                        ? '?'
-                        : session.displayName.characters.first.toUpperCase(),
-                    style: TextStyle(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
+              : ProfileAvatar(
+                  name: session.displayName,
+                  stats: stats,
+                  radius: 18,
                 ),
           title: session?.displayName ?? l10n.accountCardSignedOut,
           subtitle: switch (session) {
             null => l10n.accountCardSignedOutSubtitle,
+            _ when stats != null => l10n.accountCardLevel(
+              stats.level.label(l10n),
+              '${stats.points}',
+            ),
             final s when s.isAdmin => l10n.accountCardAdmin(s.email),
             final s => s.email,
           },

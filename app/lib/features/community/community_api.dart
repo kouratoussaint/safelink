@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/features/account/rewards.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 
 // Signalements et alertes de la communauté (08/12/2026, ADR 0031) : un
@@ -879,6 +880,65 @@ final class CommunityApi {
       body: {'action': 'supprimer'},
     );
     _check(status, reply);
+  }
+
+  /// Compteurs du compte (points, badges, photo de profil).
+  Future<RewardStats> rewards(AccountSession session) async {
+    final (status, body) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/my_rewards'),
+      headers: _headers(session.accessToken),
+      body: const <String, Object?>{},
+    );
+    _check(status, body);
+    return body is Map<String, Object?>
+        ? RewardStats.fromJson(body)
+        : const RewardStats();
+  }
+
+  /// Nouvelle photo de profil ([bytes] : PNG carré) ; rend son chemin et
+  /// sa date.
+  Future<(String, String?)> setAvatar(
+    AccountSession session,
+    Uint8List bytes,
+  ) async {
+    final (status, reply) = await transport.send(
+      'POST',
+      _uri('/functions/v1/compte'),
+      headers: _headers(session.accessToken),
+      body: {'action': 'photo', 'image': base64Encode(bytes)},
+    );
+    _check(status, reply);
+    return switch (reply) {
+      {'avatar_path': final String path} => (
+        path,
+        reply['avatar_updated_at'] as String?,
+      ),
+      _ => throw CommunityException(status),
+    };
+  }
+
+  /// Retire la photo de profil.
+  Future<void> removeAvatar(AccountSession session) async {
+    final (status, reply) = await transport.send(
+      'POST',
+      _uri('/functions/v1/compte'),
+      headers: _headers(session.accessToken),
+      body: {'action': 'retirer_photo'},
+    );
+    _check(status, reply);
+  }
+
+  /// Photo de profil du compte connecté.
+  Future<Uint8List?> avatarImage(AccountSession session, String path) async {
+    final (status, bytes) = await transport.download(
+      _uri(
+        '/storage/v1/object/authenticated/avatars/${Uri.encodeComponent(path)}',
+      ),
+      headers: _headers(session.accessToken),
+      maxBytes: 1024 * 1024,
+    );
+    return status == 200 ? bytes : null;
   }
 
   /// Signalements envoyés avec ce compte.

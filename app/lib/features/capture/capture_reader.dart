@@ -93,6 +93,10 @@ abstract interface class CapturePlatform {
 
   /// Efface la copie privée [path].
   Future<void> discard(String path);
+
+  /// Octets de l'image désignée par [uri] (photo de profil) ; `null` si
+  /// elle ne se lit pas.
+  Future<Uint8List?> bytes(String uri);
 }
 
 /// Accès par le canal `com.fasosoft.safelink/capture` de `MainActivity`.
@@ -127,6 +131,17 @@ final class PlatformCapture implements CapturePlatform {
       return const CaptureUnreadable();
     } on MissingPluginException {
       return const CaptureUnreadable();
+    }
+  }
+
+  @override
+  Future<Uint8List?> bytes(String uri) async {
+    try {
+      return await _channel.invokeMethod<Uint8List>('bytes', {'uri': uri});
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
     }
   }
 

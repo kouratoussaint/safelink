@@ -15,6 +15,13 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Profil, photo, points et badges (PR n° 163, ADR 0035, 08/12/2026) — étape 2
+- Barème et niveaux du porteur (choix C), pas de classement (choix D). Points recalculés par `my_rewards` à chaque lecture ; niveaux, progression et sept badges calculés par l'appli (`lib/features/account/rewards.dart`, `rewards_views.dart`, `avatar.dart`).
+- « Bravo » : fenêtre à l'ouverture du profil (compteurs déjà vus gardés sur le téléphone, `rewards_seen_<compte>`) et notification FCM au sujet `compte-<identifiant>` envoyée par `admin` à la validation (l'appli suit le compte connecté, `PushPlatform.follow`).
+- Photo de profil : canal `capture` → `bytes` (Android), recadrage 512 × 512 PNG sur le téléphone, fonction `compte` (« photo », « retirer_photo »), dossier privé `avatars`. Cachée sur Mac (`PlatformFeatures.profilePhoto`).
+- Serveur déployé le 08/12/2026 : migration `profils_points`, `compte` et `admin`. Essai : le compte administrateur compte 1 signalement validé et éclaireur (15 points).
+- Alertes « photo » : serveur déployé le 08/12/2026 après l'accord du porteur ; un signalement « photo » d'essai (`app_version = essai`) attend dans la console, à refuser (vérifie aussi l'effacement de la capture).
+
 ## Alertes « photo » (PR n° 162, ADR 0034, 08/12/2026) — étape 1b
 - Choix A2 du porteur : la capture vérifiée part avec le signalement, numéros, codes et e-mails floutés sur le téléphone (voile presque opaque ; montants lisibles), montrée avant l'envoi ; l'administrateur la voit dans la console et décide de la publier ou non (`sans_image`) ; capture effacée si le signalement est refusé.
 - Appli : `photo_redaction.dart` (`sensitiveBoxes`, `redactCapture`, `photoRedactorProvider`), `photo_views.dart` (`PhotoThumbnail`, `alertImageProvider`), `ReportKind.photo`, `CommunityTransport.download`.

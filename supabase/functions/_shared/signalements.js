@@ -264,6 +264,46 @@ export async function serviceAccountAssertion(account, nowSeconds) {
  * [fetchFn] est `fetch` (remplacé dans les tests). Rend `true` si FCM a
  * accepté l'envoi. */
 export async function sendToAll(alert, account, fetchFn, nowSeconds, topic = 'alertes') {
+  return sendMessage(fcmMessage(alert, topic), account, fetchFn, nowSeconds);
+}
+
+/** Sujet FCM propre à un compte (« Bravo » quand un signalement est
+ * validé). */
+export function accountTopic(userId) {
+  return `compte-${userId}`;
+}
+
+/** Points gagnés par un signalement validé (choix C du porteur). */
+export const POINTS = { validated: 10, scout: 5, confirmation: 2 };
+
+/** Message « Bravo » au compte [userId] : son signalement est validé,
+ * [scout] s'il était le premier à le signaler. */
+export function pointsMessage(userId, { scout = false } = {}) {
+  const points = POINTS.validated + (scout ? POINTS.scout : 0);
+  return {
+    message: {
+      topic: accountTopic(userId),
+      notification: {
+        title: 'Bravo ! Votre signalement est confirmé',
+        body: scout
+          ? `+${points} points : vous avez été le premier à le signaler. Merci de protéger les autres.`
+          : `+${points} points. Merci de protéger les autres.`,
+      },
+      data: { type: 'points' },
+      android: {
+        priority: 'high',
+        notification: {
+          channel_id: 'safelink_alertes',
+          tag: 'safelink_points',
+          icon: 'ic_tile',
+        },
+      },
+    },
+  };
+}
+
+/** Envoie [message] (API HTTP v1). Rend `true` si FCM l'a accepté. */
+export async function sendMessage(message, account, fetchFn, nowSeconds) {
   const assertion = await serviceAccountAssertion(account, nowSeconds);
   const tokenResponse = await fetchFn('https://oauth2.googleapis.com/token', {
     method: 'POST',
@@ -280,11 +320,35 @@ export async function sendToAll(alert, account, fetchFn, nowSeconds, topic = 'al
         authorization: `Bearer ${token}`,
         'content-type': 'application/json',
       },
-      body: JSON.stringify(fcmMessage(alert, topic)),
+      body: JSON.stringify(message),
     },
   );
   return response.ok;
 }
+
+/** Action d'une personne sur son propre compte (fonction `compte`). */
+export function parseAccountAction(body) {
+  if (body == null || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'BODY' };
+  }
+  switch (body.action) {
+    case 'supprimer':
+    case 'retirer_photo':
+      return { ok: true, value: { action: body.action } };
+    case 'photo': {
+      const image = decodeImage(body.image);
+      if (!image.ok || image.bytes.length > MAX_AVATAR_BYTES) {
+        return { ok: false, error: 'IMAGE' };
+      }
+      return { ok: true, value: { action: 'photo', image } };
+    }
+    default:
+      return { ok: false, error: 'ACTION' };
+  }
+}
+
+/** Taille maximale d'une photo de profil (512 × 512 sur le téléphone). */
+export const MAX_AVATAR_BYTES = 1_000_000;
 
 /** En-têtes des réponses (appli seulement : pas de navigateur). */
 export const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
