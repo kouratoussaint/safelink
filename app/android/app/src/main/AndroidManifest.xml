@@ -256,6 +256,16 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/partage_paths" />
         </provider>
+        <!--
+          Alertes de la communauté (ADR 0031) : canal et icône des
+          notifications envoyées par Firebase quand l'appli est fermée.
+        -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="safelink_alertes" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_tile" />
     </application>
     <!--
       Visibilité limitée aux applications qui traitent du texte sélectionné

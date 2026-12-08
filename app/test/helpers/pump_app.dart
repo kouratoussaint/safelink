@@ -15,6 +15,9 @@ import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/apps/apps_reminder.dart';
 import 'package:safelink/features/apps/apps_scan.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
+import 'package:safelink/features/community/account_session.dart';
+import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/push_alerts.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/document/document_check.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
@@ -107,6 +110,8 @@ Future<SharedPreferences> pumpSafeLinkApp(
   FakeQrScanner? qrScanner,
   ApkPlatform? apkPlatform,
   DocumentPlatform? documentPlatform,
+  CommunityTransport? communityTransport,
+  SessionVault? sessionVault,
   AppsPlatform? appsPlatform,
   AiTransport? aiTransport,
   String aiRelayUrl = '',
@@ -187,6 +192,14 @@ Future<SharedPreferences> pumpSafeLinkApp(
           documentPlatform ?? FakeDocumentPlatform(),
         ),
         documentIsolateProvider.overrideWithValue(false),
+        if (communityTransport != null) ...[
+          communityTransportProvider.overrideWithValue(communityTransport),
+          communityEnabledProvider.overrideWithValue(true),
+        ],
+        sessionVaultProvider.overrideWithValue(
+          sessionVault ?? MemorySessionVault(),
+        ),
+        pushPlatformProvider.overrideWithValue(const NoPushPlatform()),
         appsPlatformProvider.overrideWithValue(
           appsPlatform ?? FakeAppsPlatform(),
         ),

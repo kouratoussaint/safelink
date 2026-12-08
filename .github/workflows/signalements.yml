@@ -1,0 +1,38 @@
+name: Signalements
+
+# Serveur des signalements et des alertes de la communauté (supabase/,
+# ADR 0031) : tests du code partagé des fonctions à chaque changement. Le
+# déploiement sur Supabase (migration, fonctions « signaler » et
+# « publier ») se fait depuis le tableau de bord du projet ; aucune clé
+# n'est gardée dans ce dépôt.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - supabase/**
+      - .github/workflows/signalements.yml
+  pull_request:
+    paths:
+      - supabase/**
+      - .github/workflows/signalements.yml
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Signalements (tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: supabase
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Node.js est déjà présent sur les machines Ubuntu de GitHub.
+      - name: Tests
+        run: node --test

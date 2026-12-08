@@ -17,6 +17,12 @@ abstract final class AppRoutes {
   /// Vérification d'un document reçu (PDF, Word, Excel…).
   static const document = '/accueil/document';
 
+  /// Alertes de la communauté (signalements validés).
+  static const communityAlerts = '/accueil/alertes';
+
+  /// Administration de SafeLink (signalements à examiner).
+  static const admin = '/parametres/administration';
+
   /// Vérification des applis installées (« Mes applis »).
   static const apps = '/accueil/applis';
 

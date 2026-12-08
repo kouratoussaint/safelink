@@ -116,7 +116,8 @@ jobs:
         # bulle flottante optionnelle (ADR 0014 et 0015) ; CAMERA : scanner ;
         # les trois suivantes : WorkManager, notifications des arnaques du
         # moment (issue #79) ; REQUEST_INSTALL_PACKAGES : mises à jour
-        # (ADR 0023) ; QUERY_ALL_PACKAGES : « Mes applis » (ADR 0024).
+        # (ADR 0023) ; QUERY_ALL_PACKAGES : « Mes applis » (ADR 0024) ;
+        # c2dm RECEIVE : alertes de la communauté par Firebase (ADR 0031).
         run: >-
           ../tools/check_apk_permissions.sh
           build/app/outputs/flutter-apk/app-release.apk
@@ -131,6 +132,7 @@ jobs:
           android.permission.WAKE_LOCK
           android.permission.REQUEST_INSTALL_PACKAGES
           android.permission.QUERY_ALL_PACKAGES
+          com.google.android.c2dm.permission.RECEIVE
 
       - name: Compatibilité avec les pages mémoire de 16 Ko
         run: python3 ../tools/check_16kb_alignment.py build/app/outputs/flutter-apk/app-release.apk

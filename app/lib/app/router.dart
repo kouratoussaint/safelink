@@ -9,6 +9,9 @@ import 'package:safelink/features/apk/apk_screen.dart';
 import 'package:safelink/features/apps/apps_screen.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/capture/capture_screen.dart';
+import 'package:safelink/features/community/admin_screen.dart';
+import 'package:safelink/features/community/alerts_screen.dart';
+import 'package:safelink/features/community/push_listener.dart';
 import 'package:safelink/features/data/data_updater.dart';
 import 'package:safelink/features/document/document_check.dart';
 import 'package:safelink/features/document/document_screen.dart';
@@ -107,7 +110,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => ShareHandler(
-          child: DataUpdater(child: AppShell(shell: shell)),
+          child: DataUpdater(
+            child: PushListener(child: AppShell(shell: shell)),
+          ),
         ),
         branches: [
           StatefulShellBranch(
@@ -140,6 +145,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                         _ => null,
                       },
                     ),
+                  ),
+                  GoRoute(
+                    path: 'alertes',
+                    builder: (context, state) => const CommunityAlertsScreen(),
                   ),
                   GoRoute(
                     path: 'document',
@@ -228,6 +237,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.settings,
                 builder: (context, state) => const SettingsScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'administration',
+                    builder: (context, state) => const AdminScreen(),
+                  ),
                   GoRoute(
                     path: AppRoutes.aboutSegment,
                     builder: (context, state) => const AboutScreen(),

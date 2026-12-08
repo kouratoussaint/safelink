@@ -11,6 +11,9 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/apps/apps_reminder.dart';
+import 'package:safelink/features/community/account_session.dart';
+import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/push_alerts.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/feedback/problem_report.dart';
@@ -133,6 +136,11 @@ class SettingsScreen extends ConsumerWidget {
                   if (features.installedApps) const _AppsReminderSwitch(),
                 ],
               ),
+              const SizedBox(height: 20),
+            ],
+            if (ref.watch(communityEnabledProvider)) ...[
+              GroupLabel(l10n.settingsCommunitySection),
+              const _CommunitySettings(),
               const SizedBox(height: 20),
             ],
             if (features.systemShortcuts) ...[
@@ -841,6 +849,59 @@ class _UpdateRow extends ConsumerWidget {
               _ => l10n.settingsUpdateUnknown,
             },
       onTap: () => context.goBelow(AppRoutes.updateSegment),
+    );
+  }
+}
+
+/// Alertes de la communauté : notifications, liste des alertes et espace
+/// administrateur.
+class _CommunitySettings extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final admin = ref.watch(accountProvider).value?.isAdmin ?? false;
+    return GroupedCard(
+      children: [
+        if (ref.watch(pushAvailableProvider))
+          SwitchListTile(
+            secondary: PictoBadge(
+              icon: SafeIcons.campaign,
+              color: theme.colorScheme.primary,
+              size: 40,
+            ),
+            title: Text(l10n.settingsCommunityAlerts),
+            subtitle: Text(l10n.settingsCommunityAlertsSubtitle),
+            value: ref.watch(pushChoiceProvider),
+            onChanged: (value) =>
+                ref.read(pushChoiceProvider.notifier).set(value),
+          ),
+        CardRow(
+          leading: PictoBadge(
+            icon: SafeIcons.notifications,
+            color: colors.warning,
+            size: 40,
+          ),
+          title: l10n.settingsCommunityList,
+          subtitle: l10n.settingsCommunityListSubtitle,
+          onTap: () => context.go(AppRoutes.communityAlerts),
+        ),
+        CardRow(
+          leading: PictoBadge(
+            icon: SafeIcons.adminPanel,
+            color: colors.textSecondary,
+            size: 40,
+          ),
+          title: l10n.settingsAdmin,
+          subtitle: admin
+              ? l10n.settingsAdminSignedIn
+              : l10n.settingsAdminSubtitle,
+          onTap: () => context.go(AppRoutes.admin),
+        ),
+      ],
     );
   }
 }
