@@ -73,3 +73,26 @@ test('alerte d’un signalement : extrait et indices gardés pour l’affichage'
   assert.deepEqual(alert.signals, ['MSG_FAKE_RELATIVE', 'MSG_MONEY_ASK']);
   assert.equal(alert.level, 'danger');
 });
+
+test('rôles : modérateur pour les signalements et les alertes seulement', async () => {
+  const { allowedFor } = await import('../functions/_shared/signalements.js');
+  for (const action of ['valider', 'refuser', 'note', 'creer', 'retirer', 'notifier']) {
+    assert.equal(allowedFor('moderateur', action), true, action);
+  }
+  for (const action of ['role', 'bloquer', 'debloquer', 'supprimer_compte']) {
+    assert.equal(allowedFor('moderateur', action), false, action);
+    assert.equal(allowedFor('admin', action), true, action);
+  }
+  assert.equal(allowedFor(undefined, 'valider'), false);
+  assert.equal(allowedFor('admin', 'effacer_tout'), false);
+});
+
+test('changer de rôle : administrateur, modérateur ou aucun', () => {
+  const ID2 = '22222222-2222-2222-2222-222222222222';
+  assert.equal(parseAdminAction({ action: 'role', id: ID2, role: 'moderateur' }).value.role, 'moderateur');
+  assert.equal(parseAdminAction({ action: 'role', id: ID2, role: 'aucun' }).value.role, 'aucun');
+  assert.equal(parseAdminAction({ action: 'role', id: ID2, role: 'roi' }).error, 'ROLE');
+  // Ancienne console : booléen « admin ».
+  assert.equal(parseAdminAction({ action: 'role', id: ID2, admin: false }).value.role, 'aucun');
+  assert.equal(parseAdminAction({ action: 'role', id: ID2 }).error, 'ROLE');
+});

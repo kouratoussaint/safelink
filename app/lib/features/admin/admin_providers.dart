@@ -13,7 +13,7 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 
 Future<AccountSession> _session(Ref ref) async {
   final session = await ref.read(accountProvider.notifier).fresh();
-  if (session == null || !session.isAdmin) throw const CommunityException(401);
+  if (session == null || !session.isStaff) throw const CommunityException(401);
   return session;
 }
 

@@ -62,6 +62,54 @@ final class TopElement {
   final DateTime? lastAt;
 }
 
+/// Alerte la plus reçue (signalements + « Je l'ai reçu aussi »).
+final class TopAlert {
+  const new({
+    required this.title,
+    required this.kind,
+    required this.people,
+    required this.confirmations,
+  });
+
+  factory fromJson(Map<String, Object?> json) => TopAlert(
+    title: json['title'] as String? ?? '',
+    kind: json['kind'] as String? ?? 'message',
+    people: _int(json['people']),
+    confirmations: _int(json['confirmations']),
+  );
+
+  final String title;
+  final String kind;
+  final int people;
+  final int confirmations;
+}
+
+/// Examens d'un membre de l'équipe sur la période.
+final class ReviewerCount {
+  const new({
+    required this.email,
+    required this.count,
+    required this.validated,
+  });
+
+  factory fromJson(Map<String, Object?> json) => ReviewerCount(
+    email: json['email'] as String? ?? '?',
+    count: _int(json['n']),
+    validated: _int(json['validated']),
+  );
+
+  final String email;
+  final int count;
+  final int validated;
+}
+
+/// Évolution d'un chiffre par rapport à la période précédente, en
+/// pourcentage arrondi ; `null` sans point de comparaison.
+int? trendPercent(int now, int before) {
+  if (before == 0) return now == 0 ? 0 : null;
+  return ((now - before) * 100 / before).round();
+}
+
 /// Statistiques du tableau de bord : signalements, alertes, comptes.
 final class AdminStats {
   const new({
@@ -76,6 +124,13 @@ final class AdminStats {
     required this.top,
     this.oldestPending,
     this.reviewHours,
+    this.previous = const {},
+    this.current = const {},
+    this.byOperator = const {},
+    this.byWeekday = const {},
+    this.byHour = const {},
+    this.topAlerts = const [],
+    this.byReviewer = const [],
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -98,6 +153,27 @@ final class AdminStats {
       ],
       oldestPending: _date(reports['oldest_pending']),
       reviewHours: (reports['review_hours'] as num?)?.toDouble(),
+      previous: _counts(json['previous']),
+      current: _counts(json['current']),
+      byOperator: _counts(json['by_operator']),
+      byWeekday: {
+        for (final MapEntry(:key, :value) in _counts(
+          json['by_weekday'],
+        ).entries)
+          ?int.tryParse(key): value,
+      },
+      byHour: {
+        for (final MapEntry(:key, :value) in _counts(json['by_hour']).entries)
+          ?int.tryParse(key): value,
+      },
+      topAlerts: [
+        for (final row in (json['top_alerts'] as List<Object?>?) ?? const [])
+          if (row is Map<String, Object?>) TopAlert.fromJson(row),
+      ],
+      byReviewer: [
+        for (final row in (json['by_reviewer'] as List<Object?>?) ?? const [])
+          if (row is Map<String, Object?>) ReviewerCount.fromJson(row),
+      ],
     );
   }
 
@@ -124,6 +200,29 @@ final class AdminStats {
   /// Délai moyen d'examen, en heures.
   final double? reviewHours;
 
+  /// Période précédente de même durée : received, validated, rejected,
+  /// alerts, confirmations, accounts.
+  final Map<String, int> previous;
+
+  /// Période en cours : validated, rejected, confirmations.
+  final Map<String, int> current;
+
+  /// Opérateur ou service visé (orange, moov, wave, coris, telecel, lonab,
+  /// meta, autre).
+  final Map<String, int> byOperator;
+
+  /// Jour de la semaine (1 = lundi … 7 = dimanche).
+  final Map<int, int> byWeekday;
+
+  /// Heure de réception (0 à 23, heure de Ouagadougou = UTC).
+  final Map<int, int> byHour;
+
+  /// Alertes les plus reçues.
+  final List<TopAlert> topAlerts;
+
+  /// Examens par membre de l'équipe (administrateurs seulement).
+  final List<ReviewerCount> byReviewer;
+
   /// Part des signalements examinés qui ont été validés (0 à 1).
   double? get validationRate {
     final validated = reports['validated'] ?? 0;
@@ -145,6 +244,8 @@ final class AdminUser {
     this.name,
     this.lastSignInAt,
     this.bannedUntil,
+    this.role,
+    this.validated = 0,
   });
 
   factory fromJson(Map<String, Object?> json) => AdminUser(
@@ -158,6 +259,9 @@ final class AdminUser {
     lastSignInAt: _date(json['last_sign_in_at']),
     bannedUntil: _date(json['banned_until']),
     reports: _int(json['reports']),
+    role:
+        json['role'] as String? ?? (json['is_admin'] == true ? 'admin' : null),
+    validated: _int(json['validated']),
   );
 
   final String id;
@@ -170,6 +274,15 @@ final class AdminUser {
   final DateTime? lastSignInAt;
   final DateTime? bannedUntil;
   final int reports;
+
+  /// « admin », « moderateur » ou `null`.
+  final String? role;
+
+  /// Signalements validés.
+  final int validated;
+
+  /// Modérateur.
+  bool get isModerator => role == 'moderateur';
 
   /// Vrai si le compte est bloqué à [now].
   bool blockedAt(DateTime now) => bannedUntil?.isAfter(now) ?? false;

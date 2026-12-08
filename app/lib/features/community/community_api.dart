@@ -391,6 +391,7 @@ final class AccountSession {
     this.userId = '',
     this.name,
     this.provider = 'email',
+    this.isModerator = false,
   });
 
   /// Lit la réponse de `auth/v1/token` ou `auth/v1/verify`.
@@ -415,6 +416,7 @@ final class AccountSession {
       expiresAt: DateTime.parse(json['expires']! as String),
       email: json['email']! as String,
       isAdmin: json['admin'] == true,
+      isModerator: json['moderator'] == true,
       userId: json['id'] as String? ?? '',
       name: json['name'] as String?,
       provider: json['provider'] as String? ?? 'email',
@@ -426,6 +428,13 @@ final class AccountSession {
   final DateTime expiresAt;
   final String email;
   final bool isAdmin;
+
+  /// Rôle « modérateur » (étape 3) : signalements et alertes, sans les
+  /// comptes ni le journal.
+  final bool isModerator;
+
+  /// Administrateur ou modérateur : la console s'ouvre.
+  bool get isStaff => isAdmin || isModerator;
 
   /// Identifiant du compte (Supabase).
   final String userId;
@@ -462,6 +471,9 @@ final class AccountSession {
       isAdmin: user.containsKey('app_metadata')
           ? meta['role'] == 'admin'
           : isAdmin,
+      isModerator: user.containsKey('app_metadata')
+          ? meta['role'] == 'moderateur'
+          : isModerator,
       userId: user['id'] as String? ?? userId,
       name: chosen ?? name,
       provider: meta['provider'] as String? ?? provider,
@@ -479,6 +491,7 @@ final class AccountSession {
     'expires': expiresAt.toIso8601String(),
     'email': email,
     'admin': isAdmin,
+    'moderator': isModerator,
     'id': userId,
     'name': name,
     'provider': provider,

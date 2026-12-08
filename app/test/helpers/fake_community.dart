@@ -99,10 +99,14 @@ Map<String, Object?> userJson({
   String email = 'admin@fasosoft.com',
   String? name,
   String provider = 'email',
+  String? role,
 }) => {
   'id': '33333333-3333-3333-3333-333333333333',
   'email': email,
-  'app_metadata': {'role': ?(admin ? 'admin' : null), 'provider': provider},
+  'app_metadata': {
+    'role': ?(role ?? (admin ? 'admin' : null)),
+    'provider': provider,
+  },
   'user_metadata': {'name': ?name},
 };
 
@@ -112,11 +116,18 @@ Map<String, Object?> sessionJson({
   String email = 'admin@fasosoft.com',
   String? name,
   String provider = 'email',
+  String? role,
 }) => {
   'access_token': 'jeton-acces',
   'refresh_token': 'jeton-renouvellement',
   'expires_in': 3600,
-  'user': userJson(admin: admin, email: email, name: name, provider: provider),
+  'user': userJson(
+    admin: admin,
+    email: email,
+    name: name,
+    provider: provider,
+    role: role,
+  ),
 };
 
 /// Connexion Google simulée.
@@ -188,6 +199,29 @@ Map<String, Object?> statsJson({int pending = 1}) => {
       'pending': 1,
       'last_at': '2026-12-08T09:00:00Z',
     },
+  ],
+  'previous': {
+    'received': 8,
+    'validated': 6,
+    'rejected': 1,
+    'alerts': 7,
+    'confirmations': 0,
+    'accounts': 10,
+  },
+  'current': {'validated': 3, 'rejected': 1, 'confirmations': 9},
+  'by_operator': {'orange': 7, 'moov': 3, 'autre': 2},
+  'by_weekday': {'1': 4, '5': 8},
+  'by_hour': {'9': 6, '20': 6},
+  'top_alerts': [
+    {
+      'title': 'Faux bonus Orange',
+      'kind': 'link',
+      'people': 12,
+      'confirmations': 9,
+    },
+  ],
+  'by_reviewer': [
+    {'email': 'admin@fasosoft.com', 'n': 8, 'validated': 6},
   ],
 };
 

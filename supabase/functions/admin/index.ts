@@ -1,9 +1,11 @@
 // Fonction « admin » (ADR 0033) : toutes les actions de la console
-// d'administration, réservées aux comptes au rôle « admin » et inscrites
-// au journal (`admin_log`). Lectures (statistiques, listes) : fonctions SQL
-// `admin_stats`, `admin_reports`, `admin_users`, appelées par l'appli.
+// d'administration, réservées aux comptes au rôle « admin » ou
+// « moderateur » et inscrites au journal (`admin_log`). Lectures
+// (statistiques, listes) : fonctions SQL `admin_stats`, `admin_reports`,
+// `admin_users`, appelées par l'appli.
 import {
   alertFromReport,
+  allowedFor,
   json,
   logEntry,
   parseAdminAction,
@@ -20,7 +22,7 @@ const service = {
   'content-type': 'application/json',
 };
 
-type Admin = { id: string; email: string };
+type Admin = { id: string; email: string; role: string };
 
 async function caller(request: Request): Promise<Admin | null> {
   const auth = request.headers.get('authorization');
@@ -30,8 +32,9 @@ async function caller(request: Request): Promise<Admin | null> {
   });
   if (!response.ok) return null;
   const user = await response.json();
-  return user?.app_metadata?.role === 'admin'
-    ? { id: user.id, email: user.email ?? '' }
+  const role = user?.app_metadata?.role;
+  return role === 'admin' || role === 'moderateur'
+    ? { id: user.id, email: user.email ?? '', role }
     : null;
 }
 
@@ -120,6 +123,8 @@ Deno.serve(async (request) => {
   const parsed = parseAdminAction(body);
   if (!parsed.ok) return json(400, { error: parsed.error });
   const action = parsed.value;
+  // Comptes et rôles : administrateurs seulement.
+  if (!allowedFor(admin.role, action.action)) return json(403, { error: 'ROLE' });
   const now = new Date().toISOString();
   const ids: string[] = action.ids ?? [];
   let result: Record<string, unknown> = { status: 'ok' };
@@ -272,19 +277,19 @@ Deno.serve(async (request) => {
       break;
     }
     case 'role': {
-      if (ids[0] === admin.id && !action.admin) return json(400, { error: 'SELF' });
+      if (ids[0] === admin.id && action.role !== 'admin') return json(400, { error: 'SELF' });
       const current = await authAdmin(`users/${ids[0]}`);
       if (!current.ok) return json(404, { error: 'USER' });
       const user = await current.json();
       const meta = { ...(user.app_metadata ?? {}) };
-      if (action.admin) meta.role = 'admin';
-      else delete meta.role;
+      if (action.role === 'aucun') delete meta.role;
+      else meta.role = action.role;
       const r = await authAdmin(`users/${ids[0]}`, {
         method: 'PUT',
         body: JSON.stringify({ app_metadata: meta }),
       });
       if (!r.ok) return json(503, { error: 'AUTH' });
-      detail = { admin: action.admin, email: user.email };
+      detail = { admin: action.admin, role: action.role, email: user.email };
       break;
     }
     case 'bloquer':

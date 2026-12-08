@@ -444,6 +444,15 @@ abstract interface class OutgoingSharePlatform {
   /// SafeLink) ; `false` si le menu n'a pas pu s'ouvrir.
   Future<bool> shareText(String text, String title);
 
+  /// Partage le fichier texte [bytes] nommé [name] (export CSV de la
+  /// console) ; `false` si le menu n'a pas pu s'ouvrir.
+  Future<bool> shareFile(
+    Uint8List bytes,
+    String name,
+    String title, {
+    String mime = 'text/csv',
+  });
+
   /// Ouvre dans le navigateur l'une des pages officielles de signalement ;
   /// `false` si la page n'est pas autorisée ou n'a pas pu s'ouvrir.
   Future<bool> openOfficial(Uri page);
@@ -488,6 +497,28 @@ final class PlatformOutgoingShare implements OutgoingSharePlatform {
     try {
       return await _channel.invokeMethod<bool>('shareText', {
             'text': text,
+            'title': title,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> shareFile(
+    Uint8List bytes,
+    String name,
+    String title, {
+    String mime = 'text/csv',
+  }) async {
+    try {
+      return await _channel.invokeMethod<bool>('shareFile', {
+            'bytes': bytes,
+            'name': name,
+            'mime': mime,
             'title': title,
           }) ??
           false;

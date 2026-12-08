@@ -15,6 +15,11 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Console modernisée, statistiques, modérateurs (PR n° 164, ADR 0036, 08/12/2026) — étape 3
+- Choix B et F du porteur. Rôle `moderateur` (signalements et alertes) ; `is_staff()` côté base, `allowedFor` côté fonction `admin`, onglets Comptes et Journal cachés dans l'appli ; « Console de modération ».
+- `admin_stats` : période précédente, opérateurs (`report_operator`), jours, heures, alertes les plus reçues, examens par membre. Export CSV (`admin_export.dart`, `shareFile` côté Android).
+- Fonction `admin` déployée le 08/12/2026 ; **migration `console_moderateurs` en attente de l'accord du porteur** (question du connecteur Supabase restée sans réponse). Sans elle, les nouvelles statistiques restent vides, `admin_users` ne rend pas le rôle et un modérateur ne voit pas les signalements.
+
 ## Profil, photo, points et badges (PR n° 163, ADR 0035, 08/12/2026) — étape 2
 - Barème et niveaux du porteur (choix C), pas de classement (choix D). Points recalculés par `my_rewards` à chaque lecture ; niveaux, progression et sept badges calculés par l'appli (`lib/features/account/rewards.dart`, `rewards_views.dart`, `avatar.dart`).
 - « Bravo » : fenêtre à l'ouverture du profil (compteurs déjà vus gardés sur le téléphone, `rewards_seen_<compte>`) et notification FCM au sujet `compte-<identifiant>` envoyée par `admin` à la validation (l'appli suit le compte connecté, `PushPlatform.follow`).

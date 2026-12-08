@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:safelink/features/admin/admin_console.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 
 import '../helpers/fake_community.dart';
+import '../helpers/fake_outgoing.dart';
 import '../helpers/pump_app.dart';
 import 'analysis_flow_test.dart' as flow;
 
@@ -54,12 +56,15 @@ FakeCommunityTransport adminServer([Map<String, CommunityReplyLike>? more]) =>
 
 typedef CommunityReplyLike = (int, Object?);
 
-Future<void> openConsole(WidgetTester tester) async {
+Future<void> openConsole(
+  WidgetTester tester, {
+  String title = 'Console d’administration',
+}) async {
   await signInAccount(tester);
   // La console est dans les Paramètres, sous « Mon compte ».
   await tester.tap(find.byTooltip('Retour'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Console d’administration'));
+  await tester.tap(find.text(title));
   await tester.pumpAndSettle();
 }
 
@@ -100,8 +105,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.bySemanticsLabel('Comptes : 40'), findsOneWidget);
+    // En-tête : salutation et ce qui attend.
+    expect(find.text('Bonjour, admin'), findsOneWidget);
+    expect(find.textContaining('1 signalement(s) attendent'), findsOneWidget);
+    // Comparaison avec la période précédente : 12 reçus contre 8.
     expect(
-      find.textContaining('Le plus ancien attend depuis le 06/12/2026'),
+      find.bySemanticsLabel(
+        RegExp('Reçus sur la période : 12, 50 % par rapport'),
+      ),
       findsOneWidget,
     );
     // Période demandée au serveur, puis changée.
@@ -109,7 +120,15 @@ void main() {
     await tester.tap(find.text('7 jours'));
     await tester.pumpAndSettle();
     expect(server.bodies('/rest/v1/rpc/admin_stats').last, {'days': 7});
+    await flow.scrollTo(
+      tester,
+      find.textContaining('Le plus ancien attend depuis le 06/12/2026'),
+    );
+
     // Répartitions et éléments les plus signalés.
+    await flow.scrollTo(tester, find.text('Par opérateur ou service visé'));
+    expect(find.bySemanticsLabel(RegExp('Orange : 7')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Moov : 3')), findsOneWidget);
     await flow.scrollTo(tester, find.text('Par type'));
     expect(
       find.bySemanticsLabel(RegExp('Arnaque à l’argent mobile : 8')),
@@ -117,6 +136,9 @@ void main() {
     );
     await flow.scrollTo(tester, find.text('+226 70 12 34 56'));
     expect(find.text('4 fois · 1 à examiner'), findsOneWidget);
+    await flow.scrollTo(tester, find.text('Alertes les plus reçues'));
+    await flow.scrollTo(tester, find.text('Examens par membre de l’équipe'));
+    expect(find.text('8 examinés, 6 validés'), findsOneWidget);
     handle.dispose();
   });
 
@@ -317,13 +339,62 @@ void main() {
     expect(find.textContaining('(vous)'), findsOneWidget);
     await tester.tap(find.text('Awa'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Rendre administrateur'));
+    await tester.tap(find.text('Rendre modérateur (signalements et alertes)'));
     await tester.pumpAndSettle();
     expect(server.bodies('/functions/v1/admin').single, {
       'action': 'role',
       'id': '44444444-4444-4444-4444-444444444444',
-      'admin': true,
+      'role': 'moderateur',
     });
+  });
+
+  testWidgets('modérateur : signalements et alertes, ni comptes ni journal', (
+    tester,
+  ) async {
+    final server = adminServer({
+      'POST /auth/v1/token': (200, sessionJson(role: 'moderateur')),
+    });
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester, title: 'Console de modération');
+    expect(find.text('Console de modération'), findsOneWidget);
+    expect(find.text('Modérateur'), findsOneWidget);
+    expect(find.text('Signalements'), findsOneWidget);
+    expect(find.text('Comptes'), findsNothing);
+    expect(find.text('Journal'), findsNothing);
+    // Pas de chiffres sur les comptes.
+    expect(find.text('Comptes actifs (période)'), findsNothing);
+    await openTab(tester, 'Signalements');
+    expect(find.text('Valider…'), findsOneWidget);
+  });
+
+  testWidgets('export CSV : signalements et statistiques', (tester) async {
+    final server = adminServer();
+    final outgoing = FakeOutgoingShare();
+    await pumpSafeLinkApp(
+      tester,
+      communityTransport: server,
+      outgoingShare: outgoing,
+    );
+    await openConsole(tester);
+    await tester.tap(find.byTooltip('Exporter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Exporter les signalements (CSV)'));
+    await tester.pumpAndSettle();
+    final (bytes, name, mime) = outgoing.files.single;
+    expect(name, startsWith('safelink-signalements-'));
+    expect(mime, 'text/csv');
+    final csv = utf8.decode(bytes.sublist(3));
+    expect(bytes.sublist(0, 3), [0xEF, 0xBB, 0xBF]);
+    expect(csv, startsWith('date;type;element;'));
+    // « +… » pourrait être lu comme une formule par un tableur : neutralisé.
+    expect(csv, contains("phone;'+22670123456;"));
+    await tester.tap(find.byTooltip('Exporter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Exporter les statistiques (CSV)'));
+    await tester.pumpAndSettle();
+    final stats = utf8.decode(outgoing.files.last.$1.sublist(3));
+    expect(stats, contains('operateur;orange;7;'));
+    expect(stats, contains('signalements;period;12;8'));
   });
 
   testWidgets('comptes : supprimer après confirmation', (tester) async {

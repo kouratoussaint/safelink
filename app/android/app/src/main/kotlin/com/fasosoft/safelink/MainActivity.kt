@@ -235,6 +235,22 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                "shareFile" -> {
+                    val bytes = call.argument<ByteArray>("bytes")
+                    val name = call.argument<String>("name") ?: ""
+                    val mime = call.argument<String>("mime") ?: ""
+                    val title = call.argument<String>("title") ?: ""
+                    if (bytes == null || bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) {
+                        result.success(false)
+                    } else {
+                        try {
+                            OutgoingShare.shareFile(this, bytes, name, mime, title)
+                            result.success(true)
+                        } catch (e: RuntimeException) {
+                            result.success(false)
+                        }
+                    }
+                }
                 "shareText" -> {
                     val text = call.argument<String>("text") ?: ""
                     val title = call.argument<String>("title") ?: ""
