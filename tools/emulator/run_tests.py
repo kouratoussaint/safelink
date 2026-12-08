@@ -460,6 +460,7 @@ def test_widget(d: Device) -> None:
         return
     d.home()
     d.tap('Paramètres')
+    d.tap('Raccourcis')
     d.scroll_to('Coller et vérifier')
     # La ligne et son bouton « Ajouter » forment un seul élément
     # d'accessibilité : le bouton est à droite de la ligne.
@@ -483,6 +484,7 @@ def test_bulle(d: Device) -> None:
     """Bulle flottante : indisponible avant Android 8 ; sinon activée, service et notification présents, puis désactivée."""
     d.home()
     d.tap('Paramètres')
+    d.tap('Raccourcis')
     d.scroll_to('Bulle flottante')
     if d.api < 26:
         d.wait_for('Non disponible sur ce téléphone')
@@ -515,6 +517,7 @@ def test_notifications_arnaques(d: Device) -> None:
         d.grant('POST_NOTIFICATIONS')
     d.home()
     d.tap('Paramètres')
+    d.tap('Notifications')
     d.scroll_to('Prévenir des nouvelles arnaques')
     d.tap('Prévenir des nouvelles arnaques')
     # APK des tests : la vérification part tout de suite, sans arnaque

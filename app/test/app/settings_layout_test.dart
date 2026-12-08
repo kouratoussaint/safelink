@@ -24,45 +24,46 @@ HistoryEntry _entry(String id, DateTime at) => HistoryEntry(
 );
 
 void main() {
-  testWidgets('groupes dans l’ordre, état de SafeLink en tête', (tester) async {
+  testWidgets('menu court : rubriques dans l’ordre, chacune sur son écran', (
+    tester,
+  ) async {
     await pumpSafeLinkApp(
       tester,
       aiRelayUrl: _relay,
       online: OnlineChoice.enabled,
     );
     await tapDestination(tester, 'Paramètres');
-    expect(find.text('État de SafeLink'), findsOneWidget);
-    expect(find.text('Vérification en ligne'), findsOneWidget);
-    expect(find.text('Activée'), findsOneWidget);
-    expect(find.text('Audit approfondi (IA)'), findsOneWidget);
     final labels = [
       'Vérifications',
       'Voix et affichage',
       'Raccourcis',
       'Mes données',
+      'Faire connaître SafeLink',
       'Aide et informations',
     ];
-    double top(String label) =>
-        tester.getTopLeft(find.text(label, skipOffstage: false)).dy;
-    for (final label in labels) {
-      await flow.scrollTo(tester, find.text(label));
+    double top(String label) => tester.getTopLeft(find.text(label)).dy;
+    for (var i = 1; i < labels.length; i++) {
+      expect(top(labels[i - 1]), lessThan(top(labels[i])), reason: labels[i]);
     }
-    // Dans l'ordre du haut vers le bas.
-    await tester.dragUntilVisible(
-      find.text('État de SafeLink'),
-      find.byType(ListView).first,
-      const Offset(0, 300),
-    );
+    // Les réglages eux-mêmes sont dans les rubriques.
+    expect(find.text('Vérifier les liens en ligne'), findsNothing);
+    await tester.tap(find.text('Vérifications'));
     await tester.pumpAndSettle();
-    expect(top('État de SafeLink'), lessThan(top('Vérifications')));
+    expect(find.text('Vérifier les liens en ligne'), findsOneWidget);
+    expect(
+      find.widgetWithText(SwitchListTile, 'Audit approfondi'),
+      findsOneWidget,
+    );
+    // Retour : le menu.
+    await flow.pressBack(tester);
+    expect(find.text('Aide et informations'), findsOneWidget);
   });
 
   testWidgets('sans vérification en ligne : audit grisé, expliqué', (
     tester,
   ) async {
     final prefs = await pumpSafeLinkApp(tester, aiRelayUrl: _relay);
-    await tapDestination(tester, 'Paramètres');
-    expect(find.text('Désactivée'), findsOneWidget);
+    await openSettings(tester, SettingsSection.checks);
     final audit = find.widgetWithText(SwitchListTile, 'Audit approfondi');
     await flow.scrollTo(tester, audit);
     expect(tester.widget<SwitchListTile>(audit).onChanged, isNull);
@@ -90,7 +91,7 @@ void main() {
       historyBackend: backend,
       preferences: {HistoryChoiceController.storageKey: 'enabled'},
     );
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.data);
     final dropdown = find.byType(DropdownButton<HistoryRetention>);
     await flow.scrollTo(tester, dropdown);
     expect(find.text('Toujours'), findsOneWidget);

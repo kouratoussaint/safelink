@@ -17,11 +17,13 @@ abstract final class AppRoutes {
   /// Vérification d'un document reçu (PDF, Word, Excel…).
   static const document = '/accueil/document';
 
-  /// Alertes de la communauté (signalements validés).
-  static const communityAlerts = '/accueil/alertes';
+  /// Alertes de la communauté (signalements validés), onglet de la barre.
+  static const communityAlerts = '/alertes';
 
-  /// Administration de SafeLink (signalements à examiner).
-  static const admin = '/parametres/administration';
+  /// Administration de SafeLink (signalements à examiner), sous « Aide et
+  /// informations ».
+  static const adminSegment = 'administration';
+  static const admin = '/parametres/infos/administration';
 
   /// Vérification des applis installées (« Mes applis »).
   static const apps = '/accueil/applis';
@@ -46,8 +48,9 @@ abstract final class AppRoutes {
   /// dans le même onglet, sous elle.
   static const help = '/accueil/aide';
 
-  /// Aide ouverte depuis les Paramètres.
-  static const settingsHelp = '/parametres/aide';
+  /// Aide ouverte depuis les Paramètres (« Aide et informations »).
+  static const helpSegment = 'aide';
+  static const settingsHelp = '/parametres/infos/aide';
 
   /// Segments ouverts sous l'écran courant (voir [RelativeNavigation]).
   static const tipsSegment = 'conseils';
@@ -61,9 +64,9 @@ abstract final class AppRoutes {
   static String scamAlert(String id) => 'arnaques/$id';
 
   /// Confidentialité : ce qui reste sur le téléphone, ce qui est envoyé.
-  static const privacy = '/parametres/confidentialite';
+  static const privacy = '/parametres/infos/confidentialite';
   static const settings = '/parametres';
-  static const about = '/parametres/a-propos';
+  static const about = '/parametres/infos/a-propos';
 }
 
 /// Navigation dans l'onglet courant : un écran ouvert depuis un autre

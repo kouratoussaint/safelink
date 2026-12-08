@@ -409,7 +409,7 @@ void main() {
         preferences: enabled,
         historyBackend: backend,
       );
-      await tapDestination(tester, 'Paramètres');
+      await openSettings(tester, SettingsSection.data);
       await flow.scrollTo(tester, find.text('Enregistrer mes vérifications'));
       expect(find.text('1 vérification enregistrée'), findsOneWidget);
 
@@ -437,7 +437,7 @@ void main() {
         preferences: enabled,
         historyBackend: backend,
       );
-      await tapDestination(tester, 'Paramètres');
+      await openSettings(tester, SettingsSection.data);
       await tapText(tester, 'Enregistrer mes vérifications');
       await tester.tap(find.text('Arrêter seulement'));
       await tester.pumpAndSettle();

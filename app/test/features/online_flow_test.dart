@@ -230,7 +230,7 @@ void main() {
 
     testWidgets('interrupteur des paramètres', (tester) async {
       final prefs = await pumpSafeLinkApp(tester);
-      await tapDestination(tester, 'Paramètres');
+      await openSettings(tester, SettingsSection.checks);
       await tester.tap(find.text('Vérifier les liens en ligne'));
       await tester.pumpAndSettle();
       expect(prefs.getString(OnlineChoiceController.storageKey), 'enabled');

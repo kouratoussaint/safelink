@@ -15,6 +15,11 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Onglet Alertes, Paramètres en rubriques (PR n° 158, 08/12/2026)
+- Demande du porteur : « vraie console d'administration complète » (statistiques et fonctions), comptes dans toute l'appli avec l'espace admin accessible par la connexion au compte, bouton Retour de « Voir les alertes » cassé, alertes dans la barre du bas, Paramètres « touffus et désordonnés ». Plus aucun travail sur la version Mac jusqu'à nouvel ordre.
+- Choix du porteur : comptes **au choix** (l'appli reste utilisable sans) ; connexion **e-mail + mot de passe** et **Google** ; **5 onglets** ; statistiques **signalements et comptes** seulement (aucune mesure d'usage de l'appli).
+- Livré ici : onglet « Alertes » (`/alertes`), Paramètres en 6 rubriques, carte « État de SafeLink » retirée, bandeau de mise à jour. Le bouton Retour sautait à l'Accueil parce que l'écran des alertes était ouvert dans la branche Accueil depuis les Paramètres.
+
 ## Serveur des signalements en ligne (PR n° 157, 08/12/2026)
 - Le porteur a créé l'organisation SAFELINK et le projet « SafeLink » (`mvqmznxqgzvolyacjbfs`, Stockholm) dans un autre compte Supabase, puis a reconnecté le connecteur de Claude en autorisant SAFELINK.
 - Migration appliquée (droits resserrés : `authenticated` n'a que lecture et mise à jour, RLS en plus ; `reports_last_day` exécutable par `service_role` seul) ; `rls_auto_enable()` (créée avec le projet) n'est plus appelable par l'API publique. Fonctions `signaler` et `publier` déployées, `verify_jwt` désactivé (`signaler` est publique et bornée ; `publier` vérifie le compte par `/auth/v1/user`).

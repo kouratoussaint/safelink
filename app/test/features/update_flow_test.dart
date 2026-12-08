@@ -14,7 +14,7 @@ import '../helpers/pump_app.dart';
 import 'analysis_flow_test.dart' as flow;
 
 Future<void> _openUpdate(WidgetTester tester) async {
-  await tapDestination(tester, 'Paramètres');
+  await openSettings(tester, SettingsSection.info);
   await flow.scrollTo(tester, find.text('Mise à jour de SafeLink'));
   await tester.tap(find.text('Mise à jour de SafeLink'));
   await tester.pumpAndSettle();
@@ -64,7 +64,7 @@ void main() {
     expect(requests, 0);
     expect(find.text('Nouvelle version de SafeLink'), findsNothing);
 
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.info);
     await flow.scrollTo(tester, find.text('À propos de SafeLink'));
     expect(find.text('Mise à jour de SafeLink'), findsNothing);
 

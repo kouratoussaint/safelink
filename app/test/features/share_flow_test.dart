@@ -211,7 +211,7 @@ void main() {
       final source = FakeShareSource();
       await pumpSafeLinkApp(tester, shareSource: source);
       await tapDestination(tester, 'Paramètres');
-      expect(navigationBar(tester).selectedIndex, 3);
+      expect(navigationBar(tester).selectedIndex, 4);
 
       source.send(const SharedText('https://example.com'));
       await tester.pumpAndSettle();

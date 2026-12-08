@@ -141,10 +141,7 @@ void main() {
       'GET /rest/v1/alerts': (200, [alertJson()]),
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
-    await tapDestination(tester, 'Paramètres');
-    await flow.scrollTo(tester, find.text('Voir les alertes'));
-    await tester.tap(find.text('Voir les alertes'));
-    await tester.pumpAndSettle();
+    await tapDestination(tester, 'Alertes');
     expect(find.byType(CommunityAlertsScreen), findsOneWidget);
     expect(find.text('Faux bonus Orange'), findsOneWidget);
     expect(find.text('orange-bonus[.]top/retrait'), findsOneWidget);
@@ -167,7 +164,7 @@ void main() {
       ),
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.info);
     await flow.scrollTo(tester, find.text('Espace administrateur'));
     await tester.tap(find.text('Espace administrateur'));
     await tester.pumpAndSettle();
@@ -204,7 +201,7 @@ void main() {
       'POST /auth/v1/token': (200, sessionJson(admin: false)),
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.info);
     await flow.scrollTo(tester, find.text('Espace administrateur'));
     await tester.tap(find.text('Espace administrateur'));
     await tester.pumpAndSettle();
@@ -221,7 +218,7 @@ void main() {
       'POST /auth/v1/token': (400, {'error_code': 'invalid_credentials'}),
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.info);
     await flow.scrollTo(tester, find.text('Espace administrateur'));
     await tester.tap(find.text('Espace administrateur'));
     await tester.pumpAndSettle();

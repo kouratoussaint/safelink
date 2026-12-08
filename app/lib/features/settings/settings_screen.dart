@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
@@ -29,11 +28,10 @@ import 'package:safelink/features/tips/scam_notifications.dart';
 import 'package:safelink/features/update/update_controller.dart';
 import 'package:safelink/features/update/update_offer.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
-import 'package:safelink_engine/safelink_engine.dart';
 
-/// Paramètres de l'application, du plus utile au plus rare : état d'un coup
-/// d'œil, vérifications, voix et affichage, alertes, raccourcis, données,
-/// aide et informations.
+/// Paramètres de l'application : un court menu de rubriques, chacune sur
+/// son écran (vérifications, voix et affichage, notifications, raccourcis,
+/// données, aide et informations).
 class SettingsScreen extends ConsumerWidget {
   const new({super.key});
 
@@ -42,155 +40,82 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
-    final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
     final features = ref.watch(platformFeaturesProvider);
+    final notifications =
+        (features.scamNotifications &&
+            ref.watch(dataPublicKeyProvider).isNotEmpty) ||
+        features.installedApps ||
+        ref.watch(pushAvailableProvider);
+    CardRow section(
+      IconData icon,
+      Color color,
+      String title,
+      String subtitle,
+      String segment,
+    ) => CardRow(
+      leading: PictoBadge(icon: icon, color: color, size: 40),
+      title: title,
+      subtitle: subtitle,
+      onTap: () => context.goBelow(segment),
+    );
     return Scaffold(
       appBar: TabAppBar(title: l10n.settingsTitle),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
-            const _StatusCard(),
-            const SizedBox(height: 20),
-            GroupLabel(l10n.settingsChecksSection),
+            const _UpdateBanner(),
             GroupedCard(
               children: [
-                SwitchListTile(
-                  secondary: PictoBadge(
-                    icon: SafeIcons.travelExplore,
-                    color: theme.colorScheme.primary,
-                    size: 40,
-                  ),
-                  title: Text(l10n.settingsOnlineSwitch),
-                  subtitle: Text(l10n.settingsOnlineShortBody),
-                  value: online,
-                  onChanged: (value) => ref
-                      .read(onlineChoiceProvider.notifier)
-                      .select(enabled: value),
+                section(
+                  SafeIcons.travelExplore,
+                  theme.colorScheme.primary,
+                  l10n.settingsChecksSection,
+                  l10n.settingsChecksSummary,
+                  SettingsSegments.checks,
                 ),
-                CardRow(
-                  leading: PictoBadge(
-                    icon: SafeIcons.lock,
-                    color: colors.textSecondary,
-                    size: 40,
-                  ),
-                  title: l10n.settingsWhoReceivesTitle,
-                  subtitle: ref.watch(googleEnabledProvider)
-                      ? l10n.settingsOnlineGoogleSwitchBody
-                      : l10n.settingsOnlineSwitchBody,
-                  onTap: () => context.go(AppRoutes.privacy),
+                section(
+                  SafeIcons.volumeUp,
+                  colors.info,
+                  l10n.settingsDisplaySection,
+                  l10n.settingsDisplaySummary,
+                  SettingsSegments.display,
                 ),
-                // Audit approfondi : seulement si cette version a un relais ;
-                // grisé sans la vérification en ligne (ADR 0028).
-                if (ref.watch(aiRelayUrlProvider).isNotEmpty)
-                  SwitchListTile(
-                    secondary: PictoBadge(
-                      icon: SafeIcons.magic,
-                      color: theme.colorScheme.primary,
-                      size: 40,
-                    ),
-                    title: Text(l10n.settingsAiSwitch),
-                    subtitle: Text(
-                      online
-                          ? l10n.settingsAiSwitchBody
-                          : l10n.settingsNeedsOnline,
-                    ),
-                    value: online && ref.watch(aiChoiceProvider),
-                    onChanged: online
-                        ? (value) => ref
-                              .read(aiChoiceProvider.notifier)
-                              .select(enabled: value)
-                        : null,
+                if (notifications)
+                  section(
+                    SafeIcons.notifications,
+                    colors.warning,
+                    l10n.settingsNotificationsSection,
+                    l10n.settingsNotificationsSummary,
+                    SettingsSegments.notifications,
                   ),
-                SwitchListTile(
-                  secondary: PictoBadge(
-                    icon: SafeIcons.tune,
-                    color: colors.info,
-                    size: 40,
+                if (features.systemShortcuts)
+                  section(
+                    SafeIcons.widgets,
+                    theme.colorScheme.primary,
+                    l10n.settingsShortcutsSection,
+                    l10n.settingsShortcutsSummary,
+                    SettingsSegments.shortcuts,
                   ),
-                  title: Text(l10n.settingsExpertSwitch),
-                  subtitle: Text(l10n.settingsExpertBody),
-                  value: ref.watch(expertModeProvider),
-                  onChanged: (value) => ref
-                      .read(expertModeProvider.notifier)
-                      .select(enabled: value),
+                section(
+                  SafeIcons.history,
+                  colors.info,
+                  l10n.settingsDataSection,
+                  l10n.settingsDataSummary,
+                  SettingsSegments.data,
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            GroupLabel(l10n.settingsDisplaySection),
-            const _VoiceSettings(),
-            const SizedBox(height: 12),
-            const _ThemeSettings(),
-            const SizedBox(height: 20),
-            // Notifications et rappel : Android seulement.
-            if (features.scamNotifications || features.installedApps) ...[
-              GroupLabel(l10n.settingsAlertsSection),
-              GroupedCard(
-                children: [
-                  // Seulement si cette version reçoit les données signées du
-                  // projet.
-                  if (features.scamNotifications &&
-                      ref.watch(dataPublicKeyProvider).isNotEmpty)
-                    const _ScamNotificationsSwitch(),
-                  if (features.installedApps) const _AppsReminderSwitch(),
-                ],
-              ),
-              const SizedBox(height: 20),
-            ],
-            if (ref.watch(communityEnabledProvider)) ...[
-              GroupLabel(l10n.settingsCommunitySection),
-              const _CommunitySettings(),
-              const SizedBox(height: 20),
-            ],
-            if (features.systemShortcuts) ...[
-              GroupLabel(l10n.settingsShortcutsSection),
-              const _ShortcutSettings(),
-              const SizedBox(height: 20),
-            ],
-            GroupLabel(l10n.settingsDataSection),
-            const _HistorySettings(),
-            const SizedBox(height: 20),
-            GroupLabel(l10n.settingsAboutSection),
+            const SizedBox(height: 16),
             GroupedCard(
               children: [
-                CardRow(
-                  leading: PictoBadge(
-                    icon: SafeIcons.help,
-                    color: colors.textSecondary,
-                    size: 40,
-                  ),
-                  title: l10n.settingsHelpTile,
-                  subtitle: l10n.settingsHelpSubtitle,
-                  onTap: () => context.go(AppRoutes.settingsHelp),
-                ),
-                CardRow(
-                  leading: PictoBadge(
-                    icon: SafeIcons.lock,
-                    color: colors.textSecondary,
-                    size: 40,
-                  ),
-                  title: l10n.settingsPrivacyTile,
-                  subtitle: l10n.settingsPrivacySubtitle,
-                  onTap: () => context.go(AppRoutes.privacy),
-                ),
                 const InviteRow(),
-                // Caché tant que l'adresse de contact n'est pas choisie.
-                if (ref.watch(contactAddressProvider) != null)
-                  const ReportProblemRow(),
-                // Version du Play Store : il la met à jour lui-même.
-                if (features.inAppUpdates &&
-                    !ref.watch(installedBuildProvider).fromPlayStore)
-                  const _UpdateRow(),
-                CardRow(
-                  leading: PictoBadge(
-                    icon: SafeIcons.info,
-                    color: colors.textSecondary,
-                    size: 40,
-                  ),
-                  title: l10n.settingsAboutTile,
-                  subtitle: l10n.settingsAboutSubtitle,
-                  onTap: () => context.go(AppRoutes.about),
+                section(
+                  SafeIcons.help,
+                  colors.textSecondary,
+                  l10n.settingsAboutSection,
+                  l10n.settingsAboutSummary,
+                  SettingsSegments.info,
                 ),
               ],
             ),
@@ -211,76 +136,264 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// État de SafeLink d'un coup d'œil : vérification en ligne, audit
-/// approfondi, listes à jour, nouvelle version.
-class _StatusCard extends ConsumerWidget {
-  const new();
+/// Segments des écrans des Paramètres.
+abstract final class SettingsSegments {
+  static const checks = 'verifications';
+  static const display = 'voix-affichage';
+  static const notifications = 'notifications';
+  static const shortcuts = 'raccourcis';
+  static const data = 'donnees';
+  static const info = 'infos';
+}
+
+/// Écran d'une rubrique des Paramètres.
+class _SettingsPage extends StatelessWidget {
+  const new({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: children,
+      ),
+    ),
+  );
+}
+
+/// Vérifications : en ligne, qui reçoit quoi, audit approfondi,
+/// explications détaillées.
+class ChecksSettingsScreen extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
+    return _SettingsPage(
+      title: l10n.settingsChecksSection,
+      children: [
+        GroupedCard(
+          children: [
+            SwitchListTile(
+              secondary: PictoBadge(
+                icon: SafeIcons.travelExplore,
+                color: theme.colorScheme.primary,
+                size: 40,
+              ),
+              title: Text(l10n.settingsOnlineSwitch),
+              subtitle: Text(l10n.settingsOnlineShortBody),
+              value: online,
+              onChanged: (value) => ref
+                  .read(onlineChoiceProvider.notifier)
+                  .select(enabled: value),
+            ),
+            CardRow(
+              leading: PictoBadge(
+                icon: SafeIcons.lock,
+                color: colors.textSecondary,
+                size: 40,
+              ),
+              title: l10n.settingsWhoReceivesTitle,
+              subtitle: ref.watch(googleEnabledProvider)
+                  ? l10n.settingsOnlineGoogleSwitchBody
+                  : l10n.settingsOnlineSwitchBody,
+              onTap: () => context.goBelow(AppRoutes.privacySegment),
+            ),
+            // Audit approfondi : seulement si cette version a un relais ;
+            // grisé sans la vérification en ligne (ADR 0028).
+            if (ref.watch(aiRelayUrlProvider).isNotEmpty)
+              SwitchListTile(
+                secondary: PictoBadge(
+                  icon: SafeIcons.magic,
+                  color: theme.colorScheme.primary,
+                  size: 40,
+                ),
+                title: Text(l10n.settingsAiSwitch),
+                subtitle: Text(
+                  online ? l10n.settingsAiSwitchBody : l10n.settingsNeedsOnline,
+                ),
+                value: online && ref.watch(aiChoiceProvider),
+                onChanged: online
+                    ? (value) => ref
+                          .read(aiChoiceProvider.notifier)
+                          .select(enabled: value)
+                    : null,
+              ),
+            SwitchListTile(
+              secondary: PictoBadge(
+                icon: SafeIcons.tune,
+                color: colors.info,
+                size: 40,
+              ),
+              title: Text(l10n.settingsExpertSwitch),
+              subtitle: Text(l10n.settingsExpertBody),
+              value: ref.watch(expertModeProvider),
+              onChanged: (value) =>
+                  ref.read(expertModeProvider.notifier).select(enabled: value),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Voix et affichage.
+class DisplaySettingsScreen extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) => _SettingsPage(
+    title: AppLocalizations.of(context).settingsDisplaySection,
+    children: const [_VoiceSettings(), SizedBox(height: 12), _ThemeSettings()],
+  );
+}
+
+/// Notifications : nouvelles arnaques, alertes de la communauté, rappel
+/// mensuel.
+class NotificationSettingsScreen extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final features = ref.watch(platformFeaturesProvider);
+    return _SettingsPage(
+      title: l10n.settingsNotificationsSection,
+      children: [
+        GroupedCard(
+          children: [
+            // Seulement si cette version reçoit les données signées du
+            // projet.
+            if (features.scamNotifications &&
+                ref.watch(dataPublicKeyProvider).isNotEmpty)
+              const _ScamNotificationsSwitch(),
+            if (ref.watch(pushAvailableProvider)) const _CommunityPushSwitch(),
+            if (features.installedApps) const _AppsReminderSwitch(),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Raccourcis : bulle, tuile, widget, sélection de texte.
+class ShortcutSettingsScreen extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) => _SettingsPage(
+    title: AppLocalizations.of(context).settingsShortcutsSection,
+    children: const [_ShortcutSettings()],
+  );
+}
+
+/// Mes données : historique des vérifications.
+class DataSettingsScreen extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) => _SettingsPage(
+    title: AppLocalizations.of(context).settingsDataSection,
+    children: const [_HistorySettings()],
+  );
+}
+
+/// Aide et informations : aide, confidentialité, problème, mise à jour, à
+/// propos, et l'espace administrateur.
+class InfoSettingsScreen extends ConsumerWidget {
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = SafeLinkColors.of(context);
-    final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
-    final relay = ref.watch(aiRelayUrlProvider).isNotEmpty;
-    final ai = online && ref.watch(aiChoiceProvider);
+    final features = ref.watch(platformFeaturesProvider);
+    CardRow row(IconData icon, String title, String subtitle, String segment) =>
+        CardRow(
+          leading: PictoBadge(
+            icon: icon,
+            color: colors.textSecondary,
+            size: 40,
+          ),
+          title: title,
+          subtitle: subtitle,
+          onTap: () => context.goBelow(segment),
+        );
+    return _SettingsPage(
+      title: l10n.settingsAboutSection,
+      children: [
+        GroupedCard(
+          children: [
+            row(
+              SafeIcons.help,
+              l10n.settingsHelpTile,
+              l10n.settingsHelpSubtitle,
+              AppRoutes.helpSegment,
+            ),
+            row(
+              SafeIcons.lock,
+              l10n.settingsPrivacyTile,
+              l10n.settingsPrivacySubtitle,
+              AppRoutes.privacySegment,
+            ),
+            // Caché tant que l'adresse de contact n'est pas choisie.
+            if (ref.watch(contactAddressProvider) != null)
+              const ReportProblemRow(),
+            // Version du Play Store : il la met à jour lui-même.
+            if (features.inAppUpdates &&
+                !ref.watch(installedBuildProvider).fromPlayStore)
+              const _UpdateRow(),
+            row(
+              SafeIcons.info,
+              l10n.settingsAboutTile,
+              l10n.settingsAboutSubtitle,
+              AppRoutes.aboutSegment,
+            ),
+            if (ref.watch(communityEnabledProvider)) const _AdminRow(),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Nouvelle version prête : bandeau en tête des Paramètres.
+class _UpdateBanner extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final update = switch (ref.watch(updateControllerProvider)) {
       UpdateAvailable() || UpdateReady() => true,
       _ => false,
     };
-    Widget row(
-      String title,
-      String value, {
-      required bool on,
-      VoidCallback? onTap,
-    }) => CardRow(
-      leading: Icon(
-        on ? SafeIcons.checkCircle : SafeIcons.circle,
-        color: on ? colors.success : colors.textSecondary,
-      ),
-      title: title,
-      subtitle: value,
-      onTap: onTap,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GroupLabel(l10n.settingsStatusTitle),
-        GroupedCard(
-          children: [
-            row(
-              l10n.settingsStatusOnline,
-              online ? l10n.settingsStatusOn : l10n.settingsStatusOff,
-              on: online,
+    if (!update) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: GroupedCard(
+        children: [
+          CardRow(
+            leading: Badge(
+              child: Icon(
+                SafeIcons.systemUpdate,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
-            if (relay)
-              row(
-                l10n.settingsStatusAi,
-                ai ? l10n.settingsStatusAiOn : l10n.settingsStatusAiOff,
-                on: ai,
-              ),
-            row(l10n.aboutDataLabel, switch (ref
-                .watch(referenceDataProvider)
-                .value) {
-              final DataBundle bundle => l10n.aboutDataUpdated(
-                bundle.publishedAt.toLocal(),
-              ),
-              null => l10n.aboutDataEmbedded,
-            }, on: true),
-            if (update)
-              CardRow(
-                leading: Badge(
-                  child: Icon(
-                    SafeIcons.systemUpdate,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                title: l10n.updateAvailableTitle,
-                subtitle: l10n.settingsStatusUpdateBody,
-                onTap: () => context.goBelow(AppRoutes.updateSegment),
-              ),
-          ],
-        ),
-      ],
+            title: l10n.updateAvailableTitle,
+            subtitle: l10n.settingsStatusUpdateBody,
+            onTap: () => context.goBelow(AppRoutes.updateSegment),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -853,55 +966,44 @@ class _UpdateRow extends ConsumerWidget {
   }
 }
 
-/// Alertes de la communauté : notifications, liste des alertes et espace
-/// administrateur.
-class _CommunitySettings extends ConsumerWidget {
+/// Notifications des alertes de la communauté.
+class _CommunityPushSwitch extends ConsumerWidget {
   const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
+    return SwitchListTile(
+      secondary: PictoBadge(
+        icon: SafeIcons.campaign,
+        color: Theme.of(context).colorScheme.primary,
+        size: 40,
+      ),
+      title: Text(l10n.settingsCommunityAlerts),
+      subtitle: Text(l10n.settingsCommunityAlertsSubtitle),
+      value: ref.watch(pushChoiceProvider),
+      onChanged: (value) => ref.read(pushChoiceProvider.notifier).set(value),
+    );
+  }
+}
+
+/// Espace administrateur de l'équipe SafeLink.
+class _AdminRow extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final admin = ref.watch(accountProvider).value?.isAdmin ?? false;
-    return GroupedCard(
-      children: [
-        if (ref.watch(pushAvailableProvider))
-          SwitchListTile(
-            secondary: PictoBadge(
-              icon: SafeIcons.campaign,
-              color: theme.colorScheme.primary,
-              size: 40,
-            ),
-            title: Text(l10n.settingsCommunityAlerts),
-            subtitle: Text(l10n.settingsCommunityAlertsSubtitle),
-            value: ref.watch(pushChoiceProvider),
-            onChanged: (value) =>
-                ref.read(pushChoiceProvider.notifier).set(value),
-          ),
-        CardRow(
-          leading: PictoBadge(
-            icon: SafeIcons.notifications,
-            color: colors.warning,
-            size: 40,
-          ),
-          title: l10n.settingsCommunityList,
-          subtitle: l10n.settingsCommunityListSubtitle,
-          onTap: () => context.go(AppRoutes.communityAlerts),
-        ),
-        CardRow(
-          leading: PictoBadge(
-            icon: SafeIcons.adminPanel,
-            color: colors.textSecondary,
-            size: 40,
-          ),
-          title: l10n.settingsAdmin,
-          subtitle: admin
-              ? l10n.settingsAdminSignedIn
-              : l10n.settingsAdminSubtitle,
-          onTap: () => context.go(AppRoutes.admin),
-        ),
-      ],
+    return CardRow(
+      leading: PictoBadge(
+        icon: SafeIcons.adminPanel,
+        color: SafeLinkColors.of(context).textSecondary,
+        size: 40,
+      ),
+      title: l10n.settingsAdmin,
+      subtitle: admin ? l10n.settingsAdminSignedIn : l10n.settingsAdminSubtitle,
+      onTap: () => context.goBelow(AppRoutes.adminSegment),
     );
   }
 }

@@ -16,15 +16,28 @@ import '../history/history_store_test.dart' show entryOf, secretUrl;
 /// Parcourt tous les écrans ; tout débordement de mise en page fait échouer
 /// le test (exception levée par le moteur de rendu).
 Future<void> visitAllScreens(WidgetTester tester) async {
-  for (final tab in ['Historique', 'Conseils', 'Paramètres']) {
+  for (final tab in ['Alertes', 'Historique', 'Conseils', 'Paramètres']) {
     await tapDestination(tester, tab);
     expect(tester.takeException(), isNull, reason: tab);
   }
-  await tester.scrollUntilVisible(find.text('À propos de SafeLink'), 200);
-  await tester.ensureVisible(find.text('À propos de SafeLink'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('À propos de SafeLink'));
-  await tester.pumpAndSettle();
+  // Chaque rubrique des Paramètres, puis « À propos ».
+  for (final section in [
+    SettingsSection.checks,
+    SettingsSection.display,
+    SettingsSection.notifications,
+    SettingsSection.shortcuts,
+    SettingsSection.data,
+  ]) {
+    final row = find.text(section);
+    if (row.evaluate().isEmpty) continue;
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: section);
+    await flow.pressBack(tester);
+  }
+  await openAbout(tester);
   expect(tester.takeException(), isNull, reason: 'À propos');
 }
 
@@ -64,7 +77,7 @@ Future<void> visitHelpScreens(WidgetTester tester) async {
   for (final location in [
     '/conseils',
     '/accueil/aide',
-    '/parametres/confidentialite',
+    '/parametres/infos/confidentialite',
     '/nulle-part',
   ]) {
     await help.goTo(tester, location);
@@ -302,7 +315,7 @@ void main() {
           )
           .height;
       final reference = heightOf('Accueil');
-      for (final label in ['Historique', 'Conseils', 'Paramètres']) {
+      for (final label in ['Alertes', 'Historique', 'Conseils', 'Paramètres']) {
         expect(heightOf(label), reference, reason: '« $label » sur une ligne');
       }
       // Le contenu, lui, garde le grossissement demandé.

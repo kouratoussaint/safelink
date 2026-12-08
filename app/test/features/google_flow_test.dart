@@ -136,7 +136,7 @@ void main() {
     );
     await tester.tap(flow.button('Continuer'));
     await tester.pumpAndSettle();
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.checks);
     await tester.scrollUntilVisible(
       find.textContaining('Google reçoit le lien'),
       200,
