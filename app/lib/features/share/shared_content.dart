@@ -53,6 +53,11 @@ sealed class SharedContent {
     // Une image seule (capture d'écran) : son texte est lu (issue #74).
     final image = raw['image'];
     if (image is String && image.isNotEmpty) return SharedImage(image);
+    // Un document (PDF, Word…) : lu sans être ouvert.
+    final document = raw['document'];
+    if (document is String && document.isNotEmpty) {
+      return SharedDocument(document);
+    }
     final text = raw['text'];
     final files = raw['files'] == true;
     final hasText = text is String && text.trim().isNotEmpty;
@@ -237,6 +242,25 @@ final class SharedImage extends SharedContent {
   String toString() => 'SharedImage(…)';
 }
 
+/// Document partagé (PDF, Word, Excel, page web…) : lu sans être ouvert.
+final class SharedDocument extends SharedContent {
+  /// Crée un partage de document.
+  const new(this.uri);
+
+  /// Adresse `content://` du document.
+  final String uri;
+
+  @override
+  bool operator ==(Object other) => other is SharedDocument && other.uri == uri;
+
+  @override
+  int get hashCode => uri.hashCode;
+
+  // Jamais l'adresse dans les journaux.
+  @override
+  String toString() => 'SharedDocument(…)';
+}
+
 /// Rappel mensuel touché : ouvrir « Mes applis ».
 final class SharedOpenApps extends SharedContent {
   /// Crée la demande.
@@ -359,6 +383,15 @@ final class ReadCapture extends SharePlan {
   final String uri;
 }
 
+/// Document : lu sans être ouvert, sur son propre écran.
+final class CheckDocument extends SharePlan {
+  /// Crée le plan.
+  const new(this.uri);
+
+  /// Adresse `content://` du document.
+  final String uri;
+}
+
 /// Ouvrir « Mes applis » (rappel mensuel).
 final class OpenApps extends SharePlan {
   /// Crée le plan.
@@ -397,6 +430,7 @@ SharePlan planShare(
   if (content is SharedOpenApps) return const OpenApps();
   if (content case SharedApk(:final uri)) return CheckApk(uri);
   if (content case SharedImage(:final uri)) return ReadCapture(uri);
+  if (content case SharedDocument(:final uri)) return CheckDocument(uri);
   if (content is! SharedText) return RefuseShared(content);
   final text = content.text;
   final urlParser = parser ?? UrlParser();

@@ -16,6 +16,7 @@ void main() {
     expect(android.installedApps && android.systemShortcuts, isTrue);
     expect(mac.desktop, isTrue);
     expect(mac.captureReading, isTrue);
+    expect(mac.documentCheck && android.documentCheck, isTrue);
     expect([
       mac.cameraScanner,
       mac.apkCheck,
@@ -27,23 +28,23 @@ void main() {
   });
 
   testWidgets(
-    'Accueil sur Mac : capture et conseils, sans les fonctions d’Android',
+    'Accueil sur Mac : photo et document, sans les fonctions d’Android',
     (tester) async {
       await pumpSafeLinkApp(tester);
-      await flow.scrollTo(tester, find.text('Reconnaître les arnaques'));
-      expect(find.text('Vérifier une capture d’écran'), findsOneWidget);
+      await flow.scrollTo(tester, find.text('Vérifier un document'));
+      expect(find.text('Vérifier une photo'), findsOneWidget);
       expect(find.textContaining('son QR code sont lus'), findsOneWidget);
       for (final hidden in [
         'Scanner un QR code',
         'Vérifier un fichier APK',
-        'Vérifier sans ouvrir SafeLink',
         'Vérifier mes applis',
       ]) {
         expect(find.text(hidden), findsNothing, reason: hidden);
       }
-      await tester.tap(find.text('Reconnaître les arnaques'));
-      await tester.pumpAndSettle();
-      expect(find.text('Conseils'), findsWidgets);
+      expect(
+        find.textContaining('vérifiez sans ouvrir SafeLink'),
+        findsNothing,
+      );
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );

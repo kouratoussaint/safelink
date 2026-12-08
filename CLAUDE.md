@@ -42,7 +42,8 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - La clé Google API reste uniquement dans le secret `SAFELINK_GOOGLE_API_KEY` ; le porteur ne doit jamais la coller dans la conversation.
 - Les clés privées (distribution, signature des données `SAFELINK_DATA_SIGNING_KEY`) sont gardées par le porteur. Seule une clé publique peut passer par la conversation.
 
-## 5. État au 07/12/2026
+## 5. État au 08/12/2026
+- **Vérifier un document** (PR n° 153, ADR 0030, `docs/DOCUMENT_RULES.md`) : PDF, Office, LibreOffice, RTF, HTML, texte, zip lus sans être ouverts (`DocumentReader`, `PdfReader`, `DocumentAnalyzer`), texte vérifié comme un message avec la carte du fichier ; partage des documents vers SafeLink. **Accueil** : « Vérifier mes applis » en carte phare, « Vérifier une photo » (ex-capture), astuce « vérifiez sans ouvrir SafeLink ». Les documents d'essai se refont avec `packages/safelink_engine/tool/document_fixtures.py`.
 - **Lecture phrase par phrase** (PR n° 152, `docs/MESSAGE_RULES.md`) : `MessageAnalysisResult.readings` (phrase entière, sens `SentenceMeaning`, gravité) ; indices « faux proche » (`MSG_FAKE_RELATIVE`, `MSG_MONEY_ASK`, `MSG_NEW_NUMBER`, `MSG_DISTRESS`) ; section « Phrase par phrase » et phrases entières encadrées sur les captures. Tout nouveau code d'indice doit avoir un `SentenceMeaning` (test).
 - **Verdict clair en tête** (PR n° 148, `docs/UI_UX.md`) : sous le mot d'alerte, toujours la phrase simple du verdict (aussi en mode expert) ; libellé technique en petit en mode expert ; rien sur la méthode pour la synthèse d'un message (`technicalInHero`).
 - **« Relancer l'audit »** (PR n° 147) : chargement visible pendant la relance, heure de l'avis, `relance: true` envoyé au relais (examen indépendant, température 0,7 ; ancien relais compatible). **Mac** : fenêtre grande au premier lancement, plein écran, textes × 1,12, contenu 860 points.
@@ -53,7 +54,7 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - Dossier de publication Google Play : doc Claude https://claude.ai/artifact/3Pue9dV958qvGsmLXiHWhG. Liste des phrases des voix (à jour) : https://claude.ai/artifact/3Xj9GXx3HRxrcomeDckrJc.
 - Google Play : version 0.1.0 (build 8) **envoyée en examen le 04/12/2026** ; secrets de la clé d'envoi en place, le workflow « Paquet Play Store » produit un AAB `-envoi`. Les changements suivants iront dans la prochaine version Play (numéro de version à augmenter avant l'envoi : 0.1.1 ou 0.2.0).
 - Certificats officiels (ADR 0026) : WhatsApp, WhatsApp Business, Facebook, Facebook Lite (APKMirror) ; Orange Max it, MOOV MONEY BF, MyMOOV, Coris Money, Wave (ancienne clé APKMirror + nouvelle relevée) relevés sur le téléphone du porteur le 04/12/2026. Manque : Wave Business (« Copier la fiche », appli installée depuis Google Play). SafeLink lui-même : clés `safelink-dev` (PR n° 133) et de signature Google Play (`72:1C:A7:…:B4:5A`, donnée par le porteur le 05/12/2026, PR n° 143) reconnues (`SafeLinkApp`).
-- Tests : appli 724, moteur 1120, relais IA 14 (`cd services/ia && node --test`). Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
+- Tests : appli 730, moteur 1145, relais IA 14 (`cd services/ia && node --test`). Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
 - Règle de ton, contrôlée par `result_summary_test` : jamais « sûr / sans danger / sans risque / fiable / protégé / 100 % ». Quand rien n'est trouvé, la phrase dit aussi sa limite.
 
 ## 6. En cours / à faire

@@ -16,8 +16,8 @@ l'écran Confidentialité).
   le code est lu sur le téléphone (zxing-cpp, sans ML Kit,
   [ADR 0003](adr/0003-scanner-qr.md)) ; rien n'est enregistré ni envoyé.
   Le texte lu est vérifié comme un texte partagé, jamais ouvert.
-- **Les captures d'écran** que vous faites vérifier (choisies dans
-  « Vérifier une capture d'écran » ou partagées vers SafeLink) : copiées
+- **Les photos et captures d'écran** que vous faites vérifier (choisies dans
+  « Vérifier une photo » ou partagées vers SafeLink) : copiées
   dans un dossier privé, leur texte est lu sur le téléphone (Tesseract,
   sans ML Kit, [ADR 0017](adr/0017-lecture-captures.md)), avec la place de
   chaque mot, puis la copie est effacée. Le texte lu est vérifié comme un
@@ -25,6 +25,12 @@ l'écran Confidentialité).
   marqués ; vous pouvez corriger le texte lu. L'image reste en mémoire le
   temps du résultat : elle n'est ni enregistrée ni envoyée
   ([ADR 0027](adr/0027-capture-annotee-partage-historique-applis.md)).
+- **Les documents** que vous faites vérifier (PDF, Word, Excel, page web…,
+  choisis dans « Vérifier un document » ou partagés vers SafeLink) : lus en
+  mémoire sur le téléphone, jamais ouverts, enregistrés ni envoyés
+  ([ADR 0030](adr/0030-verification-des-documents.md)). Leur texte et leurs
+  liens sont vérifiés comme un message collé (les liens peuvent être
+  vérifiés en ligne, comme ceux d'un message).
 - **Les fichiers APK** que vous faites vérifier (choisis dans « Vérifier un
   fichier APK » ou partagés vers SafeLink) : copiés dans un dossier privé
   de SafeLink, lus par Android sans être installés, puis effacés aussitôt.

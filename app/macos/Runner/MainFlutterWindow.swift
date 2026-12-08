@@ -46,6 +46,7 @@ class MainFlutterWindow: NSWindow {
 final class SafeLinkChannels {
   private let outgoing: FlutterMethodChannel
   private let capture: FlutterMethodChannel
+  private let document: FlutterMethodChannel
   private weak var window: NSWindow?
 
   /// Pages officielles que SafeLink peut ouvrir : nom du site → chemin.
@@ -63,11 +64,68 @@ final class SafeLinkChannels {
     self.window = window
     outgoing = FlutterMethodChannel(name: "com.fasosoft.safelink/outgoing", binaryMessenger: messenger)
     capture = FlutterMethodChannel(name: "com.fasosoft.safelink/capture", binaryMessenger: messenger)
+    document = FlutterMethodChannel(name: "com.fasosoft.safelink/document", binaryMessenger: messenger)
     outgoing.setMethodCallHandler { [weak self] call, result in
       self?.handleOutgoing(call, result) ?? result(FlutterMethodNotImplemented)
     }
     capture.setMethodCallHandler { [weak self] call, result in
       self?.handleCapture(call, result) ?? result(FlutterMethodNotImplemented)
+    }
+    document.setMethodCallHandler { [weak self] call, result in
+      self?.handleDocument(call, result) ?? result(FlutterMethodNotImplemented)
+    }
+  }
+
+  // MARK: - Documents
+
+  /// Document plus lourd : refusé (« tooLarge »), comme sur Android.
+  private static let maxDocumentBytes = 30 * 1024 * 1024
+
+  /// Documents reçus : choisis, puis lus en mémoire et remis à Flutter, qui
+  /// les examine sans les ouvrir (même format que `DocumentFiles.kt`).
+  private func handleDocument(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    switch call.method {
+    case "pick":
+      let panel = NSOpenPanel()
+      panel.canChooseDirectories = false
+      panel.allowsMultipleSelection = false
+      var types: [UTType] = [.pdf, .rtf, .html, .plainText, .zip]
+      for ext in ["doc", "docx", "docm", "xls", "xlsx", "xlsm", "ppt", "pptx", "odt", "ods", "odp"] {
+        if let type = UTType(filenameExtension: ext) { types.append(type) }
+      }
+      panel.allowedContentTypes = types
+      panel.message = "Choisissez un document à vérifier (PDF, Word, Excel…)"
+      panel.prompt = "Vérifier"
+      let done: (NSApplication.ModalResponse) -> Void = { response in
+        result(response == .OK ? panel.url?.absoluteString : nil)
+      }
+      if let window = window {
+        panel.beginSheetModal(for: window, completionHandler: done)
+      } else {
+        done(panel.runModal())
+      }
+    case "read":
+      guard let uri = args["uri"] as? String, let source = URL(string: uri), source.isFileURL else {
+        return result(["status": "unreadable"])
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let access = source.startAccessingSecurityScopedResource()
+        defer { if access { source.stopAccessingSecurityScopedResource() } }
+        let name = source.lastPathComponent
+        let size = (try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        let reading: [String: Any]
+        if size > SafeLinkChannels.maxDocumentBytes {
+          reading = ["status": "tooLarge", "name": name]
+        } else if let data = try? Data(contentsOf: source) {
+          reading = ["status": "ok", "name": name, "bytes": FlutterStandardTypedData(bytes: data)]
+        } else {
+          reading = ["status": "unreadable", "name": name]
+        }
+        DispatchQueue.main.async { result(reading) }
+      }
+    default:
+      result(FlutterMethodNotImplemented)
     }
   }
 

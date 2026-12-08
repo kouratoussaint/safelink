@@ -6,6 +6,22 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Vérifier un document
+
+- Nouvelle tuile « Vérifier un document » et partage vers SafeLink : PDF,
+  Word, Excel, PowerPoint, LibreOffice, RTF, pages web, texte, archives. Le
+  document est lu sans être ouvert : vrai type (appli ou programme déguisé
+  en PDF, double extension), macros, JavaScript, lancement de programme,
+  modèle chargé depuis Internet, fausse page de connexion, liens cachés
+  derrière des mots ; son texte est vérifié phrase par phrase. ADR 0030,
+  `docs/DOCUMENT_RULES.md`.
+
+### Modifié — Accueil
+
+- « Vérifier mes applis » mis en avant (carte large en tête des
+  fonctions) ; « Vérifier sans ouvrir SafeLink » devient une astuce sous les
+  tuiles ; « Vérifier une capture d'écran » devient « Vérifier une photo ».
+
 ### Ajouté — Lecture phrase par phrase et faux proche
 
 - Le moteur lit chaque phrase qui pose problème et dit ce qu'elle fait, en

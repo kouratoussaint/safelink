@@ -127,6 +127,23 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(messenger, DOCUMENT_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "pick" -> pickDocument(result)
+                "read" -> {
+                    val uri = call.argument<String>("uri")?.let(Uri::parse)
+                    if (uri == null) {
+                        result.success(mapOf("status" to "unreadable"))
+                    } else {
+                        fileWorker.execute {
+                            val reading = DocumentFiles.read(this, uri)
+                            mainThread.post { result.success(reading) }
+                        }
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(messenger, CAPTURE_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "pick" -> pickImage(result)
@@ -393,6 +410,7 @@ class MainActivity : FlutterActivity() {
                 files = hasFiles,
                 apk = sharedApk(intent),
                 image = sharedImage(intent),
+                document = sharedDocument(intent),
             )
         } catch (e: RuntimeException) {
             // Extras mal formés (BadParcelableException…) envoyés par
@@ -418,6 +436,19 @@ class MainActivity : FlutterActivity() {
     private fun sharedImage(intent: Intent): String? {
         val uri = sharedStream(intent) ?: return null
         return if (intent.type?.startsWith("image/") == true) uri.toString() else null
+    }
+
+    /**
+     * Adresse du document partagé (PDF, Word, Excel, page web…, annoncé
+     * comme tel ou nommé ainsi), ou `null`. Le fichier n'est pas ouvert ici.
+     */
+    private fun sharedDocument(intent: Intent): String? {
+        val uri = sharedStream(intent) ?: return null
+        val type = intent.type?.lowercase()
+        if (type == ApkInspector.MIME || type?.startsWith("image/") == true) return null
+        if (DocumentFiles.isDocumentType(type)) return uri.toString()
+        val name = DocumentFiles.displayName(this, uri)?.lowercase() ?: return null
+        return if (DOCUMENT_NAME.containsMatchIn(name)) uri.toString() else null
     }
 
     /** Fichier unique d'un partage, s'il vient d'une autre appli. */
@@ -463,6 +494,30 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
+     * Sélecteur de fichiers du système, limité aux documents : SafeLink ne
+     * reçoit que le fichier choisi, sans permission de stockage. Répond
+     * l'adresse choisie, ou `null`.
+     */
+    private fun pickDocument(result: MethodChannel.Result) {
+        if (pickResult != null) {
+            result.success(null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+            .putExtra(Intent.EXTRA_MIME_TYPES, DocumentFiles.MIME_TYPES)
+        try {
+            pickResult = result
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_PICK_DOCUMENT)
+        } catch (e: RuntimeException) {
+            pickResult = null
+            result.success(null)
+        }
+    }
+
+    /**
      * Sélecteur de photos du système (Android 13 et suivants, ou Android 11
      * et 12 mis à jour), sinon sélecteur de fichiers limité aux images :
      * SafeLink ne reçoit que l'image choisie, sans permission de stockage.
@@ -497,7 +552,12 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_PICK_APK && requestCode != REQUEST_PICK_IMAGE) return
+        if (requestCode != REQUEST_PICK_APK &&
+            requestCode != REQUEST_PICK_IMAGE &&
+            requestCode != REQUEST_PICK_DOCUMENT
+        ) {
+            return
+        }
         val chosen = if (resultCode == RESULT_OK) data?.data?.toString() else null
         pickResult?.success(chosen)
         pickResult = null
@@ -629,6 +689,11 @@ class MainActivity : FlutterActivity() {
         private const val APPS_CHANNEL = "com.fasosoft.safelink/applis"
         private const val REQUEST_PICK_IMAGE = 44
         private const val CAPTURE_CHANNEL = "com.fasosoft.safelink/capture"
+        private const val REQUEST_PICK_DOCUMENT = 45
+        private const val DOCUMENT_CHANNEL = "com.fasosoft.safelink/document"
+        private val DOCUMENT_NAME = Regex(
+            "\\.(pdf|docx?|docm|xlsx?|xlsm|pptx?|pptm|odt|ods|odp|rtf|html?|zip)$",
+        )
         private const val OUTGOING_CHANNEL = "com.fasosoft.safelink/outgoing"
         private const val ALERTS_CHANNEL = "com.fasosoft.safelink/arnaques"
         private const val REMINDER_CHANNEL = "com.fasosoft.safelink/rappel"

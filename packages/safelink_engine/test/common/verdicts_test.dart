@@ -101,8 +101,13 @@ void main() {
     });
   });
 
-  test('ContentType : liens, messages, fichiers APK', () {
-    expect(ContentType.values.map((c) => c.code), ['url', 'message', 'apk']);
+  test('ContentType : liens, messages, fichiers APK, documents', () {
+    expect(ContentType.values.map((c) => c.code), [
+      'url',
+      'message',
+      'apk',
+      'document',
+    ]);
   });
 
   group('ApkVerdict', () {

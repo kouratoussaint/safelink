@@ -7,7 +7,7 @@ et Intel, macOS 12 ou plus récent.
 ## Ce que fait la version Mac
 - Vérifier un lien ou un message collé, avec la vérification en ligne et
   l'avis de l'IA SafeLink, comme sur Android.
-- Vérifier une capture d'écran ou une image : le texte est lu sur le Mac
+- Vérifier une photo (capture ou image) : le texte est lu sur le Mac
   (Vision, français et anglais), les QR codes de l'image aussi (zxing-cpp) ;
   rien n'est envoyé pour la lecture.
 - Historique chiffré (clé dans le trousseau de session du Mac), conseils,

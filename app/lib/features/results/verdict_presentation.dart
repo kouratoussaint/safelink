@@ -209,6 +209,56 @@ final class VerdictPresentation {
         },
       );
 
+  /// Présentation de l'examen du fichier d'un document.
+  factory forDocument(DocumentAnalysisResult result, AppLocalizations l10n) =>
+      switch (result.verdict) {
+        DocumentVerdict.dangerousDocument => VerdictPresentation(
+          label: l10n.verdictDangerousDocument,
+          subtitle: l10n.subtitleDangerousDocument,
+          icon: SafeIcons.shieldWarning,
+          level: result.level,
+          simple: l10n.simpleDangerousDocument,
+        ),
+        DocumentVerdict.suspiciousDocument => VerdictPresentation(
+          label: l10n.verdictSuspiciousDocument,
+          subtitle: l10n.subtitleSuspiciousDocument,
+          icon: SafeIcons.warning,
+          level: result.level,
+          simple: l10n.simpleSuspiciousDocument,
+        ),
+        DocumentVerdict.noObviousFileSignals => VerdictPresentation(
+          label: l10n.verdictNoObviousFileSignals,
+          subtitle: l10n.subtitleNoObviousFileSignals,
+          icon: SafeIcons.search,
+          level: result.level,
+          simple: l10n.simpleNoObviousFileSignals,
+        ),
+        DocumentVerdict.unsupportedDocument => VerdictPresentation(
+          label: l10n.verdictUnsupportedDocument,
+          subtitle: result.limitations.first.description,
+          icon: SafeIcons.block,
+          level: result.level,
+          simple: l10n.simpleUnsupportedDocument,
+        ),
+      };
+
+  /// Synthèse d'un document, de son texte et de ses liens.
+  factory forDocumentCombined(RiskLevel level, AppLocalizations l10n) =>
+      VerdictPresentation(
+        label: l10n.combinedTitle(levelLabel(l10n, level)),
+        subtitle: l10n.combinedBody,
+        icon: iconOf(level),
+        level: level,
+        technicalInHero: false,
+        simple: switch (level) {
+          RiskLevel.danger => l10n.simpleDocumentDanger,
+          RiskLevel.attention => l10n.simpleDocumentAttention,
+          RiskLevel.uncertain => l10n.simpleDocumentUncertain,
+          RiskLevel.nothingObvious => l10n.simpleDocumentNothingObvious,
+          RiskLevel.notAnalyzable => l10n.simpleDocumentNotAnalyzable,
+        },
+      );
+
   /// Libellé du verdict.
   final String label;
 

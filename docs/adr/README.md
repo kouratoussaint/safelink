@@ -35,3 +35,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0027](0027-capture-annotee-partage-historique-applis.md) | Capture annotée, partage de ce qui a été vérifié, historique de « Mes applis » | Accepté |
 | [0028](0028-avis-ia.md) | Avis de l'IA (Gemma sur Cloudflare Workers AI) | Accepté |
 | [0029](0029-version-macos.md) | Version Mac de SafeLink | Accepté |
+| [0030](0030-verification-des-documents.md) | Vérification des documents | Accepté |

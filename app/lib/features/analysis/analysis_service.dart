@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/features/capture/capture_layout.dart';
 import 'package:safelink/features/data/reference_data.dart';
+import 'package:safelink/features/document/document_check.dart';
 import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/short_links.dart';
@@ -25,8 +26,14 @@ enum AnalysisKind {
 @immutable
 final class AnalysisRequest {
   /// Crée une demande.
-  new(this.kind, this.text, {int? id, this.historyId, this.capture})
-    : id = id ?? DateTime.now().microsecondsSinceEpoch;
+  new(
+    this.kind,
+    this.text, {
+    int? id,
+    this.historyId,
+    this.capture,
+    this.document,
+  }) : id = id ?? DateTime.now().microsecondsSinceEpoch;
 
   /// Nature du contenu.
   final AnalysisKind kind;
@@ -45,6 +52,9 @@ final class AnalysisRequest {
   /// Capture d'où le texte a été lu, pour la montrer annotée ; gardée en
   /// mémoire seulement.
   final CaptureAttachment? capture;
+
+  /// Document d'où le texte a été lu : son examen compte dans le verdict.
+  final DocumentAttachment? document;
 
   @override
   bool operator ==(Object other) => other is AnalysisRequest && other.id == id;
@@ -223,28 +233,51 @@ final class LinkOutcome extends AnalysisOutcome {
       LinkOutcome(result, online: online, destinations: destinations);
 }
 
-/// Résultat de l'analyse d'un message et de ses liens.
+/// Résultat de l'analyse d'un message et de ses liens, et du document
+/// d'où il a été lu.
 final class MessageOutcome extends AnalysisOutcome {
   /// Crée un résultat.
-  const new(this.result, {super.online, super.destinations});
+  const new(this.result, {super.online, super.destinations, this.document});
 
   /// Analyse combinée.
   final CombinedResult result;
 
+  /// Examen du document d'où le texte a été lu, s'il y en a un.
+  final DocumentAnalysisResult? document;
+
   @override
-  RiskLevel get ownLevel => result.level;
+  RiskLevel get ownLevel =>
+      RiskLevel.mostSevere([result.level, ?document?.level]);
 
   @override
   DateTime get analyzedAt => result.analyzedAt;
 
   @override
-  MessageOutcome withOnline(OnlineStatus online) =>
-      MessageOutcome(result, online: online, destinations: destinations);
+  MessageOutcome withOnline(OnlineStatus online) => MessageOutcome(
+    result,
+    online: online,
+    destinations: destinations,
+    document: document,
+  );
 
   @override
   MessageOutcome withDestinations(
     Map<String, UrlAnalysisResult> destinations,
-  ) => MessageOutcome(result, online: online, destinations: destinations);
+  ) => MessageOutcome(
+    result,
+    online: online,
+    destinations: destinations,
+    document: document,
+  );
+
+  /// Copie avec l'examen du document [document].
+  MessageOutcome withDocument(DocumentAnalysisResult? document) =>
+      MessageOutcome(
+        result,
+        online: online,
+        destinations: destinations,
+        document: document,
+      );
 }
 
 /// Analyse un lien ou un message.
@@ -523,7 +556,13 @@ final analysisProvider = FutureProvider.autoDispose
     .family<AnalysisOutcome, AnalysisRequest>((ref, request) {
       final online = ref.watch(onlineChoiceProvider) == OnlineChoice.enabled;
       final progress = ref.read(analysisProgressProvider(request).notifier);
+      final document = request.document?.result;
       return ref
           .watch(analysisServiceProvider)
-          .analyze(request, online: online, onProgress: progress.set);
+          .analyze(request, online: online, onProgress: progress.set)
+          .then(
+            (outcome) => document != null && outcome is MessageOutcome
+                ? outcome.withDocument(document)
+                : outcome,
+          );
     }, retry: (_, _) => null);

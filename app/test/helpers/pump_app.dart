@@ -16,6 +16,7 @@ import 'package:safelink/features/apps/apps_reminder.dart';
 import 'package:safelink/features/apps/apps_scan.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/data/reference_data.dart';
+import 'package:safelink/features/document/document_check.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_store.dart';
@@ -41,6 +42,7 @@ import 'fake_apk.dart';
 import 'fake_apps.dart';
 import 'fake_apps_reminder.dart';
 import 'fake_capture.dart';
+import 'fake_document.dart';
 import 'fake_google.dart';
 import 'fake_online.dart';
 import 'fake_outgoing.dart';
@@ -104,6 +106,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   ShortcutsPlatform? shortcuts,
   FakeQrScanner? qrScanner,
   ApkPlatform? apkPlatform,
+  DocumentPlatform? documentPlatform,
   AppsPlatform? appsPlatform,
   AiTransport? aiTransport,
   String aiRelayUrl = '',
@@ -180,6 +183,10 @@ Future<SharedPreferences> pumpSafeLinkApp(
           (qrScanner ?? FakeQrScanner()).build,
         ),
         apkPlatformProvider.overrideWithValue(apkPlatform ?? FakeApkPlatform()),
+        documentPlatformProvider.overrideWithValue(
+          documentPlatform ?? FakeDocumentPlatform(),
+        ),
+        documentIsolateProvider.overrideWithValue(false),
         appsPlatformProvider.overrideWithValue(
           appsPlatform ?? FakeAppsPlatform(),
         ),

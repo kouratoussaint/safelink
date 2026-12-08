@@ -35,6 +35,9 @@ final class PlatformFeatures {
   /// Vérification d'un fichier APK.
   bool get apkCheck => _android;
 
+  /// Vérification d'un document (PDF, Word, Excel, page web…).
+  bool get documentCheck => _android || desktop;
+
   /// « Mes applis » et son rappel mensuel.
   bool get installedApps => _android;
 
