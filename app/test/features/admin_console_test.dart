@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/admin/admin_console.dart';
@@ -147,6 +149,54 @@ void main() {
       (r) => r.$2.path == '/functions/v1/admin',
     );
     expect(headers['authorization'], 'Bearer jeton-acces');
+  });
+
+  testWidgets('capture d’un signalement : vue, publiée ou non', (tester) async {
+    const path = '0f0e0d0c-0b0a-4909-8807-060504030201.png';
+    final png = File('test/fixtures/capture/sms.png').readAsBytesSync();
+    final server = adminServer({
+      'POST /rest/v1/rpc/admin_reports': (
+        200,
+        [
+          {
+            ...reportJson(),
+            'kind': 'photo',
+            'element': 'Envoyez 5 000 F au •• •• •• 56',
+            'status': 'pending',
+            'image_path': path,
+          },
+        ],
+      ),
+    });
+    server.files['/storage/v1/object/authenticated/signalements/$path'] = png;
+    final semantics = tester.ensureSemantics();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Signalements');
+    expect(
+      find.bySemanticsLabel(RegExp('Capture envoyée avec le signalement')),
+      findsOneWidget,
+    );
+    // Lue dans le dossier privé, avec le jeton de l'administrateur.
+    final (_, _, headers, _) = server.requests.firstWhere(
+      (r) => r.$2.path.contains('/signalements/'),
+    );
+    expect(headers['authorization'], 'Bearer jeton-acces');
+    await tester.tap(find.text('Valider…'));
+    await tester.pumpAndSettle();
+    final publish = find.widgetWithText(
+      SwitchListTile,
+      'Publier aussi la capture',
+    );
+    expect(tester.widget<SwitchListTile>(publish).value, isTrue);
+    await tester.tap(publish);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Publier'));
+    await tester.pumpAndSettle();
+    final body = server.bodies('/functions/v1/admin').single;
+    expect(body['action'], 'valider');
+    expect(body['sans_image'], isTrue);
+    semantics.dispose();
   });
 
   testWidgets('signalements : refuser avec une note ; filtres', (tester) async {

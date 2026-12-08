@@ -6,6 +6,21 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Alertes « photo » (captures floutées)
+
+- Après la vérification d'une capture d'écran, « Signaler » propose
+  d'abord la capture elle-même : numéros, codes et adresses e-mail sont
+  recouverts d'un voile flou sur le téléphone, les montants restent
+  lisibles ; l'image est montrée avant l'envoi. ADR 0034.
+- Console : la capture accompagne le signalement ; « Publier aussi la
+  capture » (décochable) à la validation ; capture effacée si le
+  signalement est refusé.
+- Alertes : type « Photo » avec la capture en vignette et en grand dans la
+  fiche ; filtre « Captures ».
+- Serveur : migration `alertes_photo` (type `photo`, `image_path`,
+  dossiers `signalements` privé et `alertes` public), `signaler` et
+  `admin` mis à jour.
+
 ### Ajouté — Alertes présentées telles qu'elles ont été analysées
 
 - Onglet « Alertes » en cartes compactes : niveau (Danger, Attention),

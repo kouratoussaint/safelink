@@ -58,7 +58,7 @@ AnalysisOutcome? alertAnalysis(CommunityAlert alert) {
             ? alert.element
             : 'https://${alert.element}',
       ),
-      ReportKind.message || ReportKind.document
+      ReportKind.message || ReportKind.document || ReportKind.photo
           when (alert.excerpt ?? alert.element).trim().isNotEmpty =>
         DeviceAnalysisService.analyzeNow(
           AnalysisKind.message,
@@ -133,7 +133,8 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
     final element = switch (alert.kind) {
       ReportKind.link => '$host$path',
       ReportKind.phone => groupDigits(alert.element),
-      ReportKind.message => '« ${alert.excerpt ?? alert.element} »',
+      ReportKind.message ||
+      ReportKind.photo => '« ${alert.excerpt ?? alert.element} »',
       _ => alert.element,
     };
     await ref
@@ -293,7 +294,9 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
             ),
             const SizedBox(height: 20),
             SectionBlock(
-              title: alert.kind == ReportKind.message
+              title:
+                  alert.kind == ReportKind.message ||
+                      alert.kind == ReportKind.photo
                   ? l10n.alertAsReceived
                   : l10n.alertAsReported,
               children: [
@@ -303,7 +306,10 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
                     children: [
                       AlertElementView(alert: alert, compact: false),
                       if (alert.kind != ReportKind.message &&
-                          alert.excerpt != null) ...[
+                          alert.excerpt != null &&
+                          // Capture publiée sans image : déjà en bulle.
+                          !(alert.kind == ReportKind.photo &&
+                              alert.imagePath == null)) ...[
                         const SizedBox(height: 10),
                         AlertElementView(
                           alert: CommunityAlert(
@@ -319,6 +325,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
                         ),
                       ],
                       if (alert.kind == ReportKind.message ||
+                          alert.kind == ReportKind.photo ||
                           alert.excerpt != null) ...[
                         const SizedBox(height: 8),
                         Text(

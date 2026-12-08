@@ -2,7 +2,34 @@
 // tourne dans les fonctions Supabase (Deno) et dans les tests (Node).
 
 /** Ce qui peut être signalé. */
-export const KINDS = ['link', 'phone', 'message', 'document', 'app'];
+export const KINDS = ['link', 'phone', 'message', 'document', 'app', 'photo'];
+
+/** Taille maximale d'une capture envoyée avec un signalement « photo »
+ * (chiffres déjà floutés sur le téléphone). */
+export const MAX_IMAGE_BYTES = 2_500_000;
+
+/** Lit une capture envoyée en base64 : PNG ou JPEG seulement, taille
+ * bornée. Rend `{ ok: true, bytes, type, ext }` ou `{ ok: false }`. */
+export function decodeImage(base64) {
+  if (typeof base64 !== 'string' || base64.length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 4) {
+    return { ok: false };
+  }
+  let bytes;
+  try {
+    bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  } catch {
+    return { ok: false };
+  }
+  if (bytes.length < 64 || bytes.length > MAX_IMAGE_BYTES) return { ok: false };
+  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (png.every((b, i) => bytes[i] === b)) {
+    return { ok: true, bytes, type: 'image/png', ext: 'png' };
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { ok: true, bytes, type: 'image/jpeg', ext: 'jpg' };
+  }
+  return { ok: false };
+}
 
 /** Motifs proposés dans l'appli. */
 export const MOTIVES = [
@@ -90,9 +117,19 @@ export function validateReport(body) {
   if (typeof installation !== 'string' || !/^[0-9a-f]{32,64}$/.test(installation)) {
     return { ok: false, error: 'INSTALLATION' };
   }
+  // Une capture accompagne seulement un signalement « photo », et lui est
+  // obligatoire.
+  let image = null;
+  if (kind === 'photo') {
+    image = decodeImage(body.image);
+    if (!image.ok) return { ok: false, error: 'IMAGE' };
+  } else if (body.image != null) {
+    return { ok: false, error: 'IMAGE' };
+  }
   const version = cleanText(body.app_version, 40);
   return {
     ok: true,
+    image,
     value: {
       kind,
       element: item,
@@ -158,6 +195,7 @@ function defaultBody(report) {
     message: 'Ce message',
     document: 'Ce document',
     app: 'Cette appli',
+    photo: 'Cette capture',
   }[report.kind];
   return `${what} a été signalé comme suspect par des utilisateurs de SafeLink. Ne cliquez pas, ne payez rien, ne donnez aucun code.`;
 }
@@ -333,7 +371,8 @@ export function parseAdminAction(body) {
     Object.assign(value, fields);
   }
   if (action === 'creer') {
-    if (!KINDS.includes(body.kind)) return { ok: false, error: 'KIND' };
+    // Pas de capture pour une alerte écrite à la main.
+    if (!KINDS.includes(body.kind) || body.kind === 'photo') return { ok: false, error: 'KIND' };
     const element = normalizeElement(body.kind, body.element);
     if (!element) return { ok: false, error: 'ELEMENT' };
     value.kind = body.kind;
@@ -341,6 +380,9 @@ export function parseAdminAction(body) {
     value.level = value.level ?? 'danger';
   }
   if (action === 'valider' || action === 'creer') value.notify = body.notifier === true;
+  // Capture d'un signalement « photo » : publiée avec l'alerte, sauf si
+  // l'administrateur la retire (chiffre mal flouté, visage…).
+  if (action === 'valider') value.withImage = body.sans_image !== true;
   if (action === 'role') {
     if (typeof body.admin !== 'boolean') return { ok: false, error: 'ROLE' };
     value.admin = body.admin;

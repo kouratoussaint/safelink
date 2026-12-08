@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/admin/admin_models.dart';
@@ -14,6 +16,15 @@ Future<AccountSession> _session(Ref ref) async {
   if (session == null || !session.isAdmin) throw const CommunityException(401);
   return session;
 }
+
+/// Capture d'un signalement « photo » (dossier privé, administrateurs).
+// Le type de famille n'est pas exporté par Riverpod.
+// ignore: specify_nonobvious_property_types
+final adminReportImageProvider = FutureProvider.autoDispose
+    .family<Uint8List?, String>((ref, path) async {
+      final session = await _session(ref);
+      return await ref.watch(communityApiProvider).reportImage(session, path);
+    }, retry: (_, _) => null);
 
 /// Valeur simple modifiable (période, filtres).
 class ValueController<T> extends Notifier<T> {

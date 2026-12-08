@@ -61,6 +61,30 @@ async function notify(alert: Record<string, unknown>): Promise<boolean> {
   }
 }
 
+// Captures des signalements « photo » (étape 1b, choix A2 du porteur).
+async function copyImage(path: string): Promise<string | null> {
+  const r = await fetch(`${url}/storage/v1/object/copy`, {
+    method: 'POST',
+    headers: service,
+    body: JSON.stringify({
+      bucketId: 'signalements',
+      sourceKey: path,
+      destinationBucket: 'alertes',
+      destinationKey: path,
+    }),
+  });
+  return r.ok ? path : null;
+}
+
+async function deleteImages(bucket: string, paths: string[]) {
+  if (paths.length === 0) return;
+  await fetch(`${url}/storage/v1/object/${bucket}`, {
+    method: 'DELETE',
+    headers: service,
+    body: JSON.stringify({ prefixes: paths }),
+  });
+}
+
 function inList(ids: string[]) {
   return `in.(${ids.join(',')})`;
 }
@@ -96,6 +120,11 @@ Deno.serve(async (request) => {
       });
       if (!r.ok) return json(503, { error: 'DATABASE' });
       const rows = await r.json();
+      // Capture d'un signalement refusé : effacée, rien ne la publiera.
+      await deleteImages(
+        'signalements',
+        rows.map((row: { image_path?: string }) => row.image_path).filter(Boolean),
+      );
       result = { status: 'rejected', count: rows.length };
       detail = { count: rows.length, note: action.note ?? undefined };
       break;
@@ -128,11 +157,17 @@ Deno.serve(async (request) => {
         `reports?kind=eq.${encodeURIComponent(report.kind)}&element=eq.${encodeURIComponent(report.element)}&select=id`,
       );
       alert.reports_count = same.ok ? (await same.json()).length : 1;
+      if (report.image_path && action.withImage) {
+        alert.image_path = await copyImage(report.image_path);
+      }
       const created = await rest('alerts', {
         method: 'POST',
         body: JSON.stringify({ ...alert, published_by: admin.id }),
       });
-      if (!created.ok) return json(400, { error: 'ALERT' });
+      if (!created.ok) {
+        if (alert.image_path) await deleteImages('alertes', [alert.image_path]);
+        return json(400, { error: 'ALERT' });
+      }
       const [saved] = await created.json();
       // Les autres signalements du même élément sont validés avec lui.
       await rest(
@@ -148,7 +183,7 @@ Deno.serve(async (request) => {
       });
       const notified = action.notify ? await notify(saved) : false;
       result = { status: 'validated', alert: saved.id, notified };
-      detail = { alert: saved.id, notified };
+      detail = { alert: saved.id, notified, image: alert.image_path ? true : undefined };
       break;
     }
     case 'creer': {
