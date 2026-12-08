@@ -13,6 +13,15 @@ Future<void> openAccount(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Revient aux Paramètres et vérifie qu'un compte est connecté :
+/// « Se déconnecter » en bas de la liste.
+Future<void> expectSignedIn(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Retour'));
+  await tester.pumpAndSettle();
+  await flow.scrollTo(tester, find.text('Se déconnecter'));
+  expect(find.text('Se déconnecter'), findsOneWidget);
+}
+
 Future<void> tapButton(WidgetTester tester, String label) async {
   final button = find.widgetWithText(FilledButton, label);
   await tester.ensureVisible(button);
@@ -51,6 +60,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Awa');
     await tester.enterText(find.byType(TextField).at(1), 'awa@exemple.bf');
     await tester.enterText(find.byType(TextField).at(2), 'motdepasse8');
+    await tester.enterText(find.byType(TextField).at(3), 'motdepasse8');
     await tapButton(tester, 'Créer mon compte');
 
     expect(find.text('Saisissez le code reçu'), findsOneWidget);
@@ -90,8 +100,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), 'a@b.bf');
     await tester.enterText(find.byType(TextField).at(2), 'motdepasse8');
+    await tester.enterText(find.byType(TextField).at(3), 'motdepasse8');
     await tapButton(tester, 'Créer mon compte');
-    expect(find.text('Se déconnecter'), findsOneWidget);
+    await expectSignedIn(tester);
     // Sans nom, pas de champ « data ».
     expect(server.bodies('/auth/v1/signup').single.containsKey('data'), false);
   });
@@ -106,6 +117,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), 'a@b.bf');
     await tester.enterText(find.byType(TextField).at(2), 'motdepasse8');
+    await tester.enterText(find.byType(TextField).at(3), 'motdepasse8');
     await tapButton(tester, 'Créer mon compte');
     expect(
       find.text('Un compte existe déjà avec cette adresse. Connectez-vous.'),
@@ -148,10 +160,11 @@ void main() {
     expect(server.bodies('/auth/v1/recover').single, {'email': 'a@b.bf'});
     await tester.enterText(find.byType(TextField).at(0), '654321');
     await tester.enterText(find.byType(TextField).at(1), 'nouveau-mdp');
+    await tester.enterText(find.byType(TextField).at(2), 'nouveau-mdp');
     await tapButton(tester, 'Enregistrer le mot de passe');
     expect(server.bodies('/auth/v1/verify').single['type'], 'recovery');
     expect(server.bodies('/auth/v1/user').single, {'password': 'nouveau-mdp'});
-    expect(find.text('Se déconnecter'), findsOneWidget);
+    await expectSignedIn(tester);
   });
 
   testWidgets('Google : jeton échangé contre une session', (tester) async {
@@ -236,6 +249,9 @@ void main() {
       sessionVault: vault,
     );
     await signInAccount(tester, email: 'a@b.bf');
+    // En bas des Paramètres, seulement avec un compte connecté.
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
     await flow.scrollTo(tester, find.text('Supprimer mon compte'));
     await tester.tap(find.text('Supprimer mon compte'));
     await tester.pumpAndSettle();
@@ -247,8 +263,49 @@ void main() {
     });
     expect(find.text('Compte supprimé.'), findsOneWidget);
     expect(vault.value, isNull);
-    expect(find.text('Créer un compte'), findsOneWidget);
+    expect(find.text('Supprimer mon compte'), findsNothing);
+    expect(find.text('Se déconnecter'), findsNothing);
+    await flow.scrollTo(tester, find.text('Se connecter ou créer un compte'));
   });
+
+  testWidgets('création de compte : mot de passe à saisir deux fois', (
+    tester,
+  ) async {
+    final server = FakeCommunityTransport();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openAccount(tester);
+    await tester.tap(find.text('Créer un compte'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(1), 'a@b.bf');
+    await tester.enterText(find.byType(TextField).at(2), 'motdepasse8');
+    await tester.enterText(find.byType(TextField).at(3), 'motdepasse9');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Les mots de passe ne sont pas identiques.'),
+      findsOneWidget,
+    );
+    final button = find.widgetWithText(FilledButton, 'Créer mon compte');
+    await tester.ensureVisible(button);
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).at(3), 'motdepasse8');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+    expect(server.requests, isEmpty);
+  });
+
+  testWidgets(
+    'Paramètres sans compte : ni « Supprimer » ni « Se déconnecter »',
+    (tester) async {
+      await pumpSafeLinkApp(
+        tester,
+        communityTransport: FakeCommunityTransport(),
+      );
+      await openSettings(tester);
+      await flow.scrollTo(tester, find.text('Partager SafeLink'));
+      expect(find.text('Supprimer mon compte'), findsNothing);
+      expect(find.text('Se déconnecter'), findsNothing);
+    },
+  );
 
   testWidgets('signalement avec un compte : envoyé avec son jeton', (
     tester,

@@ -293,6 +293,20 @@ Future<void> openSettings(WidgetTester tester, [String? section]) async {
   await tapDestination(tester, 'Paramètres');
   if (section == null) return;
   final row = find.text(section);
+  // Liste construite au fil du défilement : sur un petit écran, la rubrique
+  // n'existe qu'une fois atteinte.
+  if (row.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView).last,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
   await tester.ensureVisible(row);
   await tester.pumpAndSettle();
   await tester.tap(row);

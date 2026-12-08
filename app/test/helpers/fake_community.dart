@@ -37,6 +37,11 @@ Map<String, Object?> alertJson({
   String kind = 'link',
   String? notifiedAt,
   String? retractedAt,
+  String? excerpt,
+  List<String> signals = const [],
+  int reportsCount = 1,
+  int confirmations = 0,
+  String publishedAt = '2026-12-08T10:00:00Z',
 }) => {
   'id': id,
   'kind': kind,
@@ -44,9 +49,13 @@ Map<String, Object?> alertJson({
   'title': title,
   'body': 'Un faux site promet un bonus : ne payez rien.',
   'level': 'danger',
-  'published_at': '2026-12-08T10:00:00Z',
+  'published_at': publishedAt,
   'notified_at': notifiedAt,
   'retracted_at': retractedAt,
+  'excerpt': excerpt,
+  'signals': signals,
+  'reports_count': reportsCount,
+  'confirmations': confirmations,
 };
 
 /// Signalement en attente, en JSON.

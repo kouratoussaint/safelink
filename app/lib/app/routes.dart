@@ -20,14 +20,17 @@ abstract final class AppRoutes {
   /// Alertes de la communauté (signalements validés), onglet de la barre.
   static const communityAlerts = '/alertes';
 
+  /// Fiche d'une alerte de la communauté.
+  static String communityAlert(String id) => '$communityAlerts/$id';
+
   /// « Mon compte » (comptes facultatifs), en tête des Paramètres.
   static const accountSegment = 'compte';
   static const account = '/parametres/compte';
 
-  /// Console d'administration, ouverte depuis « Mon compte » d'un compte
+  /// Console d'administration, ouverte depuis les Paramètres d'un compte
   /// administrateur.
   static const adminSegment = 'administration';
-  static const admin = '/parametres/compte/administration';
+  static const admin = '/parametres/administration';
 
   /// Vérification des applis installées (« Mes applis »).
   static const apps = '/accueil/applis';

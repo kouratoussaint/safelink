@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/report_sheet.dart';
@@ -144,11 +145,123 @@ void main() {
     await tapDestination(tester, 'Alertes');
     expect(find.byType(CommunityAlertsScreen), findsOneWidget);
     expect(find.text('Faux bonus Orange'), findsOneWidget);
-    expect(find.text('orange-bonus[.]top/retrait'), findsOneWidget);
-    expect(find.text('Publiée le 08/12/2026'), findsOneWidget);
+    // Le lien comme un lien, neutralisé : site et chemin.
+    expect(find.text('orange-bonus[.]top'), findsOneWidget);
+    expect(find.text('/retrait'), findsOneWidget);
+    expect(find.text('Danger'), findsOneWidget);
+    expect(find.text('Signalé par 1 personne'), findsOneWidget);
     // Lecture publique : la clé publique seulement, pas de compte.
     final (_, _, headers, _) = server.requests.single;
     expect(headers['authorization'], 'Bearer ${headers['apikey']}');
+  });
+
+  testWidgets('alertes compactes : chaque type tel qu’analysé, filtres', (
+    tester,
+  ) async {
+    final server = FakeCommunityTransport({
+      'GET /rest/v1/alerts': (
+        200,
+        [
+          alertJson(reportsCount: 3, confirmations: 4),
+          alertJson(
+            id: '33333333-3333-3333-3333-333333333333',
+            kind: 'message',
+            title: 'Faux proche en détresse',
+            element: 'Maman',
+            excerpt: 'Maman c’est moi, envoie 20 000 F sur ce numéro',
+          ),
+          alertJson(
+            id: '44444444-4444-4444-4444-444444444444',
+            kind: 'phone',
+            title: 'Faux agent Orange Money',
+            element: '+22670123456',
+          ),
+          alertJson(
+            id: '55555555-5555-5555-5555-555555555555',
+            kind: 'app',
+            title: 'Fausse appli de prêt',
+            element: 'Prêt Rapide BF',
+          ),
+        ],
+      ),
+    });
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await tapDestination(tester, 'Alertes');
+    expect(find.text('Signalé par 7 personnes'), findsOneWidget);
+    // Le message comme une bulle de discussion.
+    expect(
+      find.text('Maman c’est moi, envoie 20 000 F sur ce numéro'),
+      findsOneWidget,
+    );
+    // Le numéro en grand, groupé ; l'appli avec ses initiales.
+    expect(find.text('+226 70 12 34 56'), findsOneWidget);
+    expect(find.text('« Prêt Rapide BF »'), findsOneWidget);
+    expect(find.text('PR'), findsOneWidget);
+    // Filtre : seulement les messages.
+    // Les filtres défilent de côté sur un petit écran.
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Messages'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Messages'));
+    await tester.pumpAndSettle();
+    expect(find.text('Faux proche en détresse'), findsOneWidget);
+    expect(find.text('Faux bonus Orange'), findsNothing);
+    expect(find.text('Faux agent Orange Money'), findsNothing);
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Toutes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Toutes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Faux bonus Orange'), findsOneWidget);
+  });
+
+  testWidgets('fiche d’une alerte : explication, « Je l’ai reçu aussi »', (
+    tester,
+  ) async {
+    final server = FakeCommunityTransport({
+      'GET /rest/v1/alerts': (
+        200,
+        [
+          alertJson(
+            kind: 'message',
+            title: 'Faux gain Orange',
+            element: 'gain',
+            excerpt: scam,
+            reportsCount: 2,
+          ),
+        ],
+      ),
+      'POST /functions/v1/confirmer': (200, {'confirmations': 1}),
+    });
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await tapDestination(tester, 'Alertes');
+    await tester.tap(find.text('Faux gain Orange'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDetailScreen), findsOneWidget);
+    expect(find.text('Tel qu’il a été reçu'), findsOneWidget);
+    expect(find.text('Signalé par 2 personnes'), findsOneWidget);
+    // Expliqué avec les mots des résultats de SafeLink.
+    await flow.scrollTo(tester, find.text('Pourquoi c’est une arnaque'));
+    final received = find.text('Je l’ai reçu aussi');
+    await flow.scrollTo(tester, received);
+    await Scrollable.ensureVisible(tester.element(received), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(received);
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/confirmer').single, {
+      'id': '11111111-1111-1111-1111-111111111111',
+      'installation': isA<String>(),
+    });
+    expect(find.text('Vous l’avez reçu aussi'), findsOneWidget);
+    // Le compte, en tête de la fiche, est mis à jour.
+    await tester.scrollUntilVisible(
+      find.text('Signalé par 3 personnes'),
+      -300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Signalé par 3 personnes'), findsOneWidget);
+    // Retour : la liste.
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CommunityAlertsScreen), findsOneWidget);
   });
 
   testWidgets('compte sans rôle administrateur : pas de console', (
@@ -164,7 +277,7 @@ void main() {
     expect(find.text('Console d’administration'), findsNothing);
     // Même par l'adresse directe : refusé.
     GoRouter.of(tester.element(find.byType(Scaffold).last))
-        .go('/parametres/compte/administration');
+        .go('/parametres/administration');
     await tester.pumpAndSettle();
     expect(find.textContaining('n’a pas accès'), findsOneWidget);
     expect(find.text('À examiner'), findsNothing);

@@ -57,3 +57,19 @@ test('rôle : booléen exigé ; journal avec la cible', () => {
     detail: { admin: true },
   });
 });
+
+test('alerte d’un signalement : extrait et indices gardés pour l’affichage', async () => {
+  const { alertFromReport } = await import('../functions/_shared/signalements.js');
+  const alert = alertFromReport({
+    id: 'r',
+    kind: 'message',
+    element: 'Maman c’est moi, envoie •• •• •• 48',
+    excerpt: 'Maman c’est moi',
+    signals: ['MSG_FAKE_RELATIVE', 'MSG_MONEY_ASK'],
+    motive: 'impersonation',
+    level: 'danger',
+  });
+  assert.equal(alert.excerpt, 'Maman c’est moi');
+  assert.deepEqual(alert.signals, ['MSG_FAKE_RELATIVE', 'MSG_MONEY_ASK']);
+  assert.equal(alert.level, 'danger');
+});

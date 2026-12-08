@@ -6,7 +6,7 @@ import 'package:safelink/core/theme/brand_palette.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
-// Image « Faire connaître SafeLink » (08/12/2026, style B « clair » validé
+// Image « Partager SafeLink » (08/12/2026, style B « clair » validé
 // par le porteur) : envoyée avec le message d'invitation, en carré pour une
 // discussion WhatsApp ou en vertical pour un Statut. Toujours en clair,
 // quel que soit le thème de l'appli : c'est l'image de SafeLink.
