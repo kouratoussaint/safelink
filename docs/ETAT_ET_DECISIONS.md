@@ -15,6 +15,9 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Connexion Google renseignée (PR n° 160, 08/12/2026)
+- Identifiant du client Web Google donné par le porteur (public) : valeur par défaut de `SAFELINK_GOOGLE_CLIENT_ID`. Le porteur crée les clients Android (SHA-1 `safelink-dev` BF:A0:F8:…:30:D3 et clé Google Play) et active Google dans Supabase avec l'identifiant et le secret du client Web.
+
 ## Console d'administration (PR n° 159, ADR 0033, 08/12/2026)
 - Cinq onglets : tableau de bord (7/30/90 jours, indicateurs, graphiques, répartitions, plus signalés), signalements (filtres, recherche, doublons, note, valider, refuser en lot, rouvrir), alertes (nouvelle écrite à la main, modifier, renvoyer, retirer, republier), comptes (admin, bloquer, supprimer ; jamais soi-même), journal.
 - Serveur déployé le 08/12/2026 : migration `console`, fonction `admin` ; essais réels : sans compte, `admin` répond 403 et `admin_stats` 401 ; `admin_stats` vérifiée en SQL avec un rôle admin simulé.

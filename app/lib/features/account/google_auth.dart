@@ -7,12 +7,12 @@ import 'package:google_sign_in/google_sign_in.dart';
 // le téléphone demande à Google un jeton d'identité pour SafeLink, puis
 // Supabase l'échange contre une session. Identifiant du client « Web » du
 // projet Google, public (il figure dans chaque APK) ; vide : bouton caché.
-// ignore_for_file: avoid_redundant_argument_values
 const googleServerClientId = String.fromEnvironment(
   'SAFELINK_GOOGLE_CLIENT_ID',
   defaultValue: _defaultClientId,
 );
-const _defaultClientId = '';
+const _defaultClientId =
+    '259529535055-32fcauk9vu1uov7l0cisooqa0n7qfgd5.apps.googleusercontent.com';
 
 /// Connexion Google ; remplacée dans les tests.
 abstract interface class GoogleAuth {
