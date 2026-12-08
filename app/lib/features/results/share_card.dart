@@ -435,9 +435,10 @@ class VerdictShareCard extends StatelessWidget {
 
 /// Partage vers une autre appli ; remplacé dans les tests.
 abstract interface class OutgoingSharePlatform {
-  /// Ouvre le menu de partage d'Android avec l'image [png] ; `false` si le
-  /// menu n'a pas pu s'ouvrir.
-  Future<bool> shareImage(Uint8List png, String title);
+  /// Ouvre le menu de partage d'Android avec l'image [png], et le message
+  /// [text] s'il est donné (légende de l'image dans WhatsApp) ; `false` si
+  /// le menu n'a pas pu s'ouvrir.
+  Future<bool> shareImage(Uint8List png, String title, {String? text});
 
   /// Ouvre le menu de partage avec le texte [text] (invitation à installer
   /// SafeLink) ; `false` si le menu n'a pas pu s'ouvrir.
@@ -467,11 +468,12 @@ final class PlatformOutgoingShare implements OutgoingSharePlatform {
   final MethodChannel _channel;
 
   @override
-  Future<bool> shareImage(Uint8List png, String title) async {
+  Future<bool> shareImage(Uint8List png, String title, {String? text}) async {
     try {
       return await _channel.invokeMethod<bool>('shareImage', {
             'png': png,
             'title': title,
+            'text': ?text,
           }) ??
           false;
     } on PlatformException {

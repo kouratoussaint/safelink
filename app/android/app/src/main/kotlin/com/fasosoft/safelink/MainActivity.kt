@@ -171,11 +171,12 @@ class MainActivity : FlutterActivity() {
                 "shareImage" -> {
                     val png = call.argument<ByteArray>("png")
                     val title = call.argument<String>("title") ?: ""
+                    val text = call.argument<String>("text")
                     if (png == null || png.isEmpty()) {
                         result.success(false)
                     } else {
                         try {
-                            OutgoingShare.shareImage(this, png, title)
+                            OutgoingShare.shareImage(this, png, title, text)
                             result.success(true)
                         } catch (e: RuntimeException) {
                             result.success(false)

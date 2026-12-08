@@ -138,7 +138,11 @@ final class SafeLinkChannels {
       guard let data = args["png"] as? FlutterStandardTypedData,
         let file = writeShared(data.data, name: "SafeLink.png")
       else { return result(false) }
-      result(showSharing([file]))
+      if let text = args["text"] as? String, !text.isEmpty {
+        result(showSharing([file, text]))
+      } else {
+        result(showSharing([file]))
+      }
     case "shareText":
       guard let text = args["text"] as? String, !text.isEmpty else { return result(false) }
       result(showSharing([text]))

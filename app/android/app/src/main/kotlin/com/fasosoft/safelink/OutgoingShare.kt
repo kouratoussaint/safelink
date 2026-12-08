@@ -25,7 +25,7 @@ internal object OutgoingShare {
     private const val DIRECTORY = "partage"
     private const val FILE = "safelink-resultat.png"
 
-    fun shareImage(activity: Activity, png: ByteArray, title: String) {
+    fun shareImage(activity: Activity, png: ByteArray, title: String, text: String? = null) {
         val folder = File(activity.cacheDir, DIRECTORY).apply { mkdirs() }
         folder.listFiles()?.forEach { it.delete() }
         val file = File(folder, FILE).apply { writeBytes(png) }
@@ -34,6 +34,8 @@ internal object OutgoingShare {
             .setType("image/png")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Message joint : WhatsApp l'envoie comme légende de l'image.
+        if (!text.isNullOrBlank()) send.putExtra(Intent.EXTRA_TEXT, text)
         send.clipData = ClipData.newRawUri("", uri)
         val chooser = Intent.createChooser(send, title)
             .putExtra(

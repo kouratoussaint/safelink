@@ -244,6 +244,18 @@ montrés qu'à qui le demande.
   boutons « Coller » et « Vérifier » (les vignettes « Lien » et « Message »
   ont été remplacées par ce champ unique le 02/12/2026).
 
+## « Faire connaître SafeLink » en image (08/12/2026)
+
+Demande du porteur : un visuel au format WhatsApp avec un message, et non
+plus du texte seul. Trois propositions rendues avec la charte (nuit carré,
+clair carré, nuit Statut) ; choix du porteur : **style clair**, **carré et
+Statut au choix**, message validé tel quel (avec 👋 et 👉). Feuille
+« Faire connaître SafeLink » : choix Discussion / Statut, aperçu exact,
+message affiché, « Envoyer » ouvre le partage du système avec l'image et le
+message en légende (`EXTRA_TEXT`, lu par WhatsApp). L'image reste claire
+quel que soit le thème de l'appli. Rien de promis : « Un deuxième avis
+avant d'agir ».
+
 ## Accueil et documents (08/12/2026)
 
 Demande du porteur : « Vérifier sans ouvrir » n'est pas une fonction mais

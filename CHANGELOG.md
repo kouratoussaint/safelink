@@ -6,6 +6,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — « Faire connaître SafeLink » en image
+
+- L'invitation part maintenant en image (style clair validé par le porteur),
+  au choix carrée pour une discussion (1080 × 1080) ou verticale pour un
+  Statut WhatsApp (1080 × 1920), avec un court message et le lien du Play
+  Store en légende. Aperçu exact avant l'envoi.
+
 ### Ajouté — Vérifier un document
 
 - Nouvelle tuile « Vérifier un document » et partage vers SafeLink : PDF,
