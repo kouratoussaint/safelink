@@ -315,3 +315,83 @@ final class AdminLogEntry {
   final String? targetId;
   final Map<String, Object?> detail;
 }
+
+/// Retour « Ce résultat est faux ? » reçu dans la console (étape 4b).
+final class AdminFeedback {
+  const new({
+    required this.id,
+    required this.createdAt,
+    required this.kind,
+    required this.level,
+    required this.direction,
+    this.sites = const [],
+    this.codes = const [],
+    this.rules = const [],
+    this.comment,
+    this.appVersion,
+    this.handled = false,
+    this.adminNote,
+    this.withAccount = false,
+  });
+
+  factory fromJson(Map<String, Object?> json) => AdminFeedback(
+    id: json['id'] as String? ?? '',
+    createdAt: _date(json['created_at']) ?? DateTime(2026),
+    kind: json['kind'] as String? ?? 'lien',
+    level: json['level'] as String? ?? '',
+    direction: json['direction'] as String? ?? 'autre',
+    sites: [...?(json['sites'] as List?)?.whereType<String>()],
+    codes: [...?(json['codes'] as List?)?.whereType<String>()],
+    rules: [...?(json['rules'] as List?)?.whereType<String>()],
+    comment: json['comment'] as String?,
+    appVersion: json['app_version'] as String?,
+    handled: json['status'] == 'traite',
+    adminNote: json['admin_note'] as String?,
+    withAccount: json['user_id'] != null,
+  );
+
+  final String id;
+  final DateTime createdAt;
+
+  /// « lien », « message » ou « apk ».
+  final String kind;
+
+  /// Verdict de SafeLink (nom du niveau de risque).
+  final String level;
+
+  /// « faux_positif », « faux_negatif » ou « autre ».
+  final String direction;
+  final List<String> sites;
+  final List<String> codes;
+  final List<String> rules;
+  final String? comment;
+  final String? appVersion;
+  final bool handled;
+  final String? adminNote;
+  final bool withAccount;
+}
+
+/// Photo de profil à modérer (étape 4b).
+final class AdminAvatar {
+  const new({
+    required this.userId,
+    required this.path,
+    required this.updatedAt,
+    this.email,
+    this.name,
+  });
+
+  factory fromJson(Map<String, Object?> json) => AdminAvatar(
+    userId: json['user_id'] as String? ?? '',
+    path: json['avatar_path'] as String? ?? '',
+    updatedAt: _date(json['updated_at']) ?? DateTime(2026),
+    email: json['email'] as String?,
+    name: json['name'] as String?,
+  );
+
+  final String userId;
+  final String path;
+  final DateTime updatedAt;
+  final String? email;
+  final String? name;
+}

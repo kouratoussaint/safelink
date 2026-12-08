@@ -359,6 +359,35 @@ Deno.serve(async (request) => {
       detail = { key: action.key, value: action.setting };
       break;
     }
+    case 'retour_traiter':
+    case 'retour_rouvrir': {
+      const handled = action.action === 'retour_traiter';
+      const r = await rest(`feedback?id=${inList(ids)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: handled ? 'traite' : 'nouveau',
+          handled_at: handled ? now : null,
+          handled_by: handled ? admin.id : null,
+          ...(handled && action.note ? { admin_note: action.note } : {}),
+        }),
+      });
+      if (!r.ok) return json(503, { error: 'DATABASE' });
+      result = { status: handled ? 'traite' : 'nouveau' };
+      break;
+    }
+    case 'photo_retirer': {
+      // Photo de profil jugée inadaptée : effacée du dossier et du profil.
+      const found = await rest(`profiles?user_id=eq.${ids[0]}&select=avatar_path`);
+      const [profile] = found.ok ? await found.json() : [];
+      if (!profile?.avatar_path) return json(404, { error: 'PHOTO' });
+      await deleteImages('avatars', [profile.avatar_path]);
+      const r = await rest(`profiles?user_id=eq.${ids[0]}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ avatar_path: null, updated_at: now }),
+      });
+      if (!r.ok) return json(503, { error: 'DATABASE' });
+      break;
+    }
     case 'bloquer':
     case 'debloquer': {
       if (ids[0] === admin.id) return json(400, { error: 'SELF' });

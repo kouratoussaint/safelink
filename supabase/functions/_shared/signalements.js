@@ -164,6 +164,60 @@ export function normalizeLink(text) {
   return `${url.protocol}//${url.hostname.toLowerCase()}${url.port ? `:${url.port}` : ''}${path}`.slice(0, 500);
 }
 
+/** Retours « Ce résultat est faux ? » (étape 4b), par installation et par
+ * jour, au plus. */
+export const FEEDBACK_DAILY_LIMIT = 10;
+
+const SITE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)+$/i;
+
+/**
+ * Vérifie un retour « Ce résultat est faux ? ». Comme l'ancien e-mail, il
+ * ne porte que le type, le verdict, les noms de sites, les codes des
+ * indices et les versions — jamais un lien entier, un message ou un
+ * numéro ; le commentaire facultatif est masqué.
+ */
+export function validateFeedback(body) {
+  if (body == null || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'BODY' };
+  }
+  const { kind, level, direction } = body;
+  if (!['lien', 'message', 'apk'].includes(kind)) return { ok: false, error: 'KIND' };
+  if (typeof level !== 'string' || !/^[a-zA-Z]{2,20}$/.test(level)) return { ok: false, error: 'LEVEL' };
+  if (!['faux_positif', 'faux_negatif', 'autre'].includes(direction)) {
+    return { ok: false, error: 'DIRECTION' };
+  }
+  const list = (value, max, test) =>
+    value == null ? [] : Array.isArray(value) && value.length <= max && value.every((v) => typeof v === 'string' && test(v))
+      ? [...new Set(value)]
+      : null;
+  const sites = list(body.sites, 10, (v) => v.length <= 100 && SITE.test(v));
+  if (!sites) return { ok: false, error: 'SITES' };
+  const codes = list(body.codes, 40, (v) => CODE.test(v));
+  if (!codes) return { ok: false, error: 'SIGNALS' };
+  const rules = list(body.rules, 5, (v) => v.length <= 40 && /^[\w.+-]+$/.test(v));
+  if (!rules) return { ok: false, error: 'RULES' };
+  const comment = cleanText(body.comment, 500);
+  if (comment === undefined) return { ok: false, error: 'COMMENT' };
+  const installation = body.installation;
+  if (typeof installation !== 'string' || !/^[0-9a-f]{32,64}$/.test(installation)) {
+    return { ok: false, error: 'INSTALLATION' };
+  }
+  return {
+    ok: true,
+    value: {
+      kind,
+      level,
+      direction,
+      sites: [...new Set(sites.map((v) => v.toLowerCase()))],
+      codes,
+      rules,
+      comment: comment == null ? null : maskEmails(maskDigits(comment)),
+      app_version: cleanText(body.app_version, 40) ?? null,
+      installation,
+    },
+  };
+}
+
 /** Empreinte salée d'une installation (SHA-256 en hexadécimal). */
 export async function clientHash(installation, salt) {
   const data = new TextEncoder().encode(`${salt}:${installation}`);
@@ -385,6 +439,10 @@ export const ADMIN_ACTIONS = {
   annonce_enregistrer: 'content',
   annonce_retirer: 'content',
   reglage: 'settings',
+  // Étape 4b : retours « résultat faux », photos de profil.
+  retour_traiter: 'feedback',
+  retour_rouvrir: 'feedback',
+  photo_retirer: 'photo',
 };
 
 /** Actions sans identifiant (création, réglage) ou avec un identifiant
@@ -500,7 +558,7 @@ export const ROLES = ['admin', 'moderateur'];
 export function allowedFor(role, action) {
   if (role === 'admin') return Object.hasOwn(ADMIN_ACTIONS, action);
   if (role === 'moderateur') {
-    return ['report', 'alert', 'content'].includes(ADMIN_ACTIONS[action]);
+    return ['report', 'alert', 'content', 'feedback', 'photo'].includes(ADMIN_ACTIONS[action]);
   }
   return false;
 }
@@ -582,6 +640,11 @@ export function parseAdminAction(body, now = Date.now()) {
     value.key = body.key;
     value.setting = setting;
   }
+  if (action === 'retour_traiter') {
+    const note = cleanText(body.note, 500);
+    if (note === undefined) return { ok: false, error: 'NOTE' };
+    value.note = note;
+  }
   if (action === 'refuser' || action === 'note') {
     const note = cleanText(body.note, 500);
     if (note === undefined) return { ok: false, error: 'NOTE' };
@@ -624,7 +687,11 @@ export function logEntry(admin, parsed, detail = {}) {
     admin_id: admin.id,
     admin_email: admin.email,
     action: parsed.action,
-    target_type: ['content', 'settings'].includes(parsed.target) ? null : parsed.target,
+    target_type: ['report', 'alert', 'user', 'feedback'].includes(parsed.target)
+      ? parsed.target
+      : parsed.target === 'photo'
+        ? 'user'
+        : null,
     target_id: parsed.ids?.join(',') ?? detail.id ?? null,
     detail,
   };

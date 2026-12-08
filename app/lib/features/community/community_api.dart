@@ -708,6 +708,69 @@ final class CommunityApi {
     };
   }
 
+  /// Envoie un retour « Ce résultat est faux ? » (étape 4b) : [body] ne
+  /// porte que le type, le verdict, les noms de sites, les codes des indices
+  /// et un commentaire facultatif.
+  Future<ReportSendResult> feedback(
+    Map<String, Object?> body, {
+    required String installation,
+    AccountSession? session,
+  }) async {
+    final (status, _) = await transport.send(
+      'POST',
+      _uri('/functions/v1/retour'),
+      headers: _headers(session?.accessToken),
+      body: {...body, 'installation': installation},
+    );
+    return switch (status) {
+      201 || 200 => ReportSendResult.sent,
+      429 => ReportSendResult.limit,
+      _ => ReportSendResult.failed,
+    };
+  }
+
+  /// Retours « résultat faux » pour l'équipe : à traiter ([handled] faux)
+  /// ou traités.
+  Future<List<AdminFeedback>> adminFeedback(
+    AccountSession session, {
+    bool handled = false,
+    int limit = 100,
+  }) async {
+    final (code, body) = await transport.send(
+      'GET',
+      _uri('/rest/v1/feedback', {
+        'select': '*',
+        'status': 'eq.${handled ? 'traite' : 'nouveau'}',
+        'order': 'created_at.desc',
+        'limit': '$limit',
+      }),
+      headers: _headers(session.accessToken),
+    );
+    if (code != 200 || body is! List) throw CommunityException(code);
+    return [
+      for (final row in body)
+        if (row is Map<String, Object?>) AdminFeedback.fromJson(row),
+    ];
+  }
+
+  /// Photos de profil à modérer, les plus récentes d'abord.
+  Future<List<AdminAvatar>> adminAvatars(
+    AccountSession session, {
+    int limit = 60,
+  }) async {
+    final (code, body) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/admin_avatars'),
+      headers: _headers(session.accessToken),
+      body: {'max_rows': limit},
+    );
+    if (code != 200 || body is! List) throw CommunityException(code);
+    return [
+      for (final row in body)
+        if (row is Map<String, Object?>) AdminAvatar.fromJson(row),
+    ];
+  }
+
   /// Capture publiée avec une alerte ; `null` si elle ne se charge pas.
   Future<Uint8List?> alertImage(String path) async {
     final (status, bytes) = await transport.download(
