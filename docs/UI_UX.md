@@ -260,6 +260,24 @@ montrés qu'à qui le demande.
   retrait, suppression d'un compte, nouvelle notification) demandent une
   confirmation.
 
+## Alertes « photo » (08/12/2026, ADR 0034)
+
+- Feuille « Signaler » après une capture vérifiée : « La capture d'écran
+  (numéros floutés) » en premier, avec la phrase « Les autres verront
+  l'arnaque telle que vous l'avez reçue ». Choisie, l'image floutée est
+  montrée (240 dp de haut, entière) avec le conseil de choisir un autre
+  élément si un détail privé reste visible.
+- Voile : flou large puis gris clair presque opaque, coins arrondis, un
+  quart de hauteur de marge autour des chiffres.
+- Alertes : vignette du haut de la capture (160 dp dans la liste, 420 dp
+  dans la fiche), pictogramme « agrandir » en bas à droite ; toucher
+  ouvre la capture en plein écran, à agrandir avec les doigts. TalkBack
+  lit « Capture de l'arnaque, numéros floutés ». Capture publiée sans
+  image : le texte lu en bulle, comme un message.
+- Console : capture sous l'élément du signalement ; « Publier aussi la
+  capture » dans la fenêtre de validation, avec ce qui justifie de la
+  décocher.
+
 ## Alertes compactes et leur fiche ; Paramètres réordonnés (08/12/2026)
 
 Demandes du porteur : alertes « présentées tel que ça a été analysé »,

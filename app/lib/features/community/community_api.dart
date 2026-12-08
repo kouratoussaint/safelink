@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,7 +54,10 @@ enum ReportKind {
   document('document'),
 
   /// Appli.
-  app('app');
+  app('app'),
+
+  /// Capture d'écran, chiffres floutés (étape 1b).
+  photo('photo');
 
   new(this.code);
 
@@ -107,6 +111,7 @@ final class ReportDraft {
     this.excerpt,
     this.signals = const [],
     this.comment,
+    this.image,
   });
 
   final ReportKind kind;
@@ -128,6 +133,9 @@ final class ReportDraft {
   /// Commentaire facultatif.
   final String? comment;
 
+  /// Capture floutée (PNG), pour un signalement « photo ».
+  final Uint8List? image;
+
   /// Copie avec un autre motif ou commentaire.
   ReportDraft copyWith({ReportMotive? motive, String? comment}) => ReportDraft(
     kind: kind,
@@ -137,6 +145,19 @@ final class ReportDraft {
     excerpt: excerpt,
     signals: signals,
     comment: comment ?? this.comment,
+    image: image,
+  );
+
+  /// Copie avec la capture floutée [bytes].
+  ReportDraft withImage(Uint8List bytes) => ReportDraft(
+    kind: kind,
+    element: element,
+    level: level,
+    motive: motive,
+    excerpt: excerpt,
+    signals: signals,
+    comment: comment,
+    image: bytes,
   );
 
   /// Corps envoyé à la fonction `signaler`.
@@ -153,6 +174,7 @@ final class ReportDraft {
     if (comment case final c? when c.trim().isNotEmpty) 'comment': c.trim(),
     'installation': installation,
     'app_version': appVersion,
+    if (image case final bytes?) 'image': base64Encode(bytes),
   };
 }
 
@@ -188,6 +210,7 @@ final class CommunityAlert {
     this.signals = const [],
     this.reportsCount = 1,
     this.confirmations = 0,
+    this.imagePath,
   });
 
   /// Lit une ligne de la table `alerts`.
@@ -210,6 +233,7 @@ final class CommunityAlert {
     ],
     reportsCount: (json['reports_count'] as num?)?.toInt() ?? 1,
     confirmations: (json['confirmations'] as num?)?.toInt() ?? 0,
+    imagePath: json['image_path'] as String?,
   );
 
   final String id;
@@ -240,8 +264,23 @@ final class CommunityAlert {
   /// « Je l'ai reçu aussi ».
   final int confirmations;
 
+  /// Capture publiée avec l'alerte (dossier public `alertes`).
+  final String? imagePath;
+
   /// Personnes qui ont signalé ou reçu l'élément.
   int get people => reportsCount + confirmations;
+
+  /// L'extrait de l'alerte présenté comme un message (fiche d'une capture).
+  CommunityAlert asMessage() => CommunityAlert(
+    id: id,
+    kind: ReportKind.message,
+    element: excerpt ?? element,
+    title: title,
+    body: body,
+    level: level,
+    publishedAt: publishedAt,
+    excerpt: excerpt ?? element,
+  );
 
   /// Même alerte, avec [confirmations] mis à jour.
   CommunityAlert withConfirmations(int confirmations) => CommunityAlert(
@@ -260,6 +299,7 @@ final class CommunityAlert {
     signals: signals,
     reportsCount: reportsCount,
     confirmations: confirmations,
+    imagePath: imagePath,
   );
 }
 
@@ -283,6 +323,7 @@ final class PendingReport {
     this.withAccount = false,
     this.duplicates = 1,
     this.reviewedAt,
+    this.imagePath,
   });
 
   /// Lit une ligne de la table `reports` (ou de `admin_reports`).
@@ -305,6 +346,7 @@ final class PendingReport {
     withAccount: json['with_account'] == true,
     duplicates: (json['duplicates'] as num?)?.toInt() ?? 1,
     reviewedAt: _date(json['reviewed_at']),
+    imagePath: json['image_path'] as String?,
   );
 
   final String id;
@@ -330,6 +372,9 @@ final class PendingReport {
   final int duplicates;
   final DateTime? reviewedAt;
   final String? appVersion;
+
+  /// Capture d'un signalement « photo », dans le dossier privé.
+  final String? imagePath;
 }
 
 /// Session d'un compte (administrateur pour l'instant).
@@ -504,6 +549,14 @@ abstract interface class CommunityTransport {
     Map<String, String> headers = const {},
     Object? body,
   });
+
+  /// Télécharge [uri] (une capture) : statut et octets, `null` en cas
+  /// d'échec ou au-delà de [maxBytes].
+  Future<(int, Uint8List?)> download(
+    Uri uri, {
+    Map<String, String> headers = const {},
+    int maxBytes = 3 * 1024 * 1024,
+  });
 }
 
 /// Transport réel : une connexion par requête, sans cookie.
@@ -546,6 +599,37 @@ final class IoCommunityTransport implements CommunityTransport {
       } on FormatException {
         return (response.statusCode, null);
       }
+    } on Object {
+      return (0, null);
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  @override
+  Future<(int, Uint8List?)> download(
+    Uri uri, {
+    Map<String, String> headers = const {},
+    int maxBytes = 3 * 1024 * 1024,
+  }) async {
+    if (uri.scheme != 'https') return (0, null);
+    final client = HttpClient()
+      ..connectionTimeout = timeout
+      ..userAgent = 'SafeLink';
+    try {
+      final request = await client.openUrl('GET', uri).timeout(timeout);
+      request.followRedirects = false;
+      headers.forEach(request.headers.set);
+      final response = await request.close().timeout(timeout);
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in response.timeout(const Duration(seconds: 30))) {
+        bytes.add(chunk);
+        if (bytes.length > maxBytes) return (response.statusCode, null);
+      }
+      return (
+        response.statusCode,
+        response.statusCode == 200 ? bytes.takeBytes() : null,
+      );
     } on Object {
       return (0, null);
     } finally {
@@ -595,6 +679,27 @@ final class CommunityApi {
       429 => ReportSendResult.limit,
       _ => ReportSendResult.failed,
     };
+  }
+
+  /// Capture publiée avec une alerte ; `null` si elle ne se charge pas.
+  Future<Uint8List?> alertImage(String path) async {
+    final (status, bytes) = await transport.download(
+      _uri('/storage/v1/object/public/alertes/${Uri.encodeComponent(path)}'),
+      headers: _headers(),
+    );
+    return status == 200 ? bytes : null;
+  }
+
+  /// Capture d'un signalement « photo », pour l'administrateur.
+  Future<Uint8List?> reportImage(AccountSession session, String path) async {
+    final (status, bytes) = await transport.download(
+      _uri(
+        '/storage/v1/object/authenticated/signalements/'
+        '${Uri.encodeComponent(path)}',
+      ),
+      headers: _headers(session.accessToken),
+    );
+    return status == 200 ? bytes : null;
   }
 
   /// « Je l'ai reçu aussi » : rend le nombre de confirmations de l'alerte.

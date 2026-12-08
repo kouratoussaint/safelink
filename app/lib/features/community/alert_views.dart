@@ -1,7 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/photo_views.dart';
 import 'package:safelink/features/community/report_sheet.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -23,6 +25,7 @@ IconData alertKindIcon(ReportKind kind) => switch (kind) {
   ReportKind.message => SafeIcons.sms,
   ReportKind.document => SafeIcons.description,
   ReportKind.app => SafeIcons.android,
+  ReportKind.photo => SafeIcons.photoLibrary,
 };
 
 /// Nom d'un type d'élément.
@@ -32,6 +35,7 @@ String alertKindLabel(ReportKind kind, AppLocalizations l10n) => switch (kind) {
   ReportKind.message => l10n.alertKindMessage,
   ReportKind.document => l10n.alertKindDocument,
   ReportKind.app => l10n.alertKindApp,
+  ReportKind.photo => l10n.alertKindPhoto,
 };
 
 /// « il y a 2 h », « hier », « il y a 3 j »…
@@ -204,6 +208,13 @@ class AlertElementView extends StatelessWidget {
             ],
           ),
         );
+      case ReportKind.photo:
+        final path = alert.imagePath;
+        if (path == null) {
+          // Publiée sans la capture : le texte lu, comme un message.
+          return AlertElementView(alert: alert.asMessage(), compact: compact);
+        }
+        return _AlertPhoto(path: path, height: compact ? 160 : 420);
       case ReportKind.document:
         return _Box(
           child: Row(
@@ -227,6 +238,20 @@ class AlertElementView extends StatelessWidget {
         );
     }
   }
+}
+
+class _AlertPhoto extends ConsumerWidget {
+  const new({required this.path, required this.height});
+
+  final String path;
+  final double height;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PhotoThumbnail(
+    image: ref.watch(alertImageProvider(path)),
+    label: AppLocalizations.of(context).alertPhotoLabel,
+    height: height,
+  );
 }
 
 class _Box extends StatelessWidget {

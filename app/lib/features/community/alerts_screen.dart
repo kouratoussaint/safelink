@@ -165,6 +165,7 @@ class _Filters extends StatelessWidget {
       ReportKind.app => l10n.alertsFilterApps,
       ReportKind.phone => l10n.alertsFilterPhones,
       ReportKind.document => l10n.alertsFilterDocuments,
+      ReportKind.photo => l10n.alertsFilterPhotos,
     };
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,

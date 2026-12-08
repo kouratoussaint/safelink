@@ -39,3 +39,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0031](0031-signalements-communaute.md) | Signalements et alertes de la communauté (Supabase, Firebase) | Accepté |
 | [0032](0032-comptes.md) | Comptes SafeLink facultatifs (e-mail, Google) | Accepté |
 | [0033](0033-console-administration.md) | Console d'administration (statistiques, signalements, alertes, comptes, journal) | Accepté |
+| [0034](0034-alertes-photo.md) | Alertes « photo » : captures floutées sur le téléphone, revues avant publication | Accepté |

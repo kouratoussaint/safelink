@@ -11,6 +11,7 @@ import 'package:safelink/features/admin/admin_providers.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/photo_views.dart';
 import 'package:safelink/features/community/report_sheet.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -45,6 +46,7 @@ String _kindLabel(String kind, AppLocalizations l10n) => switch (kind) {
   'phone' => l10n.consoleKindPhone,
   'document' => l10n.consoleKindDocument,
   'app' => l10n.consoleKindApp,
+  'photo' => l10n.consoleKindPhoto,
   _ => l10n.consoleKindMessage,
 };
 
@@ -59,6 +61,7 @@ IconData _kindIcon(String kind) => switch (kind) {
   'phone' => SafeIcons.phone,
   'document' => SafeIcons.description,
   'app' => SafeIcons.android,
+  'photo' => SafeIcons.photoLibrary,
   _ => SafeIcons.sms,
 };
 
@@ -84,6 +87,7 @@ String defaultAlertBody(PendingReport report, AppLocalizations l10n) {
     ReportKind.message => l10n.alertWhatMessage,
     ReportKind.document => l10n.alertWhatDocument,
     ReportKind.app => l10n.alertWhatApp,
+    ReportKind.photo => l10n.alertWhatPhoto,
   };
   return l10n.alertDefaultBody(what);
 }
@@ -957,6 +961,7 @@ class _ReportCard extends ConsumerWidget {
           notify: !recent,
         ),
         warnRecent: recent,
+        withImageChoice: report.imagePath != null,
       ),
     );
     if (result == null || !context.mounted) return;
@@ -970,6 +975,7 @@ class _ReportCard extends ConsumerWidget {
         'body': result.body,
         'level': result.level,
         'notifier': result.notify,
+        if (report.imagePath != null && !result.withImage) 'sans_image': true,
       },
       message: (reply) => switch (reply['notified']) {
         true => l10n.consolePublishedNotified,
@@ -1031,6 +1037,10 @@ class _ReportCard extends ConsumerWidget {
                 _Tag(l10n.consoleWithAccount, colors.textSecondary),
             ],
           ),
+          if (report.imagePath case final path?) ...[
+            const SizedBox(height: 8),
+            ReportPhoto(path: path),
+          ],
           if (report.excerpt case final excerpt?) ...[
             const SizedBox(height: 8),
             Text('« $excerpt »', style: theme.textTheme.bodyMedium),
@@ -1127,6 +1137,23 @@ class _ReportCard extends ConsumerWidget {
   }
 }
 
+/// Capture d'un signalement « photo », lue dans le dossier privé ;
+/// toucher l'agrandit.
+class ReportPhoto extends ConsumerWidget {
+  const new({required this.path, super.key});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return PhotoThumbnail(
+      image: ref.watch(adminReportImageProvider(path)),
+      label: l10n.consolePhotoLabel,
+    );
+  }
+}
+
 class _Tag extends StatelessWidget {
   const new(this.label, this.color);
 
@@ -1160,6 +1187,7 @@ final class _AlertDraft {
     required this.notify,
     this.kind = 'link',
     this.element = '',
+    this.withImage = true,
   });
 
   final String title;
@@ -1168,6 +1196,9 @@ final class _AlertDraft {
   final bool notify;
   final String kind;
   final String element;
+
+  /// Publier la capture d'un signalement « photo ».
+  final bool withImage;
 }
 
 /// Titre, texte, niveau (et, pour une alerte écrite à la main, type et
@@ -1180,6 +1211,7 @@ class _AlertDialog extends StatefulWidget {
     this.withElement = false,
     this.withNotify = true,
     this.warnRecent = false,
+    this.withImageChoice = false,
   });
 
   final String title;
@@ -1188,6 +1220,9 @@ class _AlertDialog extends StatefulWidget {
   final bool withElement;
   final bool withNotify;
   final bool warnRecent;
+
+  /// Propose de publier (ou non) la capture du signalement.
+  final bool withImageChoice;
 
   @override
   State<_AlertDialog> createState() => _AlertDialogState();
@@ -1200,6 +1235,7 @@ class _AlertDialogState extends State<_AlertDialog> {
   late String _level = widget.initial.level;
   late String _kind = widget.initial.kind;
   late bool _notify = widget.initial.notify;
+  late bool _withImage = widget.initial.withImage;
 
   @override
   void dispose() {
@@ -1230,11 +1266,13 @@ class _AlertDialogState extends State<_AlertDialog> {
               initialValue: _kind,
               decoration: InputDecoration(labelText: l10n.consoleAlertKind),
               items: [
+                // Pas d'alerte « photo » écrite à la main (aucune capture).
                 for (final kind in ReportKind.values)
-                  DropdownMenuItem(
-                    value: kind.code,
-                    child: Text(_kindLabel(kind.code, l10n)),
-                  ),
+                  if (kind != ReportKind.photo)
+                    DropdownMenuItem(
+                      value: kind.code,
+                      child: Text(_kindLabel(kind.code, l10n)),
+                    ),
               ],
               onChanged: (v) => setState(() => _kind = v ?? _kind),
             ),
@@ -1272,6 +1310,14 @@ class _AlertDialogState extends State<_AlertDialog> {
             ],
             onChanged: (v) => setState(() => _level = v ?? _level),
           ),
+          if (widget.withImageChoice)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.consolePublishPhoto),
+              subtitle: Text(l10n.consolePublishPhotoHelp),
+              value: _withImage,
+              onChanged: (v) => setState(() => _withImage = v),
+            ),
           if (widget.withNotify) ...[
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -1303,6 +1349,7 @@ class _AlertDialogState extends State<_AlertDialog> {
                     notify: widget.withNotify && _notify,
                     kind: _kind,
                     element: _element.text.trim(),
+                    withImage: _withImage,
                   ),
                 )
               : null,

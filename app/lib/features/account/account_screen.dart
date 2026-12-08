@@ -591,6 +591,7 @@ class _MyReports extends ConsumerWidget {
                   ReportKind.message => SafeIcons.sms,
                   ReportKind.document => SafeIcons.description,
                   ReportKind.app => SafeIcons.android,
+                  ReportKind.photo => SafeIcons.photoLibrary,
                 },
                 color: colors.textSecondary,
                 size: 40,

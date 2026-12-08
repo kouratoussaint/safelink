@@ -35,7 +35,8 @@ const admin = {
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'METHOD' });
-  if (Number(request.headers.get('content-length') ?? '0') > 20000) {
+  // Une capture (« photo ») porte le corps jusqu'à environ 3,4 Mo.
+  if (Number(request.headers.get('content-length') ?? '0') > 3_500_000) {
     return json(413, { error: 'SIZE' });
   }
   let body: unknown;
@@ -47,6 +48,7 @@ Deno.serve(async (request) => {
   const checked = validateReport(body);
   if (!checked.ok) return json(400, { error: checked.error });
   const { installation, ...report } = checked.value;
+  const image = checked.image;
   const hash = await clientHash(installation, salt);
 
   const count = await fetch(`${url}/rest/v1/rpc/reports_last_day`, {
@@ -57,15 +59,38 @@ Deno.serve(async (request) => {
   if (!count.ok) return json(503, { error: 'DATABASE' });
   if ((await count.json()) >= DAILY_LIMIT) return json(429, { error: 'LIMIT' });
 
+  // Capture (chiffres floutés sur le téléphone) : rangée dans le dossier
+  // privé `signalements`, lisible seulement par les administrateurs.
+  let imagePath: string | null = null;
+  if (image) {
+    imagePath = `${crypto.randomUUID()}.${image.ext}`;
+    const stored = await fetch(`${url}/storage/v1/object/signalements/${imagePath}`, {
+      method: 'POST',
+      headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': image.type },
+      body: image.bytes,
+    });
+    if (!stored.ok) return json(503, { error: 'STORAGE' });
+  }
+
   const insert = await fetch(`${url}/rest/v1/reports`, {
     method: 'POST',
     headers: { ...admin, prefer: 'return=minimal' },
     body: JSON.stringify({
       ...report,
+      image_path: imagePath,
       client_hash: hash,
       user_id: await account(request),
     }),
   });
-  if (!insert.ok) return json(503, { error: 'DATABASE' });
+  if (!insert.ok) {
+    if (imagePath) {
+      await fetch(`${url}/storage/v1/object/signalements`, {
+        method: 'DELETE',
+        headers: admin,
+        body: JSON.stringify({ prefixes: [imagePath] }),
+      });
+    }
+    return json(503, { error: 'DATABASE' });
+  }
   return json(201, { status: 'pending' });
 });

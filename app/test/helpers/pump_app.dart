@@ -18,6 +18,7 @@ import 'package:safelink/features/apps/apps_scan.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/photo_redaction.dart';
 import 'package:safelink/features/community/push_alerts.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/document/document_check.dart';
@@ -112,6 +113,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   ApkPlatform? apkPlatform,
   DocumentPlatform? documentPlatform,
   CommunityTransport? communityTransport,
+  PhotoRedactor? photoRedactor,
   SessionVault? sessionVault,
   GoogleAuth? googleAuth,
   AppsPlatform? appsPlatform,
@@ -199,6 +201,10 @@ Future<SharedPreferences> pumpSafeLinkApp(
         communityEnabledProvider.overrideWithValue(communityTransport != null),
         if (communityTransport != null)
           communityTransportProvider.overrideWithValue(communityTransport),
+        // Captures des signalements : rendues telles quelles par défaut.
+        photoRedactorProvider.overrideWithValue(
+          photoRedactor ?? (capture) async => capture.image,
+        ),
         sessionVaultProvider.overrideWithValue(
           sessionVault ?? MemorySessionVault(),
         ),

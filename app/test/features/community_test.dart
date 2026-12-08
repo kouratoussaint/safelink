@@ -1,15 +1,21 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/report_sheet.dart';
 
+import '../helpers/fake_capture.dart';
 import '../helpers/fake_community.dart';
 import '../helpers/pump_app.dart';
 import 'analysis_flow_test.dart' as flow;
+import 'capture_flow_test.dart' as capture;
 
 const scam =
     'Félicitations ! Vous avez gagné 500 000 F. Envoyez 5 000 F de frais au '
@@ -113,6 +119,76 @@ void main() {
     expect(body['excerpt'], isNot(contains('12 34')));
   });
 
+  testWidgets('capture vérifiée : jointe floutée, revue avant l’envoi', (
+    tester,
+  ) async {
+    final server = FakeCommunityTransport({
+      'POST /functions/v1/signaler': (201, {'status': 'pending'}),
+    });
+    final redacted = File('test/fixtures/capture/sms.png').readAsBytesSync();
+    CaptureAttachment? received;
+    await pumpSafeLinkApp(
+      tester,
+      communityTransport: server,
+      capturePlatform: FakeCapturePlatform(
+        images: {'content://a': capture.sms},
+        picked: 'content://a',
+      ),
+      photoRedactor: (attachment) async {
+        received = attachment;
+        return redacted;
+      },
+    );
+    await capture.openCapture(tester);
+    await capture.pickCapture(tester);
+    await openReport(tester);
+    // La capture d'abord : l'arnaque telle qu'elle a été reçue.
+    final photo = find.text('La capture d’écran (numéros floutés)');
+    expect(photo, findsOneWidget);
+    expect(
+      tester
+          .widget<RadioGroup<ReportDraft>>(find.byType(RadioGroup<ReportDraft>))
+          .groupValue
+          ?.kind,
+      ReportKind.photo,
+    );
+    // Préparée avec les mots lus et leur place, montrée avant l'envoi.
+    expect(received?.layout, isNotNull);
+    expect(find.textContaining('numéros, codes et adresses e-mail'), findsOne);
+    await tester.ensureVisible(find.text('Envoyer le signalement'));
+    await tester.tap(find.text('Envoyer le signalement'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Merci'), findsOneWidget);
+    final body = server.bodies('/functions/v1/signaler').single;
+    expect(body['kind'], 'photo');
+    expect(body['image'], base64Encode(redacted));
+    expect(body['element'], isNot(contains('70 21 43 65')));
+  });
+
+  testWidgets('capture sans mots placés : pas de capture proposée', (
+    tester,
+  ) async {
+    final server = FakeCommunityTransport();
+    await pumpSafeLinkApp(
+      tester,
+      communityTransport: server,
+      capturePlatform: FakeCapturePlatform(
+        images: {
+          'content://a': CaptureRead(
+            text: capture.sms.text,
+            confidence: 91,
+            path: capture.sms.path,
+          ),
+        },
+        picked: 'content://a',
+      ),
+    );
+    await capture.openCapture(tester);
+    await capture.pickCapture(tester);
+    await openReport(tester);
+    expect(find.text('La capture d’écran (numéros floutés)'), findsNothing);
+  });
+
   testWidgets('trop de signalements : message, envoi bloqué', (tester) async {
     final server = FakeCommunityTransport({
       'POST /functions/v1/signaler': (429, {'error': 'LIMIT'}),
@@ -211,6 +287,59 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Toutes'));
     await tester.pumpAndSettle();
     expect(find.text('Faux bonus Orange'), findsOneWidget);
+  });
+
+  testWidgets('alerte « photo » : la capture floutée, puis sa fiche', (
+    tester,
+  ) async {
+    const path = '0f0e0d0c-0b0a-4909-8807-060504030201.png';
+    final png = File('test/fixtures/capture/sms.png').readAsBytesSync();
+    final server = FakeCommunityTransport(
+      {
+        'GET /rest/v1/alerts': (
+          200,
+          [
+            alertJson(
+              kind: 'photo',
+              title: 'Faux service client Orange',
+              element: 'Votre compte Orange Money sera suspendu',
+              excerpt: scam,
+              imagePath: path,
+            ),
+            alertJson(
+              id: '66666666-6666-6666-6666-666666666666',
+              kind: 'photo',
+              title: 'Capture publiée sans image',
+              element: 'Envoyez 5 000 F au •• •• •• 56',
+            ),
+          ],
+        ),
+      },
+      {'/storage/v1/object/public/alertes/$path': png},
+    );
+    final semantics = tester.ensureSemantics();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await tapDestination(tester, 'Alertes');
+    expect(find.text('Photo'), findsNWidgets(2));
+    expect(
+      find.bySemanticsLabel(RegExp('Capture de l’arnaque, numéros floutés')),
+      findsOneWidget,
+    );
+    expect(find.byType(Image), findsWidgets);
+    // Sans image publiée : le texte lu, en bulle.
+    expect(find.text('Envoyez 5 000 F au •• •• •• 56'), findsOneWidget);
+    // Lue dans le dossier public, avec la clé publique seulement.
+    final (_, _, headers, _) = server.requests.firstWhere(
+      (r) => r.$2.path.contains('/alertes/'),
+    );
+    expect(headers['authorization'], 'Bearer ${headers['apikey']}');
+    await tester.tap(find.text('Faux service client Orange'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDetailScreen), findsOneWidget);
+    expect(find.text('Tel qu’il a été reçu'), findsOneWidget);
+    // Le texte lu est expliqué comme un message.
+    await flow.scrollTo(tester, find.text('Pourquoi c’est une arnaque'));
+    semantics.dispose();
   });
 
   testWidgets('fiche d’une alerte : explication, « Je l’ai reçu aussi »', (

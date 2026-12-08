@@ -1,11 +1,15 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/build_info.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/capture/capture_layout.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/photo_redaction.dart';
 import 'package:safelink/features/results/sentence_readings.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -17,11 +21,18 @@ String? reportLevel(RiskLevel level) => switch (level) {
   _ => null,
 };
 
-/// Éléments qu'on peut signaler pour [outcome] : liens dangereux ou
+/// Élément d'un signalement « photo » sans extrait.
+const photoElement = 'Capture d’écran';
+
+/// Éléments qu'on peut signaler pour [outcome] : la capture d'écran
+/// vérifiée ([capture], chiffres floutés à l'envoi), liens dangereux ou
 /// suspects, numéros du message, et le message lui-même (extrait masqué),
 /// du plus utile au moins utile. Vide si le résultat ne présente pas de
 /// risque.
-List<ReportDraft> reportCandidates(AnalysisOutcome outcome) {
+List<ReportDraft> reportCandidates(
+  AnalysisOutcome outcome, {
+  CaptureAttachment? capture,
+}) {
   final level = reportLevel(outcome.level);
   if (level == null) return const [];
   String link(ParsedUrl url) => '${url.scheme}://${url.host}${url.path}';
@@ -61,6 +72,17 @@ List<ReportDraft> reportCandidates(AnalysisOutcome outcome) {
       ]);
       final motive = _motiveOf(signals);
       return [
+        // Sans les mots lus et leur place, rien ne peut être flouté : pas
+        // de capture.
+        if (capture?.layout != null)
+          ReportDraft(
+            kind: ReportKind.photo,
+            element: excerpt ?? photoElement,
+            level: level,
+            motive: motive,
+            excerpt: excerpt,
+            signals: signals,
+          ),
         for (final l in result.links)
           if (reportLevel(l.result.level) != null && l.result.url != null)
             ReportDraft(
@@ -143,6 +165,7 @@ String reportElementLabel(ReportDraft draft, AppLocalizations l10n) =>
       ReportKind.document => l10n.reportElementDocument(draft.element),
       ReportKind.app => draft.element,
       ReportKind.message => l10n.reportElementMessage,
+      ReportKind.photo => l10n.reportElementPhoto,
     };
 
 /// « 70123456 » → « 70 12 34 56 » ; « +22670123456 » → « +226 70 12 34
@@ -167,14 +190,17 @@ String groupDigits(String digits) {
 /// Bouton « Signaler aux autres utilisateurs », sous un résultat qui
 /// présente un risque ; caché sinon.
 class ReportButton extends ConsumerWidget {
-  const new({required this.outcome, super.key});
+  const new({required this.outcome, this.capture, super.key});
 
   final AnalysisOutcome outcome;
+
+  /// Capture d'écran vérifiée, qu'on peut joindre floutée.
+  final CaptureAttachment? capture;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(communityEnabledProvider)) return const SizedBox.shrink();
-    final candidates = reportCandidates(outcome);
+    final candidates = reportCandidates(outcome, capture: capture);
     if (candidates.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return Padding(
@@ -187,7 +213,8 @@ class ReportButton extends ConsumerWidget {
           showDragHandle: true,
           isScrollControlled: true,
           useSafeArea: true,
-          builder: (context) => ReportSheet(candidates: candidates),
+          builder: (context) =>
+              ReportSheet(candidates: candidates, capture: capture),
         ),
       ),
     );
@@ -196,9 +223,12 @@ class ReportButton extends ConsumerWidget {
 
 /// Feuille « Signaler » : élément, motif, commentaire, puis envoi.
 class ReportSheet extends ConsumerStatefulWidget {
-  const new({required this.candidates, super.key});
+  const new({required this.candidates, this.capture, super.key});
 
   final List<ReportDraft> candidates;
+
+  /// Capture d'écran d'un signalement « photo ».
+  final CaptureAttachment? capture;
 
   @override
   ConsumerState<ReportSheet> createState() => _ReportSheetState();
@@ -211,6 +241,23 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
   bool _sending = false;
   ReportSendResult? _result;
 
+  /// Capture floutée, préparée dès l'ouverture de la feuille.
+  Future<Uint8List?>? _photo;
+
+  @override
+  void initState() {
+    super.initState();
+    final capture = widget.capture;
+    final layout = capture?.layout;
+    if (capture != null &&
+        layout != null &&
+        widget.candidates.any((c) => c.kind == ReportKind.photo)) {
+      _photo = ref
+          .read(photoRedactorProvider)(capture)
+          .then<Uint8List?>((bytes) => bytes, onError: (Object _) => null);
+    }
+  }
+
   @override
   void dispose() {
     _comment.dispose();
@@ -221,10 +268,23 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
     setState(() => _sending = true);
     // Avec un compte : le signalement apparaît dans « Mon compte ».
     final session = await ref.read(accountProvider.notifier).fresh();
+    var draft = _draft.copyWith(motive: _motive, comment: _comment.text);
+    if (draft.kind == ReportKind.photo) {
+      final image = await _photo;
+      if (!mounted) return;
+      if (image == null) {
+        setState(() {
+          _sending = false;
+          _result = ReportSendResult.failed;
+        });
+        return;
+      }
+      draft = draft.withImage(image);
+    }
     final result = await ref
         .read(communityApiProvider)
         .report(
-          _draft.copyWith(motive: _motive, comment: _comment.text),
+          draft,
           installation: ref.read(installationIdProvider),
           appVersion: gitRevision,
           session: session,
@@ -303,7 +363,9 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                       contentPadding: EdgeInsets.zero,
                       value: c,
                       title: Text(reportElementLabel(c, l10n)),
-                      subtitle: c.kind == ReportKind.message
+                      subtitle: c.kind == ReportKind.photo
+                          ? Text(l10n.reportPhotoHint)
+                          : c.kind == ReportKind.message
                           ? Text(
                               '« ${keepSumsTogether(c.element)} »',
                               maxLines: 3,
@@ -314,6 +376,8 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                 ],
               ),
             ),
+            if (_draft.kind == ReportKind.photo && _photo != null)
+              _PhotoPreview(photo: _photo!),
             const SizedBox(height: 12),
             DropdownButtonFormField<ReportMotive>(
               initialValue: _motive,
@@ -394,6 +458,67 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Aperçu de la capture telle qu'elle partira, chiffres floutés.
+class _PhotoPreview extends StatelessWidget {
+  const new({required this.photo});
+
+  final Future<Uint8List?> photo;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    return FutureBuilder<Uint8List?>(
+      future: photo,
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                height: 240,
+                color: colors.canvas,
+                alignment: Alignment.center,
+                child: switch (snapshot.connectionState) {
+                  ConnectionState.done when bytes != null => Semantics(
+                    image: true,
+                    label: l10n.reportPhotoPreview,
+                    child: Image.memory(
+                      bytes,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, _, _) =>
+                          Text(l10n.reportPhotoFailed),
+                    ),
+                  ),
+                  ConnectionState.done => Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      l10n.reportPhotoFailed,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  _ => const CircularProgressIndicator(),
+                },
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.reportPhotoCheck,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

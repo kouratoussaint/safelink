@@ -1,12 +1,19 @@
+import 'dart:typed_data';
+
 import 'package:safelink/features/account/google_auth.dart';
 import 'package:safelink/features/community/community_api.dart';
 
 /// Serveur des signalements simulé : il note chaque requête et répond
 /// d'après [routes] (méthode et chemin → réponse).
 class FakeCommunityTransport implements CommunityTransport {
-  new([Map<String, CommunityReply>? routes]) : routes = routes ?? {};
+  new([Map<String, CommunityReply>? routes, Map<String, Uint8List>? files])
+    : routes = routes ?? {},
+      files = files ?? {};
 
   final Map<String, CommunityReply> routes;
+
+  /// Fichiers téléchargeables, par chemin (`/storage/v1/object/…`).
+  final Map<String, Uint8List> files;
 
   /// Requêtes reçues : méthode, adresse, en-têtes, corps.
   final requests = <(String, Uri, Map<String, String>, Object?)>[];
@@ -20,6 +27,17 @@ class FakeCommunityTransport implements CommunityTransport {
   }) async {
     requests.add((method, uri, headers, body));
     return routes['$method ${uri.path}'] ?? (0, null);
+  }
+
+  @override
+  Future<(int, Uint8List?)> download(
+    Uri uri, {
+    Map<String, String> headers = const {},
+    int maxBytes = 3 * 1024 * 1024,
+  }) async {
+    requests.add(('GET', uri, headers, null));
+    final file = files[uri.path];
+    return file == null ? (404, null) : (200, file);
   }
 
   /// Corps des requêtes envoyées à [path].
@@ -42,6 +60,7 @@ Map<String, Object?> alertJson({
   int reportsCount = 1,
   int confirmations = 0,
   String publishedAt = '2026-12-08T10:00:00Z',
+  String? imagePath,
 }) => {
   'id': id,
   'kind': kind,
@@ -56,6 +75,7 @@ Map<String, Object?> alertJson({
   'signals': signals,
   'reports_count': reportsCount,
   'confirmations': confirmations,
+  'image_path': imagePath,
 };
 
 /// Signalement en attente, en JSON.
