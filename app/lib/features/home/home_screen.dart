@@ -394,7 +394,10 @@ class _AppsFeatureCard extends StatelessWidget {
     final colors = SafeLinkColors.of(context);
     final dark = theme.brightness == Brightness.dark;
     final tint = BrandPalette.turquoise.withValues(alpha: dark ? 0.16 : 0.12);
+    // Nœud à part (container) : TalkBack et les tests de l'émulateur le
+    // touchent seul, sans le titre « Plus rapide » au-dessus.
     return Semantics(
+      container: true,
       button: true,
       label: '${l10n.homeAppsTitle}. ${l10n.homeAppsSubtitle}',
       child: ExcludeSemantics(

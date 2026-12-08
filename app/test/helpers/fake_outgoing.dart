@@ -13,6 +13,9 @@ class FakeOutgoingShare implements OutgoingSharePlatform {
   /// Images partagées et titre du menu.
   final shared = <(Uint8List, String)>[];
 
+  /// Message joint à chaque image partagée (`null` : aucun).
+  final captions = <String?>[];
+
   /// Textes partagés et titre du menu.
   final texts = <(String, String)>[];
 
@@ -23,8 +26,9 @@ class FakeOutgoingShare implements OutgoingSharePlatform {
   final mails = <Uri>[];
 
   @override
-  Future<bool> shareImage(Uint8List png, String title) async {
+  Future<bool> shareImage(Uint8List png, String title, {String? text}) async {
     shared.add((png, title));
+    captions.add(text);
     return opens;
   }
 
