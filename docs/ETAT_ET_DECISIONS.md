@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Firebase renseigné, consigne Mac (PR n° 156, 08/12/2026)
+- Valeurs publiques Firebase données par le porteur : projet `safelink-50267`, numéro `259529535055`, appli `1:259529535055:android:9c8ea9ab5f0d44d876843a`, clé Android de Firebase (publique par conception, à restreindre à l'appli). Écrites par défaut dans `push_alerts.dart`.
+- Les notifications ne démarrent (abonnement, demande d'autorisation) que si le serveur Supabase est aussi configuré. Essais sur émulateur : POST_NOTIFICATIONS accordée dès l'installation.
+- Le porteur a créé le projet Supabase dans un autre compte : il doit inviter le compte FASOSOFT (celui du connecteur de Claude) dans l'organisation, rôle Administrator. Administrateur de SafeLink : kouratoussaint@ymail.com.
+- **Consigne du porteur : ne plus développer la version Mac sans sa demande.**
+
 ## Signalements et alertes de la communauté (PR n° 155, ADR 0031, 08/12/2026)
 - Demande du porteur : après un résultat risqué, signaler l'élément ; validation par l'administrateur ; notification à tous les utilisateurs ; base des signalements ; à terme, administration dans SafeLink et comptes. Choix : Supabase, Firebase (envoi instantané), l'élément seul, notifications activées et coupables, projet Supabase dans une **nouvelle organisation** (l'organisation FASOSOFT a déjà ses 2 projets gratuits).
 - Serveur `supabase/` : migration (`reports`, `alerts`, RLS, `is_admin()` par `app_metadata.role = admin`, `reports_last_day`), fonctions `signaler` (validation, masquage, empreinte salée de l'installation, 10 par jour) et `publier` (valider / refuser / retirer, FCM HTTP v1 sujet `alertes`), code partagé `_shared/signalements.js` testé par `node --test` (workflow « Signalements »).
