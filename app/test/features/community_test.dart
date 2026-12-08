@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
-import 'package:safelink/features/community/admin_screen.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/report_sheet.dart';
@@ -150,46 +149,6 @@ void main() {
     // Lecture publique : la clé publique seulement, pas de compte.
     final (_, _, headers, _) = server.requests.single;
     expect(headers['authorization'], 'Bearer ${headers['apikey']}');
-  });
-
-  testWidgets('administration : connexion, validation avec notification', (
-    tester,
-  ) async {
-    final server = FakeCommunityTransport({
-      'POST /auth/v1/token': (200, sessionJson()),
-      'GET /rest/v1/reports': (200, [reportJson()]),
-      'GET /rest/v1/alerts': (200, <Object?>[]),
-      'POST /functions/v1/publier': (
-        201,
-        {'status': 'validated', 'notified': true},
-      ),
-    });
-    await pumpSafeLinkApp(tester, communityTransport: server);
-    await signInAccount(tester);
-    await tester.tap(find.text('Console d’administration'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AdminScreen), findsOneWidget);
-    expect(find.text('À examiner (1)'), findsOneWidget);
-    expect(find.text('+226 70 12 34 56'), findsOneWidget);
-    expect(find.text('Commentaire : Reçu ce matin'), findsOneWidget);
-    await tester.tap(find.text('Valider…'));
-    await tester.pumpAndSettle();
-    // Texte proposé, prudent, modifiable ; notification proposée.
-    expect(find.textContaining('signalé comme suspect'), findsOneWidget);
-    await tester.tap(find.text('Publier'));
-    await tester.pumpAndSettle();
-    expect(find.text('Alerte publiée.'), findsOneWidget);
-
-    final publish = server.bodies('/functions/v1/publier').single;
-    expect(publish['action'], 'valider');
-    expect(publish['id'], reportJson()['id']);
-    expect(publish['notifier'], isTrue);
-    expect(publish['title'], 'Arnaque à l’argent mobile signalée');
-    final (_, _, headers, _) = server.requests.lastWhere(
-      (r) => r.$2.path == '/functions/v1/publier',
-    );
-    expect(headers['authorization'], 'Bearer jeton-acces');
   });
 
   testWidgets('compte sans rôle administrateur : pas de console', (

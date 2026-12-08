@@ -38,3 +38,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0030](0030-verification-des-documents.md) | Vérification des documents | Accepté |
 | [0031](0031-signalements-communaute.md) | Signalements et alertes de la communauté (Supabase, Firebase) | Accepté |
 | [0032](0032-comptes.md) | Comptes SafeLink facultatifs (e-mail, Google) | Accepté |
+| [0033](0033-console-administration.md) | Console d'administration (statistiques, signalements, alertes, comptes, journal) | Accepté |

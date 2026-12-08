@@ -1,0 +1,167 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:safelink/features/admin/admin_models.dart';
+import 'package:safelink/features/community/account_session.dart';
+import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/l10n/generated/app_localizations.dart';
+
+// État de la console d'administration (ADR 0033) : période du tableau de
+// bord, filtres des listes, chargements, et actions envoyées à la fonction
+// `admin`.
+
+Future<AccountSession> _session(Ref ref) async {
+  final session = await ref.read(accountProvider.notifier).fresh();
+  if (session == null || !session.isAdmin) throw const CommunityException(401);
+  return session;
+}
+
+/// Valeur simple modifiable (période, filtres).
+class ValueController<T> extends Notifier<T> {
+  new(this._initial);
+
+  final T _initial;
+
+  @override
+  T build() => _initial;
+
+  /// Remplace la valeur.
+  // ignore: use_setters_to_change_properties
+  void set(T value) => state = value;
+}
+
+/// Période du tableau de bord, en jours.
+final NotifierProvider<ValueController<int>, int> adminPeriodProvider =
+    NotifierProvider.autoDispose(() => ValueController(30));
+
+/// Statistiques du tableau de bord.
+final FutureProvider<AdminStats> adminStatsProvider =
+    FutureProvider.autoDispose((ref) async {
+      final days = ref.watch(adminPeriodProvider);
+      final session = await _session(ref);
+      return await ref
+          .watch(communityApiProvider)
+          .adminStats(session, days: days);
+    }, retry: (_, _) => null);
+
+/// Filtre des signalements.
+@immutable
+final class ReportFilter {
+  const new({this.status = 'pending', this.kind, this.search = ''});
+
+  /// « pending », « validated », « rejected » ou `null` (tous).
+  final String? status;
+
+  /// Type (`ReportKind.code`) ou `null` (tous).
+  final String? kind;
+  final String search;
+
+  ReportFilter copyWith({
+    String? Function()? status,
+    String? Function()? kind,
+    String? search,
+  }) => ReportFilter(
+    status: status == null ? this.status : status(),
+    kind: kind == null ? this.kind : kind(),
+    search: search ?? this.search,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReportFilter &&
+      other.status == status &&
+      other.kind == kind &&
+      other.search == search;
+
+  @override
+  int get hashCode => Object.hash(status, kind, search);
+}
+
+/// Filtre courant des signalements.
+final NotifierProvider<ValueController<ReportFilter>, ReportFilter>
+adminReportFilterProvider = NotifierProvider.autoDispose(
+  () => ValueController(const ReportFilter()),
+);
+
+/// Signalements selon le filtre.
+final FutureProvider<List<PendingReport>> adminReportsProvider =
+    FutureProvider.autoDispose((ref) async {
+      final filter = ref.watch(adminReportFilterProvider);
+      final session = await _session(ref);
+      return await ref
+          .watch(communityApiProvider)
+          .adminReports(
+            session,
+            status: filter.status,
+            kind: filter.kind,
+            search: filter.search,
+            limit: 100,
+          );
+    }, retry: (_, _) => null);
+
+/// Toutes les alertes, retirées comprises.
+final FutureProvider<List<CommunityAlert>> adminAlertsProvider =
+    FutureProvider.autoDispose((ref) async {
+      final session = await _session(ref);
+      return await ref
+          .watch(communityApiProvider)
+          .alerts(limit: 200, token: session.accessToken);
+    }, retry: (_, _) => null);
+
+/// Recherche dans les comptes.
+final NotifierProvider<ValueController<String>, String>
+adminUserSearchProvider = NotifierProvider.autoDispose(
+  () => ValueController(''),
+);
+
+/// Comptes selon la recherche.
+final FutureProvider<List<AdminUser>> adminUsersProvider =
+    FutureProvider.autoDispose((ref) async {
+      final search = ref.watch(adminUserSearchProvider);
+      final session = await _session(ref);
+      return await ref
+          .watch(communityApiProvider)
+          .adminUsers(session, search: search);
+    }, retry: (_, _) => null);
+
+/// Journal des actions.
+final FutureProvider<List<AdminLogEntry>> adminLogProvider =
+    FutureProvider.autoDispose((ref) async {
+      final session = await _session(ref);
+      return await ref.watch(communityApiProvider).adminLog(session);
+    }, retry: (_, _) => null);
+
+/// Envoie [action] à la fonction `admin`, montre le résultat et recharge
+/// la console. Rend la réponse du serveur, ou `null` en cas d'échec.
+Future<Map<String, Object?>?> runAdminAction(
+  BuildContext context,
+  WidgetRef ref,
+  Map<String, Object?> action, {
+  String Function(Map<String, Object?> reply)? message,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  void show(String text) => messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+  try {
+    final session = await ref.read(accountProvider.notifier).fresh();
+    if (session == null) {
+      show(l10n.adminSessionEnded);
+      return null;
+    }
+    final reply = await ref
+        .read(communityApiProvider)
+        .adminAction(session, action);
+    show(message?.call(reply) ?? l10n.consoleDone);
+    ref
+      ..invalidate(adminStatsProvider)
+      ..invalidate(adminReportsProvider)
+      ..invalidate(adminAlertsProvider)
+      ..invalidate(adminUsersProvider)
+      ..invalidate(adminLogProvider);
+    return reply;
+  } on CommunityException catch (e) {
+    show(e.code == 'SELF' ? l10n.consoleSelf : l10n.adminActionFailed);
+    return null;
+  }
+}

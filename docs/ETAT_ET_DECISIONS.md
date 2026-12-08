@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Console d'administration (PR n° 159, ADR 0033, 08/12/2026)
+- Cinq onglets : tableau de bord (7/30/90 jours, indicateurs, graphiques, répartitions, plus signalés), signalements (filtres, recherche, doublons, note, valider, refuser en lot, rouvrir), alertes (nouvelle écrite à la main, modifier, renvoyer, retirer, republier), comptes (admin, bloquer, supprimer ; jamais soi-même), journal.
+- Serveur déployé le 08/12/2026 : migration `console`, fonction `admin` ; essais réels : sans compte, `admin` répond 403 et `admin_stats` 401 ; `admin_stats` vérifiée en SQL avec un rôle admin simulé.
+- Le signalement d'essai a été refusé par le porteur depuis l'appli (essai de bout en bout de la validation).
+- Corrections trouvées par les tests : champ des boîtes « note » et « nom » libéré trop tôt (nouveau `TextPromptDialog`) ; feuille des actions d'un compte au-dessus de la barre du bas (`useRootNavigator`).
+
 ## Comptes facultatifs (PR n° 159, ADR 0032, 08/12/2026)
 - « Mon compte » : connexion, création (nom facultatif), code de confirmation à 6 chiffres, mot de passe oublié, Google, nom modifiable, « Mes signalements », déconnexion, suppression. L'espace administrateur s'ouvre par le compte.
 - Serveur : `reports.user_id` + règle « chacun lit ses signalements » (migration `comptes`), fonction `compte` (supprimer) déployées le 08/12/2026.

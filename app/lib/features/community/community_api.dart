@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/features/admin/admin_models.dart';
 
 // Signalements et alertes de la communauté (08/12/2026, ADR 0031) : un
 // utilisateur signale un élément dangereux, l'administrateur le valide, et
@@ -181,6 +182,8 @@ final class CommunityAlert {
     required this.publishedAt,
     this.notifiedAt,
     this.retractedAt,
+    this.updatedAt,
+    this.manual = false,
   });
 
   /// Lit une ligne de la table `alerts`.
@@ -194,6 +197,8 @@ final class CommunityAlert {
     publishedAt: DateTime.parse(json['published_at']! as String),
     notifiedAt: _date(json['notified_at']),
     retractedAt: _date(json['retracted_at']),
+    updatedAt: _date(json['updated_at']),
+    manual: json['manual'] == true,
   );
 
   final String id;
@@ -207,6 +212,10 @@ final class CommunityAlert {
   final DateTime publishedAt;
   final DateTime? notifiedAt;
   final DateTime? retractedAt;
+  final DateTime? updatedAt;
+
+  /// Écrite à la main par un administrateur (sans signalement).
+  final bool manual;
 }
 
 /// Signalement reçu, vu par l'administrateur.
@@ -224,9 +233,14 @@ final class PendingReport {
     this.excerpt,
     this.comment,
     this.appVersion,
+    this.status = 'pending',
+    this.adminNote,
+    this.withAccount = false,
+    this.duplicates = 1,
+    this.reviewedAt,
   });
 
-  /// Lit une ligne de la table `reports`.
+  /// Lit une ligne de la table `reports` (ou de `admin_reports`).
   factory fromJson(Map<String, Object?> json) => PendingReport(
     id: json['id']! as String,
     createdAt: DateTime.parse(json['created_at']! as String),
@@ -241,6 +255,11 @@ final class PendingReport {
     ],
     comment: json['comment'] as String?,
     appVersion: json['app_version'] as String?,
+    status: json['status'] as String? ?? 'pending',
+    adminNote: json['admin_note'] as String?,
+    withAccount: json['with_account'] == true,
+    duplicates: (json['duplicates'] as num?)?.toInt() ?? 1,
+    reviewedAt: _date(json['reviewed_at']),
   );
 
   final String id;
@@ -252,6 +271,19 @@ final class PendingReport {
   final ReportMotive motive;
   final List<String> signals;
   final String? comment;
+
+  /// « pending », « validated » ou « rejected ».
+  final String status;
+
+  /// Note interne de l'administrateur.
+  final String? adminNote;
+
+  /// Envoyé avec un compte.
+  final bool withAccount;
+
+  /// Nombre de signalements du même élément (lui compris).
+  final int duplicates;
+  final DateTime? reviewedAt;
   final String? appVersion;
 }
 
@@ -764,6 +796,108 @@ final class CommunityApi {
       'id': alertId,
     });
     if (status != 200) throw CommunityException(status);
+  }
+
+  /// Statistiques du tableau de bord sur les [days] derniers jours.
+  Future<AdminStats> adminStats(AccountSession session, {int days = 30}) async {
+    final (status, body) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/admin_stats'),
+      headers: _headers(session.accessToken),
+      body: {'days': days},
+    );
+    if (status != 200 || body is! Map<String, Object?>) {
+      throw CommunityException(status);
+    }
+    return AdminStats.fromJson(body);
+  }
+
+  /// Signalements filtrés (statut, type, recherche), les plus récents
+  /// d'abord.
+  Future<List<PendingReport>> adminReports(
+    AccountSession session, {
+    String? status,
+    String? kind,
+    String? search,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final (code, body) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/admin_reports'),
+      headers: _headers(session.accessToken),
+      body: {
+        'status_filter': status,
+        'kind_filter': kind,
+        'search': (search?.trim().isEmpty ?? true) ? null : search!.trim(),
+        'max_rows': limit,
+        'skip': offset,
+      },
+    );
+    if (code != 200 || body is! List) throw CommunityException(code);
+    return [
+      for (final row in body)
+        if (row is Map<String, Object?>) PendingReport.fromJson(row),
+    ];
+  }
+
+  /// Comptes, les plus récents d'abord.
+  Future<List<AdminUser>> adminUsers(
+    AccountSession session, {
+    String? search,
+    int limit = 100,
+  }) async {
+    final (code, body) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/admin_users'),
+      headers: _headers(session.accessToken),
+      body: {
+        'search': (search?.trim().isEmpty ?? true) ? null : search!.trim(),
+        'max_rows': limit,
+        'skip': 0,
+      },
+    );
+    if (code != 200 || body is! List) throw CommunityException(code);
+    return [
+      for (final row in body)
+        if (row is Map<String, Object?>) AdminUser.fromJson(row),
+    ];
+  }
+
+  /// Journal des actions des administrateurs.
+  Future<List<AdminLogEntry>> adminLog(
+    AccountSession session, {
+    int limit = 100,
+  }) async {
+    final (code, body) = await transport.send(
+      'GET',
+      _uri('/rest/v1/admin_log', {
+        'select': '*',
+        'order': 'at.desc',
+        'limit': '$limit',
+      }),
+      headers: _headers(session.accessToken),
+    );
+    if (code != 200 || body is! List) throw CommunityException(code);
+    return [
+      for (final row in body)
+        if (row is Map<String, Object?>) AdminLogEntry.fromJson(row),
+    ];
+  }
+
+  /// Action de la console (fonction `admin`) : rend la réponse du serveur.
+  Future<Map<String, Object?>> adminAction(
+    AccountSession session,
+    Map<String, Object?> action,
+  ) async {
+    final (status, reply) = await transport.send(
+      'POST',
+      _uri('/functions/v1/admin'),
+      headers: _headers(session.accessToken),
+      body: action,
+    );
+    _check(status, reply);
+    return reply is Map<String, Object?> ? reply : const {};
   }
 
   Future<CommunityReply> _publish(

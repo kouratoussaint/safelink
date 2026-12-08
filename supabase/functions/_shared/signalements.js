@@ -253,3 +253,107 @@ export const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' 
 export function json(status, body) {
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
 }
+
+// --- Console d'administration (ADR 0033) -----------------------------
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Actions de la console et ce qu'elles visent. */
+export const ADMIN_ACTIONS = {
+  valider: 'report',
+  refuser: 'report',
+  rouvrir: 'report',
+  note: 'report',
+  creer: 'alert',
+  modifier: 'alert',
+  retirer: 'alert',
+  republier: 'alert',
+  notifier: 'alert',
+  role: 'user',
+  bloquer: 'user',
+  debloquer: 'user',
+  supprimer_compte: 'user',
+};
+
+/** Élément d'une alerte écrite à la main, normalisé comme un signalement. */
+export function normalizeElement(kind, element) {
+  const item = cleanText(element, 500);
+  if (!item) return null;
+  if (kind === 'link') return normalizeLink(item);
+  if (kind === 'phone') {
+    const digits = item.replace(/[^\d+]/g, '');
+    return /^\+?\d{8,15}$/.test(digits) ? digits : null;
+  }
+  return maskEmails(maskDigits(item));
+}
+
+/** Titre, texte et niveau d'une alerte. */
+function alertFields(body, { required }) {
+  const title = cleanText(body.title, 80);
+  const text = cleanText(body.body, 400);
+  if (title === undefined || (title !== null && title.length < 3)) return { error: 'TITLE' };
+  if (text === undefined || (text !== null && text.length < 10)) return { error: 'BODY' };
+  if (required && (!title || !text)) return { error: title ? 'BODY' : 'TITLE' };
+  const level = body.level ?? null;
+  if (level !== null && !['danger', 'attention'].includes(level)) return { error: 'LEVEL' };
+  return { title, body: text, level };
+}
+
+/**
+ * Vérifie une action de la console. Rend `{ ok: true, value }` ou
+ * `{ ok: false, error }`.
+ */
+export function parseAdminAction(body) {
+  if (body == null || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'BODY' };
+  }
+  const action = body.action;
+  if (!Object.hasOwn(ADMIN_ACTIONS, action)) return { ok: false, error: 'ACTION' };
+  const target = ADMIN_ACTIONS[action];
+  const value = { action, target };
+  if (action === 'refuser' && Array.isArray(body.ids)) {
+    if (body.ids.length === 0 || body.ids.length > 100 || !body.ids.every((i) => UUID.test(i))) {
+      return { ok: false, error: 'ID' };
+    }
+    value.ids = [...new Set(body.ids)];
+  } else if (action !== 'creer') {
+    if (typeof body.id !== 'string' || !UUID.test(body.id)) return { ok: false, error: 'ID' };
+    value.ids = [body.id];
+  }
+  if (action === 'refuser' || action === 'note') {
+    const note = cleanText(body.note, 500);
+    if (note === undefined) return { ok: false, error: 'NOTE' };
+    value.note = note;
+  }
+  if (action === 'valider' || action === 'modifier' || action === 'creer') {
+    const fields = alertFields(body, { required: action === 'creer' });
+    if (fields.error) return { ok: false, error: fields.error };
+    Object.assign(value, fields);
+  }
+  if (action === 'creer') {
+    if (!KINDS.includes(body.kind)) return { ok: false, error: 'KIND' };
+    const element = normalizeElement(body.kind, body.element);
+    if (!element) return { ok: false, error: 'ELEMENT' };
+    value.kind = body.kind;
+    value.element = element;
+    value.level = value.level ?? 'danger';
+  }
+  if (action === 'valider' || action === 'creer') value.notify = body.notifier === true;
+  if (action === 'role') {
+    if (typeof body.admin !== 'boolean') return { ok: false, error: 'ROLE' };
+    value.admin = body.admin;
+  }
+  return { ok: true, value };
+}
+
+/** Ligne du journal d'une action réussie. */
+export function logEntry(admin, parsed, detail = {}) {
+  return {
+    admin_id: admin.id,
+    admin_email: admin.email,
+    action: parsed.action,
+    target_type: parsed.target,
+    target_id: parsed.ids?.join(',') ?? detail.id ?? null,
+    detail,
+  };
+}

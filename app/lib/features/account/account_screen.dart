@@ -8,6 +8,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/account/google_auth.dart';
+import 'package:safelink/features/admin/admin_console.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/report_sheet.dart';
@@ -402,31 +403,17 @@ class _ProfileView extends ConsumerWidget {
 
   Future<void> _rename(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
-    final controller = TextEditingController(text: session.name ?? '');
     final name = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.accountRename),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 40,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(labelText: l10n.accountName),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.accountCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: Text(l10n.accountRenameSave),
-          ),
-        ],
+      builder: (context) => TextPromptDialog(
+        title: l10n.accountRename,
+        label: l10n.accountName,
+        confirm: l10n.accountRenameSave,
+        initial: session.name ?? '',
+        maxLength: 40,
+        capitalization: TextCapitalization.words,
       ),
     );
-    controller.dispose();
     if (name == null || !context.mounted) return;
     try {
       await ref.read(accountProvider.notifier).rename(name);

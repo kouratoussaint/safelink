@@ -6,6 +6,17 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Console d'administration
+
+- Tableau de bord (7, 30 ou 90 jours) : chiffres clés, graphiques par jour,
+  répartitions par type, motif et avis, éléments les plus signalés.
+- Signalements : filtres, recherche, doublons comptés, note interne,
+  validation, refus (aussi en lot), réouverture.
+- Alertes : nouvelle alerte écrite à la main, modification, renvoi de la
+  notification, retrait, republication.
+- Comptes : rôle d'administrateur, blocage, suppression.
+- Journal des actions des administrateurs. ADR 0033.
+
 ### Ajouté — Comptes (facultatifs)
 
 - « Mon compte » en tête des Paramètres : créer un compte (e-mail et mot de
