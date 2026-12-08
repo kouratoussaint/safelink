@@ -147,10 +147,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
-                    path: 'alertes',
-                    builder: (context, state) => const CommunityAlertsScreen(),
-                  ),
-                  GoRoute(
                     path: 'document',
                     builder: (context, state) => DocumentScreen(
                       request: switch (state.extra) {
@@ -210,6 +206,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: AppRoutes.communityAlerts,
+                builder: (context, state) => const CommunityAlertsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: AppRoutes.history,
                 builder: (context, state) => const HistoryScreen(),
                 routes: [
@@ -237,17 +241,46 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.settings,
                 builder: (context, state) => const SettingsScreen(),
                 routes: [
-                  GoRoute(
-                    path: 'administration',
-                    builder: (context, state) => const AdminScreen(),
-                  ),
-                  GoRoute(
-                    path: AppRoutes.aboutSegment,
-                    builder: (context, state) => const AboutScreen(),
-                  ),
-                  _privacyRoute(),
-                  _helpRoute(),
                   _updateRoute(),
+                  GoRoute(
+                    path: SettingsSegments.checks,
+                    builder: (context, state) => const ChecksSettingsScreen(),
+                    routes: [_privacyRoute()],
+                  ),
+                  GoRoute(
+                    path: SettingsSegments.display,
+                    builder: (context, state) => const DisplaySettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: SettingsSegments.notifications,
+                    builder: (context, state) =>
+                        const NotificationSettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: SettingsSegments.shortcuts,
+                    builder: (context, state) => const ShortcutSettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: SettingsSegments.data,
+                    builder: (context, state) => const DataSettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: SettingsSegments.info,
+                    builder: (context, state) => const InfoSettingsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: AppRoutes.adminSegment,
+                        builder: (context, state) => const AdminScreen(),
+                      ),
+                      GoRoute(
+                        path: AppRoutes.aboutSegment,
+                        builder: (context, state) => const AboutScreen(),
+                      ),
+                      _privacyRoute(),
+                      _helpRoute(),
+                      _updateRoute(),
+                    ],
+                  ),
                 ],
               ),
             ],

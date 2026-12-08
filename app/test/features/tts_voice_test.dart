@@ -76,7 +76,7 @@ void main() {
         googleInstalled: true,
       );
     final prefs = await pumpSafeLinkApp(tester, speaker: speaker);
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.display);
     final row = find.text('Voix française');
     await flow.scrollTo(tester, row);
     expect(find.text('Automatique (la plus naturelle)'), findsOneWidget);
@@ -101,7 +101,7 @@ void main() {
       );
     final outgoing = FakeOutgoingShare();
     await pumpSafeLinkApp(tester, speaker: speaker, outgoingShare: outgoing);
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.display);
     final row = find.text('Une voix plus naturelle');
     await flow.scrollTo(tester, row);
     await tester.tap(row);

@@ -88,6 +88,8 @@ void main() {
     expect(currentTitle(tester), 'À propos');
 
     await pressBack(tester);
+    expect(currentTitle(tester), 'Aide et informations');
+    await pressBack(tester);
     expect(currentTitle(tester), 'Paramètres');
     expect(exits, isEmpty);
   });
@@ -155,17 +157,19 @@ void main() {
 
   testWidgets('l’aide ouverte depuis les Paramètres y revient', (tester) async {
     await pump(tester);
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.info);
     await tester.scrollUntilVisible(find.text('Aide'), 200);
     await tester.tap(find.text('Aide'));
     await tester.pumpAndSettle();
-    expect(location(tester), '/parametres/aide');
-    expect(selectedTab(tester), 3, reason: 'on reste dans les Paramètres');
+    expect(location(tester), '/parametres/infos/aide');
+    expect(selectedTab(tester), 4, reason: 'on reste dans les Paramètres');
 
     await tapHelpLink(tester, 'Confidentialité\u00a0: ce qui est envoyé');
-    expect(location(tester), '/parametres/aide/confidentialite');
+    expect(location(tester), '/parametres/infos/aide/confidentialite');
     await pressBack(tester);
     expect(currentTitle(tester), 'Aide');
+    await pressBack(tester);
+    expect(currentTitle(tester), 'Aide et informations');
     await pressBack(tester);
     expect(currentTitle(tester), 'Paramètres');
     await pressBack(tester);
@@ -182,6 +186,22 @@ void main() {
 
     await pressBack(tester);
     expect(currentTitle(tester), 'À propos');
+    await pressBack(tester);
+    expect(currentTitle(tester), 'Aide et informations');
+    await pressBack(tester);
+    expect(currentTitle(tester), 'Paramètres');
+    await pressBack(tester);
+    expect(find.text('Vérifiez avant de cliquer.'), findsOneWidget);
+    expect(exits, isEmpty);
+  });
+
+  testWidgets('onglet Alertes : Retour revient à l’onglet précédent', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tapDestination(tester, 'Paramètres');
+    await tapDestination(tester, 'Alertes');
+    expect(currentTitle(tester), 'Alertes');
     await pressBack(tester);
     expect(currentTitle(tester), 'Paramètres');
     await pressBack(tester);

@@ -2,7 +2,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
+import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/widgets/brand.dart';
+import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/share/shared_content.dart';
@@ -28,7 +30,7 @@ final screens = <String, Navigate>{
   'Capture d’écran': (tester) => help.goTo(tester, '/accueil/capture'),
   'Fichier APK': (tester) => help.goTo(tester, '/accueil/apk'),
   'Confidentialité': (tester) =>
-      help.goTo(tester, '/parametres/confidentialite'),
+      help.goTo(tester, '/parametres/infos/confidentialite'),
   'Page introuvable': (tester) => help.goTo(tester, '/nulle-part'),
   'Partage : choix': (tester) =>
       share.openShare(tester, const SharedText(share.twoLinks)),
@@ -271,8 +273,12 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await pumpSafeLinkApp(tester);
-    await tapDestination(tester, 'Paramètres');
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: GroupLabel('Vérifications')),
+      ),
+    );
     expect(
       tester.getSemantics(find.text('Vérifications')),
       matchesSemantics(label: 'Vérifications', isHeader: true),

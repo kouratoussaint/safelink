@@ -10,16 +10,21 @@ void main() {
     expect(find.bySemanticsLabel('SafeLink'), findsWidgets);
   });
 
-  testWidgets('n’affiche que les quatre onglets prévus', (tester) async {
+  testWidgets('n’affiche que les cinq onglets prévus', (tester) async {
     await pumpSafeLinkApp(tester);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     final labels = bar.destinations
         .whereType<NavigationDestination>()
         .map((d) => d.label)
         .toList();
-    expect(labels, ['Accueil', 'Historique', 'Conseils', 'Paramètres']);
-    // Ni alertes « temps réel » ni compte utilisateur (cahier des charges).
-    expect(find.text('Alertes'), findsNothing);
+    expect(labels, [
+      'Accueil',
+      'Alertes',
+      'Historique',
+      'Conseils',
+      'Paramètres',
+    ]);
+    // Pas d'onglet « Profil » : le compte est dans les Paramètres.
     expect(find.text('Profil'), findsNothing);
   });
 

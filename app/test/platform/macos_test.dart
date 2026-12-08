@@ -53,10 +53,11 @@ void main() {
     'Paramètres sur Mac : ni raccourcis, ni alertes, ni mise à jour',
     (tester) async {
       await pumpSafeLinkApp(tester);
-      await tapDestination(tester, 'Paramètres');
-      await flow.scrollTo(tester, find.text('À propos de SafeLink'));
+      await openSettings(tester);
       expect(find.text('Raccourcis'), findsNothing);
-      expect(find.text('Alertes'), findsNothing);
+      expect(find.text('Notifications'), findsNothing);
+      await openSettings(tester, SettingsSection.info);
+      await flow.scrollTo(tester, find.text('À propos de SafeLink'));
       expect(find.text('Mise à jour de SafeLink'), findsNothing);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),

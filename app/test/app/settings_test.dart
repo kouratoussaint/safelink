@@ -19,7 +19,7 @@ void main() {
     final prefs = await pumpSafeLinkApp(tester);
     expect(currentBrightness(tester), Brightness.light);
 
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.display);
     await flow.scrollTo(tester, find.text('Sombre'));
     await tester.tap(find.text('Sombre'));
     await tester.pumpAndSettle();
@@ -48,7 +48,7 @@ void main() {
       tester,
       preferences: {ThemeModeController.storageKey: 'inconnu'},
     );
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.display);
     await flow.scrollTo(tester, find.text('Sombre'));
     final segments = tester.widget<SegmentedButton<ThemeMode>>(
       find.byType(SegmentedButton<ThemeMode>),
@@ -125,7 +125,7 @@ void main() {
 
   group('raccourcis', () {
     Future<void> openShortcuts(WidgetTester tester) async {
-      await tapDestination(tester, 'Paramètres');
+      await openSettings(tester, SettingsSection.shortcuts);
       await tester.scrollUntilVisible(find.text('Tuile du volet'), 200);
       await tester.ensureVisible(find.text('Tuile du volet'));
       await tester.pumpAndSettle();
@@ -150,7 +150,7 @@ void main() {
       );
 
       Future<void> openWidgetRow(WidgetTester tester) async {
-        await tapDestination(tester, 'Paramètres');
+        await openSettings(tester, SettingsSection.shortcuts);
         await tester.scrollUntilVisible(row, 200);
         await tester.ensureVisible(row);
         await tester.pumpAndSettle();
@@ -229,7 +229,7 @@ void main() {
 
   group('bulle flottante', () {
     Future<void> openShortcuts(WidgetTester tester) async {
-      await tapDestination(tester, 'Paramètres');
+      await openSettings(tester, SettingsSection.shortcuts);
       await tester.scrollUntilVisible(find.text('Bulle flottante'), 200);
       await tester.ensureVisible(find.text('Bulle flottante'));
       await tester.pumpAndSettle();

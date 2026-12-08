@@ -153,7 +153,7 @@ void main() {
         online: null,
         googleKey: 'test-key',
       );
-      await tapDestination(tester, 'Paramètres');
+      await openSettings(tester, SettingsSection.info);
       await tester.scrollUntilVisible(find.text('Confidentialité'), 200);
       await tester.ensureVisible(find.text('Confidentialité'));
       await tester.pumpAndSettle();
@@ -175,7 +175,7 @@ void main() {
 
     testWidgets('sans clé Google : Google n’est pas cité', (tester) async {
       await pumpSafeLinkApp(tester);
-      await goTo(tester, '/parametres/confidentialite');
+      await goTo(tester, '/parametres/infos/confidentialite');
       await flow.scrollTo(tester, find.textContaining('Quad9 et Cloudflare'));
       expect(find.textContaining('Google'), findsNothing);
     });

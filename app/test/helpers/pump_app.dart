@@ -272,10 +272,31 @@ Future<void> tapDestination(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-/// Ouvre « À propos » depuis les paramètres, en faisant défiler l'écran.
-Future<void> openAbout(WidgetTester tester) async {
+/// Rubriques des Paramètres.
+abstract final class SettingsSection {
+  static const checks = 'Vérifications';
+  static const display = 'Voix et affichage';
+  static const notifications = 'Notifications';
+  static const shortcuts = 'Raccourcis';
+  static const data = 'Mes données';
+  static const info = 'Aide et informations';
+}
+
+/// Ouvre l'onglet Paramètres, puis la rubrique [section] (voir
+/// [SettingsSection]).
+Future<void> openSettings(WidgetTester tester, [String? section]) async {
   await tapDestination(tester, 'Paramètres');
-  await tester.scrollUntilVisible(find.text('À propos de SafeLink'), 200);
+  if (section == null) return;
+  final row = find.text(section);
+  await tester.ensureVisible(row);
+  await tester.pumpAndSettle();
+  await tester.tap(row);
+  await tester.pumpAndSettle();
+}
+
+/// Ouvre « À propos » depuis les paramètres.
+Future<void> openAbout(WidgetTester tester) async {
+  await openSettings(tester, SettingsSection.info);
   await tester.ensureVisible(find.text('À propos de SafeLink'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('À propos de SafeLink'));

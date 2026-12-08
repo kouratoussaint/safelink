@@ -244,6 +244,24 @@ montrés qu'à qui le demande.
   boutons « Coller » et « Vérifier » (les vignettes « Lien » et « Message »
   ont été remplacées par ce champ unique le 02/12/2026).
 
+## Onglet Alertes et Paramètres en rubriques (08/12/2026)
+
+Demandes du porteur : alertes de la communauté dans la barre du bas, bouton
+Retour correct sur leur écran, menu Paramètres moins touffu.
+
+- Barre du bas : Accueil, Alertes, Historique, Conseils, Paramètres. Les
+  libellés peuvent être réduits jusqu'à 75 % pour tenir sur une ligne sur un
+  écran de 320 dp (`AppShell.minNavigationTextScale`).
+- L'ancien lien « Voir les alertes » ouvrait l'écran dans l'onglet Accueil
+  depuis les Paramètres : Retour ramenait à l'Accueil. L'onglet supprime ce
+  saut.
+- Paramètres : menu de six rubriques avec une ligne de résumé chacune, plus
+  « Faire connaître SafeLink » ; chaque rubrique est un écran
+  (`/parametres/verifications`, `voix-affichage`, `notifications`,
+  `raccourcis`, `donnees`, `infos`). Aide, Confidentialité, À propos et
+  l'espace administrateur sont sous `/parametres/infos/…`, pour que Retour
+  remonte d'un écran à la fois.
+
 ## Signalements et alertes de la communauté (08/12/2026)
 
 - Le bouton « Signaler aux autres utilisateurs » n'apparaît que sous un

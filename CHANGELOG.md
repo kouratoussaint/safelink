@@ -6,6 +6,17 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — Navigation et Paramètres
+
+- Nouvel onglet « Alertes » dans la barre du bas (cinq onglets) : les
+  alertes de la communauté y sont toujours à portée de main ; Retour revient
+  à l'onglet précédent.
+- Paramètres réorganisés : un court menu de rubriques (Vérifications, Voix
+  et affichage, Notifications, Raccourcis, Mes données, Aide et
+  informations), chacune sur son écran. La carte « État de SafeLink » est
+  retirée (les mêmes réglages sont dans « Vérifications ») ; une mise à jour
+  prête s'affiche en bandeau en tête.
+
 ### Ajouté — Signalements et alertes de la communauté
 
 - Après un résultat risqué, « Signaler aux autres utilisateurs » : on

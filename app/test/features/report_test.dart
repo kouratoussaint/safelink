@@ -48,7 +48,7 @@ void main() {
     ) async {
       final share = FakeOutgoingShare();
       await pumpSafeLinkApp(tester, outgoingShare: share);
-      await tapDestination(tester, 'Paramètres');
+      await openSettings(tester, SettingsSection.info);
       await flow.scrollTo(tester, find.text('Confidentialité'));
       await tester.tap(find.text('Confidentialité'));
       await tester.pumpAndSettle();

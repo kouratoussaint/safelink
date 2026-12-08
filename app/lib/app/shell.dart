@@ -32,10 +32,15 @@ class AppShell extends StatefulWidget {
   /// assez large.
   static const maxNavigationTextScale = 1.3;
 
+  /// Réduction minimale accordée à la barre de navigation : avec cinq
+  /// onglets sur un petit écran, « Paramètres » doit tenir sur une ligne.
+  static const minNavigationTextScale = 0.75;
+
   /// Marge intérieure estimée de chaque destination, en pixels logiques.
   static const _destinationPadding = 12.0;
 
-  /// Calcule le grossissement maximal (entre 1 et [maxNavigationTextScale])
+  /// Calcule le grossissement maximal (entre [minNavigationTextScale] et
+  /// [maxNavigationTextScale])
   /// qui laisse tenir le plus long des [labels] sur une ligne.
   static double navigationTextScaleLimit(
     BuildContext context,
@@ -60,7 +65,10 @@ class AppShell extends StatefulWidget {
     if (longest == 0) return maxNavigationTextScale;
     final slot =
         MediaQuery.sizeOf(context).width / labels.length - _destinationPadding;
-    return (slot / longest).clamp(1.0, maxNavigationTextScale);
+    return (slot / longest).clamp(
+      minNavigationTextScale,
+      maxNavigationTextScale,
+    );
   }
 
   @override
@@ -163,6 +171,7 @@ class _AppShellState extends State<AppShell> {
 
   List<String> _labels(AppLocalizations l10n) => [
     l10n.navHome,
+    l10n.navAlerts,
     l10n.navHistory,
     l10n.navTips,
     l10n.navSettings,
@@ -181,6 +190,14 @@ class _AppShellState extends State<AppShell> {
             accent: Color(0x9900C2A8),
           ),
           label: l10n.navHome,
+        ),
+        NavigationDestination(
+          icon: const Icon(SafeIcons.campaign),
+          selectedIcon: const DuoIcon(
+            SafeIcons.campaign,
+            accent: Color(0x9900C2A8),
+          ),
+          label: l10n.navAlerts,
         ),
         NavigationDestination(
           icon: const Icon(SafeIcons.history),

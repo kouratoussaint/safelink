@@ -228,7 +228,7 @@ void main() {
     tester,
   ) async {
     final prefs = await pumpSafeLinkApp(tester, expert: false);
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.checks);
     await flow.scrollTo(tester, find.text('Explications détaillées'));
     await tester.tap(find.text('Explications détaillées'));
     await tester.pumpAndSettle();

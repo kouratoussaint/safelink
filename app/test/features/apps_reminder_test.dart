@@ -17,7 +17,7 @@ void main() {
   ) async {
     final reminder = FakeAppsReminder();
     final prefs = await pumpSafeLinkApp(tester, appsReminder: reminder);
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.notifications);
     await flow.scrollTo(tester, find.text(_title));
     await tester.tap(find.text(_title));
     await tester.pumpAndSettle();
@@ -38,7 +38,7 @@ void main() {
       appsReminder: reminder,
       shortcuts: FakeShortcuts(notificationsAnswer: false),
     );
-    await tapDestination(tester, 'Paramètres');
+    await openSettings(tester, SettingsSection.notifications);
     await flow.scrollTo(tester, find.text(_title));
     await tester.tap(find.text(_title));
     await tester.pumpAndSettle();

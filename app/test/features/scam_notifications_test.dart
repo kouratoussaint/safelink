@@ -31,7 +31,7 @@ DataBundle _bundle() => DataBundle(
 );
 
 Future<void> _openSwitch(WidgetTester tester) async {
-  await tapDestination(tester, 'Paramètres');
+  await openSettings(tester, SettingsSection.notifications);
   await flow.scrollTo(tester, find.text(_title));
 }
 
@@ -97,7 +97,7 @@ void main() {
     expect(find.textContaining('Android a refusé les notifications'), findsOne);
   });
 
-  testWidgets('sans vérification en ligne : cachée et arrêtée', (tester) async {
+  testWidgets('sans vérification en ligne : grisée et arrêtée', (tester) async {
     final alerts = FakeScamAlerts();
     await pumpSafeLinkApp(
       tester,
@@ -106,8 +106,12 @@ void main() {
     );
     expect(alerts.scheduled, isEmpty);
     expect(alerts.cancels, greaterThan(0));
-    await tapDestination(tester, 'Paramètres');
-    expect(find.text(_title, skipOffstage: false), findsNothing);
+    await openSettings(tester, SettingsSection.notifications);
+    final tile = tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, _title),
+    );
+    expect(tile.onChanged, isNull);
+    expect(tile.value, isFalse);
   });
 
   testWidgets('déjà activé : reprogrammé au lancement ; alertes montrées '

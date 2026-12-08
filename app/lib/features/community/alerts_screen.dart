@@ -42,10 +42,25 @@ class CommunityAlertsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
+    if (!ref.watch(communityEnabledProvider)) {
+      return Scaffold(
+        appBar: TabAppBar(title: l10n.alertsTitle),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              l10n.alertsUnavailable,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+          ),
+        ),
+      );
+    }
     final alerts = ref.watch(communityAlertsProvider);
     Future<void> refresh() => ref.refresh(communityAlertsProvider.future);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.alertsTitle)),
+      appBar: TabAppBar(title: l10n.alertsTitle),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: refresh,

@@ -14,7 +14,7 @@ const _contact = 'contact@exemple.bf';
 
 /// Ouvre les Paramètres et fait défiler jusqu'à « À propos de SafeLink ».
 Future<void> _openSettings(WidgetTester tester) async {
-  await tapDestination(tester, 'Paramètres');
+  await openSettings(tester, SettingsSection.info);
   await tester.scrollUntilVisible(find.text('À propos de SafeLink'), 200);
   await tester.ensureVisible(find.text('À propos de SafeLink'));
   await tester.pumpAndSettle();

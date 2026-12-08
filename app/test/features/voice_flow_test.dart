@@ -14,7 +14,7 @@ const _scam =
     'venez de recevoir.';
 
 Future<void> _openVoiceSettings(WidgetTester tester) async {
-  await tapDestination(tester, 'Paramètres');
+  await openSettings(tester, SettingsSection.display);
   await flow.scrollTo(tester, find.text('Fulfuldé'));
 }
 
