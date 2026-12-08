@@ -377,6 +377,119 @@ export const ADMIN_ACTIONS = {
   bloquer: 'user',
   debloquer: 'user',
   supprimer_compte: 'user',
+  // Étape 4a : alertes épinglées ou datées, contenus, réglages à distance.
+  epingler: 'alert',
+  expiration: 'alert',
+  arnaque_enregistrer: 'content',
+  arnaque_retirer: 'content',
+  annonce_enregistrer: 'content',
+  annonce_retirer: 'content',
+  reglage: 'settings',
+};
+
+/** Actions sans identifiant (création, réglage) ou avec un identifiant
+ * lisible (arnaque du moment). */
+const FREE_ID = ['creer', 'arnaque_enregistrer', 'annonce_enregistrer', 'reglage', 'arnaque_retirer'];
+
+const SLUG = /^[a-z][a-z0-9_-]{0,63}$/;
+
+/** Identifiant lisible tiré d'un titre : « Faux bonus Orange ! » →
+ * « faux-bonus-orange ». */
+export function slugify(text) {
+  const base = String(text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 56)
+    .replace(/-+$/g, '');
+  return /^[a-z]/.test(base) ? base : `arnaque-${base}`.replace(/-+$/g, '');
+}
+
+/** Arnaque du moment écrite dans la console. */
+function scamFields(body) {
+  const title = cleanText(body.title, 80);
+  const summary = cleanText(body.summary, 400);
+  if (!title || title.length < 3) return { error: 'TITLE' };
+  if (!summary || summary.length < 10) return { error: 'BODY' };
+  const id = body.id == null ? slugify(title) : body.id;
+  if (typeof id !== 'string' || !SLUG.test(id)) return { error: 'ID' };
+  const signs = body.signs ?? [];
+  if (!Array.isArray(signs) || signs.length > 5) return { error: 'SIGNS' };
+  const cleanSigns = [];
+  for (const sign of signs) {
+    const text = cleanText(sign, 160);
+    if (text === undefined) return { error: 'SIGNS' };
+    if (text) cleanSigns.push(text);
+  }
+  const since = body.since ?? new Date().toISOString().slice(0, 10);
+  if (typeof since !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(since) || Number.isNaN(Date.parse(since))) {
+    return { error: 'DATE' };
+  }
+  const source = cleanText(body.source, 80);
+  if (source === undefined) return { error: 'SOURCE' };
+  return {
+    scam: {
+      id,
+      title,
+      summary,
+      signs: cleanSigns,
+      since,
+      source,
+      published: body.published !== false,
+    },
+  };
+}
+
+/** Annonce écrite dans la console. */
+function announcementFields(body, now) {
+  const title = cleanText(body.title, 80);
+  const text = cleanText(body.body, 400);
+  if (!title || title.length < 3) return { error: 'TITLE' };
+  if (!text || text.length < 10) return { error: 'BODY' };
+  const level = body.level ?? 'info';
+  if (!['info', 'important'].includes(level)) return { error: 'LEVEL' };
+  const endsAt = futureDate(body.ends_at, now);
+  if (endsAt === undefined) return { error: 'DATE' };
+  if (body.id != null && (typeof body.id !== 'string' || !UUID.test(body.id))) {
+    return { error: 'ID' };
+  }
+  return {
+    announcement: { id: body.id ?? null, title, body: text, level, ends_at: endsAt },
+  };
+}
+
+/** Date à venir (dans un an au plus) ; `null` si absente ; `undefined` si
+ * invalide. */
+function futureDate(value, now) {
+  if (value == null) return null;
+  if (typeof value !== 'string') return undefined;
+  const at = Date.parse(value);
+  if (Number.isNaN(at) || at <= now || at > now + 366 * 86400000) return undefined;
+  return new Date(at).toISOString();
+}
+
+/** Réglages à distance et leur forme. */
+export const SETTINGS = {
+  maintenance: (v) =>
+    typeof v?.active === 'boolean' && typeof (v.message ?? '') === 'string'
+      ? { active: v.active, message: cleanText(v.message ?? '', 200) ?? '' }
+      : null,
+  min_version: (v) =>
+    Number.isInteger(v?.build) && v.build >= 0 && v.build < 100000
+      ? { build: v.build, message: cleanText(v.message ?? '', 200) ?? '' }
+      : null,
+  features: (v) => {
+    const keys = ['signalements', 'audit_ia', 'photos'];
+    if (v == null || typeof v !== 'object') return null;
+    const out = {};
+    for (const k of keys) {
+      if (typeof v[k] !== 'boolean') return null;
+      out[k] = v[k];
+    }
+    return out;
+  },
 };
 
 /** Rôles de l'équipe (étape 3) : le modérateur examine les signalements
@@ -387,7 +500,7 @@ export const ROLES = ['admin', 'moderateur'];
 export function allowedFor(role, action) {
   if (role === 'admin') return Object.hasOwn(ADMIN_ACTIONS, action);
   if (role === 'moderateur') {
-    return ['report', 'alert'].includes(ADMIN_ACTIONS[action]);
+    return ['report', 'alert', 'content'].includes(ADMIN_ACTIONS[action]);
   }
   return false;
 }
@@ -420,7 +533,7 @@ function alertFields(body, { required }) {
  * Vérifie une action de la console. Rend `{ ok: true, value }` ou
  * `{ ok: false, error }`.
  */
-export function parseAdminAction(body) {
+export function parseAdminAction(body, now = Date.now()) {
   if (body == null || typeof body !== 'object' || Array.isArray(body)) {
     return { ok: false, error: 'BODY' };
   }
@@ -433,9 +546,41 @@ export function parseAdminAction(body) {
       return { ok: false, error: 'ID' };
     }
     value.ids = [...new Set(body.ids)];
-  } else if (action !== 'creer') {
+  } else if (!FREE_ID.includes(action)) {
     if (typeof body.id !== 'string' || !UUID.test(body.id)) return { ok: false, error: 'ID' };
     value.ids = [body.id];
+  }
+  if (action === 'arnaque_retirer') {
+    if (typeof body.id !== 'string' || !SLUG.test(body.id)) return { ok: false, error: 'ID' };
+    value.ids = [body.id];
+  }
+  if (action === 'epingler') {
+    if (typeof body.pinned !== 'boolean') return { ok: false, error: 'PINNED' };
+    value.pinned = body.pinned;
+  }
+  if (action === 'expiration') {
+    const at = futureDate(body.expires_at, now);
+    if (at === undefined) return { ok: false, error: 'DATE' };
+    value.expiresAt = at;
+  }
+  if (action === 'arnaque_enregistrer') {
+    const fields = scamFields(body);
+    if (fields.error) return { ok: false, error: fields.error };
+    value.scam = fields.scam;
+    value.ids = [fields.scam.id];
+  }
+  if (action === 'annonce_enregistrer') {
+    const fields = announcementFields(body, now);
+    if (fields.error) return { ok: false, error: fields.error };
+    value.announcement = fields.announcement;
+    if (fields.announcement.id) value.ids = [fields.announcement.id];
+  }
+  if (action === 'reglage') {
+    const check = Object.hasOwn(SETTINGS, body.key) ? SETTINGS[body.key] : null;
+    const setting = check ? check(body.value) : null;
+    if (!setting) return { ok: false, error: 'SETTING' };
+    value.key = body.key;
+    value.setting = setting;
   }
   if (action === 'refuser' || action === 'note') {
     const note = cleanText(body.note, 500);
@@ -479,7 +624,7 @@ export function logEntry(admin, parsed, detail = {}) {
     admin_id: admin.id,
     admin_email: admin.email,
     action: parsed.action,
-    target_type: parsed.target,
+    target_type: ['content', 'settings'].includes(parsed.target) ? null : parsed.target,
     target_id: parsed.ids?.join(',') ?? detail.id ?? null,
     detail,
   };

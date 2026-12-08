@@ -292,6 +292,73 @@ Deno.serve(async (request) => {
       detail = { admin: action.admin, role: action.role, email: user.email };
       break;
     }
+    case 'epingler':
+    case 'expiration': {
+      const patch: Record<string, unknown> = { updated_at: now, updated_by: admin.id };
+      if (action.action === 'epingler') patch.pinned = action.pinned;
+      else patch.expires_at = action.expiresAt;
+      const r = await rest(`alerts?id=${inList(ids)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      if (!r.ok) return json(503, { error: 'DATABASE' });
+      detail = action.action === 'epingler' ? { pinned: action.pinned } : { expires_at: action.expiresAt };
+      break;
+    }
+    case 'arnaque_enregistrer': {
+      const r = await rest('scam_alerts', {
+        method: 'POST',
+        headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ ...action.scam, updated_at: now, updated_by: admin.id }),
+      });
+      if (!r.ok) return json(400, { error: 'SCAM' });
+      result = { status: 'saved', id: action.scam.id };
+      detail = { id: action.scam.id, title: action.scam.title };
+      break;
+    }
+    case 'arnaque_retirer': {
+      const r = await rest(`scam_alerts?id=eq.${encodeURIComponent(ids[0])}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ published: false, updated_at: now, updated_by: admin.id }),
+      });
+      if (!r.ok) return json(503, { error: 'DATABASE' });
+      break;
+    }
+    case 'annonce_enregistrer': {
+      const { id, ...fields } = action.announcement;
+      const r = id
+        ? await rest(`announcements?id=eq.${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ ...fields, published: true, updated_at: now, updated_by: admin.id }),
+        })
+        : await rest('announcements', {
+          method: 'POST',
+          body: JSON.stringify({ ...fields, updated_by: admin.id }),
+        });
+      if (!r.ok) return json(400, { error: 'ANNOUNCEMENT' });
+      const [saved] = await r.json();
+      result = { status: 'saved', id: saved?.id ?? id };
+      detail = { id: saved?.id ?? id, title: fields.title };
+      break;
+    }
+    case 'annonce_retirer': {
+      const r = await rest(`announcements?id=${inList(ids)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ published: false, updated_at: now, updated_by: admin.id }),
+      });
+      if (!r.ok) return json(503, { error: 'DATABASE' });
+      break;
+    }
+    case 'reglage': {
+      const r = await rest('app_settings', {
+        method: 'POST',
+        headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ key: action.key, value: action.setting, updated_at: now, updated_by: admin.id }),
+      });
+      if (!r.ok) return json(503, { error: 'DATABASE' });
+      detail = { key: action.key, value: action.setting };
+      break;
+    }
     case 'bloquer':
     case 'debloquer': {
       if (ids[0] === admin.id) return json(400, { error: 'SELF' });

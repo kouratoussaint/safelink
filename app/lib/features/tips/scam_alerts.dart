@@ -6,6 +6,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/help/help_widgets.dart';
 import 'package:safelink/features/results/listen_button.dart';
@@ -29,10 +30,20 @@ const scamAlertsMaxAge = Duration(days: 120);
 /// fichier reçu ou si sa publication date de plus de [scamAlertsMaxAge].
 final Provider<List<ScamAlert>> scamAlertsProvider = Provider((ref) {
   final bundle = ref.watch(referenceDataProvider).value;
-  if (bundle == null) return const [];
   final now = ref.watch(nowProvider)();
-  if (now.difference(bundle.publishedAt) > scamAlertsMaxAge) return const [];
-  return [...bundle.scams]..sort((a, b) => b.since.compareTo(a.since));
+  final local =
+      bundle == null || now.difference(bundle.publishedAt) > scamAlertsMaxAge
+      ? const <ScamAlert>[]
+      : bundle.scams;
+  // Publiées depuis la console (étape 4a) : elles remplacent celles du
+  // fichier signé qui ont le même identifiant.
+  final remote = ref.watch(remoteScamsProvider).value ?? const <ScamAlert>[];
+  final ids = {for (final s in remote) s.id};
+  return [
+    ...remote,
+    for (final s in local)
+      if (!ids.contains(s.id)) s,
+  ]..sort((a, b) => b.since.compareTo(a.since));
 });
 
 /// Arnaque du moment d'identifiant [id], si elle est encore publiée.

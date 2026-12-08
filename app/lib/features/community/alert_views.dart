@@ -379,6 +379,17 @@ class AlertCompactCard extends StatelessWidget {
                       children: [
                         Row(
                           children: [
+                            if (alert.pinned) ...[
+                              Semantics(
+                                label: l10n.alertPinned,
+                                child: Icon(
+                                  SafeIcons.pin,
+                                  size: 16,
+                                  color: accent,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
                             AlertLevelChip(level: alert.level),
                             const SizedBox(width: 8),
                             Icon(

@@ -8,6 +8,7 @@ import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/account/rewards_views.dart';
+import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_export.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
@@ -208,7 +209,7 @@ class _Console extends ConsumerWidget {
     final pending = ref.watch(adminStatsProvider).value?.reports['pending'];
     final admin = session.isAdmin;
     return DefaultTabController(
-      length: admin ? 5 : 3,
+      length: admin ? 6 : 4,
       child: Scaffold(
         appBar: AppBar(
           title: Text(admin ? l10n.consoleTitle : l10n.consoleTitleModerator),
@@ -249,6 +250,10 @@ class _Console extends ConsumerWidget {
                 icon: const Icon(SafeIcons.notificationsActive, size: 20),
                 text: l10n.consoleTabAlerts,
               ),
+              Tab(
+                icon: const Icon(SafeIcons.article, size: 20),
+                text: l10n.consoleTabContents,
+              ),
               if (admin) ...[
                 Tab(
                   icon: const Icon(SafeIcons.groups, size: 20),
@@ -267,6 +272,7 @@ class _Console extends ConsumerWidget {
             _Dashboard(session: session),
             const _ReportsTab(),
             const _AlertsTab(),
+            const AdminContentsTab(),
             if (admin) ...[_UsersTab(selfId: session.userId), const _LogTab()],
           ],
         ),
@@ -2143,6 +2149,8 @@ class _AlertActions extends ConsumerWidget {
             if (alert.notifiedAt case final at?)
               l10n.consoleNotifiedOn(_day(at)),
             if (alert.updatedAt case final at?) l10n.consoleUpdatedOn(_day(at)),
+            if (alert.pinned) l10n.alertPinned,
+            if (alert.expiresAt case final at?) l10n.alertUntil(_day(at)),
           ].join(' · '),
           style: theme.textTheme.labelSmall?.copyWith(
             color: colors.textSecondary,
@@ -2156,6 +2164,53 @@ class _AlertActions extends ConsumerWidget {
               child: Text(l10n.consoleEdit),
             ),
             if (active) ...[
+              TextButton(
+                onPressed: () => runAdminAction(context, ref, {
+                  'action': 'epingler',
+                  'id': alert.id,
+                  'pinned': !alert.pinned,
+                }),
+                child: Text(alert.pinned ? l10n.consoleUnpin : l10n.consolePin),
+              ),
+              TextButton(
+                onPressed: () async {
+                  final days = await showModalBottomSheet<int>(
+                    context: context,
+                    useRootNavigator: true,
+                    showDragHandle: true,
+                    builder: (context) => SafeArea(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final d in contentDurations)
+                            ListTile(
+                              leading: const Icon(SafeIcons.timer),
+                              title: Text(l10n.contentsDays('$d')),
+                              onTap: () => Navigator.pop(context, d),
+                            ),
+                          ListTile(
+                            leading: const Icon(SafeIcons.close),
+                            title: Text(l10n.consoleExpiryNone),
+                            onTap: () => Navigator.pop(context, 0),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                  if (days == null || !context.mounted) return;
+                  await runAdminAction(context, ref, {
+                    'action': 'expiration',
+                    'id': alert.id,
+                    'expires_at': days == 0
+                        ? null
+                        : DateTime.now()
+                              .toUtc()
+                              .add(Duration(days: days))
+                              .toIso8601String(),
+                  });
+                },
+                child: Text(l10n.consoleExpiry),
+              ),
               TextButton(
                 onPressed: () async {
                   if (!await _confirm(

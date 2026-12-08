@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/ai/ai_masking.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
@@ -71,7 +72,9 @@ final Provider<bool> aiAvailableProvider = Provider(
   (ref) =>
       ref.watch(aiRelayUrlProvider).isNotEmpty &&
       ref.watch(aiChoiceProvider) &&
-      ref.watch(onlineChoiceProvider) == OnlineChoice.enabled,
+      ref.watch(onlineChoiceProvider) == OnlineChoice.enabled &&
+      // Réglage à distance de la console (étape 4a).
+      ref.watch(remoteSettingsProvider).allows('audit_ia'),
 );
 
 /// Avis de l'IA, déjà contrôlé par le relais.

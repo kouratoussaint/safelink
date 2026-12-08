@@ -15,6 +15,7 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/features/history/monthly_stats_card.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/share/shared_content.dart';
@@ -207,6 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
+            const RemoteBanners(),
             Appear(
               child: Column(
                 children: [
