@@ -423,11 +423,13 @@ void main() {
     tester,
   ) async {
     await pumpSafeLinkApp(tester);
-    await flow.scrollTo(tester, find.text('Vérifier sans ouvrir SafeLink'));
-    expect(find.text('Partager, sélectionner ou copier'), findsOneWidget);
+    // Une astuce sous les tuiles, pas une tuile de plus.
+    final tip = find.textContaining('vérifiez sans ouvrir SafeLink');
+    await flow.scrollTo(tester, tip);
+    expect(find.text('Vérifier sans ouvrir SafeLink'), findsNothing);
 
-    // La ligne ouvre l'aide, qui montre les raccourcis.
-    await tester.tap(find.text('Vérifier sans ouvrir SafeLink'));
+    // L'astuce ouvre l'aide, qui montre les raccourcis.
+    await tester.tap(tip);
     await tester.pumpAndSettle();
     expect(appBarTitle('Aide'), findsOneWidget);
     await flow.scrollTo(tester, find.text('Vérifier sans ouvrir SafeLink'));

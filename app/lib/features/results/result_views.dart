@@ -297,8 +297,13 @@ class MessageResultView extends ConsumerWidget {
     this.afterVerdict = const [],
     this.footer = const [],
     this.showSentences = true,
+    this.document,
     super.key,
   });
+
+  /// Examen du document d'où le texte a été lu : il compte dans le verdict
+  /// et dans ce qui est dit à voix haute.
+  final DocumentAnalysisResult? document;
 
   /// Relance l'analyse si les services en ligne n'ont pas répondu.
   final VoidCallback? onRetry;
@@ -331,13 +336,15 @@ class MessageResultView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final expert = ref.watch(expertModeProvider);
     final message = result.message;
-    final presentation = VerdictPresentation.forCombined(
-      RiskLevel.mostSevere([
-        result.level,
-        for (final d in destinations.values) d.level,
-      ]),
-      l10n,
-    );
+    final document = this.document;
+    final level = RiskLevel.mostSevere([
+      result.level,
+      for (final d in destinations.values) d.level,
+      ?document?.level,
+    ]);
+    final presentation = document == null
+        ? VerdictPresentation.forCombined(level, l10n)
+        : VerdictPresentation.forDocumentCombined(level, l10n);
     final firstLink = result.links.firstOrNull;
     final explanations = [
       if (message.verdict != MessageVerdict.invalidMessage)
@@ -366,11 +373,15 @@ class MessageResultView extends ConsumerWidget {
           l10n,
           presentation,
           signals: [
+            ...?document?.signals,
             ...message.signals,
             for (final link in result.links) ...link.result.signals,
             for (final d in destinations.values) ...d.signals,
           ],
-          actions: result.recommendedActions,
+          actions: [
+            ...?document?.recommendedActions,
+            ...result.recommendedActions,
+          ],
           about: contents.isEmpty ? null : contentsSpeech(l10n, contents),
         ),
       ),
@@ -447,7 +458,15 @@ class MessageResultView extends ConsumerWidget {
       SectionBlock(
         title: l10n.sectionWhatToDo,
         children: [
-          ActionGrid(actions: result.recommendedActions, expert: expert),
+          ActionGrid(
+            actions: [
+              ...?document?.recommendedActions.where(
+                (a) => a.code != 'VERIFY_OFFICIAL_CHANNEL',
+              ),
+              ...result.recommendedActions,
+            ],
+            expert: expert,
+          ),
         ],
       ),
       if (worthReporting(presentation.level, [

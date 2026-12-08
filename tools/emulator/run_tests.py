@@ -343,7 +343,7 @@ def test_capture_ecran(d: Device) -> None:
         raise Failure(f'am start : {out.strip()[:300]}')
     # Depuis la capture annotée (ADR 0027), le résultat s'affiche tout de
     # suite, avec la capture et ses passages marqués.
-    d.wait_for('Sur la capture', timeout=120)
+    d.wait_for('Sur la photo', timeout=120)
     print(f'  lecture de la capture : {time.monotonic() - started:.1f} s')
     d.wait_for('Danger', timeout=10)
     d.home()

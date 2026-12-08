@@ -10,6 +10,8 @@ import 'package:safelink/features/apps/apps_screen.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/capture/capture_screen.dart';
 import 'package:safelink/features/data/data_updater.dart';
+import 'package:safelink/features/document/document_check.dart';
+import 'package:safelink/features/document/document_screen.dart';
 import 'package:safelink/features/help/help_screen.dart';
 import 'package:safelink/features/help/not_found_screen.dart';
 import 'package:safelink/features/help/privacy_screen.dart';
@@ -135,6 +137,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => ApkScreen(
                       request: switch (state.extra) {
                         final ApkCheckRequest request => request,
+                        _ => null,
+                      },
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'document',
+                    builder: (context, state) => DocumentScreen(
+                      request: switch (state.extra) {
+                        final DocumentRequest request => request,
                         _ => null,
                       },
                     ),

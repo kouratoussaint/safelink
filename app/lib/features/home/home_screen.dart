@@ -325,6 +325,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SectionTitle(l10n.homeQuickTitle),
+                  // Fonction phare : en tête, sur toute la largeur.
+                  if (features.installedApps) ...[
+                    const _AppsFeatureCard(),
+                    const SizedBox(height: 10),
+                  ],
                   TileGrid(
                     children: [
                       if (features.cameraScanner)
@@ -337,7 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       if (features.captureReading)
                         quick(
-                          SafeIcons.screenshot,
+                          SafeIcons.photoLibrary,
                           BrandPalette.violet,
                           l10n.homeCaptureTitle,
                           features.desktop
@@ -353,48 +358,131 @@ class _HomeScreenState extends State<HomeScreen> {
                           l10n.homeApkSubtitle,
                           () => context.go(AppRoutes.apk),
                         ),
-                      if (features.systemShortcuts)
+                      if (features.documentCheck)
                         quick(
-                          SafeIcons.share,
-                          BrandPalette.turquoise,
-                          l10n.homeShareRowTitle,
-                          l10n.homeShareRowSubtitle,
-                          () => context.go(AppRoutes.help),
-                        ),
-                      // Sur Mac, les conseils prennent la place des
-                      // raccourcis d'Android.
-                      if (features.desktop)
-                        quick(
-                          SafeIcons.lightbulb,
-                          BrandPalette.amber,
-                          l10n.homeTipsTileTitle,
-                          l10n.homeTipsTileSubtitle,
-                          () => context.go(AppRoutes.tips),
+                          SafeIcons.description,
+                          BrandPalette.accentBlue,
+                          l10n.homeDocumentTitle,
+                          l10n.homeDocumentSubtitle,
+                          () => context.go(AppRoutes.document),
                         ),
                     ],
                   ),
-                  if (features.installedApps) ...[
-                    const SizedBox(height: 10),
-                    GroupedCard(
-                      children: [
-                        CardRow(
-                          leading: const PictoBadge(
-                            icon: SafeIcons.apps,
-                            color: BrandPalette.turquoise,
-                            size: 46,
-                          ),
-                          title: l10n.homeAppsTitle,
-                          subtitle: l10n.homeAppsSubtitle,
-                          onTap: () => context.go(AppRoutes.apps),
-                        ),
-                      ],
-                    ),
-                  ],
+                  // Vérifier sans ouvrir SafeLink n'est pas une fonction de
+                  // plus, mais une autre façon de s'en servir : une astuce,
+                  // qui ouvre l'aide.
+                  if (features.systemShortcuts) const _ShareTip(),
                   const LatestScamAlert(),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// « Vérifier mes applis », fonction phare : carte large et colorée.
+class _AppsFeatureCard extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final tint = BrandPalette.turquoise.withValues(alpha: dark ? 0.16 : 0.12);
+    return Semantics(
+      button: true,
+      label: '${l10n.homeAppsTitle}. ${l10n.homeAppsSubtitle}',
+      child: ExcludeSemantics(
+        child: SoftCard(
+          radius: 24,
+          color: Color.alphaBlend(tint, theme.colorScheme.surface),
+          padding: const EdgeInsets.fromLTRB(18, 18, 12, 18),
+          onTap: () => context.go(AppRoutes.apps),
+          child: Row(
+            children: [
+              const PictoBadge(
+                icon: SafeIcons.apps,
+                color: BrandPalette.turquoise,
+                size: 58,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.homeAppsTitle,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.homeAppsSubtitle,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(SafeIcons.chevronRight, color: colors.textSecondary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Astuce sous les tuiles : vérifier depuis les autres applis.
+class _ShareTip extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => context.go(AppRoutes.help),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  SafeIcons.share,
+                  size: 22,
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.homeShareTip,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+              ExcludeSemantics(
+                child: Icon(
+                  SafeIcons.chevronRight,
+                  size: 20,
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

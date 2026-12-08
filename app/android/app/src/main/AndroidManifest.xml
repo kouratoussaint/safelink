@@ -135,6 +135,31 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
             <!--
+              « Partager → SafeLink » d'un document reçu (PDF, Word, Excel,
+              PowerPoint, OpenDocument, RTF, page web, archive) : ses octets
+              sont lus en mémoire et examinés sans l'ouvrir (DocumentFiles).
+            -->
+            <intent-filter android:label="@string/share_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/msword" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/vnd.ms-word.document.macroEnabled.12" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <data android:mimeType="application/vnd.ms-excel.sheet.macroEnabled.12" />
+                <data android:mimeType="application/vnd.ms-powerpoint" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
+                <data android:mimeType="application/vnd.oasis.opendocument.text" />
+                <data android:mimeType="application/vnd.oasis.opendocument.spreadsheet" />
+                <data android:mimeType="application/vnd.oasis.opendocument.presentation" />
+                <data android:mimeType="application/rtf" />
+                <data android:mimeType="text/rtf" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
+            <!--
               « Vérifier avec SafeLink » dans le menu de sélection de texte
               des autres applications (ADR 0014). Le texte sélectionné n'est
               jamais modifié en retour.

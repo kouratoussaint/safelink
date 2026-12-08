@@ -29,8 +29,8 @@ final sms = CaptureRead(
 
 /// Ouvre la lecture d'une capture depuis l'accueil.
 Future<void> openCapture(WidgetTester tester) async {
-  await flow.scrollTo(tester, find.text('Vérifier une capture d’écran'));
-  await tester.tap(find.text('Vérifier une capture d’écran'));
+  await flow.scrollTo(tester, find.text('Vérifier une photo'));
+  await tester.tap(find.text('Vérifier une photo'));
   await tester.pumpAndSettle();
   expect(find.byType(CaptureScreen), findsOneWidget);
 }
@@ -44,7 +44,7 @@ Future<void> showAndTap(WidgetTester tester, String label) async {
 }
 
 Future<void> pickCapture(WidgetTester tester) async {
-  await tester.tap(find.text('Choisir une capture'));
+  await tester.tap(find.text('Choisir une photo'));
   await tester.pumpAndSettle();
 }
 
@@ -56,7 +56,9 @@ void main() {
     await pumpSafeLinkApp(tester, capturePlatform: capture);
     await flow.scrollTo(
       tester,
-      find.text('Le texte de l’image est lu, puis vérifié'),
+      find.text(
+        'Capture d’écran ou photo$_nbsp: son texte est lu, puis vérifié',
+      ),
     );
     await openCapture(tester);
     expect(capture.picks, 0);
@@ -75,7 +77,7 @@ void main() {
     expect(find.byType(AnalysisScreen), findsOneWidget);
     expect(find.byType(MessageResultView), findsOneWidget);
     expect(find.text('Danger$_nbsp!'), findsOneWidget);
-    expect(find.text('Sur la capture'), findsOneWidget);
+    expect(find.text('Sur la photo'), findsOneWidget);
     expect(find.byType(AnnotatedCapture), findsOneWidget);
     final legend = tester.widget<CaptureMarkLegend>(
       find.byType(CaptureMarkLegend),
@@ -105,7 +107,7 @@ void main() {
 
     // Correction du texte lu, puis nouvelle vérification avec la capture.
     await showAndTap(tester, 'Corriger le texte lu');
-    expect(find.text('Texte lu sur la capture'), findsOneWidget);
+    expect(find.text('Texte lu sur la photo'), findsOneWidget);
     await tester.enterText(
       find.byType(EditableText),
       'Service client Orange : votre compte sera suspendu. Envoyez le code '
@@ -115,7 +117,7 @@ void main() {
     await showAndTap(tester, 'Vérifier ce texte');
     await tester.pumpAndSettle();
     expect(find.byType(MessageResultView), findsOneWidget);
-    expect(find.text('Sur la capture'), findsOneWidget);
+    expect(find.text('Sur la photo'), findsOneWidget);
     expect(find.text('Danger$_nbsp!'), findsOneWidget);
   });
 
@@ -139,7 +141,7 @@ void main() {
     await pickCapture(tester);
     expect(find.byType(MessageResultView), findsOneWidget);
     // Sans mots placés, la capture est montrée sans marque.
-    expect(find.text('Sur la capture'), findsOneWidget);
+    expect(find.text('Sur la photo'), findsOneWidget);
     expect(find.byType(ShareScreen), findsNothing);
   });
 
@@ -275,7 +277,7 @@ void main() {
     final share = FakeShareSource([const SharedImage('content://g')]);
     await pumpSafeLinkApp(tester, capturePlatform: capture, shareSource: share);
     expect(find.byType(AnalysisScreen), findsOneWidget);
-    expect(find.text('Sur la capture'), findsOneWidget);
+    expect(find.text('Sur la photo'), findsOneWidget);
     expect(capture.picks, 0);
     // Retour : l'accueil.
     await flow.pressBack(tester);
@@ -308,7 +310,7 @@ void main() {
         textScale: scale,
       );
       await openCapture(tester);
-      await flow.scrollTo(tester, find.text('Choisir une capture'));
+      await flow.scrollTo(tester, find.text('Choisir une photo'));
       await pickCapture(tester);
       capture.picked = 'content://lourde';
       await showAndTap(tester, 'Choisir une autre image');

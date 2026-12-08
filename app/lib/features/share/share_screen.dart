@@ -47,6 +47,7 @@ class ShareScreen extends StatelessWidget {
           AnalyzeShared() ||
           CheckApk() ||
           ReadCapture() ||
+          CheckDocument() ||
           OpenApps() ||
           null => const _RefuseView(content: SharedNothing()),
         },
@@ -237,6 +238,7 @@ class _RefuseView extends StatelessWidget {
       SharedText() ||
       SharedRequest() ||
       SharedApk() ||
+      SharedDocument() ||
       SharedImage() ||
       SharedOpenApps() ||
       SharedNothing() => (

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/features/apk/apk_check.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
+import 'package:safelink/features/document/document_check.dart';
 import 'package:safelink/features/share/share_source.dart';
 import 'package:safelink/features/share/shared_content.dart';
 
@@ -59,6 +60,8 @@ class _ShareHandlerState extends ConsumerState<ShareHandler> {
         router.go(AppRoutes.apk, extra: ApkCheckRequest(uri));
       case ReadCapture(:final uri):
         router.go(AppRoutes.capture, extra: CaptureRequest(uri));
+      case CheckDocument(:final uri):
+        router.go(AppRoutes.document, extra: DocumentRequest(uri));
       case OpenApps():
         router.go(AppRoutes.apps);
       case final plan:

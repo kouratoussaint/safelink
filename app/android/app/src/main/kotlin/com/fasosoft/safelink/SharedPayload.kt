@@ -36,6 +36,7 @@ internal object SharedPayload {
         sensitive: Boolean = false,
         apk: String? = null,
         image: String? = null,
+        document: String? = null,
     ): Map<String, Any?> = mapOf(
         "source" to source,
         "type" to type,
@@ -46,6 +47,7 @@ internal object SharedPayload {
         "sensitive" to sensitive,
         "apk" to apk,
         "image" to image,
+        "document" to document,
     )
 
     fun unreadable(source: String): Map<String, Any?> = mapOf(

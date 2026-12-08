@@ -54,6 +54,10 @@ enum SignalSource {
   /// Règle locale appliquée à la description d'un fichier APK (identité,
   /// permissions, composants, signature).
   apkInspection,
+
+  /// Règle locale appliquée au fichier d'un document (vrai type, nom,
+  /// éléments actifs).
+  documentInspection,
 }
 
 /// Indice relevé pendant une analyse, avec son explication.

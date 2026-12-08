@@ -12,7 +12,10 @@ enum ContentType {
   message('message'),
 
   /// Fichier d'application Android (APK) reçu, examiné sans être installé.
-  apk('apk');
+  apk('apk'),
+
+  /// Document reçu (PDF, Word, Excel, page web…), lu sans être ouvert.
+  document('document');
 
   new(this.code);
 

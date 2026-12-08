@@ -244,6 +244,19 @@ montrés qu'à qui le demande.
   boutons « Coller » et « Vérifier » (les vignettes « Lien » et « Message »
   ont été remplacées par ce champ unique le 02/12/2026).
 
+## Accueil et documents (08/12/2026)
+
+Demande du porteur : « Vérifier sans ouvrir » n'est pas une fonction mais
+une façon de s'en servir ; « Vérifier mes applis » est une fonction phare ;
+« capture » devient « photo » ; ajouter les documents. Accueil : sous
+« Plus rapide », « Vérifier mes applis » en carte large teintée (Android),
+puis les tuiles QR code, photo, APK, document (Mac : photo, document) ;
+l'astuce « vérifiez sans ouvrir SafeLink » en ligne discrète, vers l'aide.
+Résultat d'un document : verdict du document (« Ce document est dangereux.
+Ne l'ouvrez pas… »), carte « Le fichier » (nom, vrai type, pages, taille,
+« Lu sans être ouvert », éléments relevés), puis phrase par phrase et
+liens. Sans texte : verdict du fichier seul sur l'écran Document.
+
 ## Phrase par phrase (07/12/2026)
 
 Demande du porteur : analyser et comprendre les phrases entières, puis
