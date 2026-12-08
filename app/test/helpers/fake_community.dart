@@ -1,3 +1,4 @@
+import 'package:safelink/features/account/google_auth.dart';
 import 'package:safelink/features/community/community_api.dart';
 
 /// Serveur des signalements simulé : il note chaque requête et répond
@@ -63,13 +64,45 @@ Map<String, Object?> reportJson({
   'comment': 'Reçu ce matin',
 };
 
+/// Compte, en JSON (réponse de `auth/v1/user`).
+Map<String, Object?> userJson({
+  bool admin = true,
+  String email = 'admin@fasosoft.com',
+  String? name,
+  String provider = 'email',
+}) => {
+  'id': '33333333-3333-3333-3333-333333333333',
+  'email': email,
+  'app_metadata': {'role': ?(admin ? 'admin' : null), 'provider': provider},
+  'user_metadata': {'name': ?name},
+};
+
 /// Réponse de connexion d'un compte.
-Map<String, Object?> sessionJson({bool admin = true}) => {
+Map<String, Object?> sessionJson({
+  bool admin = true,
+  String email = 'admin@fasosoft.com',
+  String? name,
+  String provider = 'email',
+}) => {
   'access_token': 'jeton-acces',
   'refresh_token': 'jeton-renouvellement',
   'expires_in': 3600,
-  'user': {
-    'email': 'admin@fasosoft.com',
-    'app_metadata': {'role': ?(admin ? 'admin' : null)},
-  },
+  'user': userJson(admin: admin, email: email, name: name, provider: provider),
 };
+
+/// Connexion Google simulée.
+class FakeGoogleAuth implements GoogleAuth {
+  new({this.token = 'jeton-google'});
+
+  /// Jeton rendu ; `null` : la personne annule.
+  final String? token;
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<String?> idToken() async => token;
+
+  @override
+  Future<void> signOut() async {}
+}

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/community/admin_screen.dart';
@@ -164,13 +165,8 @@ void main() {
       ),
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
-    await openSettings(tester, SettingsSection.info);
-    await flow.scrollTo(tester, find.text('Espace administrateur'));
-    await tester.tap(find.text('Espace administrateur'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'admin@fasosoft.com');
-    await tester.enterText(find.byType(TextField).at(1), 'motdepasse');
-    await tester.tap(find.text('Se connecter'));
+    await signInAccount(tester);
+    await tester.tap(find.text('Console d’administration'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AdminScreen), findsOneWidget);
@@ -196,18 +192,20 @@ void main() {
     expect(headers['authorization'], 'Bearer jeton-acces');
   });
 
-  testWidgets('compte sans rôle administrateur : refusé', (tester) async {
+  testWidgets('compte sans rôle administrateur : pas de console', (
+    tester,
+  ) async {
     final server = FakeCommunityTransport({
       'POST /auth/v1/token': (200, sessionJson(admin: false)),
+      'GET /rest/v1/reports': (200, <Object?>[]),
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
-    await openSettings(tester, SettingsSection.info);
-    await flow.scrollTo(tester, find.text('Espace administrateur'));
-    await tester.tap(find.text('Espace administrateur'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'x@y.bf');
-    await tester.enterText(find.byType(TextField).at(1), 'motdepasse');
-    await tester.tap(find.text('Se connecter'));
+    await signInAccount(tester, email: 'x@y.bf');
+    expect(find.text('Mon compte'), findsOneWidget);
+    expect(find.text('Console d’administration'), findsNothing);
+    // Même par l'adresse directe : refusé.
+    GoRouter.of(tester.element(find.byType(Scaffold).last))
+        .go('/parametres/compte/administration');
     await tester.pumpAndSettle();
     expect(find.textContaining('n’a pas accès'), findsOneWidget);
     expect(find.text('À examiner'), findsNothing);
@@ -218,14 +216,7 @@ void main() {
       'POST /auth/v1/token': (400, {'error_code': 'invalid_credentials'}),
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
-    await openSettings(tester, SettingsSection.info);
-    await flow.scrollTo(tester, find.text('Espace administrateur'));
-    await tester.tap(find.text('Espace administrateur'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'x@y.bf');
-    await tester.enterText(find.byType(TextField).at(1), 'faux');
-    await tester.tap(find.text('Se connecter'));
-    await tester.pumpAndSettle();
+    await signInAccount(tester, email: 'x@y.bf', password: 'faux');
     expect(find.text('Adresse ou mot de passe refusé.'), findsOneWidget);
   });
 }

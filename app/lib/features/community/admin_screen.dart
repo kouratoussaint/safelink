@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
@@ -55,9 +56,10 @@ String defaultAlertBody(PendingReport report, AppLocalizations l10n) {
   return l10n.alertDefaultBody(what);
 }
 
-/// Administration de SafeLink : connexion, puis signalements à examiner et
-/// alertes publiées. Réservée aux comptes administrateurs (rôle posé sur
-/// le serveur, vérifié par la base et par la fonction `publier`).
+/// Administration de SafeLink, ouverte depuis « Mon compte » : signalements
+/// à examiner et alertes publiées. Réservée aux comptes administrateurs
+/// (rôle posé sur le serveur, vérifié par la base et par la fonction
+/// `publier`).
 class AdminScreen extends ConsumerWidget {
   const new({super.key});
 
@@ -80,7 +82,17 @@ class AdminScreen extends ConsumerWidget {
           ),
         ),
       ),
-      AsyncData() || AsyncError() => const _SignInScreen(),
+      AsyncData() || AsyncError() => Scaffold(
+        appBar: AppBar(title: Text(l10n.adminTitle)),
+        body: _Centered(
+          icon: SafeIcons.account,
+          text: l10n.accountSignInNeeded,
+          action: FilledButton(
+            onPressed: () => context.goUp(),
+            child: Text(l10n.accountSignIn),
+          ),
+        ),
+      ),
       _ => Scaffold(
         appBar: AppBar(title: Text(l10n.adminTitle)),
         body: const Center(child: CircularProgressIndicator()),
@@ -106,98 +118,6 @@ class _Centered extends StatelessWidget {
       if (action case final a?) ...[const SizedBox(height: 16), a],
     ],
   );
-}
-
-class _SignInScreen extends ConsumerStatefulWidget {
-  const new();
-
-  @override
-  ConsumerState<_SignInScreen> createState() => _SignInScreenState();
-}
-
-class _SignInScreenState extends ConsumerState<_SignInScreen> {
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _email.dispose();
-    _password.dispose();
-    super.dispose();
-  }
-
-  Future<void> _signIn() async {
-    final l10n = AppLocalizations.of(context);
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref
-          .read(accountProvider.notifier)
-          .signIn(_email.text, _password.text);
-    } on CommunityException catch (e) {
-      _error = e.status == 0 ? l10n.adminOffline : l10n.adminWrongPassword;
-    }
-    if (mounted) setState(() => _busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.adminTitle)),
-      body: SafeArea(
-        child: AutofillGroup(
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(l10n.adminSignInIntro, style: theme.textTheme.bodyLarge),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                autocorrect: false,
-                decoration: InputDecoration(labelText: l10n.adminEmail),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _password,
-                obscureText: true,
-                autofillHints: const [AutofillHints.password],
-                decoration: InputDecoration(labelText: l10n.adminPassword),
-                onSubmitted: (_) => _signIn(),
-              ),
-              if (_error case final error?) ...[
-                const SizedBox(height: 12),
-                Text(
-                  error,
-                  style: TextStyle(color: SafeLinkColors.of(context).danger),
-                ),
-              ],
-              const SizedBox(height: 20),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: _busy ? null : _signIn,
-                child: _busy
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(l10n.adminSignIn),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _AdminTabs extends ConsumerWidget {

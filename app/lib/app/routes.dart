@@ -20,10 +20,14 @@ abstract final class AppRoutes {
   /// Alertes de la communauté (signalements validés), onglet de la barre.
   static const communityAlerts = '/alertes';
 
-  /// Administration de SafeLink (signalements à examiner), sous « Aide et
-  /// informations ».
+  /// « Mon compte » (comptes facultatifs), en tête des Paramètres.
+  static const accountSegment = 'compte';
+  static const account = '/parametres/compte';
+
+  /// Console d'administration, ouverte depuis « Mon compte » d'un compte
+  /// administrateur.
   static const adminSegment = 'administration';
-  static const admin = '/parametres/infos/administration';
+  static const admin = '/parametres/compte/administration';
 
   /// Vérification des applis installées (« Mes applis »).
   static const apps = '/accueil/applis';

@@ -15,6 +15,11 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Comptes facultatifs (PR n° 159, ADR 0032, 08/12/2026)
+- « Mon compte » : connexion, création (nom facultatif), code de confirmation à 6 chiffres, mot de passe oublié, Google, nom modifiable, « Mes signalements », déconnexion, suppression. L'espace administrateur s'ouvre par le compte.
+- Serveur : `reports.user_id` + règle « chacun lit ses signalements » (migration `comptes`), fonction `compte` (supprimer) déployées le 08/12/2026.
+- Côté porteur avant que tout marche : modèles d'e-mail avec `{{ .Token }}` (confirmation et nouveau mot de passe), serveur SMTP (le service intégré de Supabase n'envoie qu'aux membres de l'équipe, en petit nombre), Google (client Web + clients Android avec SHA-1).
+
 ## Onglet Alertes, Paramètres en rubriques (PR n° 158, 08/12/2026)
 - Demande du porteur : « vraie console d'administration complète » (statistiques et fonctions), comptes dans toute l'appli avec l'espace admin accessible par la connexion au compte, bouton Retour de « Voir les alertes » cassé, alertes dans la barre du bas, Paramètres « touffus et désordonnés ». Plus aucun travail sur la version Mac jusqu'à nouvel ordre.
 - Choix du porteur : comptes **au choix** (l'appli reste utilisable sans) ; connexion **e-mail + mot de passe** et **Google** ; **5 onglets** ; statistiques **signalements et comptes** seulement (aucune mesure d'usage de l'appli).

@@ -265,20 +265,22 @@ final class AccountSession {
     required this.expiresAt,
     required this.email,
     required this.isAdmin,
+    this.userId = '',
+    this.name,
+    this.provider = 'email',
   });
 
-  /// Lit la réponse de `auth/v1/token`.
+  /// Lit la réponse de `auth/v1/token` ou `auth/v1/verify`.
   factory fromJson(Map<String, Object?> json, {DateTime? now}) {
     final user = json['user'] as Map<String, Object?>? ?? const {};
-    final meta = user['app_metadata'] as Map<String, Object?>? ?? const {};
     final expiresIn = (json['expires_in'] as num?)?.toInt() ?? 3600;
     return AccountSession(
       accessToken: json['access_token']! as String,
       refreshToken: json['refresh_token']! as String,
       expiresAt: (now ?? DateTime.now()).add(Duration(seconds: expiresIn)),
-      email: user['email'] as String? ?? '',
-      isAdmin: meta['role'] == 'admin',
-    );
+      email: '',
+      isAdmin: false,
+    ).withUser(user);
   }
 
   /// Relit une session enregistrée.
@@ -290,6 +292,9 @@ final class AccountSession {
       expiresAt: DateTime.parse(json['expires']! as String),
       email: json['email']! as String,
       isAdmin: json['admin'] == true,
+      userId: json['id'] as String? ?? '',
+      name: json['name'] as String?,
+      provider: json['provider'] as String? ?? 'email',
     );
   }
 
@@ -298,6 +303,47 @@ final class AccountSession {
   final DateTime expiresAt;
   final String email;
   final bool isAdmin;
+
+  /// Identifiant du compte (Supabase).
+  final String userId;
+
+  /// Nom choisi, ou celui du compte Google.
+  final String? name;
+
+  /// « email » ou « google ».
+  final String provider;
+
+  /// Nom à afficher : le nom, sinon le début de l'adresse.
+  String get displayName {
+    final chosen = name?.trim() ?? '';
+    if (chosen.isNotEmpty) return chosen;
+    final at = email.indexOf('@');
+    return at > 0 ? email.substring(0, at) : email;
+  }
+
+  /// Même session, avec les informations du compte [user] (réponse de
+  /// `auth/v1/user`).
+  AccountSession withUser(Map<String, Object?> user) {
+    final meta = user['app_metadata'] as Map<String, Object?>? ?? const {};
+    final data = user['user_metadata'] as Map<String, Object?>? ?? const {};
+    final chosen = switch (data) {
+      {'name': final String n} when n.trim().isNotEmpty => n,
+      {'full_name': final String n} when n.trim().isNotEmpty => n,
+      _ => null,
+    };
+    return AccountSession(
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      expiresAt: expiresAt,
+      email: user['email'] as String? ?? email,
+      isAdmin: user.containsKey('app_metadata')
+          ? meta['role'] == 'admin'
+          : isAdmin,
+      userId: user['id'] as String? ?? userId,
+      name: chosen ?? name,
+      provider: meta['provider'] as String? ?? provider,
+    );
+  }
 
   /// Vrai si le jeton expire dans moins d'une minute.
   bool expiredAt(DateTime now) =>
@@ -310,7 +356,47 @@ final class AccountSession {
     'expires': expiresAt.toIso8601String(),
     'email': email,
     'admin': isAdmin,
+    'id': userId,
+    'name': name,
+    'provider': provider,
   });
+}
+
+/// Code reçu par e-mail : confirmation d'un compte ou nouveau mot de passe.
+enum EmailCodeKind {
+  signup('email'),
+  recovery('recovery');
+
+  new(this.wire);
+
+  final String wire;
+}
+
+/// Un signalement de l'utilisateur, avec son état.
+final class MyReport {
+  const new({
+    required this.id,
+    required this.createdAt,
+    required this.kind,
+    required this.element,
+    required this.status,
+  });
+
+  factory fromJson(Map<String, Object?> json) => MyReport(
+    id: json['id']! as String,
+    createdAt: DateTime.parse(json['created_at']! as String),
+    kind: ReportKind.of(json['kind'] as String? ?? 'link'),
+    element: json['element'] as String? ?? '',
+    status: json['status'] as String? ?? 'pending',
+  );
+
+  final String id;
+  final DateTime createdAt;
+  final ReportKind kind;
+  final String element;
+
+  /// « pending », « validated » ou « rejected ».
+  final String status;
 }
 
 /// Erreur d'un appel au serveur.
@@ -418,11 +504,13 @@ final class CommunityApi {
     ReportDraft draft, {
     required String installation,
     required String appVersion,
+    AccountSession? session,
   }) async {
     final (status, _) = await transport.send(
       'POST',
       _uri('/functions/v1/signaler'),
-      headers: _headers(),
+      // Avec un compte : le signalement apparaît dans « Mes signalements ».
+      headers: _headers(session?.accessToken),
       body: draft.toJson(installation: installation, appVersion: appVersion),
     );
     return switch (status) {
@@ -482,6 +570,143 @@ final class CommunityApi {
       _uri('/auth/v1/logout'),
       headers: _headers(session.accessToken),
     );
+  }
+
+  /// Crée un compte ; [name] est facultatif. Rend la session si le compte
+  /// est ouvert tout de suite, `null` si un code de confirmation a été
+  /// envoyé par e-mail.
+  Future<AccountSession?> signUp(
+    String email,
+    String password, {
+    String? name,
+  }) async {
+    final (status, reply) = await transport.send(
+      'POST',
+      _uri('/auth/v1/signup'),
+      headers: _headers(),
+      body: {
+        'email': email.trim(),
+        'password': password,
+        if (name != null && name.trim().isNotEmpty)
+          'data': {'name': name.trim()},
+      },
+    );
+    _check(status, reply);
+    return reply is Map<String, Object?> && reply['access_token'] is String
+        ? AccountSession.fromJson(reply)
+        : null;
+  }
+
+  /// Vérifie le [code] reçu par e-mail.
+  Future<AccountSession> verifyCode(
+    String email,
+    String code,
+    EmailCodeKind kind,
+  ) async {
+    final (status, reply) = await transport.send(
+      'POST',
+      _uri('/auth/v1/verify'),
+      headers: _headers(),
+      body: {'type': kind.wire, 'email': email.trim(), 'token': code.trim()},
+    );
+    _check(status, reply);
+    return AccountSession.fromJson(reply! as Map<String, Object?>);
+  }
+
+  /// Renvoie le code de confirmation d'un compte.
+  Future<void> resendCode(String email) async {
+    final (status, reply) = await transport.send(
+      'POST',
+      _uri('/auth/v1/resend'),
+      headers: _headers(),
+      body: {'type': 'signup', 'email': email.trim()},
+    );
+    _check(status, reply);
+  }
+
+  /// Envoie un code pour choisir un nouveau mot de passe.
+  Future<void> recover(String email) async {
+    final (status, reply) = await transport.send(
+      'POST',
+      _uri('/auth/v1/recover'),
+      headers: _headers(),
+      body: {'email': email.trim()},
+    );
+    _check(status, reply);
+  }
+
+  /// Connexion avec le jeton d'identité d'un compte Google.
+  Future<AccountSession> signInWithGoogle(String idToken) =>
+      _token({'provider': 'google', 'id_token': idToken}, 'id_token');
+
+  /// Informations à jour du compte (nom, rôle).
+  Future<AccountSession> currentUser(AccountSession session) async {
+    final (status, reply) = await transport.send(
+      'GET',
+      _uri('/auth/v1/user'),
+      headers: _headers(session.accessToken),
+    );
+    _check(status, reply);
+    return session.withUser(reply! as Map<String, Object?>);
+  }
+
+  /// Change le nom ou le mot de passe du compte.
+  Future<AccountSession> updateAccount(
+    AccountSession session, {
+    String? name,
+    String? password,
+  }) async {
+    final (status, reply) = await transport.send(
+      'PUT',
+      _uri('/auth/v1/user'),
+      headers: _headers(session.accessToken),
+      body: {
+        'password': ?password,
+        if (name != null) 'data': {'name': name.trim()},
+      },
+    );
+    _check(status, reply);
+    return session.withUser(reply! as Map<String, Object?>);
+  }
+
+  /// Supprime le compte (ses signalements restent, sans lien avec lui).
+  Future<void> deleteAccount(AccountSession session) async {
+    final (status, reply) = await transport.send(
+      'POST',
+      _uri('/functions/v1/compte'),
+      headers: _headers(session.accessToken),
+      body: {'action': 'supprimer'},
+    );
+    _check(status, reply);
+  }
+
+  /// Signalements envoyés avec ce compte.
+  Future<List<MyReport>> myReports(AccountSession session) async {
+    final (status, body) = await transport.send(
+      'GET',
+      _uri('/rest/v1/reports', {
+        'select': 'id,created_at,kind,element,status',
+        'user_id': 'eq.${session.userId}',
+        'order': 'created_at.desc',
+        'limit': '100',
+      }),
+      headers: _headers(session.accessToken),
+    );
+    if (status != 200 || body is! List) throw CommunityException(status);
+    return [
+      for (final row in body)
+        if (row is Map<String, Object?>) MyReport.fromJson(row),
+    ];
+  }
+
+  static void _check(int status, Object? reply) {
+    if (status >= 200 && status < 300) return;
+    throw CommunityException(status, switch (reply) {
+      {'error_code': final String code} => code,
+      {'code': final String code} => code,
+      {'error': final String code} => code,
+      _ => null,
+    });
   }
 
   /// Signalements en attente (administrateur).

@@ -73,6 +73,11 @@ class PrivacyScreen extends ConsumerWidget {
                   text: l10n.privacyPhoneReport,
                 ),
                 PictoRow(
+                  icon: SafeIcons.account,
+                  color: colors.success,
+                  text: l10n.privacyAccount,
+                ),
+                PictoRow(
                   icon: SafeIcons.android,
                   color: colors.success,
                   text: l10n.privacyPhoneApk,

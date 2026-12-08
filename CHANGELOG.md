@@ -6,6 +6,16 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Comptes (facultatifs)
+
+- « Mon compte » en tête des Paramètres : créer un compte (e-mail et mot de
+  passe, code de confirmation reçu par e-mail) ou « Continuer avec
+  Google » ; mot de passe oublié ; nom modifiable ; « Mes signalements »
+  avec leur état ; déconnexion ; suppression du compte. SafeLink reste
+  utilisable sans compte. ADR 0032.
+- La console d'administration s'ouvre depuis « Mon compte » d'un compte
+  administrateur (plus de formulaire de connexion à part).
+
 ### Modifié — Navigation et Paramètres
 
 - Nouvel onglet « Alertes » dans la barre du bas (cinq onglets) : les

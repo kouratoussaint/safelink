@@ -37,3 +37,4 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0029](0029-version-macos.md) | Version Mac de SafeLink | Accepté |
 | [0030](0030-verification-des-documents.md) | Vérification des documents | Accepté |
 | [0031](0031-signalements-communaute.md) | Signalements et alertes de la communauté (Supabase, Firebase) | Accepté |
+| [0032](0032-comptes.md) | Comptes SafeLink facultatifs (e-mail, Google) | Accepté |

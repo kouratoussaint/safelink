@@ -9,6 +9,7 @@ import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/speech/voice.dart';
+import 'package:safelink/features/account/google_auth.dart';
 import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/apk/apk_check.dart';
@@ -112,6 +113,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   DocumentPlatform? documentPlatform,
   CommunityTransport? communityTransport,
   SessionVault? sessionVault,
+  GoogleAuth? googleAuth,
   AppsPlatform? appsPlatform,
   AiTransport? aiTransport,
   String aiRelayUrl = '',
@@ -201,6 +203,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
           sessionVault ?? MemorySessionVault(),
         ),
         pushPlatformProvider.overrideWithValue(const NoPushPlatform()),
+        googleAuthProvider.overrideWithValue(
+          googleAuth ?? const NoGoogleAuth(),
+        ),
         appsPlatformProvider.overrideWithValue(
           appsPlatform ?? FakeAppsPlatform(),
         ),
@@ -291,6 +296,21 @@ Future<void> openSettings(WidgetTester tester, [String? section]) async {
   await tester.ensureVisible(row);
   await tester.pumpAndSettle();
   await tester.tap(row);
+  await tester.pumpAndSettle();
+}
+
+/// Ouvre « Mon compte » et se connecte avec [email] et un mot de passe.
+Future<void> signInAccount(
+  WidgetTester tester, {
+  String email = 'admin@fasosoft.com',
+  String password = 'motdepasse',
+}) async {
+  await openSettings(tester);
+  await tester.tap(find.text('Se connecter ou créer un compte'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField).at(0), email);
+  await tester.enterText(find.byType(TextField).at(1), password);
+  await tester.tap(find.widgetWithText(FilledButton, 'Se connecter'));
   await tester.pumpAndSettle();
 }
 

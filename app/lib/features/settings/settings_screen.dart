@@ -8,9 +8,9 @@ import 'package:safelink/core/settings/theme_mode_controller.dart';
 import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/account/account_screen.dart';
 import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/apps/apps_reminder.dart';
-import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/push_alerts.dart';
 import 'package:safelink/features/data/reference_data.dart';
@@ -65,6 +65,10 @@ class SettingsScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
             const _UpdateBanner(),
+            if (ref.watch(communityEnabledProvider)) ...[
+              const AccountCard(),
+              const SizedBox(height: 16),
+            ],
             GroupedCard(
               children: [
                 section(
@@ -307,7 +311,7 @@ class DataSettingsScreen extends StatelessWidget {
 }
 
 /// Aide et informations : aide, confidentialité, problème, mise à jour, à
-/// propos, et l'espace administrateur.
+/// propos.
 class InfoSettingsScreen extends ConsumerWidget {
   const new({super.key});
 
@@ -357,7 +361,6 @@ class InfoSettingsScreen extends ConsumerWidget {
               l10n.settingsAboutSubtitle,
               AppRoutes.aboutSegment,
             ),
-            if (ref.watch(communityEnabledProvider)) const _AdminRow(),
           ],
         ),
       ],
@@ -983,27 +986,6 @@ class _CommunityPushSwitch extends ConsumerWidget {
       subtitle: Text(l10n.settingsCommunityAlertsSubtitle),
       value: ref.watch(pushChoiceProvider),
       onChanged: (value) => ref.read(pushChoiceProvider.notifier).set(value),
-    );
-  }
-}
-
-/// Espace administrateur de l'équipe SafeLink.
-class _AdminRow extends ConsumerWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final admin = ref.watch(accountProvider).value?.isAdmin ?? false;
-    return CardRow(
-      leading: PictoBadge(
-        icon: SafeIcons.adminPanel,
-        color: SafeLinkColors.of(context).textSecondary,
-        size: 40,
-      ),
-      title: l10n.settingsAdmin,
-      subtitle: admin ? l10n.settingsAdminSignedIn : l10n.settingsAdminSubtitle,
-      onTap: () => context.goBelow(AppRoutes.adminSegment),
     );
   }
 }
