@@ -7,6 +7,8 @@ import {
   json,
   logEntry,
   parseAdminAction,
+  pointsMessage,
+  sendMessage,
   sendToAll,
 } from '../_shared/signalements.js';
 
@@ -58,6 +60,22 @@ async function notify(alert: Record<string, unknown>): Promise<boolean> {
     return sent;
   } catch {
     return false;
+  }
+}
+
+// « Bravo » aux comptes dont le signalement vient d'être validé (étape 2) ;
+// [scoutId] : le premier à avoir signalé l'élément.
+async function congratulate(userIds: string[], scoutId: string | null) {
+  const secret = Deno.env.get('SAFELINK_FCM_SERVICE_ACCOUNT');
+  if (!secret || userIds.length === 0) return;
+  try {
+    const account = JSON.parse(secret);
+    const now = Math.floor(Date.now() / 1000);
+    for (const id of new Set(userIds)) {
+      await sendMessage(pointsMessage(id, { scout: id === scoutId }), account, fetch, now);
+    }
+  } catch {
+    // Les points sont comptés de toute façon ; seule la notification manque.
   }
 }
 
@@ -170,7 +188,7 @@ Deno.serve(async (request) => {
       }
       const [saved] = await created.json();
       // Les autres signalements du même élément sont validés avec lui.
-      await rest(
+      const others = await rest(
         `reports?kind=eq.${encodeURIComponent(report.kind)}&element=eq.${encodeURIComponent(report.element)}&status=eq.pending`,
         {
           method: 'PATCH',
@@ -181,6 +199,18 @@ Deno.serve(async (request) => {
         method: 'PATCH',
         body: JSON.stringify({ status: 'validated', reviewed_at: now, reviewed_by: admin.id }),
       });
+      // Points : un « Bravo » à chaque compte qui a signalé l'élément.
+      const first = await rest(
+        `reports?kind=eq.${encodeURIComponent(report.kind)}&element=eq.${encodeURIComponent(report.element)}&select=user_id&order=created_at.asc&limit=1`,
+      );
+      const [scout] = first.ok ? await first.json() : [];
+      const validatedRows: { user_id?: string | null }[] = others.ok ? await others.json() : [];
+      await congratulate(
+        [report.user_id, ...validatedRows.map((r) => r.user_id)].filter(
+          (id): id is string => typeof id === 'string',
+        ),
+        scout?.user_id ?? null,
+      );
       const notified = action.notify ? await notify(saved) : false;
       result = { status: 'validated', alert: saved.id, notified };
       detail = { alert: saved.id, notified, image: alert.image_path ? true : undefined };

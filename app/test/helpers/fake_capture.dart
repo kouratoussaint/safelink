@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:safelink/features/capture/capture_reader.dart';
 
 /// Android simulé pour les captures : jamais de vrai sélecteur ni de vraie
@@ -42,6 +44,12 @@ class FakeCapturePlatform implements CapturePlatform {
 
   @override
   Future<void> discard(String path) async => discarded.add(path);
+
+  /// Octets rendus pour chaque adresse (photo de profil).
+  final files = <String, Uint8List>{};
+
+  @override
+  Future<Uint8List?> bytes(String uri) async => files[uri];
 }
 
 /// Lecteur de QR code simulé : rend [content] pour toute image.

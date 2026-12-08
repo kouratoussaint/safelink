@@ -6,6 +6,21 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Profil, photo, points et badges
+
+- Photo de profil (Android) : choisie dans la galerie, recadrée en carré
+  et réencodée sur le téléphone (sans lieu ni date de prise de vue),
+  visible par la personne et l'équipe SafeLink seulement.
+- Points : +10 par signalement confirmé, +5 au premier à signaler, +2 par
+  « Je l'ai reçu aussi » ; niveaux Vigilant, Sentinelle, Gardien,
+  Protecteur, Bouclier du Faso ; progression et encouragement ; sept
+  badges. ADR 0035.
+- « Bravo ! » à l'ouverture du profil quand des points sont arrivés, et
+  notification « Bravo » quand l'équipe confirme un signalement.
+- Paramètres : niveau et points sous le nom du compte.
+- Serveur : migration `profils_points` (`profiles`, dossier `avatars`,
+  `my_rewards`), `compte` (photo) et `admin` (« Bravo ») mis à jour.
+
 ### Ajouté — Alertes « photo » (captures floutées)
 
 - Après la vérification d'une capture d'écran, « Signaler » propose

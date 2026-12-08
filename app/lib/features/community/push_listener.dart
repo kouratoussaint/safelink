@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/features/account/rewards_views.dart';
+import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/push_alerts.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -32,14 +35,38 @@ class _PushListenerState extends ConsumerState<PushListener> {
     unawaited(_start(platform));
   }
 
+  /// Compte dont le téléphone reçoit les « Bravo ».
+  static const _followedKey = 'push_followed_account';
+
+  Future<void> _follow(String? userId) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final previous = prefs.getString(_followedKey);
+    if (previous == userId) return;
+    await ref.read(pushPlatformProvider).follow(userId, previous: previous);
+    if (userId == null) {
+      await prefs.remove(_followedKey);
+    } else {
+      await prefs.setString(_followedKey, userId);
+    }
+  }
+
   Future<void> _start(PushPlatform platform) async {
     await platform.start(enabled: ref.read(pushChoiceProvider));
+    ref.listenManual(
+      accountProvider.select((s) => s.value?.userId),
+      (_, userId) => unawaited(_follow(userId)),
+      fireImmediately: true,
+    );
     final initial = await platform.initialEvent();
     if (initial != null) _onEvent(initial);
   }
 
   void _onEvent(PushEvent event) {
     if (!mounted) return;
+    if (event.type == 'points') {
+      _onPoints(event);
+      return;
+    }
     ref.invalidate(communityAlertsProvider);
     if (event.opened) {
       GoRouter.of(context).go(AppRoutes.communityAlerts);
@@ -57,6 +84,28 @@ class _PushListenerState extends ConsumerState<PushListener> {
           action: SnackBarAction(
             label: l10n.alertsSee,
             onPressed: () => GoRouter.of(context).go(AppRoutes.communityAlerts),
+          ),
+        ),
+      );
+  }
+
+  /// « Bravo » : un signalement du compte est validé.
+  void _onPoints(PushEvent event) {
+    ref.invalidate(rewardsProvider);
+    if (event.opened) {
+      GoRouter.of(context).go(AppRoutes.account);
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text(event.title ?? l10n.bravoTitle),
+          action: SnackBarAction(
+            label: l10n.pushPointsSee,
+            onPressed: () => GoRouter.of(context).go(AppRoutes.account),
           ),
         ),
       );

@@ -56,13 +56,26 @@ bool get pushConfigured =>
 @immutable
 final class PushEvent {
   /// Crée l'évènement.
-  const new({required this.opened, this.title, this.body});
+  const new({
+    required this.opened,
+    this.title,
+    this.body,
+    this.type = 'alerte',
+  });
 
   /// Vrai si la personne a touché la notification (l'appli s'ouvre).
   final bool opened;
   final String? title;
   final String? body;
+
+  /// « alerte » (alerte de la communauté) ou « points » (« Bravo » : un
+  /// signalement du compte est validé).
+  final String type;
 }
+
+/// Sujet propre à un compte (« Bravo »), comme dans `accountTopic` côté
+/// serveur.
+String accountTopic(String userId) => 'compte-$userId';
 
 /// Accès aux notifications du système ; remplacé dans les tests.
 abstract interface class PushPlatform {
@@ -77,6 +90,10 @@ abstract interface class PushPlatform {
 
   /// Notification qui a lancé l'appli, s'il y en a une.
   Future<PushEvent?> initialEvent();
+
+  /// Abonne aux « Bravo » du compte [userId] (et désabonne de ceux de
+  /// [previous]) ; `null` : plus de compte.
+  Future<void> follow(String? userId, {String? previous});
 }
 
 /// Rien : version sans Firebase, Mac, tests.
@@ -94,6 +111,9 @@ final class NoPushPlatform implements PushPlatform {
 
   @override
   Future<PushEvent?> initialEvent() async => null;
+
+  @override
+  Future<void> follow(String? userId, {String? previous}) async {}
 }
 
 /// Firebase Cloud Messaging.
@@ -131,7 +151,25 @@ final class FirebasePushPlatform implements PushPlatform {
     opened: opened,
     title: m.notification?.title,
     body: m.notification?.body,
+    type: m.data['type'] as String? ?? 'alerte',
   );
+
+  @override
+  Future<void> follow(String? userId, {String? previous}) async {
+    if (!await _init()) return;
+    final messaging = FirebaseMessaging.instance;
+    try {
+      if (previous != null && previous != userId) {
+        await messaging.unsubscribeFromTopic(accountTopic(previous));
+      }
+      if (userId != null) {
+        await messaging.requestPermission();
+        await messaging.subscribeToTopic(accountTopic(userId));
+      }
+    } on Object {
+      // Réessayé au prochain lancement.
+    }
+  }
 
   @override
   Future<void> start({required bool enabled}) async {

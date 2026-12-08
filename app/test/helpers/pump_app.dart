@@ -9,6 +9,7 @@ import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/speech/voice.dart';
+import 'package:safelink/features/account/avatar.dart';
 import 'package:safelink/features/account/google_auth.dart';
 import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
@@ -114,6 +115,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   DocumentPlatform? documentPlatform,
   CommunityTransport? communityTransport,
   PhotoRedactor? photoRedactor,
+  Future<Uint8List> Function(Uint8List)? avatarProcessor,
   SessionVault? sessionVault,
   GoogleAuth? googleAuth,
   AppsPlatform? appsPlatform,
@@ -204,6 +206,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
         // Captures des signalements : rendues telles quelles par défaut.
         photoRedactorProvider.overrideWithValue(
           photoRedactor ?? (capture) async => capture.image,
+        ),
+        avatarProcessorProvider.overrideWithValue(
+          avatarProcessor ?? (bytes) async => bytes,
         ),
         sessionVaultProvider.overrideWithValue(
           sessionVault ?? MemorySessionVault(),

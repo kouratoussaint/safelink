@@ -260,6 +260,23 @@ montrés qu'à qui le demande.
   retrait, suppression d'un compte, nouvelle notification) demandent une
   confirmation.
 
+## Profil, points et badges (08/12/2026, ADR 0035)
+
+- En-tête du profil : photo (ou initiale) cerclée de la couleur du niveau,
+  bouton appareil photo pour la changer ou la retirer (« Visible par vous
+  et par l'équipe SafeLink seulement »).
+- Carte du niveau : dégradé de la couleur du niveau (gris ardoise,
+  sarcelle, bleu, violet, or), icône, nom du niveau, points en grand,
+  barre de progression, « Encore N points pour devenir … », encouragement
+  (premier signalement, signalements en attente, ou merci) et le barème en
+  petit. TalkBack lit « Niveau …, N points ».
+- « Mes badges » : grille de trois colonnes ; obtenus en couleur, à venir
+  en gris avec un cadenas ; toucher dit comment l'obtenir.
+- « Bravo ! » : fenêtre avec l'icône du niveau, « +N points », ce qui les a
+  rapportés, le nouveau niveau et les nouveaux badges, puis « Grâce à vous,
+  d'autres personnes éviteront cette arnaque ». Jamais au premier passage.
+- Paramètres : sous le nom du compte, « Sentinelle · 69 points ».
+
 ## Alertes « photo » (08/12/2026, ADR 0034)
 
 - Feuille « Signaler » après une capture vérifiée : « La capture d'écran

@@ -28,6 +28,9 @@ final class PlatformFeatures {
   /// Scanner de QR code avec la caméra.
   bool get cameraScanner => _android;
 
+  /// Photo de profil choisie dans la galerie (étape 2 ; pas sur Mac).
+  bool get profilePhoto => _android;
+
   /// Lecture du texte d'une capture d'écran (Tesseract sur Android,
   /// Vision sur Mac).
   bool get captureReading => _android || desktop;
