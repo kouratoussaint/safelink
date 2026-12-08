@@ -14,9 +14,6 @@ import 'package:safelink/core/settings/preferences.dart';
 // projet et sa clé publique (« anon ») ne sont pas des secrets : la base est
 // protégée par ses règles d'accès.
 
-// Valeurs par défaut vides tant que le projet Supabase n'est pas créé.
-// ignore_for_file: avoid_redundant_argument_values
-
 /// Adresse du projet Supabase de SafeLink ; vide : fonction absente.
 const communityUrl = String.fromEnvironment(
   'SAFELINK_SUPABASE_URL',
@@ -29,10 +26,12 @@ const communityAnonKey = String.fromEnvironment(
   defaultValue: _defaultAnonKey,
 );
 
-// Projet SAFELINK (organisation SafeLink, région Paris), renseigné une fois
-// le projet créé.
-const _defaultUrl = '';
-const _defaultAnonKey = '';
+// Projet « SafeLink » (organisation SAFELINK, région Stockholm).
+const _defaultUrl = 'https://mvqmznxqgzvolyacjbfs.supabase.co';
+const _defaultAnonKey =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im12'
+    'cW16bnhxZ3p2b2x5YWNqYmZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MDk1MzQsImV4'
+    'cCI6MjExMjI4NTUzNH0.m5XmYx-kUoXjchDh1fXzdtAq3UschGH-aooKsDQiF6I';
 
 /// Vrai si cette version connaît le serveur des signalements.
 bool get communityConfigured =>

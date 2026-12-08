@@ -54,7 +54,7 @@ organisation**.
 - Nouvelle permission Android `com.google.android.c2dm.permission.RECEIVE`
   (ajoutée par Firebase) : ajoutée aux listes autorisées des workflows.
 - Confidentialité et Data safety : déclarer l'élément signalé (envoyé à
-  Supabase, Union européenne) et l'identifiant d'installation Firebase
+  Supabase, Union européenne : Stockholm) et l'identifiant d'installation Firebase
   (Google) pour recevoir les alertes. Page de confidentialité en ligne à
   compléter par le porteur avant la prochaine version Play.
 - Plus tard : signaler qu'un élément analysé figure déjà dans les alertes
