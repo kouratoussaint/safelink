@@ -56,6 +56,14 @@ jobs:
 
       - uses: ./.github/actions/setup-flutter
 
+      # Firebase (alertes de la communauté, ADR 0031) demande les outils
+      # Swift 6.2 : le Xcode stable le plus récent de la machine est choisi.
+      - name: Choisir le Xcode le plus récent
+        run: |
+          latest="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -n 1)"
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+
       - name: Compiler l'appli (universelle, release)
         working-directory: app
         env:
