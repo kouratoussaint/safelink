@@ -144,3 +144,5 @@ Public et libre (GPL-3.0-or-later) :
 ## Contact
 
 FasoSoft — [contact@fasosoft.com](mailto:contact@fasosoft.com)
+
+[Accueil](index.html) · [Conditions d'utilisation](conditions.html) · [Supprimer votre compte](suppression-compte.html)
