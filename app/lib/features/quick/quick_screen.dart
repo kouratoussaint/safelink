@@ -237,7 +237,7 @@ class _Panel extends StatelessWidget {
     return Material(
       color: SafeLinkColors.of(context).canvas,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Semantics(

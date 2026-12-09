@@ -35,6 +35,32 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     super.dispose();
   }
 
+  final GlobalKey _filterKey = GlobalKey();
+
+  /// Chiffre du bilan touché : la liste du mois, limitée aux arnaques ou
+  /// aux vérifications à surveiller, juste sous les filtres.
+  void _showFigure(MonthFigure figure) {
+    _search.clear();
+    setState(
+      () => _filter = HistoryFilter(
+        period: HistoryPeriod.thisMonth,
+        levels: switch (figure) {
+          MonthFigure.checks => const {},
+          MonthFigure.scams => const {RiskLevel.danger},
+          MonthFigure.watch => const {RiskLevel.attention},
+        },
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _filterKey.currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 300),
+      );
+    });
+  }
+
   void _resetFilters() {
     _search.clear();
     setState(() => _filter = const HistoryFilter());
@@ -88,9 +114,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final now = DateTime.now();
     final shown = _filter.apply(entries, now);
     final rows = <Widget>[
-      const Padding(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: MonthlyStatsCard(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: MonthlyStatsCard(onFigureTap: _showFigure),
       ),
       if (choice != HistoryChoice.enabled)
         Padding(
@@ -98,6 +124,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           child: _ChoiceCard(choice: choice),
         ),
       _FilterBar(
+        key: _filterKey,
         filter: _filter,
         search: _search,
         onChanged: (update) => setState(() => _filter = update(_filter)),
@@ -167,6 +194,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 class _FilterBar extends StatelessWidget {
   const new({
     required this.filter,
+    super.key,
     required this.search,
     required this.onChanged,
   });
@@ -241,6 +269,9 @@ class _FilterBar extends StatelessWidget {
             // Pas de traits au-dessus et au-dessous du volet.
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
+              // Ouvert dès qu'un filtre est posé (chiffre du bilan touché).
+              key: ValueKey(active > 0),
+              initiallyExpanded: active > 0,
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,

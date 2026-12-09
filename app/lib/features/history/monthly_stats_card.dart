@@ -12,7 +12,15 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 /// Bilan du mois en tête de l'historique ; rien tant qu'aucune vérification
 /// n'a été faite ce mois-ci ou le mois dernier.
 class MonthlyStatsCard extends ConsumerWidget {
-  const new({super.key});
+  const new({this.onFigureTap, super.key});
+
+  /// Chiffre touché : l'historique montre la liste correspondante.
+  final ValueChanged<MonthFigure>? onFigureTap;
+
+  VoidCallback? _tap(MonthFigure figure) {
+    final onFigureTap = this.onFigureTap;
+    return onFigureTap == null ? null : () => onFigureTap(figure);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,18 +56,21 @@ class MonthlyStatsCard extends ConsumerWidget {
                 label: l10n.statsChecks(stats.checks),
                 color: theme.colorScheme.primary,
                 icon: SafeIcons.factCheck,
+                onTap: _tap(MonthFigure.checks),
               ),
               _Figure(
                 value: stats.scams,
                 label: l10n.statsScams(stats.scams),
                 color: colors.danger,
                 icon: SafeIcons.shieldWarning,
+                onTap: _tap(MonthFigure.scams),
               ),
               _Figure(
                 value: stats.watch,
                 label: l10n.statsWatch,
                 color: colors.warning,
                 icon: SafeIcons.warning,
+                onTap: _tap(MonthFigure.watch),
               ),
             ],
           ),
@@ -89,42 +100,62 @@ class MonthlyStatsCard extends ConsumerWidget {
   }
 }
 
+/// Chiffre du bilan : vérifications, arnaques évitées, à surveiller.
+enum MonthFigure { checks, scams, watch }
+
 class _Figure extends StatelessWidget {
   const new({
     required this.value,
     required this.label,
     required this.color,
     required this.icon,
+    this.onTap,
   });
 
   final int value;
   final String label;
   final Color color;
   final IconData icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final column = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 28),
+          const SizedBox(height: 4),
+          Text(
+            '$value',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
+      ),
+    );
+    final onTap = this.onTap;
     return Expanded(
       child: MergeSemantics(
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(height: 4),
-            Text(
-              '$value',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w800,
+        child: onTap == null
+            ? column
+            : Semantics(
+                button: true,
+                onTapHint: AppLocalizations.of(context).statsSeeList,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: onTap,
+                  child: column,
+                ),
               ),
-            ),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-          ],
-        ),
       ),
     );
   }

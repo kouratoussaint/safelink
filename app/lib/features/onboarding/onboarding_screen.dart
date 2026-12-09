@@ -282,7 +282,7 @@ class _OnboardingPage extends StatelessWidget {
         Container(
           decoration: BoxDecoration(
             color: colors.canvas,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 2),
           child: Column(

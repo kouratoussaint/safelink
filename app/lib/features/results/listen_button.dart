@@ -7,6 +7,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/speech/voice.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Bouton « Écouter » : lit [text] à voix haute avec la voix du téléphone,
@@ -83,7 +84,7 @@ class _ListenButtonState extends ConsumerState<ListenButton> {
     final stopped = !_speaking;
     setState(() => _speaking = false);
     if (!ok && !stopped) {
-      ScaffoldMessenger.of(context)
+      Toaster.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(

@@ -419,17 +419,13 @@ void main() {
     });
   });
 
-  testWidgets('l’aide et l’accueil expliquent comment partager', (
-    tester,
-  ) async {
+  testWidgets('l’aide explique comment partager', (tester) async {
     await pumpSafeLinkApp(tester);
-    // Une astuce sous les tuiles, pas une tuile de plus.
-    final tip = find.textContaining('vérifiez sans ouvrir SafeLink');
-    await flow.scrollTo(tester, tip);
+    // Plus d'astuce sur l'Accueil (retirée le 09/12/2026) : l'aide, ouverte
+    // par le bouton « ? », montre les raccourcis.
+    expect(find.textContaining('vérifiez sans ouvrir SafeLink'), findsNothing);
     expect(find.text('Vérifier sans ouvrir SafeLink'), findsNothing);
-
-    // L'astuce ouvre l'aide, qui montre les raccourcis.
-    await tester.tap(tip);
+    await tester.tap(find.byTooltip('Aide'));
     await tester.pumpAndSettle();
     expect(appBarTitle('Aide'), findsOneWidget);
     await flow.scrollTo(tester, find.text('Vérifier sans ouvrir SafeLink'));

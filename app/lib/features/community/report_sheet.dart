@@ -489,7 +489,7 @@ class _PhotoPreview extends StatelessWidget {
           children: [
             const SizedBox(height: 4),
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(10),
               child: Container(
                 height: 240,
                 color: colors.canvas,

@@ -8,6 +8,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/platform/platform_features.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/avatar.dart';
 import 'package:safelink/features/account/rewards.dart';
 import 'package:safelink/features/capture/capture_reader.dart';
@@ -61,7 +62,7 @@ class ProfileAvatar extends ConsumerWidget {
   const new({
     required this.name,
     this.stats,
-    this.radius = 28,
+    this.radius = 18,
     this.onEdit,
     super.key,
   });
@@ -136,7 +137,7 @@ Future<void> editProfilePhoto(
   RewardStats? stats,
 ) async {
   final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
+  final messenger = Toaster.of(context);
   final choice = await showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
@@ -223,7 +224,7 @@ class RewardsCard extends StatelessWidget {
       label: l10n.rewardsSummary(level.label(l10n), '${stats.points}'),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(16),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -320,7 +321,7 @@ class RewardsCard extends StatelessWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(10),
@@ -430,10 +431,10 @@ class _BadgeTile extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: earned ? color.withValues(alpha: 0.10) : colors.canvas,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => ScaffoldMessenger.of(context)
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => Toaster.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
               SnackBar(

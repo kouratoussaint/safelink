@@ -101,9 +101,9 @@ class CommunityMatchCard extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 12),
       child: Material(
         color: colors.dangerSoft,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(14),
           onTap: () =>
               context.go(AppRoutes.communityAlert(alert.id), extra: alert),
           child: Padding(

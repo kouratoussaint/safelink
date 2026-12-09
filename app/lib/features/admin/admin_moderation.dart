@@ -325,7 +325,7 @@ class _AvatarTile extends ConsumerWidget {
       child: Column(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             child: Container(
               width: 96,
               height: 96,

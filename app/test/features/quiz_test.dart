@@ -7,7 +7,6 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/pump_app.dart';
-import 'analysis_flow_test.dart' as flow;
 
 void main() {
   group('question de la semaine', () {
@@ -60,17 +59,12 @@ void main() {
     });
   });
 
-  testWidgets('Conseils : répondre, voir l’explication et le score', (
+  testWidgets('Conseils : plus de question de la semaine (quiz à venir)', (
     tester,
   ) async {
     await pumpSafeLinkApp(tester);
     await tapDestination(tester, 'Conseils');
-    expect(find.text('Question de la semaine'), findsOneWidget);
-    final scam = find.text('C’est une arnaque');
-    await flow.scrollTo(tester, scam);
-    await tester.tap(scam);
-    await tester.pumpAndSettle();
-    expect(scam, findsNothing);
-    expect(find.textContaining('Prochaine question lundi.'), findsOneWidget);
+    expect(find.text('Question de la semaine'), findsNothing);
+    expect(find.text('C’est une arnaque'), findsNothing);
   });
 }

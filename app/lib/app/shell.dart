@@ -8,6 +8,7 @@ import 'package:safelink/app/tab_history.dart';
 import 'package:safelink/core/icons/duo_icon.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/update/update_controller.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -124,7 +125,7 @@ class _AppShellState extends State<AppShell> {
       return;
     }
     _exitTimer = Timer(AppShell.exitConfirmationDelay, () {});
-    ScaffoldMessenger.of(context)
+    Toaster.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(

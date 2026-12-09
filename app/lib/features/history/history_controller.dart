@@ -102,6 +102,32 @@ class HistoryRetentionController extends Notifier<HistoryRetention> {
   }
 }
 
+/// Garder le lien ou le texte vérifié avec chaque vérification (activé
+/// par défaut depuis le 09/12/2026, à la demande du porteur : sans lui, on
+/// ne savait plus ce qui avait été vérifié). Chiffré sur le téléphone,
+/// effacé avec la vérification ; « Ne plus garder » le retire au cas par
+/// cas.
+final historyKeepContentProvider =
+    NotifierProvider<HistoryKeepContentController, bool>(
+      HistoryKeepContentController.new,
+    );
+
+/// Lit et enregistre le choix de garder le contenu vérifié.
+class HistoryKeepContentController extends Notifier<bool> {
+  /// Clé de stockage dans les préférences.
+  static const storageKey = 'history_keep_content';
+
+  @override
+  bool build() =>
+      ref.watch(sharedPreferencesProvider).getBool(storageKey) ?? true;
+
+  /// Active ou non.
+  Future<void> select({required bool enabled}) async {
+    state = enabled;
+    await ref.read(sharedPreferencesProvider).setBool(storageKey, enabled);
+  }
+}
+
 /// Horloge de la durée de conservation ; remplacée dans les tests.
 final Provider<DateTime Function()> historyClockProvider = Provider(
   (ref) => DateTime.now,
@@ -222,7 +248,17 @@ class HistoryRecorder extends AsyncNotifier<HistoryEntry?> {
       outcome.level,
     );
     if (ref.read(historyChoiceProvider) != HistoryChoice.enabled) return null;
-    return await _save(outcome);
+    final entry = await _save(outcome);
+    final text = request.text.trim();
+    if (entry.content != null ||
+        text.isEmpty ||
+        !ref.read(historyKeepContentProvider)) {
+      return entry;
+    }
+    // L'élément vérifié, gardé avec la vérification (réglage « Garder ce
+    // qui a été vérifié »).
+    await ref.read(historyProvider.notifier).setContent(entry.id, text);
+    return entry.withContent(text);
   }
 
   Future<HistoryEntry> _save(AnalysisOutcome outcome) async {

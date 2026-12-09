@@ -40,6 +40,11 @@ String appsVerdictLabel(RiskLevel level, AppLocalizations l10n) =>
 String historyTitle(HistoryEntry entry, AppLocalizations l10n) {
   final details = entry.details;
   if (details == null) return l10n.historyUnreadable;
+  // L'élément vérifié, s'il est gardé : on reconnaît ce qui a été vérifié.
+  final content = entry.content?.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (entry.kind != HistoryKind.apps && content != null && content.isNotEmpty) {
+    return content.length > 90 ? '${content.substring(0, 89)}…' : content;
+  }
   return switch (entry.kind) {
     HistoryKind.link => details.domain ?? l10n.historyInvalidLink,
     HistoryKind.message => l10n.historyMessageLinks(details.links.length),
@@ -77,7 +82,10 @@ enum HistoryPeriod {
   week,
 
   /// Les 30 derniers jours.
-  month;
+  month,
+
+  /// Le mois en cours (celui du bilan).
+  thisMonth;
 
   /// Vrai si [utc] tombe dans la période, par rapport à [now] (local).
   bool contains(DateTime utc, DateTime now) {
@@ -87,6 +95,7 @@ enum HistoryPeriod {
       HistoryPeriod.today => today,
       HistoryPeriod.week => today.subtract(const Duration(days: 6)),
       HistoryPeriod.month => today.subtract(const Duration(days: 29)),
+      HistoryPeriod.thisMonth => DateTime(now.year, now.month),
     };
     return start == null || !utc.toLocal().isBefore(start);
   }
@@ -97,6 +106,7 @@ enum HistoryPeriod {
     HistoryPeriod.today => l10n.historyPeriodToday,
     HistoryPeriod.week => l10n.historyPeriodWeek,
     HistoryPeriod.month => l10n.historyPeriodMonth,
+    HistoryPeriod.thisMonth => l10n.historyPeriodThisMonth,
   };
 }
 
@@ -119,7 +129,7 @@ final class HistoryFilter {
   /// Période retenue.
   final HistoryPeriod period;
 
-  /// Texte cherché dans les domaines.
+  /// Texte cherché dans les domaines et dans ce qui a été vérifié.
   final String query;
 
   /// Vrai si aucun filtre n'est actif.
@@ -154,7 +164,9 @@ final class HistoryFilter {
                 (entry.details?.domains.any(
                       (domain) => domain.toLowerCase().contains(needle),
                     ) ??
-                    false)))
+                    false) ||
+                (entry.kind != HistoryKind.apps &&
+                    (entry.content?.toLowerCase().contains(needle) ?? false))))
           entry,
     ];
   }

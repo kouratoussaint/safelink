@@ -5,6 +5,7 @@ import 'package:safelink/core/platform/platform_features.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Largeur maximale du contenu sur ordinateur.
@@ -29,29 +30,32 @@ class SafeLinkApp extends ConsumerWidget {
       // Sur ordinateur : textes un peu plus grands (on lit plus loin de
       // l'écran) et, dans une fenêtre très large, une colonne centrée sur
       // le fond de page.
+      // Messages brefs en haut de l'écran, dans toute l'appli.
       builder: ref.watch(platformFeaturesProvider).desktop
           ? (context, child) {
               final media = MediaQuery.of(context);
-              return MediaQuery(
-                data: media.copyWith(
-                  textScaler: TextScaler.linear(
-                    media.textScaler.scale(desktopTextScale),
+              return TopToastHost(
+                child: MediaQuery(
+                  data: media.copyWith(
+                    textScaler: TextScaler.linear(
+                      media.textScaler.scale(desktopTextScale),
+                    ),
                   ),
-                ),
-                child: ColoredBox(
-                  color: SafeLinkColors.of(context).canvas,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: desktopMaxWidth,
+                  child: ColoredBox(
+                    color: SafeLinkColors.of(context).canvas,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: desktopMaxWidth,
+                        ),
+                        child: child,
                       ),
-                      child: child,
                     ),
                   ),
                 ),
               );
             }
-          : null,
+          : (context, child) => TopToastHost(child: child!),
       locale: const Locale('fr'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [

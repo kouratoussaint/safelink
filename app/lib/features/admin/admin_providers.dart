@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/rewards.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/community/account_session.dart';
@@ -225,7 +226,7 @@ Future<Map<String, Object?>?> runAdminAction(
   String Function(Map<String, Object?> reply)? message,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
+  final messenger = Toaster.of(context);
   void show(String text) => messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));

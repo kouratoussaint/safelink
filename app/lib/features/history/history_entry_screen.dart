@@ -77,7 +77,7 @@ class _EntryDetails extends ConsumerWidget {
         Container(
           decoration: BoxDecoration(
             color: VerdictPresentation.softColorOf(context, entry.level),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(16),
           ),
           padding: const EdgeInsets.all(16),
           child: VerdictHeader(presentation: historyVerdict(entry, l10n)),
@@ -191,7 +191,7 @@ class _AppsEntryDetails extends StatelessWidget {
         Container(
           decoration: BoxDecoration(
             color: VerdictPresentation.softColorOf(context, entry.level),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(16),
           ),
           padding: const EdgeInsets.all(16),
           child: VerdictHeader(presentation: historyVerdict(entry, l10n)),

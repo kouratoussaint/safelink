@@ -53,7 +53,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();
-    expect(find.text('1 sélectionnés'), findsOneWidget);
+    expect(find.text('1 sélectionné'), findsOneWidget);
 
     await systemBack(tester);
     expect(find.byType(Checkbox), findsNothing);

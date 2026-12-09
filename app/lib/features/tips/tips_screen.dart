@@ -13,7 +13,6 @@ import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/features/share/invite.dart';
-import 'package:safelink/features/tips/quiz_card.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/features/tips/tip_sheets.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -60,7 +59,6 @@ class TipsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             const ScamAlertsSection(),
-            const QuizCard(),
             const SizedBox(height: 16),
             Appear(child: _UrgentTile(sheet: urgent)),
             const SizedBox(height: 12),
@@ -95,7 +93,7 @@ class _SheetTile extends StatelessWidget {
       button: true,
       onTapHint: AppLocalizations.of(context).tipOpen,
       child: SoftCard(
-        radius: 22,
+        radius: 14,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
         onTap: () => context.goBelow(sheet.id),
         child: Column(
@@ -137,7 +135,7 @@ class _UrgentTile extends StatelessWidget {
       onTapHint: AppLocalizations.of(context).tipOpen,
       child: SoftCard(
         color: background,
-        radius: 22,
+        radius: 14,
         padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
         onTap: () => context.goBelow(sheet.id),
         child: Row(

@@ -156,7 +156,7 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(SafeIcons.doNotTouch, size: 20, color: t.attention),
+                      Icon(SafeIcons.factCheck, size: 20, color: t.attention),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(

@@ -126,9 +126,9 @@ class AlertElementView extends StatelessWidget {
                     : const Color(0xFFE7F6E9),
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(4),
-                  topRight: Radius.circular(14),
-                  bottomLeft: Radius.circular(14),
-                  bottomRight: Radius.circular(14),
+                  topRight: Radius.circular(10),
+                  bottomLeft: Radius.circular(10),
+                  bottomRight: Radius.circular(10),
                 ),
               ),
               child: Padding(
@@ -160,7 +160,7 @@ class AlertElementView extends StatelessWidget {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   gradient: LinearGradient(
                     colors: [accent, accent.withValues(alpha: 0.65)],
                   ),
@@ -267,7 +267,7 @@ class _Box extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.canvas,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: dashed ? Border.all(color: colors.divider, width: 1.5) : null,
       ),
       child: Padding(
@@ -310,7 +310,7 @@ class AlertLevelChip extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: soft,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

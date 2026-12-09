@@ -314,7 +314,7 @@ class _FalseResultSheetState extends ConsumerState<FalseResultSheet> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               summary,

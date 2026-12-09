@@ -8,6 +8,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/capture/annotated_capture.dart';
 import 'package:safelink/features/results/message_contents.dart';
@@ -297,7 +298,7 @@ class VerdictShareCard extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -322,7 +323,7 @@ class VerdictShareCard extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: soft,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
                 children: [
@@ -379,7 +380,7 @@ class VerdictShareCard extends StatelessWidget {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: colors.canvas,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: theme.colorScheme.outlineVariant),
                   ),
                   child: Text(
@@ -608,7 +609,7 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
   Future<void> _share() async {
     setState(() => _sharing = true);
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = Toaster.of(context);
     final platform = ref.read(outgoingShareProvider);
     var shared = false;
     try {

@@ -392,13 +392,13 @@ class _BigChoice extends StatelessWidget {
       selected: selected,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(14),
           boxShadow: colors.cardShadow,
         ),
         child: Material(
           color: selected ? scheme.primaryContainer : scheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(14),
             side: selected
                 ? BorderSide(color: scheme.primary, width: 2)
                 : BorderSide.none,
@@ -467,7 +467,7 @@ class _LinkChoice extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -481,7 +481,7 @@ class _LinkChoice extends StatelessWidget {
                   child: Row(
                     children: [
                       CircleAvatar(
-                        radius: 16,
+                        radius: 12,
                         backgroundColor: scheme.primary,
                         foregroundColor: scheme.onPrimary,
                         child: Text('$number'),

@@ -170,7 +170,7 @@ class SentenceReadingCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: accent,
                     borderRadius: const BorderRadius.horizontal(
-                      left: Radius.circular(20),
+                      left: Radius.circular(14),
                     ),
                   ),
                 ),
@@ -191,7 +191,7 @@ class SentenceReadingCard extends StatelessWidget {
                               context,
                               level,
                             ),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             '«\u00A0${keepSumsTogether(reading.excerpt)}'

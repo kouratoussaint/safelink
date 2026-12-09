@@ -5,6 +5,7 @@ import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alert_views.dart';
@@ -103,7 +104,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
 
   Future<void> _confirm(CommunityAlert alert) async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = Toaster.of(context);
     setState(() => _sending = true);
     try {
       final session = await ref.read(accountProvider.notifier).fresh();
@@ -216,7 +217,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
             DecoratedBox(
               decoration: BoxDecoration(
                 color: soft,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(18),
@@ -230,7 +231,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
                           height: 44,
                           decoration: BoxDecoration(
                             color: accent,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
                             alertKindIcon(alert.kind),

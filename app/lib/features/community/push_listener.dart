@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/rewards_views.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
@@ -75,7 +76,7 @@ class _PushListenerState extends ConsumerState<PushListener> {
     // L'appli est ouverte : le système n'affiche pas la notification, un
     // bandeau la remplace.
     final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context)
+    Toaster.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
@@ -97,7 +98,7 @@ class _PushListenerState extends ConsumerState<PushListener> {
       return;
     }
     final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context)
+    Toaster.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(

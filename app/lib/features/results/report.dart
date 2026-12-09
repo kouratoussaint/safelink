@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/results/pictograms.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
@@ -232,7 +233,7 @@ class ReportSection extends ConsumerWidget {
     String? address,
   }) async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = Toaster.of(context);
     final platform = ref.read(outgoingShareProvider);
     final confirmed = await showDialog<bool>(
       context: context,

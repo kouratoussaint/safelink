@@ -166,8 +166,8 @@ void main() {
       final saved = await history.entries();
       expect(saved, hasLength(1));
       expect(saved.single.level, RiskLevel.attention);
-      // Ni le lien ni le texte ne sont gardés par défaut.
-      expect(saved.single.content, isNull);
+      // Le lien vérifié est gardé (réglage par défaut), chiffré.
+      expect(saved.single.content, 'http://orange-gain.xyz/retrait');
 
       await scrollPanelTo(tester, find.text('Tout voir dans SafeLink'));
       await tester.tap(find.text('Tout voir dans SafeLink'));
