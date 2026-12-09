@@ -39,7 +39,7 @@ List<Map<String, Object?>> settingsJson({
 ];
 
 void main() {
-  testWidgets('arnaque publiée depuis la console : dans les Conseils', (
+  testWidgets('arnaque publiée depuis la console : dans les Alertes', (
     tester,
   ) async {
     final server = FakeCommunityTransport({
@@ -50,7 +50,7 @@ void main() {
       communityTransport: server,
       now: DateTime(2026, 12, 9),
     );
-    await tapDestination(tester, 'Conseils');
+    await tapDestination(tester, 'Alertes');
     expect(find.text('Arnaques du moment'), findsOneWidget);
     await tester.tap(find.text('Faux bonus Orange Money'));
     await tester.pumpAndSettle();

@@ -49,15 +49,18 @@ void main() {
       find.textContaining('Arnaque du moment', skipOffstage: false),
       findsNothing,
     );
-    await tapDestination(tester, 'Conseils');
+    await tapDestination(tester, 'Alertes');
     expect(find.text('Arnaques du moment'), findsNothing);
   });
 
-  testWidgets('Conseils : les plus récentes d’abord, fiche, puis Retour', (
+  testWidgets('Alertes : carrousel, les plus récentes d’abord, fiche, Retour', (
     tester,
   ) async {
     await pumpSafeLinkApp(tester, referenceData: _bundle(), now: _now);
+    // Plus dans les Conseils (09/12/2026).
     await tapDestination(tester, 'Conseils');
+    expect(find.text('Arnaques du moment'), findsNothing);
+    await tapDestination(tester, 'Alertes');
     expect(find.text('Arnaques du moment'), findsOneWidget);
     final first = tester.getTopLeft(
       find.text('Fausses plateformes d’investissement'),
@@ -65,11 +68,13 @@ void main() {
     final second = tester.getTopLeft(
       find.text('Faux groupe de prière WhatsApp'),
     );
-    expect(first.dy, lessThan(second.dy));
+    expect(first.dx, lessThan(second.dx));
 
+    await tester.ensureVisible(find.text('Faux groupe de prière WhatsApp'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Faux groupe de prière WhatsApp'));
     await tester.pumpAndSettle();
-    expect(_location(tester), '/conseils/arnaques/groupe-priere');
+    expect(_location(tester), '/alertes/arnaques/groupe-priere');
     expect(
       find.text('Signalée le 07/01/2026 · BCLCC, 7 janvier 2026'),
       findsOneWidget,
@@ -78,7 +83,7 @@ void main() {
     expect(find.text('Comment la reconnaître'), findsOneWidget);
 
     await pressBack(tester);
-    expect(_location(tester), '/conseils');
+    expect(_location(tester), '/alertes');
   });
 
   testWidgets('Accueil : la plus récente, ouverte dans l’Accueil', (
@@ -103,7 +108,7 @@ void main() {
       referenceData: _bundle(publishedAt: DateTime.utc(2026, 7)),
       now: _now,
     );
-    await tapDestination(tester, 'Conseils');
+    await tapDestination(tester, 'Alertes');
     expect(find.text('Arnaques du moment'), findsNothing);
   });
 

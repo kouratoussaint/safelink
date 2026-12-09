@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
+import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/features/data/reference_data.dart';
@@ -50,8 +52,11 @@ final Provider<List<ScamAlert>> scamAlertsProvider = Provider((ref) {
 ScamAlert? scamAlertById(List<ScamAlert> alerts, String id) =>
     alerts.where((a) => a.id == id).firstOrNull;
 
-/// Section « Arnaques du moment » de l'onglet Conseils.
-class ScamAlertsSection extends ConsumerWidget {
+/// « Arnaques du moment » en tête de l'onglet Alertes (choix du porteur du
+/// 09/12/2026, elles quittent les Conseils) : un carrousel de cartes, la
+/// plus récente d'abord ; la liste des signalements reste dessous, telle
+/// quelle.
+class ScamAlertsCarousel extends ConsumerWidget {
   const new({super.key});
 
   @override
@@ -60,16 +65,95 @@ class ScamAlertsSection extends ConsumerWidget {
     if (alerts.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GroupLabel(l10n.scamAlertsTitle),
-          for (final (i, alert) in alerts.indexed) ...[
-            if (i > 0) const SizedBox(height: 10),
-            ScamAlertCard(alert: alert),
-          ],
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.scamAlertsTitle,
+              style: LumiereType.section(context),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 196,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              itemCount: alerts.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, i) => _CarouselCard(alert: alerts[i]),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Carte du carrousel : bandeau illustré, titre, date, « Voir les
+/// signes ».
+class _CarouselCard extends StatelessWidget {
+  const new({required this.alert});
+
+  final ScamAlert alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    return SizedBox(
+      width: 232,
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          child: LumiereTile(
+            padding: EdgeInsets.zero,
+            onTap: () => context.goBelow(AppRoutes.scamAlert(alert.id)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: 76,
+                  color: t.dangerSoft,
+                  alignment: Alignment.center,
+                  child: const ExcludeSemantics(
+                    child: Illustration(Illustrations.alert, width: 56),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        alert.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: LumiereType.card(context),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.scamAlertSince(alert.since),
+                        style: LumiereType.meta(context),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.scamAlertSeeSigns,
+                        style: LumiereType.small(
+                          context,
+                          color: t.accentStrong,
+                        ).copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
