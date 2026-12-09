@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,13 +8,17 @@ import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/action_sheet.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
+import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_dialogs.dart';
 import 'package:safelink/features/history/history_entry.dart';
 import 'package:safelink/features/history/history_presentation.dart';
 import 'package:safelink/features/history/monthly_stats_card.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
+import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -339,13 +346,81 @@ class _SegmentLabel extends StatelessWidget {
   );
 }
 
-class _EntryTile extends StatelessWidget {
+class _EntryTile extends ConsumerWidget {
   const new(this.entry);
 
   final HistoryEntry entry;
 
+  /// Appui long : ouvrir, analyser à nouveau, partager, copier, supprimer.
+  void _actions(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final presentation = historyVerdict(entry, l10n);
+    final title = historyTitle(entry, l10n);
+    final content = entry.content;
+    final kind = switch (entry.kind) {
+      HistoryKind.link => AnalysisKind.link,
+      HistoryKind.message => AnalysisKind.message,
+      _ => null,
+    };
+    unawaited(
+      showActionSheet(
+        context,
+        title: title,
+        subtitle: '${presentation.label} · ${historyTime(entry.analyzedAt)}',
+        actions: [
+          SheetAction(
+            icon: SafeIcons.chevronRight,
+            label: l10n.actionOpen,
+            onSelected: () => context.go(AppRoutes.historyEntry(entry.id)),
+          ),
+          if (content != null && kind != null)
+            SheetAction(
+              icon: SafeIcons.search,
+              label: l10n.historyReanalyze,
+              onSelected: () => context.go(
+                AppRoutes.analysis,
+                extra: AnalysisRequest(kind, content),
+              ),
+            ),
+          SheetAction(
+            icon: SafeIcons.share,
+            label: l10n.actionShareResult,
+            onSelected: () => ref
+                .read(outgoingShareProvider)
+                .shareText(
+                  l10n.historyShareText(
+                    presentation.label,
+                    neutralShareText(content ?? title),
+                  ),
+                  l10n.actionShareResult,
+                ),
+          ),
+          if (content != null)
+            SheetAction(
+              icon: SafeIcons.copy,
+              label: kind == AnalysisKind.link
+                  ? l10n.actionCopyLink
+                  : l10n.actionCopyText,
+              onSelected: () {
+                unawaited(Clipboard.setData(ClipboardData(text: content)));
+                Toaster.of(context)
+                    .showSnackBar(SnackBar(content: Text(l10n.actionCopied)));
+              },
+            ),
+          SheetAction(
+            icon: SafeIcons.delete,
+            label: l10n.historyDelete,
+            destructive: true,
+            onSelected: () =>
+                unawaited(confirmDeleteEntry(context, ref, entry.id)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final presentation = historyVerdict(entry, l10n);
     final color = VerdictPresentation.colorOf(context, entry.level);
@@ -361,6 +436,8 @@ class _EntryTile extends StatelessWidget {
       title: historyTitle(entry, l10n),
       subtitle: '${presentation.label} · ${historyTime(entry.analyzedAt)}',
       onTap: () => context.go(AppRoutes.historyEntry(entry.id)),
+      onLongPress: () => _actions(context, ref),
+      longPressHint: l10n.actionsHint,
     );
   }
 }

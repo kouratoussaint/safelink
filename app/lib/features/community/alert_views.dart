@@ -1,8 +1,14 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/action_sheet.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
+import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/photo_views.dart';
 import 'package:safelink/features/community/report_sheet.dart';
@@ -383,6 +389,55 @@ class AlertListRow extends ConsumerWidget {
         alertPeople(alert, l10n),
       ].join(' · '),
       onTap: onTap,
+      onLongPress: () => _actions(context, ref),
+      longPressHint: l10n.actionsHint,
+    );
+  }
+
+  /// Appui long : ouvrir, prévenir un proche, « reçu aussi », copier.
+  void _actions(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = ref.read(confirmedAlertsProvider).contains(alert.id);
+    final onTap = this.onTap;
+    unawaited(
+      showActionSheet(
+        context,
+        title: alert.title,
+        subtitle: alertPeople(alert, l10n),
+        actions: [
+          if (onTap != null)
+            SheetAction(
+              icon: SafeIcons.chevronRight,
+              label: l10n.actionOpen,
+              onSelected: onTap,
+            ),
+          SheetAction(
+            icon: SafeIcons.share,
+            label: l10n.alertWarnRelative,
+            onSelected: () => unawaited(warnRelative(ref, l10n, alert)),
+          ),
+          if (!confirmed)
+            SheetAction(
+              icon: SafeIcons.groups,
+              label: l10n.alertReceivedToo,
+              onSelected: () =>
+                  unawaited(confirmAlertReceived(context, ref, alert)),
+            ),
+          SheetAction(
+            icon: SafeIcons.copy,
+            label: l10n.actionCopyElement,
+            onSelected: () {
+              unawaited(
+                Clipboard.setData(
+                  ClipboardData(text: alertShareElement(alert)),
+                ),
+              );
+              Toaster.of(context)
+                  .showSnackBar(SnackBar(content: Text(l10n.actionCopied)));
+            },
+          ),
+        ],
+      ),
     );
   }
 }

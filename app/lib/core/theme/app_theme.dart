@@ -106,7 +106,7 @@ abstract final class AppTheme {
     const buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(12)),
     );
-    const fieldRadius = BorderRadius.all(Radius.circular(10));
+    const fieldRadius = BorderRadius.all(Radius.circular(12));
     return base.copyWith(
       scaffoldBackgroundColor: colors.canvas,
       dividerColor: colors.divider,
@@ -171,12 +171,39 @@ abstract final class AppTheme {
           textStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
+      // Formulaires (maquette « Retours du 09/12 ») : libellé toujours
+      // visible en gras au-dessus du texte, champ de 52 points, aide et
+      // compteur en petit sous le champ.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surface,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelStyle: text.bodyLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: colors.textSecondary,
+        ),
+        floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => (text.bodyLarge ?? const TextStyle()).copyWith(
+            fontWeight: FontWeight.w700,
+            color: states.contains(WidgetState.error)
+                ? scheme.error
+                : states.contains(WidgetState.focused)
+                ? scheme.primary
+                : scheme.onSurface,
+          ),
+        ),
+        helperStyle: text.bodySmall?.copyWith(color: colors.textSecondary),
+        helperMaxLines: 3,
+        errorMaxLines: 3,
+        counterStyle: text.bodySmall?.copyWith(color: colors.textSecondary),
+        contentPadding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+        errorBorder: OutlineInputBorder(
+          borderRadius: fieldRadius,
+          borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: fieldRadius,
+          borderSide: BorderSide(color: scheme.error, width: 2),
         ),
         border: OutlineInputBorder(
           borderRadius: fieldRadius,

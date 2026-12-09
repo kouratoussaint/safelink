@@ -171,3 +171,9 @@ final class HistoryFilter {
     ];
   }
 }
+
+/// Texte à partager sans lien cliquable : « faux-site[.]top/x ».
+String neutralShareText(String text) => text.replaceAllMapped(
+  RegExp(r'(?:https?://)?(?:[\w-]+\.)+[a-zA-Z]{2,}(?:/\S*)?'),
+  (m) => m[0]!.replaceFirst(RegExp('^https?://'), '').replaceAll('.', '[.]'),
+);

@@ -11,6 +11,7 @@ class SoftCard extends StatelessWidget {
     this.color,
     this.radius = 14,
     this.onTap,
+    this.onLongPress,
     super.key,
   });
 
@@ -21,6 +22,9 @@ class SoftCard extends StatelessWidget {
   final Color? color;
   final double radius;
   final VoidCallback? onTap;
+
+  /// Appui long (feuille d'actions).
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +41,9 @@ class SoftCard extends StatelessWidget {
         color: background,
         borderRadius: shape,
         clipBehavior: Clip.antiAlias,
-        child: onTap == null ? content : InkWell(onTap: onTap, child: content),
+        child: onTap == null && onLongPress == null
+            ? content
+            : InkWell(onTap: onTap, onLongPress: onLongPress, child: content),
       ),
     );
   }
@@ -147,6 +153,8 @@ class CardRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
+    this.onLongPress,
+    this.longPressHint,
     super.key,
   });
 
@@ -155,6 +163,11 @@ class CardRow extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// Appui long : feuille d'actions ([longPressHint] pour les lecteurs
+  /// d'écran).
+  final VoidCallback? onLongPress;
+  final String? longPressHint;
 
   @override
   Widget build(BuildContext context) {
@@ -206,11 +219,14 @@ class CardRow extends StatelessWidget {
         ),
       ),
     );
-    if (onTap == null) return MergeSemantics(child: row);
+    if (onTap == null && onLongPress == null) {
+      return MergeSemantics(child: row);
+    }
     return MergeSemantics(
       child: Semantics(
         button: true,
-        child: InkWell(onTap: onTap, child: row),
+        onLongPressHint: onLongPress == null ? null : longPressHint,
+        child: InkWell(onTap: onTap, onLongPress: onLongPress, child: row),
       ),
     );
   }

@@ -259,6 +259,8 @@ void main() {
     expect(find.byType(MyReportEditScreen), findsOneWidget);
     await tester.tap(find.text('Autre'));
     await tester.enterText(find.byType(TextField), 'Reçu par SMS hier soir');
+    await tester.ensureVisible(find.text('Renvoyer pour examen'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Renvoyer pour examen'));
     await tester.pumpAndSettle();
     expect(server.bodies('/functions/v1/compte').last, {

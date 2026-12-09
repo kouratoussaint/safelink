@@ -103,53 +103,17 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
   }
 
   Future<void> _confirm(CommunityAlert alert) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = Toaster.of(context);
     setState(() => _sending = true);
-    try {
-      final session = await ref.read(accountProvider.notifier).fresh();
-      final count = await ref
-          .read(communityApiProvider)
-          .confirmAlert(
-            alert.id,
-            installation: ref.read(installationIdProvider),
-            session: session,
-          );
-      await ref.read(confirmedAlertsProvider.notifier).add(alert.id);
-      if (!mounted) return;
-      setState(() => _alert = alert.withConfirmations(count));
-      ref.invalidate(communityAlertsProvider);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.alertReceivedThanks)));
-    } on Object {
-      if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(l10n.alertsError)));
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
+    final count = await confirmAlertReceived(context, ref, alert);
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      if (count != null) _alert = alert.withConfirmations(count);
+    });
   }
 
-  Future<void> _warn(CommunityAlert alert) async {
-    final l10n = AppLocalizations.of(context);
-    final (host, path) = neutralLink(alert.element);
-    final element = switch (alert.kind) {
-      ReportKind.link => '$host$path',
-      ReportKind.phone => groupDigits(alert.element),
-      ReportKind.message ||
-      ReportKind.photo => '« ${alert.excerpt ?? alert.element} »',
-      _ => alert.element,
-    };
-    await ref
-        .read(outgoingShareProvider)
-        .shareText(
-          l10n.alertShareText(
-            alert.title,
-            element,
-            alert.body,
-            safeLinkStoreUrl,
-          ),
-          l10n.alertWarnRelative,
-        );
-  }
+  Future<void> _warn(CommunityAlert alert) =>
+      warnRelative(ref, AppLocalizations.of(context), alert);
 
   @override
   Widget build(BuildContext context) {
@@ -418,4 +382,63 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
       ),
     );
   }
+}
+
+/// « Je l'ai reçu aussi » : envoyé une fois par alerte ; message bref de
+/// remerciement ou d'erreur. Rend le nouveau nombre, ou `null`.
+Future<int?> confirmAlertReceived(
+  BuildContext context,
+  WidgetRef ref,
+  CommunityAlert alert,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = Toaster.of(context);
+  try {
+    final session = await ref.read(accountProvider.notifier).fresh();
+    final count = await ref
+        .read(communityApiProvider)
+        .confirmAlert(
+          alert.id,
+          installation: ref.read(installationIdProvider),
+          session: session,
+        );
+    await ref.read(confirmedAlertsProvider.notifier).add(alert.id);
+    ref.invalidate(communityAlertsProvider);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.alertReceivedThanks)));
+    return count;
+  } on Object {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.alertsError)));
+    return null;
+  }
+}
+
+/// Élément d'une alerte, sans lien cliquable, pour le partage ou la copie.
+String alertShareElement(CommunityAlert alert) {
+  final (host, path) = neutralLink(alert.element);
+  return switch (alert.kind) {
+    ReportKind.link => '$host$path',
+    ReportKind.phone => groupDigits(alert.element),
+    ReportKind.message ||
+    ReportKind.photo => '« ${alert.excerpt ?? alert.element} »',
+    _ => alert.element,
+  };
+}
+
+/// « Prévenir un proche » : l'alerte partagée en texte.
+Future<void> warnRelative(
+  WidgetRef ref,
+  AppLocalizations l10n,
+  CommunityAlert alert,
+) async {
+  await ref
+      .read(outgoingShareProvider)
+      .shareText(
+        l10n.alertShareText(
+          alert.title,
+          alertShareElement(alert),
+          alert.body,
+          safeLinkStoreUrl,
+        ),
+        l10n.alertWarnRelative,
+      );
 }
