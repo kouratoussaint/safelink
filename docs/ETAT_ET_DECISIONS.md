@@ -17,6 +17,7 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 
 ## Pages web pour l'écran de connexion Google (PR n° 184, 09/12/2026)
 - Google demande, pour l'écran de consentement OAuth (Branding), une page d'accueil, des règles de confidentialité et des conditions d'utilisation : `docs/site/index.html` (→ https://fasosoft.com/projets/safelink/) et `docs/site/conditions.html` ajoutées ; liens entre les quatre pages.
+- **Page de présentation** (demande du porteur) : `index.html` refaite en vraie page d'accueil (accroche « Vérifiez avant de cliquer », bouton Google Play, comment ça marche en 3 gestes, ce que SafeLink vérifie avec les illustrations de l'appli, verdicts, alertes de la communauté, galerie de 8 captures dont le thème sombre, principes, appel final, liens légaux ; s'adapte au mobile et au mode sombre). Source `docs/site/accueil/index.template.html`, construite par `accueil/build.py` ; captures WebP dans `img/`, police Plus Jakarta Sans réduite dans `fonts/` (à copier avec la page). Proposée au porteur pour validation avant mise en ligne.
 - Constats du 09/12/2026 : l'envoi des codes par e-mail échouait (erreur SMTP 535, identifiants Brevo), corrigé par le porteur à 21 h 15 ; la connexion Google de la version Play échoue sur le téléphone (empreinte SHA-1 de la clé de signature Google Play à ajouter dans Firebase, appli OAuth « En test » à publier).
 
 ## Version 0.2.0 pour Google Play (PR n° 183, 09/12/2026)
