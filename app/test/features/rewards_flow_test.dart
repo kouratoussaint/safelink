@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_capture.dart';
 import '../helpers/fake_community.dart';
@@ -169,5 +170,80 @@ void main() {
       'action': 'retirer_photo',
     });
     semantics.dispose();
+  });
+
+  testWidgets('modifier mon profil : bio, ville, e-mail, mot de passe', (
+    tester,
+  ) async {
+    final server = FakeCommunityTransport({
+      'POST /auth/v1/token': (200, sessionJson(admin: false, name: 'Awa')),
+      'GET /rest/v1/reports': (200, <Object?>[]),
+      'POST /rest/v1/rpc/my_rewards': (
+        200,
+        {...rewardsJson(), 'bio': 'Commerçante', 'city': 'Bobo'},
+      ),
+      'POST /functions/v1/compte': (200, {'status': 'ok'}),
+      'PUT /auth/v1/user': (200, userJson(admin: false)),
+      'POST /auth/v1/verify': (200, sessionJson(admin: false, name: 'Awa')),
+    });
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await signInAccount(tester, email: 'awa@exemple.bf');
+    expect(find.text('Commerçante'), findsOneWidget);
+    await tester.tap(find.byTooltip('Modifier mon profil'));
+    await tester.pumpAndSettle();
+
+    // Bio et ville remplies, puis enregistrées.
+    final fields = find.byType(TextField);
+    expect(
+      tester.widget<TextField>(fields.at(1)).controller!.text,
+      'Commerçante',
+    );
+    await tester.enterText(fields.at(1), 'Vendeuse au marché');
+    await tester.enterText(fields.at(2), 'Ouagadougou');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/compte').last, {
+      'action': 'profil',
+      'bio': 'Vendeuse au marché',
+      'city': 'Ouagadougou',
+    });
+    expect(find.text('Profil enregistré.'), findsOneWidget);
+
+    // Nouvelle adresse : code envoyé, puis confirmé.
+    await flow.scrollTo(tester, find.text('Adresse e-mail'));
+    await tester.tap(find.text('Adresse e-mail'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'awa@nouveau.bf');
+    await tester.pump();
+    await tester.tap(find.text('Recevoir un code'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/auth/v1/user').last, {'email': 'awa@nouveau.bf'});
+    await tester.enterText(find.byType(TextField).last, '123456');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirmer'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/auth/v1/verify').last, {
+      'type': 'email_change',
+      'email': 'awa@nouveau.bf',
+      'token': '123456',
+    });
+    expect(find.text('Adresse e-mail changée.'), findsOneWidget);
+
+    // Mot de passe : l'actuel vérifié, puis le nouveau.
+    await tester.tap(find.text('Changer le mot de passe'));
+    await tester.pumpAndSettle();
+    final passwords = find.byType(TextField);
+    await tester.enterText(passwords.at(0), 'ancien-mdp');
+    await tester.enterText(passwords.at(1), 'nouveau-mdp');
+    await tester.enterText(passwords.at(2), 'nouveau-mdp');
+    await tester.pump();
+    final tokens = server.bodies('/auth/v1/token').length;
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Enregistrer le mot de passe'),
+    );
+    await tester.pumpAndSettle();
+    expect(server.bodies('/auth/v1/token').length, tokens + 1);
+    expect(server.bodies('/auth/v1/token').last['password'], 'ancien-mdp');
+    expect(server.bodies('/auth/v1/user').last, {'password': 'nouveau-mdp'});
   });
 }

@@ -53,6 +53,25 @@ void main() {
     );
   });
 
+  test('nouveaux badges : progression, quiz à venir', () {
+    const stats = RewardStats(
+      validated: 12,
+      confirmations: 20,
+      months: 2,
+      reach: 10,
+      photos: 3,
+    );
+    expect(RewardBadge.values, hasLength(14));
+    expect(RewardBadge.sleuth.earned(stats), isTrue);
+    expect(RewardBadge.legend.progress(stats), (12, 50));
+    expect(RewardBadge.regular.earned(stats), isFalse);
+    expect(RewardBadge.bigHeart.earned(stats), isTrue);
+    expect(RewardBadge.whistleblower.earned(stats), isTrue);
+    expect(RewardBadge.photographer.progress(stats), (3, 5));
+    expect(RewardBadge.quizApprentice.upcoming, isTrue);
+    expect(stats.badges, isNot(contains(RewardBadge.quizApprentice)));
+  });
+
   test('nouveautés : points gagnés, niveau, badges ; rien sinon', () {
     const before = RewardStats(validated: 4);
     const now = RewardStats(validated: 5, scout: 1);

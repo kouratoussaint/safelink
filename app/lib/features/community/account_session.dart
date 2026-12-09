@@ -135,6 +135,41 @@ class AccountController extends AsyncNotifier<AccountSession?> {
     await _open(await _api.updateAccount(session, name: name));
   }
 
+  /// Enregistre le profil : nom affiché (s'il change), bio et ville.
+  Future<void> saveProfile({
+    required String name,
+    required String bio,
+    required String city,
+  }) async {
+    final session = await fresh();
+    if (session == null) throw const CommunityException(401);
+    if (name.trim() != (session.name ?? '')) {
+      await _open(await _api.updateAccount(session, name: name));
+    }
+    await _api.setProfile(session, bio: bio.trim(), city: city.trim());
+  }
+
+  /// Demande à changer d'adresse e-mail (code envoyé à [email]).
+  Future<void> requestEmailChange(String email) async {
+    final session = await fresh();
+    if (session == null) throw const CommunityException(401);
+    await _api.requestEmailChange(session, email);
+  }
+
+  /// Confirme la nouvelle adresse avec le code reçu.
+  Future<void> confirmEmailChange(String email, String code) async {
+    await _open(await _api.verifyCode(email, code, EmailCodeKind.emailChange));
+  }
+
+  /// Change le mot de passe : l'actuel est d'abord vérifié (sauf compte
+  /// Google sans mot de passe, [current] vide).
+  Future<void> changePassword(String current, String password) async {
+    var session = await fresh();
+    if (session == null) throw const CommunityException(401);
+    if (current.isNotEmpty) session = await _api.signIn(session.email, current);
+    await _open(await _api.updateAccount(session, password: password));
+  }
+
   /// Relit le compte sur le serveur (nom, rôle d'administrateur).
   Future<void> reload() async {
     final session = await fresh();

@@ -3438,9 +3438,23 @@ class _AccountRewards extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final stats = ref.watch(adminRewardsProvider(user.id)).value;
     final next = stats?.nextLevel;
+    final bio = stats?.bio ?? '';
+    final city = stats?.city ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (bio.isNotEmpty || city.isNotEmpty) ...[
+          LumiereTile(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (bio.isNotEmpty) _InfoLine(l10n.profileBio, bio),
+                if (city.isNotEmpty) _InfoLine(l10n.profileCity, city),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         BentoGrid(
           children: [
             StatTile(

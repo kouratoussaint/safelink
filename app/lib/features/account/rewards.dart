@@ -24,8 +24,12 @@ final class RewardStats {
     this.pending = 0,
     this.kinds = 0,
     this.photos = 0,
+    this.months = 0,
+    this.reach = 0,
     this.avatarPath,
     this.avatarUpdatedAt,
+    this.bio,
+    this.city,
   });
 
   /// Lit la réponse de `my_rewards`.
@@ -38,8 +42,12 @@ final class RewardStats {
       pending: n('pending'),
       kinds: n('kinds'),
       photos: n('photos'),
+      months: n('months'),
+      reach: n('reach'),
       avatarPath: json['avatar_path'] as String?,
       avatarUpdatedAt: json['avatar_updated_at'] as String?,
+      bio: json['bio'] as String?,
+      city: json['city'] as String?,
     );
   }
 
@@ -64,6 +72,17 @@ final class RewardStats {
 
   /// Captures validées.
   final int photos;
+
+  /// Mois différents avec au moins un signalement validé.
+  final int months;
+
+  /// Le plus de « Je l'ai reçu aussi » sur une alerte issue d'un
+  /// signalement du compte.
+  final int reach;
+
+  /// Bio et ville du profil (visibles de l'équipe seulement).
+  final String? bio;
+  final String? city;
 
   /// Photo de profil (dossier privé `avatars`), et sa date.
   final String? avatarPath;
@@ -129,7 +148,8 @@ enum RewardLevel {
   };
 }
 
-/// Badges, chacun avec sa condition.
+/// Badges, chacun avec sa condition ; les sept derniers depuis le
+/// 09/12/2026 (maquette validée par le porteur).
 enum RewardBadge {
   /// Premier signalement validé.
   firstStep,
@@ -150,18 +170,56 @@ enum RewardBadge {
   versatile,
 
   /// Vingt signalements validés.
-  pillar;
+  pillar,
+
+  /// Dix signalements validés.
+  sleuth,
+
+  /// Cinquante signalements validés.
+  legend,
+
+  /// Signalements validés trois mois différents.
+  regular,
+
+  /// Vingt « Je l'ai reçu aussi ».
+  bigHeart,
+
+  /// Une alerte issue de vos signalements reçue aussi par dix personnes.
+  whistleblower,
+
+  /// Cinq captures validées.
+  photographer,
+
+  /// Le quiz (à venir).
+  quizApprentice;
+
+  /// Où l'on en est, et le but : `(2, 5)`.
+  (int, int) progress(RewardStats stats) => switch (this) {
+    firstStep => (stats.validated, 1),
+    scout => (stats.scout, 1),
+    sharpEye => (stats.validated, 5),
+    solidarity => (stats.confirmations, 5),
+    reporter => (stats.photos, 1),
+    versatile => (stats.kinds, 3),
+    pillar => (stats.validated, 20),
+    sleuth => (stats.validated, 10),
+    legend => (stats.validated, 50),
+    regular => (stats.months, 3),
+    bigHeart => (stats.confirmations, 20),
+    whistleblower => (stats.reach, 10),
+    photographer => (stats.photos, 5),
+    quizApprentice => (0, 1),
+  };
+
+  /// Pas encore possible (le quiz viendra).
+  bool get upcoming => this == quizApprentice;
 
   /// Vrai si [stats] remplit la condition.
-  bool earned(RewardStats stats) => switch (this) {
-    firstStep => stats.validated >= 1,
-    scout => stats.scout >= 1,
-    sharpEye => stats.validated >= 5,
-    solidarity => stats.confirmations >= 5,
-    reporter => stats.photos >= 1,
-    versatile => stats.kinds >= 3,
-    pillar => stats.validated >= 20,
-  };
+  bool earned(RewardStats stats) {
+    if (upcoming) return false;
+    final (now, goal) = progress(stats);
+    return now >= goal;
+  }
 
   /// Nom du badge.
   String label(AppLocalizations l10n) => switch (this) {
@@ -172,6 +230,13 @@ enum RewardBadge {
     reporter => l10n.badgeReporter,
     versatile => l10n.badgeVersatile,
     pillar => l10n.badgePillar,
+    sleuth => l10n.badgeSleuth,
+    legend => l10n.badgeLegend,
+    regular => l10n.badgeRegular,
+    bigHeart => l10n.badgeBigHeart,
+    whistleblower => l10n.badgeWhistleblower,
+    photographer => l10n.badgePhotographer,
+    quizApprentice => l10n.badgeQuizApprentice,
   };
 
   /// Comment l'obtenir.
@@ -183,6 +248,13 @@ enum RewardBadge {
     reporter => l10n.badgeReporterHint,
     versatile => l10n.badgeVersatileHint,
     pillar => l10n.badgePillarHint,
+    sleuth => l10n.badgeSleuthHint,
+    legend => l10n.badgeLegendHint,
+    regular => l10n.badgeRegularHint,
+    bigHeart => l10n.badgeBigHeartHint,
+    whistleblower => l10n.badgeWhistleblowerHint,
+    photographer => l10n.badgePhotographerHint,
+    quizApprentice => l10n.badgeQuizApprenticeHint,
   };
 }
 
