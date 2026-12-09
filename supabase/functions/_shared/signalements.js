@@ -443,11 +443,39 @@ export const ADMIN_ACTIONS = {
   retour_traiter: 'feedback',
   retour_rouvrir: 'feedback',
   photo_retirer: 'photo',
+  // Étape 4c : marques et applis officielles (administrateurs), conseils et
+  // quiz (équipe).
+  marque_enregistrer: 'brand',
+  marque_retirer: 'brand',
+  conseil_enregistrer: 'content',
+  conseil_retirer: 'content',
+  quiz_enregistrer: 'content',
+  quiz_retirer: 'content',
 };
 
 /** Actions sans identifiant (création, réglage) ou avec un identifiant
  * lisible (arnaque du moment). */
-const FREE_ID = ['creer', 'arnaque_enregistrer', 'annonce_enregistrer', 'reglage', 'arnaque_retirer'];
+const FREE_ID = [
+  'creer',
+  'arnaque_enregistrer',
+  'annonce_enregistrer',
+  'reglage',
+  'arnaque_retirer',
+  'marque_enregistrer',
+  'marque_retirer',
+  'conseil_enregistrer',
+  'conseil_retirer',
+  'quiz_enregistrer',
+  'quiz_retirer',
+];
+
+/** Contenus à identifiant lisible : action « retirer » → table. */
+export const SLUG_TABLES = {
+  arnaque_retirer: 'scam_alerts',
+  marque_retirer: 'official_brands',
+  conseil_retirer: 'tip_sheets',
+  quiz_retirer: 'quiz_questions',
+};
 
 const SLUG = /^[a-z][a-z0-9_-]{0,63}$/;
 
@@ -498,6 +526,138 @@ function scamFields(body) {
       published: body.published !== false,
     },
   };
+}
+
+/** Secteurs des marques (mêmes noms que `data/brands.json`). */
+export const BRAND_CATEGORIES = [
+  'bank', 'crypto', 'delivery', 'ecommerce', 'email', 'media', 'messaging',
+  'money_transfer', 'payment', 'public_institution', 'social', 'tech', 'telecom',
+];
+
+const DOMAIN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+const WORD = /^[a-z0-9]+$/;
+const PACKAGE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+
+/** Liste de mots : chaîne (une valeur par ligne, ou séparées par des
+ * virgules) ou tableau ; `null` si une valeur est invalide. */
+function words(value, max, test) {
+  if (value == null) return [];
+  const items = typeof value === 'string' ? value.split(/[\n,;]+/) : value;
+  if (!Array.isArray(items)) return null;
+  const out = [];
+  for (const item of items) {
+    if (typeof item !== 'string') return null;
+    const word = item.trim().toLowerCase();
+    if (!word) continue;
+    if (!test(word)) return null;
+    if (!out.includes(word)) out.push(word);
+  }
+  return out.length > max ? null : out;
+}
+
+/** Empreinte SHA-256 d'un certificat : « AB:CD:… » ou hexadécimal. */
+export function normalizeSha256(value) {
+  if (typeof value !== 'string') return null;
+  const hex = value.replace(/[\s:]/g, '').toLowerCase();
+  return /^[0-9a-f]{64}$/.test(hex) ? hex : null;
+}
+
+/** Marque ou appli officielle ajoutée depuis la console. */
+function brandFields(body) {
+  const id = body.id;
+  if (typeof id !== 'string' || !SLUG.test(id)) return { error: 'ID' };
+  const name = cleanText(body.name, 80);
+  if (!name || name.length < 2) return { error: 'NAME' };
+  if (!BRAND_CATEGORIES.includes(body.category)) return { error: 'CATEGORY' };
+  const domains = words(body.domains, 20, (w) => w.length <= 100 && DOMAIN.test(w));
+  if (!domains) return { error: 'DOMAINS' };
+  const keywords = words(body.keywords, 20, (w) => w.length >= 5 && w.length <= 40 && WORD.test(w));
+  if (!keywords) return { error: 'KEYWORDS' };
+  const tokens = words(body.tokens, 20, (w) => w.length >= 3 && w.length <= 40 && WORD.test(w));
+  if (!tokens) return { error: 'TOKENS' };
+  const apps = words(body.android_apps, 20, (w) => w.length <= 150 && PACKAGE.test(w));
+  if (!apps) return { error: 'APPS' };
+  if (domains.length === 0 && apps.length === 0) return { error: 'EMPTY' };
+  const certificates = {};
+  const given = body.certificates ?? {};
+  if (typeof given !== 'object' || Array.isArray(given)) return { error: 'CERTIFICATES' };
+  for (const [app, list] of Object.entries(given)) {
+    if (!apps.includes(app)) return { error: 'CERTIFICATES' };
+    const shas = (Array.isArray(list) ? list : [list]).map(normalizeSha256);
+    if (shas.length === 0 || shas.length > 5 || shas.includes(null)) {
+      return { error: 'CERTIFICATES' };
+    }
+    certificates[app] = [...new Set(shas)];
+  }
+  const source = cleanText(body.source, 300);
+  if (!source || source.length < 10) return { error: 'SOURCE' };
+  const verifiedOn = body.verified_on ?? new Date().toISOString().slice(0, 10);
+  if (typeof verifiedOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(verifiedOn) || Number.isNaN(Date.parse(verifiedOn))) {
+    return { error: 'DATE' };
+  }
+  const note = cleanText(body.note, 200);
+  if (note === undefined) return { error: 'NOTE' };
+  return {
+    brand: {
+      id,
+      name,
+      category: body.category,
+      domains,
+      keywords,
+      tokens,
+      android_apps: apps,
+      certificates,
+      source,
+      verified_on: verifiedOn,
+      note,
+      published: body.published !== false,
+    },
+  };
+}
+
+/** Lignes courtes (signes, gestes) : 1 à 6, de 3 à 120 caractères. */
+function lines(value) {
+  const items = typeof value === 'string' ? value.split('\n') : value;
+  if (!Array.isArray(items)) return null;
+  const out = [];
+  for (const item of items) {
+    const text = cleanText(item, 120);
+    if (text === undefined) return null;
+    if (text) {
+      if (text.length < 3) return null;
+      out.push(text);
+    }
+  }
+  return out.length >= 1 && out.length <= 6 ? out : null;
+}
+
+/** Fiche de conseils écrite dans la console. */
+function tipFields(body) {
+  const title = cleanText(body.title, 80);
+  if (!title || title.length < 3) return { error: 'TITLE' };
+  const trap = cleanText(body.trap, 300);
+  if (!trap || trap.length < 10) return { error: 'BODY' };
+  const signs = lines(body.signs);
+  if (!signs) return { error: 'SIGNS' };
+  const actions = lines(body.actions);
+  if (!actions) return { error: 'ACTIONS' };
+  const level = body.level ?? 'attention';
+  if (!['danger', 'attention'].includes(level)) return { error: 'LEVEL' };
+  const id = body.id == null ? slugify(title) : body.id;
+  if (typeof id !== 'string' || !SLUG.test(id)) return { error: 'ID' };
+  return { tip: { id, title, trap, signs, actions, level, published: body.published !== false } };
+}
+
+/** Question du quiz écrite dans la console. */
+function quizFields(body) {
+  const text = cleanText(body.text, 300);
+  if (!text || text.length < 10) return { error: 'TEXT' };
+  const explain = cleanText(body.explain, 400);
+  if (!explain || explain.length < 10) return { error: 'BODY' };
+  if (typeof body.scam !== 'boolean') return { error: 'ANSWER' };
+  const id = body.id == null ? slugify(text) : body.id;
+  if (typeof id !== 'string' || !SLUG.test(id)) return { error: 'ID' };
+  return { question: { id, text, scam: body.scam, explain, published: body.published !== false } };
 }
 
 /** Annonce écrite dans la console. */
@@ -608,9 +768,31 @@ export function parseAdminAction(body, now = Date.now()) {
     if (typeof body.id !== 'string' || !UUID.test(body.id)) return { ok: false, error: 'ID' };
     value.ids = [body.id];
   }
-  if (action === 'arnaque_retirer') {
+  if (Object.hasOwn(SLUG_TABLES, action)) {
     if (typeof body.id !== 'string' || !SLUG.test(body.id)) return { ok: false, error: 'ID' };
     value.ids = [body.id];
+    value.table = SLUG_TABLES[action];
+  }
+  if (action === 'marque_enregistrer') {
+    const fields = brandFields(body);
+    if (fields.error) return { ok: false, error: fields.error };
+    value.row = fields.brand;
+    value.table = 'official_brands';
+    value.ids = [fields.brand.id];
+  }
+  if (action === 'conseil_enregistrer') {
+    const fields = tipFields(body);
+    if (fields.error) return { ok: false, error: fields.error };
+    value.row = fields.tip;
+    value.table = 'tip_sheets';
+    value.ids = [fields.tip.id];
+  }
+  if (action === 'quiz_enregistrer') {
+    const fields = quizFields(body);
+    if (fields.error) return { ok: false, error: fields.error };
+    value.row = fields.question;
+    value.table = 'quiz_questions';
+    value.ids = [fields.question.id];
   }
   if (action === 'epingler') {
     if (typeof body.pinned !== 'boolean') return { ok: false, error: 'PINNED' };

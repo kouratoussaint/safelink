@@ -829,6 +829,29 @@ final class CommunityApi {
     ];
   }
 
+  /// Lignes d'un contenu de la console (étape 4c : `official_brands`,
+  /// `tip_sheets`, `quiz_questions`) : publiées, ou toutes pour l'équipe
+  /// avec [token].
+  Future<List<Map<String, Object?>>> contentRows(
+    String table, {
+    String? token,
+  }) async {
+    final (status, body) = await transport.send(
+      'GET',
+      _uri('/rest/v1/$table', {
+        'select': '*',
+        'order': 'created_at.asc',
+        'limit': '200',
+      }),
+      headers: _headers(token),
+    );
+    if (status != 200 || body is! List) throw CommunityException(status);
+    return [
+      for (final row in body)
+        if (row is Map<String, Object?>) row,
+    ];
+  }
+
   /// Réglages à distance.
   Future<RemoteSettings> settings() async {
     final (status, body) = await transport.send(

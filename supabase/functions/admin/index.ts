@@ -316,8 +316,25 @@ Deno.serve(async (request) => {
       detail = { id: action.scam.id, title: action.scam.title };
       break;
     }
+    case 'marque_enregistrer':
+    case 'conseil_enregistrer':
+    case 'quiz_enregistrer': {
+      // Étape 4c : enregistré ou remplacé (même identifiant).
+      const r = await rest(action.table, {
+        method: 'POST',
+        headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ ...action.row, updated_at: now, updated_by: admin.id }),
+      });
+      if (!r.ok) return json(400, { error: 'CONTENT' });
+      result = { status: 'saved', id: action.row.id };
+      detail = { id: action.row.id, title: action.row.title ?? action.row.name ?? action.row.text };
+      break;
+    }
+    case 'marque_retirer':
+    case 'conseil_retirer':
+    case 'quiz_retirer':
     case 'arnaque_retirer': {
-      const r = await rest(`scam_alerts?id=eq.${encodeURIComponent(ids[0])}`, {
+      const r = await rest(`${action.table}?id=eq.${encodeURIComponent(ids[0])}`, {
         method: 'PATCH',
         body: JSON.stringify({ published: false, updated_at: now, updated_by: admin.id }),
       });

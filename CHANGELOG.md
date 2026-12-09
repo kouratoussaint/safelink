@@ -6,6 +6,16 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — Marques, conseils et quiz depuis la console (étape 4c)
+
+- Console, onglet « Contenus » : fiches de conseils et questions du quiz
+  (équipe), marques et applis officielles avec empreintes de signature
+  (administrateurs, source datée obligatoire). ADR 0039.
+- Appli : ces ajouts complètent les marques utilisées par l'analyse et
+  « Mes applis », les fiches des Conseils et la question de la semaine ;
+  gardés pour le hors ligne.
+- Serveur : migration `marques_conseils_quiz`, fonction `admin`.
+
 ### Ajouté — Retours, modération, alertes dans l'analyse (étape 4b)
 
 - « Ce résultat est faux ? » : le retour part directement à l'équipe

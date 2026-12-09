@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
@@ -7,6 +8,7 @@ import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/community/remote_catalog.dart';
 import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
@@ -16,16 +18,29 @@ import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/features/tips/tip_sheets.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
+/// Fiches de l'appli, puis celles de l'équipe (sans doublon
+/// d'identifiant).
+List<TipSheet> allTipSheets(AppLocalizations l10n, WidgetRef ref) {
+  final own = tipSheets(l10n);
+  final ids = {for (final s in own) s.id};
+  return [
+    ...own,
+    for (final s in ref.watch(teamTipsProvider))
+      if (!ids.contains(s.id)) s,
+  ];
+}
+
 /// Conseils : fiches de prévention en grandes vignettes, la fiche
-/// d'urgence « Déjà piégé ? » en tête. Entièrement locales.
-class TipsScreen extends StatelessWidget {
+/// d'urgence « Déjà piégé ? » en tête, puis celles ajoutées par l'équipe
+/// depuis la console (étape 4c).
+class TipsScreen extends ConsumerWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final sheets = tipSheets(l10n);
+    final sheets = allTipSheets(l10n, ref);
     final urgent = sheets.first;
     final others = sheets.skip(1).toList();
     return Scaffold(
@@ -170,17 +185,17 @@ class _UrgentTile extends StatelessWidget {
 }
 
 /// Fiche de prévention : le piège, les signes, que faire, et « Écouter ».
-class TipDetailScreen extends StatelessWidget {
+class TipDetailScreen extends ConsumerWidget {
   const new({required this.id, super.key});
 
   /// Identifiant de la fiche.
   final String id;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final sheet = tipSheets(l10n).where((s) => s.id == id).firstOrNull;
+    final sheet = allTipSheets(l10n, ref).where((s) => s.id == id).firstOrNull;
     if (sheet == null) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.tipsTitle)),

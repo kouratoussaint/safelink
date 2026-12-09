@@ -63,7 +63,11 @@ enum BrandSourceKind {
   /// Google Play, fiche de l'appli officielle.
   googlePlay(
     'Google Play, fiche de l’appli officielle, site web du développeur',
-  );
+  ),
+
+  /// Relevé daté de l'équipe SafeLink, saisi dans la console (source
+  /// indiquée avec l'adresse).
+  team('Équipe SafeLink, relevé daté saisi dans la console');
 
   new(this.description);
 

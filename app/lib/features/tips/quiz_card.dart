@@ -19,7 +19,7 @@ class QuizCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
     final now = ref.watch(quizClockProvider)();
-    final question = quizQuestionFor(now);
+    final question = quizQuestionFor(now, ref.watch(quizQuestionsProvider));
     final answers = ref.watch(quizProvider);
     final answered = answers[quizWeek(now)];
     final right = answers.values.where((r) => r).length;
