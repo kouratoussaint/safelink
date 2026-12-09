@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/community_api.dart';
@@ -35,10 +37,34 @@ String alertDate(DateTime date) {
   return '${two(d.day)}/${two(d.month)}/${d.year}';
 }
 
-/// « Alertes de la communauté » : arnaques signalées par des utilisateurs
-/// et vérifiées par l'équipe SafeLink avant d'être publiées.
+/// Groupe de la liste des alertes.
+enum AlertGroup { pinned, today, yesterday, week, older }
+
+/// Groupe d'une alerte publiée, vu à [now].
+AlertGroup alertGroupOf(CommunityAlert alert, DateTime now) {
+  if (alert.pinned) return AlertGroup.pinned;
+  final local = now.toLocal();
+  final today = DateTime(local.year, local.month, local.day);
+  final at = alert.publishedAt.toLocal();
+  final day = DateTime(at.year, at.month, at.day);
+  final days = today.difference(day).inDays;
+  if (days <= 0) return AlertGroup.today;
+  if (days == 1) return AlertGroup.yesterday;
+  if (days < 7) return AlertGroup.week;
+  return AlertGroup.older;
+}
+
+/// Ce que montre la liste : toutes, messages ou captures.
+enum AlertsFilter { all, messages, photos }
+
+/// « Alertes de la communauté » (DA « Lumière », piste C) : en-tête avec
+/// mise en garde, recherche, filtres avec compteurs, alertes groupées par
+/// jour, invitation à signaler.
 class CommunityAlertsScreen extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({super.key, this.now});
+
+  /// Heure de référence (tests).
+  final DateTime? now;
 
   @override
   ConsumerState<CommunityAlertsScreen> createState() =>
@@ -46,14 +72,35 @@ class CommunityAlertsScreen extends ConsumerStatefulWidget {
 }
 
 class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
-  /// Type affiché ; null : toutes.
-  ReportKind? _filter;
+  AlertsFilter _filter = AlertsFilter.all;
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(CommunityAlert alert) {
+    final ok = switch (_filter) {
+      AlertsFilter.all => true,
+      AlertsFilter.messages => alert.kind == ReportKind.message,
+      AlertsFilter.photos => alert.kind == ReportKind.photo,
+    };
+    final query = _search.text.trim().toLowerCase();
+    if (!ok || query.isEmpty) return ok;
+    return [
+      alert.title,
+      alert.body,
+      alert.element,
+      ?alert.excerpt,
+    ].any((t) => t.toLowerCase().contains(query));
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
+    final t = LumiereTokens.of(context);
     if (!ref.watch(communityEnabledProvider)) {
       return Scaffold(
         appBar: TabAppBar(title: l10n.alertsTitle),
@@ -63,7 +110,7 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
             child: Text(
               l10n.alertsUnavailable,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
+              style: LumiereType.body(context),
             ),
           ),
         ),
@@ -71,18 +118,60 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
     }
     final alerts = ref.watch(communityAlertsProvider);
     Future<void> refresh() => ref.refresh(communityAlertsProvider.future);
+    final now = widget.now ?? DateTime.now();
+    String groupLabel(AlertGroup g) => switch (g) {
+      AlertGroup.pinned => l10n.alertsGroupPinned,
+      AlertGroup.today => l10n.alertsGroupToday,
+      AlertGroup.yesterday => l10n.alertsGroupYesterday,
+      AlertGroup.week => l10n.alertsGroupWeek,
+      AlertGroup.older => l10n.alertsGroupOlder,
+    };
     return Scaffold(
       appBar: TabAppBar(title: l10n.alertsTitle),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: refresh,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(
+              LumiereSpace.screen,
+              4,
+              LumiereSpace.screen,
+              28,
+            ),
             children: [
               Text(
-                l10n.alertsIntro,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.textSecondary,
+                l10n.alertsLead,
+                style: LumiereType.body(context, color: t.muted),
+              ),
+              const SizedBox(height: 12),
+              Semantics(
+                container: true,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: t.attentionSoft,
+                    borderRadius: BorderRadius.circular(
+                      LumiereSpace.radiusControl,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(SafeIcons.doNotTouch, size: 20, color: t.attention),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l10n.alertsWarning,
+                          style: LumiereType.body(
+                            context,
+                            color: t.attention,
+                          ).copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -93,29 +182,65 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
                     child: Text(
                       l10n.alertsEmpty,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge,
+                      style: LumiereType.body(context),
                     ),
                   ),
                 ],
                 AsyncData(:final value) => [
-                  _Filters(
-                    kinds: {for (final a in value) a.kind},
-                    selected: _filter,
-                    onSelected: (kind) => setState(() => _filter = kind),
+                  TextField(
+                    controller: _search,
+                    onChanged: (_) => setState(() {}),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: l10n.alertsSearch,
+                      prefixIcon: const Icon(SafeIcons.search),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          LumiereSpace.radiusControl,
+                        ),
+                        borderSide: BorderSide(color: t.stroke),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          LumiereSpace.radiusControl,
+                        ),
+                        borderSide: BorderSide(color: t.stroke),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
-                  for (final alert in value)
-                    if (_filter == null || alert.kind == _filter)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: AlertCompactCard(
-                          alert: alert,
-                          onTap: () => context.go(
-                            AppRoutes.communityAlert(alert.id),
-                            extra: alert,
-                          ),
-                        ),
+                  SegmentedFilter<AlertsFilter>(
+                    choices: [
+                      (
+                        value: AlertsFilter.all,
+                        label: l10n.alertsFilterAll,
+                        count: value.length,
                       ),
+                      (
+                        value: AlertsFilter.messages,
+                        label: l10n.alertsFilterMessages,
+                        count: value
+                            .where((a) => a.kind == ReportKind.message)
+                            .length,
+                      ),
+                      (
+                        value: AlertsFilter.photos,
+                        label: l10n.alertsFilterPhotos,
+                        count: value
+                            .where((a) => a.kind == ReportKind.photo)
+                            .length,
+                      ),
+                    ],
+                    selected: _filter,
+                    onChanged: (f) => setState(() => _filter = f),
+                  ),
+                  const SizedBox(height: 20),
+                  ..._groups(
+                    context,
+                    value.where(_matches).toList(),
+                    now,
+                    groupLabel,
+                  ),
                 ],
                 AsyncError() => [
                   Text(l10n.alertsError, textAlign: TextAlign.center),
@@ -135,60 +260,88 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
                   ),
                 ],
               },
+              const SizedBox(height: 8),
+              InviteBox(
+                child: Row(
+                  children: [
+                    const IconBadge(SafeIcons.campaign, size: 44),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.alertsInviteTitle,
+                            style: LumiereType.card(context),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.alertsInviteBody,
+                            style: LumiereType.small(context),
+                          ),
+                          const SizedBox(height: 10),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                            ),
+                            onPressed: () => context.go(AppRoutes.home),
+                            child: Text(l10n.alertsInviteButton),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
       ),
     );
   }
-}
 
-/// Filtres par type, seulement pour les types présents.
-class _Filters extends StatelessWidget {
-  const new({
-    required this.kinds,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final Set<ReportKind> kinds;
-  final ReportKind? selected;
-  final ValueChanged<ReportKind?> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    if (kinds.length < 2) return const SizedBox.shrink();
-    String label(ReportKind kind) => switch (kind) {
-      ReportKind.link => l10n.alertsFilterLinks,
-      ReportKind.message => l10n.alertsFilterMessages,
-      ReportKind.app => l10n.alertsFilterApps,
-      ReportKind.phone => l10n.alertsFilterPhones,
-      ReportKind.document => l10n.alertsFilterDocuments,
-      ReportKind.photo => l10n.alertsFilterPhotos,
-    };
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          ChoiceChip(
-            label: Text(l10n.alertsFilterAll),
-            selected: selected == null,
-            onSelected: (_) => onSelected(null),
+  List<Widget> _groups(
+    BuildContext context,
+    List<CommunityAlert> shown,
+    DateTime now,
+    String Function(AlertGroup) label,
+  ) {
+    if (shown.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Text(
+            AppLocalizations.of(context).alertsNoMatch,
+            textAlign: TextAlign.center,
+            style: LumiereType.body(context),
           ),
-          for (final kind in ReportKind.values)
-            if (kinds.contains(kind)) ...[
-              const SizedBox(width: 8),
-              ChoiceChip(
-                avatar: Icon(alertKindIcon(kind), size: 16),
-                label: Text(label(kind)),
-                selected: selected == kind,
-                onSelected: (_) => onSelected(selected == kind ? null : kind),
-              ),
+        ),
+      ];
+    }
+    final groups = <AlertGroup, List<CommunityAlert>>{};
+    for (final alert in shown) {
+      (groups[alertGroupOf(alert, now)] ??= []).add(alert);
+    }
+    return [
+      for (final group in AlertGroup.values)
+        if (groups[group] case final list?) ...[
+          GroupedBlock(
+            label: label(group),
+            children: [
+              for (final alert in list)
+                AlertListRow(
+                  alert: alert,
+                  now: now,
+                  onTap: () => context.go(
+                    AppRoutes.communityAlert(alert.id),
+                    extra: alert,
+                  ),
+                ),
             ],
+          ),
+          const SizedBox(height: 20),
         ],
-      ),
-    );
+    ];
   }
 }
 

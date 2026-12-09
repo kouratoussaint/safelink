@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/photo_views.dart';
 import 'package:safelink/features/community/report_sheet.dart';
@@ -332,10 +333,11 @@ class AlertLevelChip extends StatelessWidget {
   }
 }
 
-/// Carte compacte d'une alerte, pour la liste : niveau, type, ancienneté,
-/// titre, élément tel qu'analysé, nombre de personnes. Toucher ouvre la
-/// fiche.
-class AlertCompactCard extends StatelessWidget {
+/// Ligne d'une alerte dans la liste (DA « Lumière », piste C) : vignette
+/// carrée à gauche (capture, bulle du message ou icône du type) entourée
+/// de la couleur de la gravité ; niveau, titre, description et méta à
+/// droite. Toucher ouvre la fiche.
+class AlertListRow extends ConsumerWidget {
   const new({required this.alert, this.onTap, this.now, super.key});
 
   final CommunityAlert alert;
@@ -345,114 +347,49 @@ class AlertCompactCard extends StatelessWidget {
   final DateTime? now;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
-    final (accent, _) = alertColors(alert.level, colors);
-    final small = theme.textTheme.labelSmall?.copyWith(
-      color: colors.textSecondary,
-      fontWeight: FontWeight.w600,
-    );
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      elevation: 0,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: colors.cardShadow,
-          ),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(width: 6, color: accent),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            if (alert.pinned) ...[
-                              Semantics(
-                                label: l10n.alertPinned,
-                                child: Icon(
-                                  SafeIcons.pin,
-                                  size: 16,
-                                  color: accent,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                            ],
-                            AlertLevelChip(level: alert.level),
-                            const SizedBox(width: 8),
-                            Icon(
-                              alertKindIcon(alert.kind),
-                              size: 14,
-                              color: colors.textSecondary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              alertKindLabel(alert.kind, l10n),
-                              style: small,
-                            ),
-                            const Spacer(),
-                            Text(
-                              alertAgo(
-                                alert.publishedAt,
-                                now ?? DateTime.now(),
-                                l10n,
-                              ),
-                              style: small,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          alert.title,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        AlertElementView(alert: alert),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Icon(
-                              SafeIcons.groups,
-                              size: 14,
-                              color: colors.textSecondary,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                alertPeople(alert, l10n),
-                                style: small,
-                              ),
-                            ),
-                            Icon(
-                              SafeIcons.chevronRight,
-                              size: 16,
-                              color: colors.textSecondary,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+    final severity = alert.level == 'danger'
+        ? Severity.danger
+        : Severity.attention;
+    final path = alert.imagePath;
+    final bytes = path == null
+        ? null
+        : ref.watch(alertImageProvider(path)).value;
+    final expires = alert.expiresAt;
+    return AlertRow(
+      thumb: AlertThumb(
+        severity: severity,
+        typeIcon: alertKindIcon(alert.kind),
+        image: bytes == null ? null : MemoryImage(bytes),
+        bubble: switch (alert.kind) {
+          ReportKind.message ||
+          ReportKind.photo => alert.excerpt ?? alert.element,
+          _ => null,
+        },
       ),
+      severity: severity,
+      severityWord: alert.level == 'danger'
+          ? l10n.alertLevelDanger
+          : l10n.alertLevelAttention,
+      leadingBadges: [
+        if (alert.pinned) TagChip(l10n.alertPinned, icon: SafeIcons.pin),
+        if (expires != null) TagChip(l10n.alertUntil(alertDateShort(expires))),
+      ],
+      title: alert.title,
+      description: alert.body,
+      meta: [
+        alertAgo(alert.publishedAt, now ?? DateTime.now(), l10n),
+        alertPeople(alert, l10n),
+      ].join(' · '),
+      onTap: onTap,
     );
   }
+}
+
+/// Date courte : « 08/12 ».
+String alertDateShort(DateTime date) {
+  final d = date.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(d.day)}/${two(d.month)}';
 }

@@ -58,8 +58,18 @@ maquettes : https://claude.ai/artifact/6Zs1Rq3K6AEDtEB1cJ3PWL.
   sur le bord gauche des cartes ; rouge, ambre et gris disent seulement le
   risque, le mot est toujours écrit ; flèches de tendance neutres ;
   sélecteurs segmentés de l'appli au style « creux » de la charte.
-- Lots suivants : onglet Alertes (piste C), tableau de bord et écrans de la
-  console, photos de profil côté console.
+- **Onglet Alertes (piste C, lot 2)** : phrase d'en-tête, mise en garde
+  « Ne cliquez pas, ne payez rien. » sur fond « attention doux », recherche
+  (titre, texte, élément), segmenté Toutes / Messages / Captures avec
+  compteurs, blocs par groupe (Épinglées, Aujourd'hui, Hier, Cette semaine,
+  Plus anciennes) de lignes `AlertListRow` (vignette : capture floutée,
+  bulle du message ou de la capture lue, ou icône du type ; niveau écrit ;
+  description ; « il y a … · Signalé par … »), encadré en pointillés
+  « Vous avez reçu une arnaque ? » avec « Signaler une arnaque » (vers
+  l'Accueil, où l'on vérifie puis signale). Plus de barre de couleur à
+  gauche ; le lien n'est montré (neutralisé) que dans la fiche.
+- Lots suivants : tableau de bord et écrans de la console, photos de profil
+  côté console.
 
 ## Raccourcis du système (ADR 0014 et 0015)
 

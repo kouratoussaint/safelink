@@ -6,6 +6,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — DA « Lumière — Console », lot 2 : onglet Alertes
+
+- Onglet Alertes refait (piste C) : mise en garde, recherche, filtres
+  Toutes / Messages / Captures avec compteurs, alertes groupées par jour
+  avec vignette carrée à gauche entourée de la couleur de la gravité,
+  invitation « Vous avez reçu une arnaque ? ».
+
 ### Modifié — DA « Lumière — Console », lot 1 : jetons et composants
 
 - Couleurs, ombres et sélecteurs segmentés de la charte validée le
