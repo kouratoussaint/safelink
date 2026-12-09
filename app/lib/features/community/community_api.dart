@@ -654,11 +654,42 @@ abstract interface class CommunityTransport {
   });
 }
 
-/// Transport réel : une connexion par requête, sans cookie.
+/// Transport réel, sans cookie. Les connexions au serveur sont gardées
+/// ouvertes un moment et réutilisées : la console envoie beaucoup de
+/// requêtes, et ouvrir une connexion sécurisée à chaque fois (plusieurs
+/// allers-retours jusqu'au serveur) rendait le chargement lent.
 final class IoCommunityTransport implements CommunityTransport {
   const new({this.timeout = const Duration(seconds: 15)});
 
   final Duration timeout;
+
+  /// Client partagé par toutes les requêtes.
+  static final HttpClient _client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 15)
+    ..idleTimeout = const Duration(seconds: 30)
+    ..maxConnectionsPerHost = 6
+    ..userAgent = 'SafeLink';
+
+  Future<HttpClientResponse> _open(
+    String method,
+    Uri uri,
+    Map<String, String> headers,
+    Object? body,
+    void Function(HttpClientRequest) keep,
+  ) async {
+    final request = await _client.openUrl(method, uri).timeout(timeout);
+    keep(request);
+    request.followRedirects = false;
+    headers.forEach(request.headers.set);
+    if (body != null) {
+      request.headers.set(
+        HttpHeaders.contentTypeHeader,
+        'application/json; charset=utf-8',
+      );
+      request.add(utf8.encode(jsonEncode(body)));
+    }
+    return await request.close().timeout(timeout);
+  }
 
   @override
   Future<CommunityReply> send(
@@ -668,25 +699,22 @@ final class IoCommunityTransport implements CommunityTransport {
     Object? body,
   }) async {
     if (uri.scheme != 'https') return (0, null);
-    final client = HttpClient()
-      ..connectionTimeout = timeout
-      ..userAgent = 'SafeLink';
+    HttpClientRequest? request;
     try {
-      final request = await client.openUrl(method, uri).timeout(timeout);
-      request.followRedirects = false;
-      headers.forEach(request.headers.set);
-      if (body != null) {
-        request.headers.set(
-          HttpHeaders.contentTypeHeader,
-          'application/json; charset=utf-8',
-        );
-        request.add(utf8.encode(jsonEncode(body)));
-      }
-      final response = await request.close().timeout(timeout);
+      final response = await _open(
+        method,
+        uri,
+        headers,
+        body,
+        (r) => request = r,
+      );
       final bytes = <int>[];
       await for (final chunk in response.timeout(timeout)) {
         bytes.addAll(chunk);
-        if (bytes.length > 512 * 1024) return (response.statusCode, null);
+        if (bytes.length > 512 * 1024) {
+          request?.abort();
+          return (response.statusCode, null);
+        }
       }
       if (bytes.isEmpty) return (response.statusCode, null);
       try {
@@ -695,9 +723,10 @@ final class IoCommunityTransport implements CommunityTransport {
         return (response.statusCode, null);
       }
     } on Object {
+      // Délai dépassé ou réseau coupé : la connexion est abandonnée, pour
+      // ne pas être réutilisée à moitié lue.
+      request?.abort();
       return (0, null);
-    } finally {
-      client.close(force: true);
     }
   }
 
@@ -708,27 +737,30 @@ final class IoCommunityTransport implements CommunityTransport {
     int maxBytes = 3 * 1024 * 1024,
   }) async {
     if (uri.scheme != 'https') return (0, null);
-    final client = HttpClient()
-      ..connectionTimeout = timeout
-      ..userAgent = 'SafeLink';
+    HttpClientRequest? request;
     try {
-      final request = await client.openUrl('GET', uri).timeout(timeout);
-      request.followRedirects = false;
-      headers.forEach(request.headers.set);
-      final response = await request.close().timeout(timeout);
+      final response = await _open(
+        'GET',
+        uri,
+        headers,
+        null,
+        (r) => request = r,
+      );
       final bytes = BytesBuilder(copy: false);
       await for (final chunk in response.timeout(const Duration(seconds: 30))) {
         bytes.add(chunk);
-        if (bytes.length > maxBytes) return (response.statusCode, null);
+        if (bytes.length > maxBytes) {
+          request?.abort();
+          return (response.statusCode, null);
+        }
       }
       return (
         response.statusCode,
         response.statusCode == 200 ? bytes.takeBytes() : null,
       );
     } on Object {
+      request?.abort();
       return (0, null);
-    } finally {
-      client.close(force: true);
     }
   }
 }

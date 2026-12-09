@@ -114,7 +114,11 @@ class AdminScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return switch (ref.watch(accountProvider)) {
+    final account = ref.watch(accountProvider);
+    // Le compte déjà connu reste valable pendant qu'il est relu : la
+    // console n'est pas remplacée par un écran de chargement.
+    final known = account.hasValue ? AsyncData(account.value) : account;
+    return switch (known) {
       AsyncData(value: final session?) when session.isStaff => _Console(
         session: session,
       ),
@@ -715,8 +719,25 @@ Widget _async<T>(
   Widget Function(T data) builder,
 ) {
   final l10n = AppLocalizations.of(context);
+  // Pendant un rechargement (après chaque action), la liste déjà là reste
+  // affichée, avec une fine barre en haut ; le rond de chargement plein
+  // écran ne sert qu'au premier chargement.
+  if (value.hasValue) {
+    final content = builder(value.requireValue);
+    if (!value.isLoading) return content;
+    return Stack(
+      children: [
+        content,
+        const Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: LinearProgressIndicator(minHeight: 2),
+        ),
+      ],
+    );
+  }
   return switch (value) {
-    AsyncData(:final value) => builder(value),
     AsyncError() => _Centered(
       icon: SafeIcons.cloudOff,
       text: l10n.consoleLoadError,

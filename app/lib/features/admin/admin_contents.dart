@@ -155,7 +155,8 @@ Widget adminLoading<T>(
   AsyncValue<T> value,
   Widget Function(T data) builder,
 ) => switch (value) {
-  AsyncData(:final value) => builder(value),
+  // Pendant un rechargement, la liste déjà là reste affichée.
+  AsyncValue(hasValue: true) => builder(value.requireValue),
   AsyncError() => LumiereTile(
     child: Text(AppLocalizations.of(context).consoleLoadError),
   ),
