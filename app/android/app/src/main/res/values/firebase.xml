@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Projet Firebase « safelink-50267 » (alertes de la communauté, ADR 0031).
+  Ces valeurs publiques, les mêmes que dans push_alerts.dart (vérifié par
+  test/community/firebase_resources_test.dart), permettent à Android de
+  démarrer Firebase tout seul, avant SafeLink : quand l'appli est fermée et
+  qu'une alerte arrive, le système réveille le service de Firebase, qui doit
+  être prêt pour afficher la notification dans la barre. Sans elles, Firebase
+  n'était démarré que par l'appli ouverte, et rien ne s'affichait appli
+  fermée. Ce sont les ressources que produirait le fichier
+  google-services.json.
+-->
+<resources>
+    <string name="google_app_id" translatable="false">1:259529535055:android:9c8ea9ab5f0d44d876843a</string>
+    <string name="google_api_key" translatable="false">AIzaSyAxDMyeNWWPpsH5WwFNlUETWpnuDTe33ig</string>
+    <string name="gcm_defaultSenderId" translatable="false">259529535055</string>
+    <string name="project_id" translatable="false">safelink-50267</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyAxDMyeNWWPpsH5WwFNlUETWpnuDTe33ig</string>
+</resources>

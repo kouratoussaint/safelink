@@ -45,6 +45,7 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - Les clés privées (distribution, signature des données `SAFELINK_DATA_SIGNING_KEY`) sont gardées par le porteur. Seule une clé publique peut passer par la conversation.
 
 ## 5. État au 09/12/2026
+- **Notifications appli fermée** (PR n° 186) : Firebase démarré par Android (`res/values/firebase.xml`, gardé par `res/raw/keep_firebase.xml`) : sans cela, les alertes n'arrivaient pas dans la barre appli fermée.
 - **Pages web** (PR n° 184) : `docs/site/` (page de présentation avec captures — `accueil/build.py`, dossiers `img/` et `fonts/` à copier avec —, conditions d'utilisation, confidentialité, suppression du compte) à publier sur fasosoft.com/projets/safelink/. E-mails par Brevo (SMTP réparé le 09/12/2026). Connexion Google de la version Play : SHA-1 de la clé Google Play à ajouter dans Firebase et appli OAuth à passer « En production » (côté porteur).
 - **Retour et chargement dans la console** (PR n° 182) : transitions Android sans « Retour prédictif » (`FadeForwardsPageTransitionsBuilder`) — le geste fermait aussi l'écran caché dessous ; client HTTP partagé (connexions réutilisées) ; listes gardées affichées pendant un rechargement.
 - **Textes des conseils** (PR n° 181) : validés par le porteur le 09/12/2026 (`docs/CONSEILS_TEXTES.md`) ; situation, étapes et exemple pour les 11 fiches ; 8 nouvelles fiches (19 en tout).
