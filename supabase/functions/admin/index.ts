@@ -420,6 +420,24 @@ Deno.serve(async (request) => {
       detail = { key: action.key, value: action.setting };
       break;
     }
+    case 'courriels_regler': {
+      const r = await rest('team_mail_settings?id=eq.1', {
+        method: 'PATCH',
+        body: JSON.stringify({ ...action.mail, updated_at: now, updated_by: admin.id }),
+      });
+      if (!r.ok) return json(503, { error: 'DATABASE' });
+      detail = action.mail;
+      break;
+    }
+    case 'courriels_essai': {
+      // E-mail d'essai à l'administrateur qui le demande.
+      const r = await rest('rpc/courriel_ajouter', {
+        method: 'POST',
+        body: JSON.stringify({ p_kind: 'essai', p_payload: { email: admin.email }, p_actor: admin.id }),
+      });
+      if (!r.ok) return json(503, { error: 'DATABASE' });
+      break;
+    }
     case 'retour_traiter':
     case 'retour_rouvrir': {
       const handled = action.action === 'retour_traiter';
