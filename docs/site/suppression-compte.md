@@ -39,4 +39,4 @@ signalements), ou demandez-le dans votre e-mail.
 Votre historique, vos réglages et « Mes applis » restent sur votre
 téléphone : désinstaller SafeLink les efface.
 
-[Règles de confidentialité](https://fasosoft.com/projets/safelink/confidentialite.html)
+[Règles de confidentialité](confidentialite.html) · [Conditions d’utilisation](conditions.html)
