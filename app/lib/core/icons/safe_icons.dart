@@ -57,6 +57,9 @@ abstract final class SafeIcons {
   /// Phosphor « buildings ».
   static const buildings = IconData(0xe105, fontFamily: fontFamily);
 
+  /// Phosphor « calendarCheck ».
+  static const calendarCheck = IconData(0xe713, fontFamily: fontFamily);
+
   /// Phosphor « phone ».
   static const call = IconData(0xe3b9, fontFamily: fontFamily);
 
@@ -183,11 +186,17 @@ abstract final class SafeIcons {
   /// Phosphor « gift ».
   static const gift = IconData(0xe277, fontFamily: fontFamily);
 
+  /// Phosphor « graduationCap ».
+  static const graduationCap = IconData(0xe62d, fontFamily: fontFamily);
+
   /// Phosphor « userPlus ».
   static const groupAdd = IconData(0xe4d1, fontFamily: fontFamily);
 
   /// Phosphor « users ».
   static const groups = IconData(0xe4d7, fontFamily: fontFamily);
+
+  /// Phosphor « heart ».
+  static const heart = IconData(0xe2a9, fontFamily: fontFamily);
 
   /// Phosphor « question ».
   static const help = IconData(0xe3eb, fontFamily: fontFamily);
@@ -203,6 +212,9 @@ abstract final class SafeIcons {
 
   /// Phosphor « hourglass ».
   static const hourglass = IconData(0xe2b3, fontFamily: fontFamily);
+
+  /// Phosphor « images ».
+  static const images = IconData(0xe837, fontFamily: fontFamily);
 
   /// Phosphor « tray ».
   static const inbox = IconData(0xe4ab, fontFamily: fontFamily);
@@ -257,6 +269,9 @@ abstract final class SafeIcons {
 
   /// Phosphor « detective ».
   static const mask = IconData(0xe83f, fontFamily: fontFamily);
+
+  /// Phosphor « medal ».
+  static const medal = IconData(0xe321, fontFamily: fontFamily);
 
   /// Phosphor « microphone ».
   static const mic = IconData(0xe327, fontFamily: fontFamily);
@@ -498,6 +513,7 @@ abstract final class SafeIcons {
     0xe193: IconData(0xe192, fontFamily: fontFamily),
     0xe5f5: IconData(0xe5f4, fontFamily: fontFamily),
     0xe105: IconData(0xe102, fontFamily: fontFamily),
+    0xe713: IconData(0xe712, fontFamily: fontFamily),
     0xe3b9: IconData(0xe3b8, fontFamily: fontFamily),
     0xe3bd: IconData(0xe3bc, fontFamily: fontFamily),
     0xe10f: IconData(0xe10e, fontFamily: fontFamily),
@@ -540,13 +556,16 @@ abstract final class SafeIcons {
     0xeb4c: IconData(0xeb46, fontFamily: fontFamily),
     0xe17d: IconData(0xe17c, fontFamily: fontFamily),
     0xe277: IconData(0xe276, fontFamily: fontFamily),
+    0xe62d: IconData(0xe62c, fontFamily: fontFamily),
     0xe4d1: IconData(0xe4d0, fontFamily: fontFamily),
     0xe4d7: IconData(0xe4d6, fontFamily: fontFamily),
+    0xe2a9: IconData(0xe2a8, fontFamily: fontFamily),
     0xe3eb: IconData(0xe3e8, fontFamily: fontFamily),
     0xe1a1: IconData(0xe1a0, fontFamily: fontFamily),
     0xed2d: IconData(0xed2c, fontFamily: fontFamily),
     0xe2c3: IconData(0xe2c2, fontFamily: fontFamily),
     0xe2b3: IconData(0xe2b2, fontFamily: fontFamily),
+    0xe837: IconData(0xe836, fontFamily: fontFamily),
     0xe4ab: IconData(0xe4aa, fontFamily: fontFamily),
     0xe2cf: IconData(0xe2ce, fontFamily: fontFamily),
     0xe1e1: IconData(0xe1e0, fontFamily: fontFamily),
@@ -565,6 +584,7 @@ abstract final class SafeIcons {
     0xe215: IconData(0xe214, fontFamily: fontFamily),
     0xe217: IconData(0xe216, fontFamily: fontFamily),
     0xe83f: IconData(0xe83e, fontFamily: fontFamily),
+    0xe321: IconData(0xe320, fontFamily: fontFamily),
     0xe327: IconData(0xe326, fontFamily: fontFamily),
     0xee69: IconData(0xee68, fontFamily: fontFamily),
     0xe1ff: IconData(0xe1fe, fontFamily: fontFamily),
@@ -583,7 +603,6 @@ abstract final class SafeIcons {
     0xe3c1: IconData(0xe3c0, fontFamily: fontFamily),
     0xe3bb: IconData(0xe3ba, fontFamily: fontFamily),
     0xe1e5: IconData(0xe1e4, fontFamily: fontFamily),
-    0xe837: IconData(0xe836, fontFamily: fontFamily),
     0xe627: IconData(0xe626, fontFamily: fontFamily),
     0xe3c9: IconData(0xe3c8, fontFamily: fontFamily),
     0xe317: IconData(0xe316, fontFamily: fontFamily),

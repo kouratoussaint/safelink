@@ -55,7 +55,150 @@ IconData badgeIcon(RewardBadge badge) => switch (badge) {
   RewardBadge.reporter => SafeIcons.camera,
   RewardBadge.versatile => SafeIcons.layers,
   RewardBadge.pillar => SafeIcons.trophy,
+  RewardBadge.sleuth => SafeIcons.search,
+  RewardBadge.legend => SafeIcons.medal,
+  RewardBadge.regular => SafeIcons.calendarCheck,
+  RewardBadge.bigHeart => SafeIcons.heart,
+  RewardBadge.whistleblower => SafeIcons.campaign,
+  RewardBadge.photographer => SafeIcons.images,
+  RewardBadge.quizApprentice => SafeIcons.graduationCap,
 };
+
+/// Fiche d'un badge (« i ») : ce qu'il faut faire, et où l'on en est.
+Future<void> showBadgeSheet(
+  BuildContext context,
+  RewardBadge badge,
+  RewardStats stats,
+) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (_) => _BadgeSheet(badge: badge, stats: stats),
+);
+
+class _BadgeSheet extends StatelessWidget {
+  const new({required this.badge, required this.stats});
+
+  final RewardBadge badge;
+  final RewardStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final earned = badge.earned(stats);
+    final (now, goal) = badge.progress(stats);
+    final color = earned ? theme.colorScheme.primary : colors.textSecondary;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: earned ? color : color.withValues(alpha: 0.15),
+                  ),
+                  child: Icon(
+                    badgeIcon(badge),
+                    size: 28,
+                    color: earned ? Colors.white : color,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          badge.label(l10n),
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+                      Text(
+                        earned
+                            ? l10n.badgeEarned
+                            : badge.upcoming
+                            ? l10n.badgeSoon
+                            : l10n.badgeNotYet,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${l10n.badgeToDo}\u00a0: ',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  TextSpan(text: badge.hint(l10n)),
+                ],
+              ),
+              style: theme.textTheme.bodyLarge,
+            ),
+            if (!badge.upcoming) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.badgeProgressLabel,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    l10n.badgeProgress(now > goal ? goal : now, goal),
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: goal == 0 ? 1 : (now / goal).clamp(0, 1),
+                  minHeight: 8,
+                ),
+              ),
+            ],
+            if (!earned && !badge.upcoming) ...[
+              const SizedBox(height: 12),
+              Text(l10n.badgeTip, style: theme.textTheme.bodyMedium),
+            ],
+            const SizedBox(height: 20),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.badgeClose),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Photo de profil (ou initiale) ; [onEdit] ajoute le bouton « changer ».
 class ProfileAvatar extends ConsumerWidget {
@@ -388,6 +531,7 @@ class BadgesGrid extends StatelessWidget {
                 width: width,
                 child: _BadgeTile(
                   badge: badge,
+                  stats: stats,
                   earned: earned.contains(badge),
                   color: earned.contains(badge)
                       ? theme.colorScheme.primary
@@ -406,6 +550,7 @@ class BadgesGrid extends StatelessWidget {
 class _BadgeTile extends StatelessWidget {
   const new({
     required this.badge,
+    required this.stats,
     required this.earned,
     required this.color,
     required this.label,
@@ -413,6 +558,7 @@ class _BadgeTile extends StatelessWidget {
   });
 
   final RewardBadge badge;
+  final RewardStats stats;
   final bool earned;
   final Color color;
   final String label;
@@ -434,17 +580,20 @@ class _BadgeTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => Toaster.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(earned ? l10n.badgeEarnedLabel(label) : hint),
-              ),
-            ),
+          // La fiche du badge : ce qu'il faut faire, et la progression.
+          onTap: () => showBadgeSheet(context, badge, stats),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
             child: Column(
               children: [
+                Align(
+                  alignment: AlignmentDirectional.topEnd,
+                  child: Icon(
+                    SafeIcons.info,
+                    size: 18,
+                    color: colors.textSecondary,
+                  ),
+                ),
                 Stack(
                   clipBehavior: Clip.none,
                   children: [

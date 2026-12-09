@@ -9,8 +9,8 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/google_auth.dart';
+import 'package:safelink/features/account/profile_edit_screen.dart';
 import 'package:safelink/features/account/rewards_views.dart';
-import 'package:safelink/features/admin/admin_console.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
@@ -446,30 +446,6 @@ class _ProfileView extends ConsumerWidget {
 
   final AccountSession session;
 
-  Future<void> _rename(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => TextPromptDialog(
-        title: l10n.accountRename,
-        label: l10n.accountName,
-        confirm: l10n.accountRenameSave,
-        initial: session.name ?? '',
-        maxLength: 40,
-        capitalization: TextCapitalization.words,
-      ),
-    );
-    if (name == null || !context.mounted) return;
-    try {
-      await ref.read(accountProvider.notifier).rename(name);
-    } on Object catch (e) {
-      if (!context.mounted) return;
-      Toaster.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(accountErrorText(e, l10n))));
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -526,6 +502,14 @@ class _ProfileView extends ConsumerWidget {
                               color: colors.textSecondary,
                             ),
                           ),
+                          if (stats?.bio case final bio? when bio.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                bio,
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ),
                           const SizedBox(height: 6),
                           Wrap(
                             spacing: 6,
@@ -553,9 +537,13 @@ class _ProfileView extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: l10n.accountRename,
-                      icon: const Icon(SafeIcons.textFields),
-                      onPressed: () => _rename(context, ref),
+                      tooltip: l10n.profileEdit,
+                      icon: const Icon(SafeIcons.notePencil),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ProfileEditScreen(),
+                        ),
+                      ),
                     ),
                   ],
                 ),

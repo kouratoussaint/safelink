@@ -514,7 +514,10 @@ final class AccountSession {
 /// Code reçu par e-mail : confirmation d'un compte ou nouveau mot de passe.
 enum EmailCodeKind {
   signup('email'),
-  recovery('recovery');
+  recovery('recovery'),
+
+  /// Nouvelle adresse e-mail (code envoyé à la nouvelle adresse).
+  emailChange('email_change');
 
   new(this.wire);
 
@@ -1069,6 +1072,25 @@ final class CommunityApi {
     _check(status, reply);
     return session.withUser(reply! as Map<String, Object?>);
   }
+
+  /// Demande à changer d'adresse e-mail : un code est envoyé à
+  /// [email] ; l'ancienne adresse reste active tant qu'il n'est pas saisi.
+  Future<void> requestEmailChange(AccountSession session, String email) async {
+    final (status, reply) = await transport.send(
+      'PUT',
+      _uri('/auth/v1/user'),
+      headers: _headers(session.accessToken),
+      body: {'email': email.trim()},
+    );
+    _check(status, reply);
+  }
+
+  /// Bio et ville du profil (visibles de l'équipe seulement).
+  Future<void> setProfile(
+    AccountSession session, {
+    required String bio,
+    required String city,
+  }) => _account(session, {'action': 'profil', 'bio': bio, 'city': city});
 
   /// Change le nom ou le mot de passe du compte.
   Future<AccountSession> updateAccount(

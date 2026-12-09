@@ -15,6 +15,13 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Profil modifiable, 7 nouveaux badges (PR n° 178, 09/12/2026) — lot 4 des « Retours du 09/12 »
+- « Modifier mon profil » (`profile_edit_screen.dart`, crayon en tête de Mon compte) : photo, nom (40), bio (160), ville (60), visibles de l'équipe seulement (action `profil` de la fonction `compte`, colonnes `profiles.bio` / `city`).
+- Adresse e-mail : `PUT /auth/v1/user {email}` puis code reçu à la nouvelle adresse (`EmailCodeKind.emailChange`) ; l'ancienne reste active tant que le code n'est pas saisi.
+- Mot de passe : l'actuel est vérifié par une connexion, puis le nouveau saisi deux fois (œil sur chaque champ) ; compte Google sans mot de passe : champ actuel laissé vide.
+- Badges : 14 au total (`RewardBadge.progress` → `(maintenant, but)`) ; nouveaux : Enquêteur (10 validés), Légende (50), Fidèle (3 mois), Grand cœur (20 « reçu aussi »), Lanceur d'alerte (portée 10), Photographe (5 captures), Apprenti du quiz (à venir, jamais obtenu pour l'instant). Fiche « i » : état, « À faire », barre de progression, conseil.
+- Console : bio et ville dans la fiche d'un compte.
+
 ## Mes signalements : modifier, archiver, supprimer (PR n° 177, 09/12/2026)
 - Maquette validée le 09/12/2026. « Mon compte » montre une ligne « Voir mes signalements » ; l'écran `MyReportsScreen` (`/parametres/compte/signalements`) donne les chiffres (envoyés, publiés, en examen), « En cours » / « Archivés », une carte par signalement avec son état (en attente, publié avec sa portée « Signalé par… · reçu aussi par… », refusé, modifié) ; menu « ⋯ » ou appui long : **Modifier et renvoyer** (en attente ou refusé : il repasse en examen, `MyReportEditScreen`), **Archiver / Remettre en cours**, **Supprimer** (confirmé ; une alerte déjà publiée reste en ligne). La note interne de l'équipe n'est pas montrée.
 - Serveur déployé le 09/12/2026 (choix validés par le porteur) : migration `mes_signalements` (`reports.archived_at`, `edited_at`, `edit_count`, 5 modifications au plus), fonction `compte` (actions `modifier_signalement`, `archiver_signalement`, `supprimer_signalement`, seulement sur ses propres signalements ; la capture est effacée avec le signalement). Aussi déployés pour le lot suivant : migration `profil_badges` (`profiles.bio` 160, `profiles.city` 60 ; `my_rewards` / `admin_rewards` rendent `months`, `reach`, `bio`, `city`) et action `profil` de `compte`.
