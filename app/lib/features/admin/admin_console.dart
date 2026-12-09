@@ -170,22 +170,11 @@ class _Console extends ConsumerStatefulWidget {
   ConsumerState<_Console> createState() => _ConsoleState();
 }
 
-/// Retour (bouton du téléphone ou geste) dans la console : il défait
-/// d'abord l'étape en cours (mode « Sélectionner » des signalements), puis
-/// ramène au Résumé depuis un autre onglet, et seulement ensuite quitte la
-/// console pour les Paramètres. Les écrans ouverts par-dessus (examen d'un
-/// signalement, fiche d'un compte) se ferment d'abord, comme d'habitude.
+/// Accueil de la console : salutation, signalements à examiner, résumé,
+/// puis une carte par partie (ouverte en plein écran, voir
+/// [ConsoleSectionScreen]).
 class _ConsoleState extends ConsumerState<_Console> {
-  /// Étape à défaire au prochain Retour, posée par l'onglet qui en a une.
-  final _backStep = ValueNotifier<VoidCallback?>(null);
-
   AccountSession get session => widget.session;
-
-  @override
-  void dispose() {
-    _backStep.dispose();
-    super.dispose();
-  }
 
   Future<void> _export(BuildContext context, WidgetRef ref, String what) async {
     final l10n = AppLocalizations.of(context);
@@ -231,158 +220,486 @@ class _ConsoleState extends ConsumerState<_Console> {
     }
   }
 
+  /// Ouvre une partie de la console en plein écran, Retour ramenant à
+  /// l'accueil de la console.
+  void _open(BuildContext context, ConsoleSection section) {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ConsoleSectionScreen(section: section, session: session),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = LumiereTokens.of(context);
-    final pending = ref.watch(adminStatsProvider).value?.reports['pending'];
+    final stats = ref.watch(adminStatsProvider).value;
+    final pending = stats?.reports['pending'] ?? 0;
     final admin = session.isAdmin;
-    // DA « Lumière — Console » : en-tête à boutons ronds, salutation, nom
-    // de l'onglet, onglets en cartes.
-    final tabs = <ConsoleTabItem>[
-      (icon: SafeIcons.tune, label: l10n.consoleTabDashboard, badge: null),
-      (icon: SafeIcons.inbox, label: l10n.consoleTabReports, badge: pending),
-      (
-        icon: SafeIcons.notificationsActive,
-        label: l10n.consoleTabAlerts,
-        badge: null,
-      ),
-      if (admin)
-        (icon: SafeIcons.groups, label: l10n.consoleTabUsers, badge: null),
-      (icon: SafeIcons.article, label: l10n.consoleTabContents, badge: null),
-      (
-        icon: SafeIcons.factCheck,
-        label: l10n.consoleTabModeration,
-        badge: null,
-      ),
-      // Le journal en dernier (choix du porteur du 09/12/2026).
-      if (admin)
-        (icon: SafeIcons.history, label: l10n.consoleTabLog, badge: null),
+    final sections = [
+      for (final section in ConsoleSection.values)
+        if (section != ConsoleSection.dashboard &&
+            (admin || !section.adminOnly))
+          section,
     ];
-    return DefaultTabController(
-      length: tabs.length,
-      child: Builder(
-        builder: (context) {
-          final controller = DefaultTabController.of(context);
-          return ListenableBuilder(
-            listenable: controller,
-            builder: (context, child) => PopScope(
-              canPop: controller.index == 0 && _backStep.value == null,
-              onPopInvokedWithResult: (didPop, _) {
-                if (didPop) return;
-                if (_backStep.value case final step?) {
-                  step();
-                } else {
-                  controller.animateTo(0);
-                }
-              },
-              child: child!,
+    // Accueil de la console en cartes (maquette validée le 09/12/2026) :
+    // chaque partie s'ouvre en plein écran, le Journal en dernier.
+    return Scaffold(
+      backgroundColor: t.background,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () => ref.refresh(adminStatsProvider.future),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              LumiereSpace.screen,
+              8,
+              LumiereSpace.screen,
+              32,
             ),
-            child: Scaffold(
-              backgroundColor: t.background,
-              body: SafeArea(
-                bottom: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  RoundIconButton(
+                    icon: SafeIcons.arrowBack,
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    onPressed: context.goUp,
+                  ),
+                  const Spacer(),
+                  PopupMenuButton<String>(
+                    tooltip: l10n.consoleExport,
+                    onSelected: (what) => _export(context, ref, what),
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'reports',
+                        child: Text(l10n.consoleExportReports),
+                      ),
+                      PopupMenuItem(
+                        value: 'stats',
+                        child: Text(l10n.consoleExportStats),
+                      ),
+                    ],
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: t.tile,
+                        shape: BoxShape.circle,
+                        boxShadow: t.floatingShadow,
+                      ),
+                      child: SizedBox.square(
+                        dimension: LumiereSpace.target,
+                        child: Icon(SafeIcons.download, size: 20, color: t.ink),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                admin ? l10n.consoleTitle : l10n.consoleTitleModerator,
+                style: LumiereType.body(context, color: t.muted),
+              ),
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.consoleHome,
+                  style: LumiereType.consoleScreen(context),
+                ),
+              ),
+              const SizedBox(height: 16),
+              _Hero(
+                session: session,
+                pending: pending,
+                oldest: stats?.oldestPending,
+                onReview: () => _open(context, ConsoleSection.reports),
+              ),
+              const SizedBox(height: 12),
+              _SummaryCard(
+                stats: stats,
+                onTap: () => _open(context, ConsoleSection.dashboard),
+              ),
+              const SizedBox(height: LumiereSpace.section),
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.consoleManage,
+                  style: LumiereType.section(context),
+                ),
+              ),
+              const SizedBox(height: 10),
+              _SectionGrid(
+                children: [
+                  for (final section in sections)
+                    _SectionCard(
+                      section: section,
+                      subtitle: section.subtitle(l10n, stats),
+                      badge: section == ConsoleSection.reports && pending > 0
+                          ? pending
+                          : null,
+                      onTap: () => _open(context, section),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Parties de la console, dans l'ordre des cartes ; le Journal en dernier.
+enum ConsoleSection {
+  dashboard,
+  reports,
+  alerts,
+  users,
+  contents,
+  moderation,
+  log;
+
+  /// Réservée aux administrateurs.
+  bool get adminOnly => this == users || this == log;
+
+  IconData get icon => switch (this) {
+    dashboard => SafeIcons.tune,
+    reports => SafeIcons.inbox,
+    alerts => SafeIcons.notificationsActive,
+    users => SafeIcons.groups,
+    contents => SafeIcons.article,
+    moderation => SafeIcons.factCheck,
+    log => SafeIcons.history,
+  };
+
+  IconFamily get family => switch (this) {
+    dashboard => IconFamily.accent,
+    reports => IconFamily.amber,
+    alerts => IconFamily.danger,
+    users => IconFamily.info,
+    contents => IconFamily.violet,
+    moderation => IconFamily.success,
+    log => IconFamily.neutral,
+  };
+
+  String label(AppLocalizations l10n) => switch (this) {
+    dashboard => l10n.consoleTabDashboard,
+    reports => l10n.consoleTabReports,
+    alerts => l10n.consoleTabAlerts,
+    users => l10n.consoleTabUsers,
+    contents => l10n.consoleTabContents,
+    moderation => l10n.consoleTabModeration,
+    log => l10n.consoleTabLog,
+  };
+
+  /// Une ligne d'état sous le nom de la carte.
+  String subtitle(AppLocalizations l10n, AdminStats? stats) => switch (this) {
+    dashboard => '',
+    reports =>
+      (stats?.reports['pending'] ?? 0) == 0
+          ? l10n.consoleCardReportsNone
+          : l10n.consoleCardReportsPending(stats!.reports['pending']!),
+    alerts => l10n.consoleCardAlerts(stats?.alerts['active'] ?? 0),
+    users => l10n.consoleCardUsers(stats?.accounts['total'] ?? 0),
+    contents => l10n.consoleCardContents,
+    moderation => l10n.consoleCardModeration,
+    log => l10n.consoleCardLog,
+  };
+}
+
+/// Une partie de la console en plein écran : Retour (flèche ou bouton du
+/// téléphone) défait d'abord l'étape en cours (mode « Sélectionner »),
+/// puis ramène à l'accueil de la console.
+class ConsoleSectionScreen extends ConsumerStatefulWidget {
+  const new({required this.section, required this.session, super.key});
+
+  final ConsoleSection section;
+  final AccountSession session;
+
+  @override
+  ConsumerState<ConsoleSectionScreen> createState() =>
+      _ConsoleSectionScreenState();
+}
+
+class _ConsoleSectionScreenState extends ConsumerState<ConsoleSectionScreen> {
+  /// Étape à défaire au prochain Retour, posée par la partie qui en a une.
+  final _backStep = ValueNotifier<VoidCallback?>(null);
+
+  @override
+  void dispose() {
+    _backStep.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final session = widget.session;
+    final body = switch (widget.section) {
+      ConsoleSection.dashboard => _Dashboard(session: session),
+      ConsoleSection.reports => _ReportsTab(backStep: _backStep),
+      ConsoleSection.alerts => const _AlertsTab(),
+      ConsoleSection.users => _UsersTab(selfId: session.userId),
+      ConsoleSection.contents => const AdminContentsTab(),
+      ConsoleSection.moderation => const AdminModerationTab(),
+      ConsoleSection.log => const _LogTab(),
+    };
+    return ListenableBuilder(
+      listenable: _backStep,
+      builder: (context, child) => PopScope(
+        canPop: _backStep.value == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _backStep.value?.call();
+        },
+        child: child!,
+      ),
+      child: Scaffold(
+        backgroundColor: t.background,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  LumiereSpace.screen,
+                  8,
+                  LumiereSpace.screen,
+                  0,
+                ),
+                child: Row(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        LumiereSpace.screen,
-                        8,
-                        LumiereSpace.screen,
-                        0,
-                      ),
-                      child: Row(
-                        children: [
-                          RoundIconButton(
-                            icon: SafeIcons.arrowBack,
-                            tooltip: MaterialLocalizations.of(context)
-                                .backButtonTooltip,
-                            onPressed: context.goUp,
-                          ),
-                          const Spacer(),
-                          PopupMenuButton<String>(
-                            tooltip: l10n.consoleExport,
-                            onSelected: (what) => _export(context, ref, what),
-                            itemBuilder: (context) => [
-                              PopupMenuItem(
-                                value: 'reports',
-                                child: Text(l10n.consoleExportReports),
-                              ),
-                              PopupMenuItem(
-                                value: 'stats',
-                                child: Text(l10n.consoleExportStats),
-                              ),
-                            ],
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: t.tile,
-                                shape: BoxShape.circle,
-                                boxShadow: t.floatingShadow,
-                              ),
-                              child: SizedBox.square(
-                                dimension: LumiereSpace.target,
-                                child: Icon(
-                                  SafeIcons.download,
-                                  size: 20,
-                                  color: t.ink,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    RoundIconButton(
+                      icon: SafeIcons.arrowBack,
+                      tooltip: MaterialLocalizations.of(context)
+                          .backButtonTooltip,
+                      onPressed: () => Navigator.of(context).maybePop(),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        LumiereSpace.screen,
-                        12,
-                        LumiereSpace.screen,
-                        12,
-                      ),
-                      child: ListenableBuilder(
-                        listenable: controller,
-                        builder: (context, _) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              admin
-                                  ? l10n.consoleTitle
-                                  : l10n.consoleTitleModerator,
-                              style: LumiereType.body(context, color: t.muted),
-                            ),
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                tabs[controller.index].label,
-                                style: LumiereType.consoleScreen(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  LumiereSpace.screen,
+                  12,
+                  LumiereSpace.screen,
+                  8,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.consoleHome,
+                      style: LumiereType.body(context, color: t.muted),
                     ),
-                    ConsoleTabs(tabs: tabs, controller: controller),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: TabBarView(
-                        children: [
-                          _Dashboard(session: session),
-                          _ReportsTab(backStep: _backStep),
-                          const _AlertsTab(),
-                          if (admin) _UsersTab(selfId: session.userId),
-                          const AdminContentsTab(),
-                          const AdminModerationTab(),
-                          if (admin) const _LogTab(),
-                        ],
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        widget.section.label(l10n),
+                        style: LumiereType.consoleScreen(context),
                       ),
                     ),
                   ],
                 ),
               ),
+              Expanded(child: body),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Carte « Résumé » de l'accueil : trois chiffres de la période, et le
+/// tableau de bord complet au toucher.
+class _SummaryCard extends StatelessWidget {
+  const new({required this.stats, required this.onTap});
+
+  final AdminStats? stats;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final stats = this.stats;
+    Widget figure(String value, String label) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: t.background,
+          borderRadius: BorderRadius.circular(LumiereSpace.radiusControl),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: LumiereType.section(context).copyWith(fontSize: 20),
             ),
-          );
-        },
+            Text(label, style: LumiereType.meta(context)),
+          ],
+        ),
+      ),
+    );
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: LumiereTile(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconBadge(ConsoleSection.dashboard.icon, size: 40),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.consoleTabDashboard,
+                          style: LumiereType.card(context),
+                        ),
+                        if (stats != null)
+                          Text(
+                            l10n.consolePeriod('${stats.days}'),
+                            style: LumiereType.meta(context),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Icon(SafeIcons.chevronRight, color: t.muted),
+                ],
+              ),
+              if (stats != null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    figure(
+                      '${stats.reports['period'] ?? 0}',
+                      l10n.consoleCardReceived,
+                    ),
+                    const SizedBox(width: 8),
+                    figure(
+                      '${stats.current['validated'] ?? 0}',
+                      l10n.consoleCardPublished,
+                    ),
+                    const SizedBox(width: 8),
+                    figure(
+                      stats.reviewHours == null
+                          ? '—'
+                          : reviewDelayText(stats.reviewHours!, l10n),
+                      l10n.consoleCardDelay,
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cartes des parties, deux par ligne.
+class _SectionGrid extends StatelessWidget {
+  const new({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (var i = 0; i < children.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: children[i]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: i + 1 < children.length
+                    ? children[i + 1]
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+/// Carte d'une partie : icône, nom, ligne d'état, pastille de compte.
+class _SectionCard extends StatelessWidget {
+  const new({
+    required this.section,
+    required this.subtitle,
+    required this.onTap,
+    this.badge,
+  });
+
+  final ConsoleSection section;
+  final String subtitle;
+  final VoidCallback onTap;
+  final int? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final badge = this.badge;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: LumiereTile(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 108),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconBadge(section.icon, family: section.family, size: 44),
+                    const Spacer(),
+                    if (badge != null)
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 24),
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: t.danger,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '$badge',
+                          style: LumiereType.meta(
+                            context,
+                            color: t.tile,
+                          ).copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(section.label(l10n), style: LumiereType.card(context)),
+                if (subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: LumiereType.meta(context)),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -491,12 +808,6 @@ class _Dashboard extends ConsumerWidget {
               32,
             ),
             children: [
-              _Hero(
-                session: session,
-                pending: pending,
-                oldest: stats.oldestPending,
-              ),
-              const SizedBox(height: LumiereSpace.section),
               Semantics(
                 header: true,
                 child: Text(
@@ -971,11 +1282,17 @@ class _RankRow extends StatelessWidget {
 
 /// « À examiner » : nombre en attente, le plus ancien, « Examiner ».
 class _Hero extends StatelessWidget {
-  const new({required this.session, required this.pending, this.oldest});
+  const new({
+    required this.session,
+    required this.pending,
+    required this.onReview,
+    this.oldest,
+  });
 
   final AccountSession session;
   final int pending;
   final DateTime? oldest;
+  final VoidCallback onReview;
 
   @override
   Widget build(BuildContext context) {
@@ -1030,8 +1347,7 @@ class _Hero extends StatelessWidget {
                 child: FilledButton.icon(
                   icon: const Icon(SafeIcons.inbox),
                   label: Text(l10n.consoleHeroReview),
-                  onPressed: () =>
-                      DefaultTabController.of(context).animateTo(1),
+                  onPressed: onReview,
                 ),
               ),
             ],

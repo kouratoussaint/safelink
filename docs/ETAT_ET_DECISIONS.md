@@ -15,6 +15,10 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Console sans onglets (PR n° 176, 09/12/2026)
+- Maquette validée le 09/12/2026 : l'accueil de la console montre la salutation et ce qui attend (« Examiner »), une carte **Résumé** (reçus, publiés, délai moyen ; le tableau de bord complet au toucher), puis **« Gérer »** : une carte par partie (Signalements avec pastille, Alertes, Comptes, Contenus, Modération, Journal en dernier). Chaque partie s'ouvre **en plein écran** (`ConsoleSectionScreen`, `ConsoleSection`), Retour ramène à l'accueil de la console (après avoir quitté le mode « Sélectionner »). Plus de `TabBarView` ni de `ConsoleTabs` dans la console.
+- Tests : `admin_console_test` (helper `openTab` : revient à l'accueil puis touche la carte), `console_back_test` réécrit.
+
 ## Arnaques du moment dans Alertes, conseils partagés en image (PR n° 175, 09/12/2026)
 - Maquettes validées par le porteur le 09/12/2026 (avec deux précisions) : les **arnaques du moment** passent en carrousel en tête de l'onglet Alertes (`ScamAlertsCarousel`), **sans rien changer à l'affichage des signalements** ; elles quittent les Conseils. Fiche ouverte dans l'onglet Alertes (`/alertes/arnaques/:id`) ; l'ancienne adresse sous les Conseils reste valable.
 - Fiche conseil : bouton **« Partager »** en haut (et « Partager ce conseil » en bas) → image carrée 1 080 px (`TipShareVisual`, `lib/features/tips/tip_share.dart`) : la **situation** en tête (« Si un “agent”… », champ `TipSheet.situation`, à défaut « Le piège »), puis « Ce qu'il faut faire : » avec une icône par conseil, SafeLink en pied ; message joint avec le lien du Play Store.
