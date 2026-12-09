@@ -261,6 +261,9 @@ abstract final class SafeIcons {
   /// Phosphor « moneyWavy ».
   static const moneyOff = IconData(0xee69, fontFamily: fontFamily);
 
+  /// Phosphor « dotsThree ».
+  static const moreHoriz = IconData(0xe1ff, fontFamily: fontFamily);
+
   /// Phosphor « sparkle ».
   static const newItem = IconData(0xe6a3, fontFamily: fontFamily);
 
@@ -554,6 +557,7 @@ abstract final class SafeIcons {
     0xe83f: IconData(0xe83e, fontFamily: fontFamily),
     0xe327: IconData(0xe326, fontFamily: fontFamily),
     0xee69: IconData(0xee68, fontFamily: fontFamily),
+    0xe1ff: IconData(0xe1fe, fontFamily: fontFamily),
     0xe6a3: IconData(0xe6a2, fontFamily: fontFamily),
     0xe0cf: IconData(0xe0ce, fontFamily: fontFamily),
     0xe5e9: IconData(0xe5e8, fontFamily: fontFamily),

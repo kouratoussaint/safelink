@@ -28,7 +28,7 @@ class AdminModerationTab extends ConsumerWidget {
         ..invalidate(adminFeedbackProvider)
         ..invalidate(adminAvatarsProvider),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           ContentHeader(
             icon: SafeIcons.feedback,

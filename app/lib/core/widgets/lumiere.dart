@@ -161,11 +161,15 @@ class StatTile extends StatelessWidget {
     this.icon,
     this.family = IconFamily.accent,
     this.trend,
+    this.trendLabel,
     this.hero = false,
     this.footer,
     this.onTap,
     super.key,
   });
+
+  /// Tendance dite par les lecteurs d'écran (« 50 % de plus que… »).
+  final String? trendLabel;
 
   /// Chiffre déjà formaté (espace insécable des milliers, « 24 min »).
   final String value;
@@ -187,7 +191,8 @@ class StatTile extends StatelessWidget {
     final trend = this.trend;
     final footer = this.footer;
     return Semantics(
-      label: '$label : $value',
+      container: true,
+      label: ['$label : $value', ?trendLabel].join(', '),
       excludeSemantics: footer == null,
       child: LumiereTile(
         onTap: onTap,
@@ -649,11 +654,15 @@ class AlertRow extends StatelessWidget {
     this.tags = const [],
     this.meta,
     this.leadingBadges = const [],
+    this.trailing,
     this.onTap,
     super.key,
   });
 
   final AlertThumb thumb;
+
+  /// Action à droite (menu « ⋯ »).
+  final Widget? trailing;
   final Severity severity;
   final String severityWord;
   final String title;
@@ -724,6 +733,7 @@ class AlertRow extends StatelessWidget {
               ],
             ),
           ),
+          ?trailing,
         ],
       ),
     );

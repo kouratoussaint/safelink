@@ -68,8 +68,28 @@ maquettes : https://claude.ai/artifact/6Zs1Rq3K6AEDtEB1cJ3PWL.
   « Vous avez reçu une arnaque ? » avec « Signaler une arnaque » (vers
   l'Accueil, où l'on vérifie puis signale). Plus de barre de couleur à
   gauche ; le lien n'est montré (neutralisé) que dans la fiche.
-- Lots suivants : tableau de bord et écrans de la console, photos de profil
-  côté console.
+- **Console (lot 3)** : en-tête à boutons ronds (Retour, Exporter),
+  rappel « Console d'administration », nom de l'onglet en grand, onglets en
+  cartes `ConsoleTabs` (Résumé, Signalements, Alertes, Comptes, Journal,
+  Contenus, Modération ; compteur rouge sur Signalements). **Résumé** :
+  tuile « À examiner » (salutation, plus ancien, « Examiner »), période
+  7 / 30 / 90 j, tuiles bento (reçus avec courbes reçus / examinés, à
+  examiner, taux de validation, validés, délai, alertes actives, « reçu
+  aussi »), communauté, répartitions (barre empilée par type, avis en
+  pastilles, motifs et opérateurs en classement), jours et heures, blocs
+  « les plus signalés », « alertes les plus reçues », examens par membre.
+  **Signalements** : bandeau ambre, puces de statut et de type, recherche,
+  « Sélectionner » (refus en lot), lignes par jour à vignette ; toucher
+  ouvre `ReportReviewScreen` (plein écran : capture, avis, étiquettes,
+  extrait, indices ; formulaire « Publier l'alerte » ; Refuser ; Note).
+  **Alertes** : segmenté Actives / Retirées, « Nouvelle alerte », blocs
+  Épinglées puis Actives, menu « ⋯ » (Modifier, Épingler, Date de fin,
+  Renvoyer, Retirer / Republier). **Comptes** : quatre tuiles, recherche,
+  blocs « Équipe SafeLink » et « Communauté » (avatar à initiales, badge
+  Admin / Modo) ; toucher ouvre `AccountDetailScreen` (rôle, bloquer,
+  supprimer). **Journal** : puces Tout / Signalements / Alertes / Comptes,
+  lignes par jour avec l'avatar de l'auteur.
+- Lot suivant : photos de profil côté console (serveur compris).
 
 ## Raccourcis du système (ADR 0014 et 0015)
 

@@ -4,15 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
-import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/report_sheet.dart';
-import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
-import 'package:safelink_engine/safelink_engine.dart';
 
 /// Alertes publiées (les plus récentes d'abord).
 final FutureProvider<List<CommunityAlert>> communityAlertsProvider =
@@ -342,92 +339,5 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
           const SizedBox(height: 20),
         ],
     ];
-  }
-}
-
-/// Une alerte en entier, pour la console d'administration : titre, texte,
-/// élément neutralisé, date.
-class CommunityAlertCard extends StatelessWidget {
-  const new({required this.alert, this.trailing, super.key});
-
-  final CommunityAlert alert;
-
-  /// Actions (administration).
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
-    final level = alert.level == 'danger'
-        ? RiskLevel.danger
-        : RiskLevel.attention;
-    final accent = VerdictPresentation.colorOf(context, level);
-    return SoftCard(
-      padding: EdgeInsets.zero,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              width: 6,
-              decoration: BoxDecoration(
-                color: accent,
-                borderRadius: const BorderRadius.horizontal(
-                  left: Radius.circular(20),
-                ),
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      alert.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(alert.body, style: theme.textTheme.bodyMedium),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: VerdictPresentation.softColorOf(context, level),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        alertElement(alert),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      [
-                        l10n.alertsPublished(alertDate(alert.publishedAt)),
-                        if (alert.retractedAt != null) l10n.adminRetracted,
-                      ].join(' · '),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    ?trailing,
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

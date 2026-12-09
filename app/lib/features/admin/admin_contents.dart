@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/admin/admin_catalog.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
@@ -32,7 +34,7 @@ class AdminContentsTab extends ConsumerWidget {
         await ref.read(remoteSettingsProvider.notifier).refresh();
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           ContentHeader(
             icon: SafeIcons.lightbulb,
@@ -121,51 +123,29 @@ class ContentHeader extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 18, color: theme.colorScheme.primary),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            IconBadge(icon),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(title, style: LumiereType.section(context)),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            hint,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.textSecondary,
             ),
-          ),
-          if (action case final a?) ...[const SizedBox(height: 8), a],
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(hint, style: LumiereType.small(context)),
+        if (action case final a?) ...[const SizedBox(height: 10), a],
+      ],
+    ),
+  );
 }
 
 /// Chargement, erreur ou contenu d'une liste de la console.
@@ -175,7 +155,7 @@ Widget adminLoading<T>(
   Widget Function(T data) builder,
 ) => switch (value) {
   AsyncData(:final value) => builder(value),
-  AsyncError() => SoftCard(
+  AsyncError() => LumiereTile(
     child: Text(AppLocalizations.of(context).consoleLoadError),
   ),
   _ => const Padding(

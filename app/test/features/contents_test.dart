@@ -232,6 +232,8 @@ void main() {
       await pumpSafeLinkApp(tester, communityTransport: server);
       await openConsole(tester);
       await openTab(tester, 'Alertes');
+      await tester.tap(find.byTooltip('Actions'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Épingler en tête'));
       await tester.pumpAndSettle();
       expect(server.bodies('/functions/v1/admin').last, {
@@ -239,6 +241,8 @@ void main() {
         'id': alertJson()['id'],
         'pinned': true,
       });
+      await tester.tap(find.byTooltip('Actions'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Date de fin'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('7 jour(s)'));
