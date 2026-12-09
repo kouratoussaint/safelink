@@ -3,15 +3,17 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/features/community/remote_catalog.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 // Quiz « Repérer l'arnaque » : une question par semaine dans les Conseils,
-// tirée d'une liste fixe. Les réponses restent sur le téléphone.
+// tirée de la liste de l'appli et des questions ajoutées par l'équipe
+// depuis la console (étape 4c). Les réponses restent sur le téléphone.
 
 /// Question du quiz.
 @immutable
 final class QuizQuestion {
-  const new(this.id, {required this.scam});
+  const new(this.id, {required this.scam, this.customText, this.customExplain});
 
   /// Identifiant stable.
   final String id;
@@ -19,37 +21,45 @@ final class QuizQuestion {
   /// Vrai si la bonne réponse est « C'est une arnaque ».
   final bool scam;
 
+  /// Situation et explication d'une question ajoutée par l'équipe.
+  final String? customText;
+  final String? customExplain;
+
   /// Situation à juger.
-  String text(AppLocalizations l10n) => switch (id) {
-    'transfert' => l10n.quizTransfertText,
-    'gain' => l10n.quizGainText,
-    'proche' => l10n.quizProcheText,
-    'code' => l10n.quizCodeText,
-    'lien' => l10n.quizLienText,
-    'emploi' => l10n.quizEmploiText,
-    'virus' => l10n.quizVirusText,
-    'apk' => l10n.quizApkText,
-    'pret' => l10n.quizPretText,
-    'banque' => l10n.quizBanqueText,
-    'ami' => l10n.quizAmiText,
-    _ => l10n.quizUssdText,
-  };
+  String text(AppLocalizations l10n) =>
+      customText ??
+      switch (id) {
+        'transfert' => l10n.quizTransfertText,
+        'gain' => l10n.quizGainText,
+        'proche' => l10n.quizProcheText,
+        'code' => l10n.quizCodeText,
+        'lien' => l10n.quizLienText,
+        'emploi' => l10n.quizEmploiText,
+        'virus' => l10n.quizVirusText,
+        'apk' => l10n.quizApkText,
+        'pret' => l10n.quizPretText,
+        'banque' => l10n.quizBanqueText,
+        'ami' => l10n.quizAmiText,
+        _ => l10n.quizUssdText,
+      };
 
   /// Explication montrée après la réponse.
-  String explain(AppLocalizations l10n) => switch (id) {
-    'transfert' => l10n.quizTransfertExplain,
-    'gain' => l10n.quizGainExplain,
-    'proche' => l10n.quizProcheExplain,
-    'code' => l10n.quizCodeExplain,
-    'lien' => l10n.quizLienExplain,
-    'emploi' => l10n.quizEmploiExplain,
-    'virus' => l10n.quizVirusExplain,
-    'apk' => l10n.quizApkExplain,
-    'pret' => l10n.quizPretExplain,
-    'banque' => l10n.quizBanqueExplain,
-    'ami' => l10n.quizAmiExplain,
-    _ => l10n.quizUssdExplain,
-  };
+  String explain(AppLocalizations l10n) =>
+      customExplain ??
+      switch (id) {
+        'transfert' => l10n.quizTransfertExplain,
+        'gain' => l10n.quizGainExplain,
+        'proche' => l10n.quizProcheExplain,
+        'code' => l10n.quizCodeExplain,
+        'lien' => l10n.quizLienExplain,
+        'emploi' => l10n.quizEmploiExplain,
+        'virus' => l10n.quizVirusExplain,
+        'apk' => l10n.quizApkExplain,
+        'pret' => l10n.quizPretExplain,
+        'banque' => l10n.quizBanqueExplain,
+        'ami' => l10n.quizAmiExplain,
+        _ => l10n.quizUssdExplain,
+      };
 }
 
 /// Questions, dans l'ordre des semaines.
@@ -77,9 +87,16 @@ int quizWeek(DateTime time) {
   return day.difference(firstMonday).inDays ~/ 7;
 }
 
-/// Question de la semaine de [time].
-QuizQuestion quizQuestionFor(DateTime time) =>
-    quizQuestions[quizWeek(time) % quizQuestions.length];
+/// Question de la semaine de [time], parmi [questions].
+QuizQuestion quizQuestionFor(
+  DateTime time, [
+  List<QuizQuestion> questions = quizQuestions,
+]) => questions[quizWeek(time) % questions.length];
+
+/// Questions du quiz : celles de l'appli, puis celles de l'équipe.
+final Provider<List<QuizQuestion>> quizQuestionsProvider = Provider(
+  (ref) => [...quizQuestions, ...ref.watch(teamQuizProvider)],
+);
 
 /// Horloge du quiz ; remplacée dans les tests.
 final Provider<DateTime Function()> quizClockProvider = Provider(
@@ -117,7 +134,8 @@ class QuizController extends Notifier<Map<int, bool>> {
     final now = ref.read(quizClockProvider)();
     final week = quizWeek(now);
     if (state.containsKey(week)) return;
-    final right = quizQuestionFor(now).scam == scam;
+    final right =
+        quizQuestionFor(now, ref.read(quizQuestionsProvider)).scam == scam;
     state = {...state, week: right};
     await ref
         .read(sharedPreferencesProvider)

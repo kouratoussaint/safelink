@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/admin/admin_catalog.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
@@ -26,7 +27,8 @@ class AdminContentsTab extends ConsumerWidget {
       onRefresh: () async {
         ref
           ..invalidate(adminScamsProvider)
-          ..invalidate(adminAnnouncementsProvider);
+          ..invalidate(adminAnnouncementsProvider)
+          ..invalidate(adminContentRowsProvider);
         await ref.read(remoteSettingsProvider.notifier).refresh();
       },
       child: ListView(
@@ -55,6 +57,7 @@ class AdminContentsTab extends ConsumerWidget {
             ),
           ),
           _AnnouncementList(onEdit: (a) => _editAnnouncement(context, ref, a)),
+          const AdminCatalogSections(),
           if (admin) ...[
             const SizedBox(height: 24),
             ContentHeader(

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/features/community/remote_catalog.dart';
 import 'package:safelink/features/data/isrg_root_x1.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/online/transports.dart';
@@ -224,7 +225,11 @@ class ReferenceDataController extends AsyncNotifier<DataBundle?> {
 }
 
 /// Marques utilisées par l'analyse : celles du fichier reçu, sinon
-/// `null` (marques embarquées).
-final Provider<List<Brand>?> referenceBrandsProvider = Provider(
-  (ref) => ref.watch(referenceDataProvider).value?.brands,
-);
+/// celles embarquées (`null`), complétées par celles de l'équipe
+/// (console, étape 4c).
+final Provider<List<Brand>?> referenceBrandsProvider = Provider((ref) {
+  final base = ref.watch(referenceDataProvider).value?.brands;
+  final team = ref.watch(teamBrandsProvider);
+  if (team.isEmpty) return base;
+  return mergeBrands(base ?? BrandRegistry.embedded.brands, team);
+});
