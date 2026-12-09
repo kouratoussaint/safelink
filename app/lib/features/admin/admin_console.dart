@@ -8,6 +8,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/action_sheet.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/avatar.dart';
@@ -2862,6 +2863,40 @@ class _AdminAlertRow extends ConsumerWidget {
 
   final CommunityAlert alert;
 
+  /// Appui long : les actions du menu, en feuille.
+  void _actions(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final menu = _AlertActions(alert: alert);
+    final active = alert.retractedAt == null;
+    SheetAction item(IconData icon, String label, String code) => SheetAction(
+      icon: icon,
+      label: label,
+      destructive: code == 'retract',
+      onSelected: () => unawaited(menu._choose(context, ref, code)),
+    );
+    unawaited(
+      showActionSheet(
+        context,
+        title: alert.title,
+        subtitle: alertPeople(alert, l10n),
+        actions: [
+          item(SafeIcons.notePencil, l10n.consoleEdit, 'edit'),
+          if (active) ...[
+            item(
+              SafeIcons.pushPin,
+              alert.pinned ? l10n.consoleUnpin : l10n.consolePin,
+              'pin',
+            ),
+            item(SafeIcons.timer, l10n.consoleExpiry, 'expiry'),
+            item(SafeIcons.notifications, l10n.consoleNotifyAgain, 'notify'),
+            item(SafeIcons.visibilityOff, l10n.adminRetract, 'retract'),
+          ] else
+            item(SafeIcons.refresh, l10n.consoleRepublish, 'republish'),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -2905,6 +2940,8 @@ class _AdminAlertRow extends ConsumerWidget {
         if (alert.retractedAt != null) l10n.adminRetracted,
       ].join(' · '),
       trailing: _AlertActions(alert: alert),
+      onLongPress: () => _actions(context, ref),
+      longPressHint: l10n.actionsHint,
       // La fiche de l'alerte, telle que les utilisateurs la voient.
       onTap: () => Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(

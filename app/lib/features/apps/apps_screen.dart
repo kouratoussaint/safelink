@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/action_sheet.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/ai/ai_advice_card.dart';
@@ -600,14 +603,57 @@ class _AppIcon extends StatelessWidget {
   }
 }
 
-class _AppRow extends StatelessWidget {
+class _AppRow extends ConsumerWidget {
   const new({required this.result, required this.icon});
 
   final InstalledAppResult result;
   final Map<String, Uint8List> icon;
 
+  /// Appui long : voir la fiche, ouvrir l'appli dans les réglages,
+  /// copier la fiche.
+  void _actions(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final app = result.facts;
+    unawaited(
+      showActionSheet(
+        context,
+        title: app.label ?? app.packageName,
+        subtitle: appVerdictLabel(l10n, result.verdict),
+        actions: [
+          SheetAction(
+            icon: SafeIcons.chevronRight,
+            label: l10n.actionOpen,
+            onSelected: () => _showAppDetail(context, result, icon),
+          ),
+          SheetAction(
+            icon: SafeIcons.settings,
+            label: l10n.appsOpenApp,
+            onSelected: () => unawaited(
+              ref.read(appsPlatformProvider).openApp(app.packageName),
+            ),
+          ),
+          SheetAction(
+            icon: SafeIcons.assignment,
+            label: l10n.appsFileCopy,
+            onSelected: () {
+              unawaited(
+                Clipboard.setData(
+                  ClipboardData(
+                    text: appFileText(app, l10n, brand: result.brand),
+                  ),
+                ),
+              );
+              Toaster.of(context)
+                  .showSnackBar(SnackBar(content: Text(l10n.appsFileCopied)));
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final app = result.facts;
     final first = result.signals.isEmpty
@@ -618,6 +664,8 @@ class _AppRow extends StatelessWidget {
       title: app.label ?? app.packageName,
       subtitle: [appVerdictLabel(l10n, result.verdict), ?first].join(' · '),
       onTap: () => _showAppDetail(context, result, icon),
+      onLongPress: () => _actions(context, ref),
+      longPressHint: l10n.actionsHint,
     );
   }
 }

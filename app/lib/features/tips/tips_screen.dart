@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,7 @@ import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/action_sheet.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/community/remote_catalog.dart';
 import 'package:safelink/features/results/listen_button.dart';
@@ -91,10 +94,12 @@ class _SheetTile extends StatelessWidget {
     return Semantics(
       button: true,
       onTapHint: AppLocalizations.of(context).tipOpen,
+      onLongPressHint: AppLocalizations.of(context).actionsHint,
       child: SoftCard(
         radius: 14,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
         onTap: () => context.goBelow(sheet.id),
+        onLongPress: () => showTipActions(context, sheet),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -132,11 +137,13 @@ class _UrgentTile extends StatelessWidget {
     return Semantics(
       button: true,
       onTapHint: AppLocalizations.of(context).tipOpen,
+      onLongPressHint: AppLocalizations.of(context).actionsHint,
       child: SoftCard(
         color: background,
         radius: 14,
         padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
         onTap: () => context.goBelow(sheet.id),
+        onLongPress: () => showTipActions(context, sheet),
         child: Row(
           children: [
             Container(
@@ -438,4 +445,27 @@ class _Line extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Appui long sur un conseil : l'ouvrir ou le partager en image.
+void showTipActions(BuildContext context, TipSheet sheet) {
+  final l10n = AppLocalizations.of(context);
+  unawaited(
+    showActionSheet(
+      context,
+      title: sheet.title,
+      actions: [
+        SheetAction(
+          icon: SafeIcons.chevronRight,
+          label: l10n.actionOpen,
+          onSelected: () => context.goBelow(sheet.id),
+        ),
+        SheetAction(
+          icon: SafeIcons.share,
+          label: l10n.tipShareTitle,
+          onSelected: () => unawaited(showTipShareSheet(context, sheet)),
+        ),
+      ],
+    ),
+  );
 }

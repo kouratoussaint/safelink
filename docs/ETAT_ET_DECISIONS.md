@@ -15,6 +15,11 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Formulaires et appui long (PR n° 179, 09/12/2026) — lot 5a des « Retours du 09/12 »
+- Formulaires (thème) : libellé toujours visible en gras, champ de 52 points, arrondi 12, aide et compteur en petit, erreur en rouge.
+- Appui long, même feuille partout (`core/widgets/action_sheet.dart` : `showActionSheet`, `SheetAction`) : Historique (ouvrir, analyser à nouveau, partager le résultat — liens neutralisés `neutralShareText` —, copier, supprimer), Alertes (ouvrir, prévenir un proche, « Je l'ai reçu aussi », copier l'élément neutralisé), Conseils (ouvrir, partager en image), Mes applis (fiche, ouvrir dans les réglages, copier la fiche), alertes de la console (les actions du menu). Déjà là : Mes signalements, sélection des signalements de la console.
+- `confirmAlertReceived`, `warnRelative`, `alertShareElement` partagés entre la fiche d'une alerte et la liste.
+
 ## Profil modifiable, 7 nouveaux badges (PR n° 178, 09/12/2026) — lot 4 des « Retours du 09/12 »
 - « Modifier mon profil » (`profile_edit_screen.dart`, crayon en tête de Mon compte) : photo, nom (40), bio (160), ville (60), visibles de l'équipe seulement (action `profil` de la fonction `compte`, colonnes `profiles.bio` / `city`).
 - Adresse e-mail : `PUT /auth/v1/user {email}` puis code reçu à la nouvelle adresse (`EmailCodeKind.emailChange`) ; l'ancienne reste active tant que le code n'est pas saisi.
