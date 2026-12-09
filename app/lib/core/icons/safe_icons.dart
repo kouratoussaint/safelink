@@ -267,6 +267,9 @@ abstract final class SafeIcons {
   /// Phosphor « sparkle ».
   static const newItem = IconData(0xe6a3, fontFamily: fontFamily);
 
+  /// Phosphor « notePencil ».
+  static const notePencil = IconData(0xe34d, fontFamily: fontFamily);
+
   /// Phosphor « bell ».
   static const notifications = IconData(0xe0cf, fontFamily: fontFamily);
 
@@ -338,6 +341,9 @@ abstract final class SafeIcons {
 
   /// Phosphor « globe ».
   static const public = IconData(0xe289, fontFamily: fontFamily);
+
+  /// Phosphor « pushPin ».
+  static const pushPin = IconData(0xe3e3, fontFamily: fontFamily);
 
   /// Phosphor « qrCode ».
   static const qrCode = IconData(0xe3e7, fontFamily: fontFamily);
@@ -559,6 +565,7 @@ abstract final class SafeIcons {
     0xee69: IconData(0xee68, fontFamily: fontFamily),
     0xe1ff: IconData(0xe1fe, fontFamily: fontFamily),
     0xe6a3: IconData(0xe6a2, fontFamily: fontFamily),
+    0xe34d: IconData(0xe34c, fontFamily: fontFamily),
     0xe0cf: IconData(0xe0ce, fontFamily: fontFamily),
     0xe5e9: IconData(0xe5e8, fontFamily: fontFamily),
     0xe0a3: IconData(0xe0a2, fontFamily: fontFamily),
@@ -579,6 +586,7 @@ abstract final class SafeIcons {
     0xe3d3: IconData(0xe3d2, fontFamily: fontFamily),
     0xe295: IconData(0xe294, fontFamily: fontFamily),
     0xec4b: IconData(0xec4a, fontFamily: fontFamily),
+    0xe3e3: IconData(0xe3e2, fontFamily: fontFamily),
     0xe3e7: IconData(0xe3e6, fontFamily: fontFamily),
     0xe661: IconData(0xe660, fontFamily: fontFamily),
     0xe037: IconData(0xe036, fontFamily: fontFamily),

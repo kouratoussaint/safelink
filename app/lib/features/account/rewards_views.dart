@@ -215,7 +215,7 @@ class RewardsCard extends StatelessWidget {
     final color = levelColor(level);
     final encouragement = switch (stats) {
       RewardStats(validated: 0, pending: 0) => l10n.rewardsStart,
-      RewardStats(pending: final n) when n > 0 => l10n.rewardsPending('$n'),
+      RewardStats(pending: final n) when n > 0 => l10n.rewardsPending(n),
       _ => l10n.rewardsThanks,
     };
     return Semantics(
@@ -553,7 +553,7 @@ Future<void> showBravo(BuildContext context, RewardNews news) =>
               const SizedBox(height: 8),
               if (news.validated > 0)
                 Text(
-                  l10n.bravoValidated('${news.validated}'),
+                  l10n.bravoValidated(news.validated),
                   textAlign: TextAlign.center,
                 ),
               if (news.scout > 0)

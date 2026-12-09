@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -158,10 +159,31 @@ class _Centered extends StatelessWidget {
   );
 }
 
-class _Console extends ConsumerWidget {
+class _Console extends ConsumerStatefulWidget {
   const new({required this.session});
 
   final AccountSession session;
+
+  @override
+  ConsumerState<_Console> createState() => _ConsoleState();
+}
+
+/// Retour (bouton du téléphone ou geste) dans la console : il défait
+/// d'abord l'étape en cours (mode « Sélectionner » des signalements), puis
+/// ramène au Résumé depuis un autre onglet, et seulement ensuite quitte la
+/// console pour les Paramètres. Les écrans ouverts par-dessus (examen d'un
+/// signalement, fiche d'un compte) se ferment d'abord, comme d'habitude.
+class _ConsoleState extends ConsumerState<_Console> {
+  /// Étape à défaire au prochain Retour, posée par l'onglet qui en a une.
+  final _backStep = ValueNotifier<VoidCallback?>(null);
+
+  AccountSession get session => widget.session;
+
+  @override
+  void dispose() {
+    _backStep.dispose();
+    super.dispose();
+  }
 
   Future<void> _export(BuildContext context, WidgetRef ref, String what) async {
     final l10n = AppLocalizations.of(context);
@@ -208,7 +230,7 @@ class _Console extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = LumiereTokens.of(context);
     final pending = ref.watch(adminStatsProvider).value?.reports['pending'];
@@ -239,108 +261,123 @@ class _Console extends ConsumerWidget {
       child: Builder(
         builder: (context) {
           final controller = DefaultTabController.of(context);
-          return Scaffold(
-            backgroundColor: t.background,
-            body: SafeArea(
-              bottom: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      LumiereSpace.screen,
-                      8,
-                      LumiereSpace.screen,
-                      0,
-                    ),
-                    child: Row(
-                      children: [
-                        RoundIconButton(
-                          icon: SafeIcons.arrowBack,
-                          tooltip: MaterialLocalizations.of(context)
-                              .backButtonTooltip,
-                          onPressed: context.goUp,
-                        ),
-                        const Spacer(),
-                        PopupMenuButton<String>(
-                          tooltip: l10n.consoleExport,
-                          onSelected: (what) => _export(context, ref, what),
-                          itemBuilder: (context) => [
-                            PopupMenuItem(
-                              value: 'reports',
-                              child: Text(l10n.consoleExportReports),
-                            ),
-                            PopupMenuItem(
-                              value: 'stats',
-                              child: Text(l10n.consoleExportStats),
-                            ),
-                          ],
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: t.tile,
-                              shape: BoxShape.circle,
-                              boxShadow: t.floatingShadow,
-                            ),
-                            child: SizedBox.square(
-                              dimension: LumiereSpace.target,
-                              child: Icon(
-                                SafeIcons.download,
-                                size: 20,
-                                color: t.ink,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      LumiereSpace.screen,
-                      12,
-                      LumiereSpace.screen,
-                      12,
-                    ),
-                    child: ListenableBuilder(
-                      listenable: controller,
-                      builder: (context, _) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+          return ListenableBuilder(
+            listenable: controller,
+            builder: (context, child) => PopScope(
+              canPop: controller.index == 0 && _backStep.value == null,
+              onPopInvokedWithResult: (didPop, _) {
+                if (didPop) return;
+                if (_backStep.value case final step?) {
+                  step();
+                } else {
+                  controller.animateTo(0);
+                }
+              },
+              child: child!,
+            ),
+            child: Scaffold(
+              backgroundColor: t.background,
+              body: SafeArea(
+                bottom: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        LumiereSpace.screen,
+                        8,
+                        LumiereSpace.screen,
+                        0,
+                      ),
+                      child: Row(
                         children: [
-                          Text(
-                            admin
-                                ? l10n.consoleTitle
-                                : l10n.consoleTitleModerator,
-                            style: LumiereType.body(context, color: t.muted),
+                          RoundIconButton(
+                            icon: SafeIcons.arrowBack,
+                            tooltip: MaterialLocalizations.of(context)
+                                .backButtonTooltip,
+                            onPressed: context.goUp,
                           ),
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              tabs[controller.index].label,
-                              style: LumiereType.consoleScreen(context),
+                          const Spacer(),
+                          PopupMenuButton<String>(
+                            tooltip: l10n.consoleExport,
+                            onSelected: (what) => _export(context, ref, what),
+                            itemBuilder: (context) => [
+                              PopupMenuItem(
+                                value: 'reports',
+                                child: Text(l10n.consoleExportReports),
+                              ),
+                              PopupMenuItem(
+                                value: 'stats',
+                                child: Text(l10n.consoleExportStats),
+                              ),
+                            ],
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: t.tile,
+                                shape: BoxShape.circle,
+                                boxShadow: t.floatingShadow,
+                              ),
+                              child: SizedBox.square(
+                                dimension: LumiereSpace.target,
+                                child: Icon(
+                                  SafeIcons.download,
+                                  size: 20,
+                                  color: t.ink,
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  ConsoleTabs(tabs: tabs, controller: controller),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: TabBarView(
-                      children: [
-                        _Dashboard(session: session),
-                        const _ReportsTab(),
-                        const _AlertsTab(),
-                        if (admin) ...[
-                          _UsersTab(selfId: session.userId),
-                          const _LogTab(),
-                        ],
-                        const AdminContentsTab(),
-                        const AdminModerationTab(),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        LumiereSpace.screen,
+                        12,
+                        LumiereSpace.screen,
+                        12,
+                      ),
+                      child: ListenableBuilder(
+                        listenable: controller,
+                        builder: (context, _) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              admin
+                                  ? l10n.consoleTitle
+                                  : l10n.consoleTitleModerator,
+                              style: LumiereType.body(context, color: t.muted),
+                            ),
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                tabs[controller.index].label,
+                                style: LumiereType.consoleScreen(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    ConsoleTabs(tabs: tabs, controller: controller),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: TabBarView(
+                        children: [
+                          _Dashboard(session: session),
+                          _ReportsTab(backStep: _backStep),
+                          const _AlertsTab(),
+                          if (admin) ...[
+                            _UsersTab(selfId: session.userId),
+                            const _LogTab(),
+                          ],
+                          const AdminContentsTab(),
+                          const AdminModerationTab(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -459,32 +496,21 @@ class _Dashboard extends ConsumerWidget {
                 oldest: stats.oldestPending,
               ),
               const SizedBox(height: LumiereSpace.section),
-              Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        l10n.consoleOverview,
-                        style: LumiereType.section(context),
-                      ),
-                    ),
-                  ),
-                  SegmentedFilter<int>(
-                    compact: true,
-                    choices: [
-                      for (final d in const [7, 30, 90])
-                        (
-                          value: d,
-                          label: l10n.consolePeriod('$d'),
-                          count: null,
-                        ),
-                    ],
-                    selected: days,
-                    onChanged: (d) =>
-                        ref.read(adminPeriodProvider.notifier).set(d),
-                  ),
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.consoleOverview,
+                  style: LumiereType.section(context),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SegmentedFilter<int>(
+                choices: [
+                  for (final d in const [7, 30, 90])
+                    (value: d, label: l10n.consolePeriod('$d'), count: null),
                 ],
+                selected: days,
+                onChanged: (d) => ref.read(adminPeriodProvider.notifier).set(d),
               ),
               const SizedBox(height: 6),
               Text(
@@ -987,7 +1013,7 @@ class _Hero extends StatelessWidget {
                       Text(
                         pending == 0
                             ? l10n.consoleHeroNothing
-                            : l10n.consoleHeroPending('$pending'),
+                            : l10n.consoleHeroPending(pending),
                         style: LumiereType.card(context),
                       ),
                       if (pending > 0 && oldest != null)
@@ -1205,7 +1231,10 @@ class _BarsPainter extends CustomPainter {
 /// Une barre d'une répartition : libellé, nombre, couleur, et une icône ou
 /// une initiale.
 class _ReportsTab extends ConsumerStatefulWidget {
-  const new();
+  const new({required this.backStep});
+
+  /// Retour de la console : quitte le mode « Sélectionner » d'abord.
+  final ValueNotifier<VoidCallback?> backStep;
 
   @override
   ConsumerState<_ReportsTab> createState() => _ReportsTabState();
@@ -1218,8 +1247,20 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
   /// Mode « Sélectionner » : cases à cocher pour refuser en lot.
   bool _selecting = false;
 
+  /// Entre dans le mode « Sélectionner » ou en sort ; en mode sélection,
+  /// Retour en sort sans quitter l'onglet.
+  void _setSelecting(bool on) {
+    setState(() {
+      _selecting = on;
+      if (!on) _selected.clear();
+    });
+    widget.backStep.value = on ? () => _setSelecting(false) : null;
+  }
+
   @override
   void dispose() {
+    // L'onglet quitté perd sa sélection : plus d'étape à défaire.
+    widget.backStep.value = null;
     _search.dispose();
     super.dispose();
   }
@@ -1235,17 +1276,14 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
     final l10n = AppLocalizations.of(context);
     final note = await _askNote(context, l10n.consoleRejectTitle);
     if (note == null || !mounted) return;
-    await runAdminAction(context, ref, {
-      'action': 'refuser',
-      'ids': _selected.toList(),
-      'note': note,
-    }, message: (r) => l10n.consoleRejectedCount('${r['count'] ?? 0}'));
-    if (mounted) {
-      setState(() {
-        _selected.clear();
-        _selecting = false;
-      });
-    }
+    await runAdminAction(
+      context,
+      ref,
+      {'action': 'refuser', 'ids': _selected.toList(), 'note': note},
+      message: (r) =>
+          l10n.consoleRejectedCount((r['count'] as num?)?.toInt() ?? 0),
+    );
+    if (mounted) _setSelecting(false);
   }
 
   @override
@@ -1282,7 +1320,7 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          l10n.consoleHeroPending('$pending'),
+                          l10n.consoleHeroPending(pending ?? 0),
                           style: LumiereType.body(
                             context,
                             color: t.ink,
@@ -1366,10 +1404,7 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
                   ),
                 ),
               TextButton(
-                onPressed: () => setState(() {
-                  _selecting = !_selecting;
-                  _selected.clear();
-                }),
+                onPressed: () => _setSelecting(!_selecting),
                 child: Text(_selecting ? l10n.adminCancel : l10n.consoleSelect),
               ),
             ],
@@ -1622,9 +1657,42 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
   late final _body = TextEditingController(
     text: defaultAlertBody(widget.report, _l10n),
   );
-  late String _level = widget.report.level == 'danger' ? 'danger' : 'attention';
+  late final _initialLevel = widget.report.level == 'danger'
+      ? 'danger'
+      : 'attention';
+  late String _level = _initialLevel;
   late bool _notify = !_recent;
   bool _withImage = true;
+
+  /// Alerte en cours de rédaction : Retour demande avant de la perdre.
+  bool get _dirty =>
+      widget.report.status == 'pending' &&
+      (_title.text != defaultAlertTitle(widget.report.motive, _l10n) ||
+          _body.text != defaultAlertBody(widget.report, _l10n) ||
+          _level != _initialLevel);
+
+  Future<void> _leave() async {
+    final navigator = Navigator.of(context);
+    final l10n = _l10n;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.consoleDiscardTitle),
+        content: Text(l10n.consoleDiscardBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.consoleDiscardKeep),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.consoleDiscardConfirm),
+          ),
+        ],
+      ),
+    );
+    if ((leave ?? false) && mounted) navigator.pop();
+  }
 
   bool get _recent {
     final alerts = ref.read(adminAlertsProvider).value ?? const [];
@@ -1697,7 +1765,19 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([_title, _body]),
+    builder: (context, child) => PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: child!,
+    ),
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = LumiereTokens.of(context);
     final report = widget.report;
@@ -1719,11 +1799,11 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
                 RoundIconButton(
                   icon: SafeIcons.arrowBack,
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => Navigator.of(context).maybePop(),
                 ),
                 const Spacer(),
                 TextButton.icon(
-                  icon: const Icon(SafeIcons.textFields),
+                  icon: const Icon(SafeIcons.notePencil),
                   label: Text(l10n.consoleAddNote),
                   onPressed: _note,
                 ),

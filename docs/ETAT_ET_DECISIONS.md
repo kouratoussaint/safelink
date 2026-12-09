@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Retour dans la console, finitions (PR n° 172, 09/12/2026)
+- Demande du porteur : auditer le bouton Retour de la console. Constat : depuis un onglet (Signalements, Alertes, Comptes…), Retour quittait la console d'un coup ; en mode « Sélectionner », Retour quittait aussi la console ; dans l'examen d'un signalement, Retour effaçait sans prévenir l'alerte en cours de rédaction. Les écrans par-dessus (examen, fiche d'un compte) se fermaient déjà bien, onglet gardé.
+- Décision (règle Android des onglets) : Retour défait d'abord l'étape en cours (mode « Sélectionner »), puis ramène au **Résumé**, et seulement ensuite quitte la console pour les Paramètres. Examen d'un signalement : si le titre, le texte ou le niveau ont été modifiés, « Abandonner cette alerte ? » (Continuer l'examen / Abandonner), aussi pour la flèche en haut. `_Console` devient `ConsumerStatefulWidget` avec `PopScope` et une « étape à défaire » (`backStep`) posée par l'onglet Signalements.
+- Finitions vues sur les captures : onglet « Résumé » (au lieu de « Tableau de b… » coupé), période 7/30/90 jours sous « Vue d'ensemble », icône punaise pour « Épinglée », icône crayon pour « Note », pluriels justes (« 1 signalement attend votre examen », refusés, confirmés, en cours d'examen).
+- Tests : `test/features/console_back_test.dart` (Retour du système simulé par `handlePopRoute`).
+
 ## DA « Lumière — Console », lot 4 : photos de profil côté console (PR n° 171, 09/12/2026)
 - Décision : pas d'URL signée ; la console lit les photos du dossier privé `avatars` avec la session de l'équipe (règle `is_staff` de la 4b), comme l'appli lit la photo de son propriétaire. Modérateurs : voient les photos (choix du porteur du 09/12/2026).
 - Serveur déployé le 09/12/2026 : migration `photos_console` (fonction `admin_rewards(target)`, réservée à l'équipe ; vérifiée en SQL avec le compte du porteur).
