@@ -11,6 +11,10 @@ l'écran Confidentialité).
 - **Le texte de vos messages** : jamais envoyé, à personne.
 - **L'historique**, s'il est activé : chiffré (AES-256-GCM, clé gardée par
   Android), effaçable à tout moment ([ADR 0006](adr/0006-chiffrement-historique.md)).
+  Par défaut, il garde aussi ce qui a été vérifié (le lien ou le texte du
+  message), pour le revoir ou le vérifier à nouveau ; réglage « Garder ce
+  qui a été vérifié » (Paramètres › Mes données) pour ne garder que le
+  résultat.
 - **Vos réglages**.
 - **Les images de la caméra** et la photo choisie pour lire un QR code :
   le code est lu sur le téléphone (zxing-cpp, sans ML Kit,
@@ -75,6 +79,21 @@ Si la version en dispose ([ADR 0031](adr/0031-signalements-communaute.md)) :
   nombre de signalements par jour ; le serveur n'en garde qu'une empreinte.
   Destinataire : le serveur de SafeLink chez Supabase (Union européenne).
   L'équipe SafeLink lit le signalement avant toute alerte.
+- **Capture jointe à un signalement** (après « Vérifier une photo ») : les
+  numéros, codes et adresses e-mail sont floutés sur le téléphone, et vous
+  voyez l'image avant l'envoi. Elle est gardée dans un dossier privé que
+  seule l'équipe lit ; effacée si le signalement est refusé ; publiée avec
+  l'alerte seulement si l'équipe le choisit
+  ([ADR 0034](adr/0034-alertes-photo.md)).
+- **Je l'ai reçu aussi**, sur une alerte : envoie seulement l'empreinte de
+  l'identifiant d'installation (ou votre compte), pour compter une fois
+  chaque personne.
+- **Ce résultat est faux ?** : envoie à l'équipe le type de vérification,
+  l'avis de SafeLink, le nom des sites et les indices trouvés, votre
+  commentaire facultatif et la version de l'appli ; jamais le lien
+  complet, le texte du message ni un numéro. Sans réseau, un e-mail à
+  contact@fasosoft.com est préparé à la place, que vous relisez et envoyez
+  vous-même ([ADR 0038](adr/0038-retours-moderation.md)).
 - **Recevoir les alertes** (activé par défaut, interrupteur dans les
   Paramètres) : le téléphone s'abonne aux alertes chez Firebase Cloud
   Messaging (Google), qui attribue un identifiant d'installation pour
@@ -85,12 +104,24 @@ Si la version en dispose ([ADR 0031](adr/0031-signalements-communaute.md)) :
 
 SafeLink s'utilise sans compte ([ADR 0032](adr/0032-comptes.md)). Si vous
 en créez un, le serveur de SafeLink chez Supabase (Union européenne) garde
-votre adresse e-mail, le nom choisi (facultatif), la façon de vous
-connecter (e-mail ou Google) et le lien vers vos signalements, pour que
-vous voyiez leur suite. Avec Google, Google sait que vous vous connectez à
-SafeLink. Votre historique, « Mes applis » et vos réglages restent sur le
-téléphone. « Supprimer mon compte » efface le compte et l'adresse ; vos
-signalements restent, sans lien avec vous.
+votre adresse e-mail, la façon de vous connecter (e-mail ou Google) et le
+lien vers vos signalements, pour que vous voyiez leur suite (« Mes
+signalements » : les modifier, les archiver, les supprimer). Avec Google,
+Google sait que vous vous connectez à SafeLink.
+
+Le profil est facultatif : nom affiché, bio, ville et photo de profil
+(recadrée sur le téléphone), visibles seulement de l'équipe SafeLink, qui
+peut retirer une photo inadaptée. Vos points et badges sont comptés à
+partir de vos signalements validés ; quand un signalement est validé, une
+notification « Bravo » vous est envoyée par Firebase Cloud Messaging
+([ADR 0035](adr/0035-points-profil.md)). Aucun classement public.
+
+Votre historique, « Mes applis » et vos réglages restent sur le
+téléphone. « Supprimer mon compte » (Paramètres, tout en bas) efface le
+compte, l'adresse, le profil et la photo ; vos signalements restent, sans
+lien avec vous. Vous pouvez aussi demander la suppression par e-mail à
+contact@fasosoft.com, depuis l'adresse du compte
+(<https://fasosoft.com/projets/safelink/suppression-compte.html>).
 
 ## Jamais
 
@@ -125,12 +156,9 @@ signalements restent, sans lien avec vous.
   envoyez. « Écrire à la BCLCC » prépare un e-mail à
   cybercrime@securite.gov.bf, avec le lien sans ses paramètres et les
   indices relevés, que vous complétez (message reçu, expéditeur) et
-  envoyez vous-même depuis votre appli d'e-mail. « Ce résultat est
-  faux ? » prépare un e-mail à contact@fasosoft.com, l'adresse du projet,
-  que vous relisez et envoyez vous-même ; il ne contient ni le lien
-  complet, ni le texte du message, ni un numéro ; « Signaler un
-  problème », seulement les versions de SafeLink et d'Android
-  ([ADR 0018](adr/0018-signalement.md)).
+  envoyez vous-même depuis votre appli d'e-mail. « Signaler un
+  problème » prépare un e-mail avec seulement les versions de SafeLink et
+  d'Android ([ADR 0018](adr/0018-signalement.md)).
 
 ## Autorisations Android
 

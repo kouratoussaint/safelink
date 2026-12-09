@@ -15,6 +15,11 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Version 0.2.0 pour Google Play (PR n° 183, 09/12/2026)
+- La 0.1.0 est validée sur Google Play (porteur, 09/12/2026). Version passée à 0.2.0 (nombreuses nouveautés : comptes, profil, alertes de la communauté, console, documents, images partagées).
+- `docs/CONFIDENTIALITE.md` à jour : contenu gardé par défaut dans l'historique, capture floutée jointe à un signalement, « Je l'ai reçu aussi », « Ce résultat est faux ? » envoyé à l'équipe, profil (nom, bio, ville, photo), points et badges, suppression du compte (dans l'appli ou par e-mail, page `suppression-compte.html`).
+- Dossier de mise à jour remis au porteur : notes de version, déclaration des données (Data safety) modifiée, pages web, points à contrôler (connexion Google avec la clé de signature Google Play, accès à l'appli pour l'examen).
+
 ## Retour et chargement dans la console (PR n° 182, 09/12/2026)
 - **Geste Retour** (glisser depuis le bord) : avec les transitions « Retour prédictif » d'Android, chaque pile d'écrans (onglets, console) recevait le geste ; depuis une partie de la console, il fermait aussi l'accueil de la console caché dessous. Transitions Android remplacées par `FadeForwardsPageTransitionsBuilder` (`app_theme.dart`) : le geste passe par le Retour ordinaire, qui ferme un seul écran. Tests : `console_back_test.dart` (gestes simulés).
 - **Chargement** : connexion au serveur gardée ouverte et réutilisée (`IoCommunityTransport`, client partagé, 30 s d'inactivité, 6 connexions) au lieu d'une nouvelle connexion sécurisée par requête ; abandon propre en cas de délai dépassé.

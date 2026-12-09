@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>SafeLink — Règles de confidentialité</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:760px;margin:0 auto;padding:24px 18px 48px;line-height:1.6;color:#14213d;background:#fff}
+h1{color:#0b5d6b;font-size:1.7rem;line-height:1.25}h2{color:#0b5d6b;margin-top:2rem;font-size:1.25rem}
+a{color:#0b7a8c}table{border-collapse:collapse;width:100%;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid #d7e3e6;padding:8px;text-align:left;vertical-align:top}th{background:#eef6f7}
+code{background:#eef6f7;padding:1px 4px;border-radius:4px}em{color:#4a5a6a}
+@media (prefers-color-scheme:dark){body{background:#0f1720;color:#e6edf2}h1,h2{color:#5fd0dc}a{color:#7fdbe6}th{background:#1b2833}th,td{border-color:#2a3a46}code{background:#1b2833}em{color:#a7b6c2}}
+</style>
+</head>
+<body>
+<h1 id="règles-de-confidentialité-de-safelink">Règles de confidentialité
+de SafeLink</h1>
+<p><em>Version de l’application : 0.2.0 (Google Play). Mise à jour : 9
+décembre 2026.</em></p>
+<p>SafeLink est une application gratuite de FasoSoft (contact : <a href="mailto:contact@fasosoft.com">contact@fasosoft.com</a>) qui aide à
+vérifier les liens, messages, captures d’écran, documents, QR codes,
+fichiers APK et applications installées. <strong>Pas de compte
+obligatoire, pas de publicité, pas de pistage.</strong> SafeLink donne
+un deuxième avis, pas une garantie.</p>
+<h2 id="ce-qui-reste-sur-votre-téléphone">Ce qui reste sur votre
+téléphone</h2>
+<ul>
+<li><strong>Le texte de vos messages</strong>, sauf pour l’audit
+approfondi par l’IA (voir plus bas).</li>
+<li><strong>L’historique</strong>, si vous l’activez : chiffré sur le
+téléphone, effaçable à tout moment. Par défaut, il garde aussi ce qui a
+été vérifié (le lien ou le texte du message), pour le revoir ; réglage «
+Garder ce qui a été vérifié » pour ne garder que le résultat.</li>
+<li><strong>Vos réglages.</strong></li>
+<li><strong>Les images de la caméra</strong> et la photo choisie pour
+lire un QR code : le code est lu sur le téléphone ; rien n’est
+enregistré ni envoyé.</li>
+<li><strong>Les photos et captures d’écran</strong> que vous faites
+vérifier : leur texte est lu sur le téléphone, puis la copie est
+effacée.</li>
+<li><strong>Les documents</strong> que vous faites vérifier (PDF, Word,
+Excel, page web…) : lus en mémoire sur le téléphone, jamais ouverts ni
+gardés.</li>
+<li><strong>Les fichiers APK</strong> que vous faites vérifier : lus par
+Android sans être installés, puis effacés. Ni le fichier, ni son nom, ni
+son empreinte ne sont envoyés.</li>
+<li><strong>La liste de vos applications</strong>, lue seulement quand
+vous touchez « Vérifier mes applis » : jamais envoyée.</li>
+</ul>
+<h2 id="ce-qui-est-envoyé-pour-vérifier-un-lien">Ce qui est envoyé pour
+vérifier un lien</h2>
+<p>La vérification en ligne est activée par défaut et se désactive dans
+les paramètres. Toujours de façon chiffrée (HTTPS).</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Destinataire</th>
+<th>Ce qu’il reçoit</th>
+<th>Pourquoi</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Quad9 et Cloudflare</td>
+<td>Le nom du site (<code>exemple.com</code>)</td>
+<td>Savoir s’il est signalé</td>
+</tr>
+<tr class="even">
+<td>Registre du domaine</td>
+<td>Le nom du site</td>
+<td>Savoir depuis quand il existe</td>
+</tr>
+<tr class="odd">
+<td>Google Safe Browsing</td>
+<td>Un morceau de l’empreinte du lien, jamais le lien</td>
+<td>Savoir si la page est signalée</td>
+</tr>
+<tr class="even">
+<td>Google (PageSpeed Insights)</td>
+<td>Le lien, sauf s’il contient un code personnel</td>
+<td>Photographier la page sans que le téléphone l’ouvre</td>
+</tr>
+<tr class="odd">
+<td>Service d’un lien raccourci (bit.ly…)</td>
+<td>Ce lien</td>
+<td>Connaître sa vraie destination, sans l’ouvrir</td>
+</tr>
+<tr class="even">
+<td>GitHub</td>
+<td>Rien sur vous</td>
+<td>Télécharger les listes de marques et d’arnaques, signées par le
+projet</td>
+</tr>
+</tbody>
+</table>
+<h2 id="audit-approfondi-par-lia">Audit approfondi par l’IA</h2>
+<p>Activé par défaut avec la vérification en ligne, mais rien n’est
+envoyé avant que vous ayez lu l’information et répondu « D’accord ». Le
+lien ou le message vérifié est envoyé au relais de SafeLink chez
+Cloudflare, qui donne un deuxième avis. Les numéros de téléphone, codes,
+adresses e-mail et valeurs privées des liens sont masqués avant l’envoi.
+Cloudflare ne garde pas le contenu et ne s’en sert pas pour entraîner
+une IA. L’avis n’est pas enregistré dans l’historique. Un réglage permet
+de l’arrêter.</p>
+<h2 id="signalements-et-alertes-de-la-communauté">Signalements et
+alertes de la communauté</h2>
+<p>Serveur de SafeLink chez Supabase (Union européenne).</p>
+<ul>
+<li><strong>Signaler aux autres utilisateurs</strong>, seulement quand
+vous le touchez : vous choisissez l’élément à envoyer (le lien sans ses
+paramètres, le numéro trouvé, le nom du document ou un extrait du
+message aux chiffres et e-mails masqués), avec l’avis de SafeLink, un
+motif et un commentaire facultatif. Ni votre nom, ni votre numéro, ni
+vos contacts. Un identifiant tiré au hasard à l’installation limite le
+nombre de signalements par jour ; le serveur n’en garde qu’une
+empreinte. L’équipe SafeLink lit chaque signalement avant toute
+alerte.</li>
+<li><strong>Capture jointe à un signalement</strong> : numéros, codes et
+adresses e-mail floutés sur le téléphone, image montrée avant l’envoi.
+Gardée dans un dossier privé que seule l’équipe lit ; effacée si le
+signalement est refusé ; publiée avec l’alerte seulement si l’équipe le
+choisit.</li>
+<li><strong>« Je l’ai reçu aussi »</strong>, sur une alerte : seulement
+l’empreinte de l’identifiant d’installation (ou votre compte), pour
+compter chaque personne une fois.</li>
+<li><strong>« Ce résultat est faux ? »</strong> : le type de
+vérification, l’avis de SafeLink, le nom des sites et les indices
+trouvés, votre commentaire facultatif et la version de l’application ;
+jamais le lien complet, le texte du message ni un numéro.</li>
+<li><strong>Recevoir les alertes</strong> (désactivable dans les
+paramètres) : le téléphone s’abonne aux alertes chez Firebase Cloud
+Messaging (Google), qui attribue un identifiant d’installation pour
+remettre les notifications. Aucun message, lien ou résultat de vos
+vérifications n’y est envoyé.</li>
+</ul>
+<h2 id="compte-facultatif">Compte (facultatif)</h2>
+<p>SafeLink s’utilise sans compte. Si vous en créez un (adresse e-mail
+ou compte Google), le serveur de SafeLink chez Supabase (Union
+européenne) garde votre adresse e-mail, la façon de vous connecter et le
+lien vers vos signalements, pour que vous voyiez leur suite et puissiez
+les modifier, les archiver ou les supprimer. Avec Google, Google sait
+que vous vous connectez à SafeLink.</p>
+<p>Le profil est facultatif : nom affiché, bio, ville et photo de
+profil, visibles seulement de l’équipe SafeLink, qui peut retirer une
+photo inadaptée. Vos points et badges sont comptés à partir de vos
+signalements validés ; une notification « Bravo » vous est alors
+envoyée. Aucun classement public.</p>
+<p><strong>Supprimer votre compte</strong> : dans l’application
+(Paramètres, tout en bas : « Supprimer mon compte »), ou par e-mail (<a href="https://fasosoft.com/projets/safelink/suppression-compte.html">page
+dédiée</a>). Le compte, l’adresse, le profil et la photo sont effacés ;
+vos signalements restent, sans lien avec vous.</p>
+<h2 id="jamais">Jamais</h2>
+<ul>
+<li>Ni compte obligatoire, ni publicité, ni pistage.</li>
+<li>SafeLink ne lit ni vos SMS ni ce que vous copiez : seulement ce que
+vous lui donnez (coller, partager, sélectionner, ou toucher la tuile ou
+la bulle pour vérifier le texte copié, lu à ce moment seulement).</li>
+<li>Aucune vente ni aucun partage de vos données.</li>
+<li>Rien n’est signalé à votre place aux autorités : « Signaler
+l’arnaque » ouvre la page officielle dans votre navigateur, et « Écrire
+à la BCLCC » prépare un e-mail que vous envoyez vous-même.</li>
+</ul>
+<h2 id="autorisations-android">Autorisations Android</h2>
+<ul>
+<li><strong>Internet</strong>, pour la vérification en ligne.</li>
+<li><strong>Caméra</strong>, demandée seulement à l’ouverture du scanner
+de QR code.</li>
+<li><strong>Notifications</strong>, pour les alertes de la communauté et
+la bulle.</li>
+<li><strong>Afficher par-dessus d’autres applis</strong> et
+<strong>service au premier plan</strong>, seulement si vous activez la
+bulle flottante (désactivée par défaut). La bulle ne lit ni votre écran
+ni ce que vous copiez.</li>
+<li><strong>Voir les applications installées</strong>, utilisée
+seulement par « Vérifier mes applis », à votre demande.</li>
+</ul>
+<h2 id="conservation">Conservation</h2>
+<p>Les signalements et alertes sont gardés tant qu’ils sont utiles à la
+protection des utilisateurs ; les captures des signalements refusés sont
+effacées. Un compte est gardé jusqu’à sa suppression.</p>
+<h2 id="code-source">Code source</h2>
+<p>Public et libre (GPL-3.0-or-later) : <a href="https://github.com/kouratoussaint/safelink" class="uri">https://github.com/kouratoussaint/safelink</a>.</p>
+<h2 id="contact">Contact</h2>
+<p>FasoSoft — <a href="mailto:contact@fasosoft.com">contact@fasosoft.com</a></p>
+</body>
+</html>
