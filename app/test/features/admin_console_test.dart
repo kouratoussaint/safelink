@@ -71,15 +71,18 @@ Future<void> openConsole(
 }
 
 Future<void> openTab(WidgetTester tester, String tab) async {
-  // Onglets de la console en cartes (DA « Lumière ») : on fait défiler la
-  // rangée jusqu'à l'onglet, puis on le touche.
-  final target = find.descendant(
-    of: find.byType(ConsoleTabs),
-    matching: find.bySemanticsLabel(tab),
-  );
-  await tester.ensureVisible(target);
+  // Console à cartes (09/12/2026) : on revient à l'accueil de la console,
+  // puis on touche la carte de la partie, qui s'ouvre en plein écran.
+  while (find.byType(ConsoleSectionScreen).evaluate().isNotEmpty) {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+  final card = find
+      .descendant(of: find.byType(LumiereTile), matching: find.text(tab))
+      .first;
+  await tester.ensureVisible(card);
   await tester.pumpAndSettle();
-  await tester.tap(target);
+  await tester.tap(card);
   await tester.pumpAndSettle();
 }
 
@@ -109,9 +112,25 @@ void main() {
     await openConsole(tester);
     expect(find.byType(AdminScreen), findsOneWidget);
     expect(find.text('Console d’administration'), findsOneWidget);
-    // En-tête : salutation et ce qui attend.
+    // Accueil à cartes : salutation, ce qui attend, résumé, parties.
     expect(find.text('Bonjour, admin'), findsOneWidget);
     expect(find.textContaining('1 signalement attend'), findsOneWidget);
+    expect(
+      find.textContaining('Le plus ancien attend depuis le 06/12/2026'),
+      findsOneWidget,
+    );
+    expect(find.text('1 à examiner'), findsOneWidget);
+    for (final card in ['Alertes', 'Comptes', 'Contenus', 'Journal']) {
+      expect(
+        find.descendant(
+          of: find.byType(LumiereTile),
+          matching: find.text(card),
+        ),
+        findsOneWidget,
+        reason: card,
+      );
+    }
+    await openTab(tester, 'Résumé');
     // Comparaison avec la période précédente : 12 reçus contre 8.
     expect(
       find.bySemanticsLabel(
@@ -124,10 +143,6 @@ void main() {
     await tester.tap(find.text('7 jours'));
     await tester.pumpAndSettle();
     expect(server.bodies('/rest/v1/rpc/admin_stats').last, {'days': 7});
-    expect(
-      find.textContaining('Le plus ancien attend depuis le 06/12/2026'),
-      findsOneWidget,
-    );
     // Tuiles « bento ».
     await tester.ensureVisible(find.text('Taux de validation'));
     await tester.pumpAndSettle();
@@ -393,10 +408,15 @@ void main() {
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester, title: 'Console de modération');
     expect(find.text('Console de modération'), findsOneWidget);
-    expect(find.bySemanticsLabel('Signalements'), findsWidgets);
-    expect(find.bySemanticsLabel('Comptes'), findsNothing);
-    expect(find.bySemanticsLabel('Journal'), findsNothing);
+    Finder card(String name) => find.descendant(
+      of: find.byType(LumiereTile),
+      matching: find.text(name),
+    );
+    expect(card('Signalements'), findsOneWidget);
+    expect(card('Comptes'), findsNothing);
+    expect(card('Journal'), findsNothing);
     // Pas de chiffres sur les comptes.
+    await openTab(tester, 'Résumé');
     expect(find.text('Comptes actifs (période)'), findsNothing);
     await openTab(tester, 'Signalements');
     expect(find.text('+226 70 12 34 56'), findsOneWidget);
@@ -485,6 +505,7 @@ void main() {
     final server = adminServer({'POST /rest/v1/rpc/admin_stats': (500, null)});
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
+    await openTab(tester, 'Résumé');
     expect(
       find.text('Chargement impossible. Vérifiez la connexion.'),
       findsOneWidget,

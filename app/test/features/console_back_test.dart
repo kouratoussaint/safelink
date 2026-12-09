@@ -1,8 +1,8 @@
 // Retour (bouton du téléphone ou geste) dans la console d'administration :
 // un écran ouvert par-dessus se ferme, le mode « Sélectionner » se quitte,
-// un onglet ramène au Résumé, et seulement ensuite on revient aux
-// Paramètres. Une alerte en cours de rédaction n'est pas perdue sans
-// confirmation.
+// une partie ramène à l'accueil de la console, et seulement ensuite on
+// revient aux Paramètres. Une alerte en cours de rédaction n'est pas
+// perdue sans confirmation.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
@@ -22,25 +22,28 @@ Future<void> systemBack(WidgetTester tester) async {
 Finder consoleScreen(String name) =>
     find.descendant(of: find.byType(Semantics), matching: find.text(name));
 
-bool inConsole() =>
-    find.text('Console d’administration').evaluate().isNotEmpty &&
-    find.byType(ConsoleTabs).evaluate().isNotEmpty;
+/// Accueil de la console (cartes), aucune partie ouverte.
+bool onConsoleHome() =>
+    find.text('Gérer').evaluate().isNotEmpty &&
+    find.byType(ConsoleSectionScreen).evaluate().isEmpty;
+
+bool inSection() => find.byType(ConsoleSectionScreen).evaluate().isNotEmpty;
 
 void main() {
-  testWidgets('un onglet ramène au Résumé, puis on quitte la console', (
+  testWidgets('une partie ramène à l’accueil, puis on quitte la console', (
     tester,
   ) async {
     await pumpSafeLinkApp(tester, communityTransport: adminServer());
     await openConsole(tester);
     await openTab(tester, 'Alertes');
-    expect(find.text('Bonjour, admin'), findsNothing);
+    expect(inSection(), isTrue);
 
     await systemBack(tester);
-    expect(inConsole(), isTrue);
+    expect(onConsoleHome(), isTrue);
     expect(find.text('Bonjour, admin'), findsOneWidget);
 
     await systemBack(tester);
-    expect(find.byType(ConsoleTabs), findsNothing);
+    expect(find.text('Gérer'), findsNothing);
     // Retour aux Paramètres, où la carte de la console attend.
     expect(find.text('Console d’administration'), findsOneWidget);
   });
@@ -58,11 +61,11 @@ void main() {
     await systemBack(tester);
     expect(find.byType(Checkbox), findsNothing);
     expect(find.text('Sélectionner'), findsOneWidget);
-    expect(inConsole(), isTrue);
+    expect(inSection(), isTrue);
 
-    // Le Retour suivant ramène au Résumé, comme depuis tout onglet.
+    // Le Retour suivant ramène à l'accueil, comme depuis toute partie.
     await systemBack(tester);
-    expect(find.text('Bonjour, admin'), findsOneWidget);
+    expect(onConsoleHome(), isTrue);
   });
 
   testWidgets('examen : Retour garde l’onglet Signalements', (tester) async {
@@ -128,10 +131,10 @@ void main() {
 
     await systemBack(tester);
     expect(find.byType(AccountDetailScreen), findsNothing);
-    expect(inConsole(), isTrue);
+    expect(inSection(), isTrue);
     expect(find.text('Awa'), findsOneWidget);
-    // Toujours sur l'onglet Comptes : le Retour suivant mène au Résumé.
+    // Toujours dans Comptes : le Retour suivant mène à l'accueil.
     await systemBack(tester);
-    expect(find.text('Bonjour, admin'), findsOneWidget);
+    expect(onConsoleHome(), isTrue);
   });
 }
