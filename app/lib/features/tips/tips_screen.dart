@@ -13,7 +13,7 @@ import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/features/share/invite.dart';
-import 'package:safelink/features/tips/scam_alerts.dart';
+import 'package:safelink/features/tips/tip_share.dart';
 import 'package:safelink/features/tips/tip_sheets.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -58,7 +58,6 @@ class TipsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const ScamAlertsSection(),
             const SizedBox(height: 16),
             Appear(child: _UrgentTile(sheet: urgent)),
             const SizedBox(height: 12),
@@ -252,6 +251,43 @@ class TipDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
+      if (sheet.steps.isNotEmpty)
+        _Block(
+          title: l10n.tipHowItGoes,
+          color: color,
+          children: [
+            for (final (i, step) in sheet.steps.indexed)
+              _Step(number: i + 1, text: step),
+          ],
+        ),
+      if (sheet.example case final example?)
+        _Block(
+          title: l10n.tipExample,
+          color: color,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: SafeLinkColors.of(context).neutralSoft,
+                borderRadius: const BorderRadius.only(
+                  topRight: Radius.circular(12),
+                  bottomLeft: Radius.circular(12),
+                  bottomRight: Radius.circular(12),
+                  topLeft: Radius.circular(4),
+                ),
+              ),
+              child: Text(example, style: theme.textTheme.bodyLarge),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.tipExampleNote,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: SafeLinkColors.of(context).textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       _Block(
         title: sheet.signsTitle ?? l10n.tipSigns,
         color: color,
@@ -274,9 +310,26 @@ class TipDetailScreen extends ConsumerWidget {
         label: Text(l10n.tipCheckNow),
         onPressed: () => context.go(AppRoutes.home),
       ),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        icon: const Icon(SafeIcons.share),
+        label: Text(l10n.tipShareTitle),
+        onPressed: () => showTipShareSheet(context, sheet),
+      ),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tipsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.tipsTitle),
+        actions: [
+          // Partager le conseil en image, en haut (choix du porteur).
+          TextButton.icon(
+            icon: const Icon(SafeIcons.share),
+            label: Text(l10n.tipShare),
+            onPressed: () => showTipShareSheet(context, sheet),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -317,6 +370,45 @@ class _Block extends StatelessWidget {
             ...children,
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Étape numérotée de « Comment ça se passe ».
+class _Step extends StatelessWidget {
+  const new({required this.number, required this.text});
+
+  final int number;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.onSurface,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '$number',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.surface,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: theme.textTheme.bodyLarge)),
+        ],
       ),
     );
   }

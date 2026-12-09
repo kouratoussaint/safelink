@@ -9,6 +9,7 @@ import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/report_sheet.dart';
+import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Alertes publiées (les plus récentes d'abord).
@@ -99,17 +100,27 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
     final l10n = AppLocalizations.of(context);
     final t = LumiereTokens.of(context);
     if (!ref.watch(communityEnabledProvider)) {
+      // Sans serveur, les arnaques du moment (fichier signé) restent.
       return Scaffold(
         appBar: TabAppBar(title: l10n.alertsTitle),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Text(
-              l10n.alertsUnavailable,
-              textAlign: TextAlign.center,
-              style: LumiereType.body(context),
-            ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            LumiereSpace.screen,
+            4,
+            LumiereSpace.screen,
+            28,
           ),
+          children: [
+            const ScamAlertsCarousel(),
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(
+                l10n.alertsUnavailable,
+                textAlign: TextAlign.center,
+                style: LumiereType.body(context),
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -172,6 +183,7 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              const ScamAlertsCarousel(),
               ...switch (alerts) {
                 AsyncData(:final value) when value.isEmpty => [
                   Padding(

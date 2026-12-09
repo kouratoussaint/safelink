@@ -22,6 +22,9 @@ final class TipSheet {
     required this.actions,
     this.signsTitle,
     this.actionsTitle,
+    this.situation,
+    this.steps = const [],
+    this.example,
   });
 
   /// Identifiant stable, utilisé dans l'adresse de la fiche.
@@ -38,6 +41,16 @@ final class TipSheet {
   /// Titres propres à une fiche (« Tout de suite », « Ensuite »).
   final String? signsTitle;
   final String? actionsTitle;
+
+  /// Situation en une phrase (« Si un faux agent vous demande… »), en tête
+  /// de l'image partagée ; à défaut, [trap].
+  final String? situation;
+
+  /// « Comment ça se passe », étape par étape.
+  final List<String> steps;
+
+  /// Exemple de message (inventé, inspiré de signalements reçus).
+  final String? example;
 
   /// Illustration de la vignette et de la fiche.
   Illustrations get illustration => switch (id) {
@@ -59,6 +72,8 @@ final class TipSheet {
   String speech(AppLocalizations l10n) => [
     title,
     trap,
+    if (steps.isNotEmpty) l10n.tipHowItGoes,
+    ...steps,
     signsTitle ?? l10n.tipSigns,
     for (final s in signs) s.text,
     actionsTitle ?? l10n.tipActions,

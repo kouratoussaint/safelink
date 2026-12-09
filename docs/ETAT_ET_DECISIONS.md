@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Arnaques du moment dans Alertes, conseils partagés en image (PR n° 175, 09/12/2026)
+- Maquettes validées par le porteur le 09/12/2026 (avec deux précisions) : les **arnaques du moment** passent en carrousel en tête de l'onglet Alertes (`ScamAlertsCarousel`), **sans rien changer à l'affichage des signalements** ; elles quittent les Conseils. Fiche ouverte dans l'onglet Alertes (`/alertes/arnaques/:id`) ; l'ancienne adresse sous les Conseils reste valable.
+- Fiche conseil : bouton **« Partager »** en haut (et « Partager ce conseil » en bas) → image carrée 1 080 px (`TipShareVisual`, `lib/features/tips/tip_share.dart`) : la **situation** en tête (« Si un “agent”… », champ `TipSheet.situation`, à défaut « Le piège »), puis « Ce qu'il faut faire : » avec une icône par conseil, SafeLink en pied ; message joint avec le lien du Play Store.
+- Fiche conseil prête pour « Comment ça se passe » (`steps`) et « Exemple de message » (`example`). Textes (situations, étapes, exemples, 8 fiches nouvelles) remis au porteur pour validation (`Textes_conseils_a_valider.md`) ; ajoutés à l'appli après son accord.
+- Tests : `test/features/tip_share_test.dart`, `scam_alerts_test` et `contents_test` mis à jour.
+
 ## Retours du porteur du 09/12/2026, corrections directes (PR n° 174)
 - Second champ du mot de passe avec l'œil ; astuce « vérifiez sans ouvrir SafeLink » retirée de l'Accueil (l'aide reste au bouton « ? ») ; mise en garde des Alertes : « Vérifiez toujours avant d'agir. ».
 - Historique : les chiffres du bilan se touchent et filtrent la liste (« Ce mois-ci », arnaques, à surveiller). **Ce qui a été vérifié est gardé par défaut** (lien ou texte, chiffré sur le téléphone, effacé avec la vérification) : réglage « Garder ce qui a été vérifié » dans Mes données, « Ne plus le conserver » au cas par cas ; la ligne de l'historique montre le lien ou le début du message, la recherche le trouve.

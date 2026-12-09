@@ -212,6 +212,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.communityAlerts,
                 builder: (context, state) => const CommunityAlertsScreen(),
                 routes: [
+                  _scamAlertRoute(),
                   GoRoute(
                     path: ':id',
                     builder: (context, state) => AlertDetailScreen(
