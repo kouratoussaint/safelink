@@ -89,7 +89,15 @@ maquettes : https://claude.ai/artifact/6Zs1Rq3K6AEDtEB1cJ3PWL.
   Admin / Modo) ; toucher ouvre `AccountDetailScreen` (rôle, bloquer,
   supprimer). **Journal** : puces Tout / Signalements / Alertes / Comptes,
   lignes par jour avec l'avatar de l'auteur.
-- Lot suivant : photos de profil côté console (serveur compris).
+- **Photos de profil dans la console (lot 4)** : partout où un compte est
+  nommé (liste des comptes, fiche, journal, examens par membre), la photo
+  lue dans le dossier privé `avatars` avec la session de l'équipe (pas
+  d'adresse publique ni signée), sinon les initiales. Fiche d'un compte :
+  photo 96 px, « Voir la photo », « Retirer la photo » (confirmée, au
+  journal : « a retiré une photo de profil »), tuiles signalements,
+  validés, « reçu aussi », points avec niveau et « Encore N points pour
+  devenir … », badges. Visible aussi par les modérateurs (choix du
+  porteur du 09/12/2026).
 
 ## Raccourcis du système (ADR 0014 et 0015)
 

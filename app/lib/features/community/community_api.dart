@@ -1056,6 +1056,23 @@ final class CommunityApi {
         : const RewardStats();
   }
 
+  /// Compteurs d'un compte donné, pour sa fiche dans la console (équipe).
+  Future<RewardStats> adminRewards(
+    AccountSession session,
+    String userId,
+  ) async {
+    final (status, body) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/admin_rewards'),
+      headers: _headers(session.accessToken),
+      body: {'target': userId},
+    );
+    _check(status, body);
+    return body is Map<String, Object?>
+        ? RewardStats.fromJson(body)
+        : const RewardStats();
+  }
+
   /// Nouvelle photo de profil ([bytes] : PNG carré) ; rend son chemin et
   /// sa date.
   Future<(String, String?)> setAvatar(

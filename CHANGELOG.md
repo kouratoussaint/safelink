@@ -6,6 +6,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Ajouté — DA « Lumière — Console », lot 4 : photos de profil
+
+- Console : photos de profil des comptes (liste, fiche, journal, examens
+  par membre) ; fiche d'un compte avec points, niveau et badges, « Voir la
+  photo » et « Retirer la photo ».
+- Serveur : fonction `admin_rewards` (points d'un compte, pour l'équipe).
+
 ### Modifié — DA « Lumière — Console », lot 3 : écrans de la console
 
 - Console refaite : onglets en cartes, résumé en tuiles « bento »,

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/features/account/rewards.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
@@ -180,7 +181,39 @@ final FutureProvider<List<AdminFeedback>> adminFeedbackProvider =
 final FutureProvider<List<AdminAvatar>> adminAvatarsProvider =
     FutureProvider.autoDispose((ref) async {
       final session = await _session(ref);
-      return await ref.watch(communityApiProvider).adminAvatars(session);
+      return await ref
+          .watch(communityApiProvider)
+          .adminAvatars(session, limit: 200);
+    }, retry: (_, _) => null);
+
+/// Photos de profil connues de la console, par compte et par e-mail
+/// (auteurs du journal, examens par membre) ; vide tant qu'elles se
+/// chargent.
+final Provider<AvatarIndex> adminAvatarIndexProvider = Provider((ref) {
+  final avatars = ref.watch(adminAvatarsProvider).value ?? const [];
+  return (
+    byUser: {for (final a in avatars) a.userId: a},
+    byEmail: {
+      for (final a in avatars)
+        if (a.email case final email?) email.toLowerCase(): a,
+    },
+  );
+});
+
+/// Photos de profil par compte et par e-mail.
+typedef AvatarIndex = ({
+  Map<String, AdminAvatar> byUser,
+  Map<String, AdminAvatar> byEmail,
+});
+
+/// Points, niveau et badges d'un compte, pour sa fiche.
+// ignore: specify_nonobvious_property_types
+final adminRewardsProvider = FutureProvider.autoDispose
+    .family<RewardStats, String>((ref, userId) async {
+      final session = await _session(ref);
+      return await ref
+          .watch(communityApiProvider)
+          .adminRewards(session, userId);
     }, retry: (_, _) => null);
 
 /// Envoie [action] à la fonction `admin`, montre le résultat et recharge
@@ -216,6 +249,7 @@ Future<Map<String, Object?>?> runAdminAction(
       ..invalidate(adminAnnouncementsProvider)
       ..invalidate(adminFeedbackProvider)
       ..invalidate(adminAvatarsProvider)
+      ..invalidate(adminRewardsProvider)
       ..invalidate(remoteScamsProvider)
       ..invalidate(announcementsProvider);
     if (action['action'] == 'reglage') {
