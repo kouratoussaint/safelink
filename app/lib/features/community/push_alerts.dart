@@ -3,7 +3,12 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, immutable, kIsWeb;
+    show
+        TargetPlatform,
+        defaultTargetPlatform,
+        immutable,
+        kIsWeb,
+        visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/community/community_api.dart';
@@ -37,6 +42,15 @@ const _projectId = String.fromEnvironment(
 
 // Identifiants publics du projet Firebase « SafeLink » (ils figurent dans
 // chaque appli installée), renseignés une fois le projet créé.
+@visibleForTesting
+const ({String apiKey, String appId, String senderId, String projectId})
+firebaseDefaults = (
+  apiKey: _defaultApiKey,
+  appId: _defaultAppId,
+  senderId: _defaultSenderId,
+  projectId: _defaultProjectId,
+);
+
 const _defaultApiKey = 'AIzaSyAxDMyeNWWPpsH5WwFNlUETWpnuDTe33ig';
 const _defaultAppId = '1:259529535055:android:9c8ea9ab5f0d44d876843a';
 const _defaultSenderId = '259529535055';
@@ -126,14 +140,23 @@ final class FirebasePushPlatform implements PushPlatform {
   Future<bool> _init() async {
     if (_ready) return true;
     try {
-      await Firebase.initializeApp(
-        options: const FirebaseOptions(
-          apiKey: _apiKey,
-          appId: _appId,
-          messagingSenderId: _senderId,
-          projectId: _projectId,
-        ),
-      );
+      // Android démarre déjà Firebase avec les mêmes valeurs
+      // (res/values/firebase.xml), pour les notifications appli fermée ;
+      // s'il refuse ces options (valeurs différentes passées à la
+      // compilation), on garde celui d'Android.
+      try {
+        await Firebase.initializeApp(
+          options: const FirebaseOptions(
+            apiKey: _apiKey,
+            appId: _appId,
+            messagingSenderId: _senderId,
+            projectId: _projectId,
+          ),
+        );
+      } on FirebaseException catch (e) {
+        if (e.code != 'duplicate-app') rethrow;
+        Firebase.app();
+      }
       FirebaseMessaging.onMessage.listen(
         (m) => _events.add(_event(m, opened: false)),
       );
