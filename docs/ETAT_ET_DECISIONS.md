@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## DA « Lumière — Console », lot 4 : photos de profil côté console (PR n° 171, 09/12/2026)
+- Décision : pas d'URL signée ; la console lit les photos du dossier privé `avatars` avec la session de l'équipe (règle `is_staff` de la 4b), comme l'appli lit la photo de son propriétaire. Modérateurs : voient les photos (choix du porteur du 09/12/2026).
+- Serveur déployé le 09/12/2026 : migration `photos_console` (fonction `admin_rewards(target)`, réservée à l'équipe ; vérifiée en SQL avec le compte du porteur).
+- Appli : `adminAvatarIndexProvider` (photos par compte et par e-mail, d'après `admin_avatars`), `_ConsoleAvatar`, `_PhotoActions`, `_AccountRewards` (`adminRewardsProvider`, `RewardStats`, `BadgesGrid`) ; libellés du journal pour les actions des étapes 4a à 4c. Tests : `test/features/console_photos_test.dart`.
+- **Intégration de la DA terminée** (lots 1 à 4). Restent : thème sombre de la charte (transposition provisoire), filtre du journal côté serveur si le journal grossit.
+
 ## DA « Lumière — Console », lot 3 : écrans de la console (PR n° 170, 09/12/2026)
 - `admin_console.dart` : en-tête et `ConsoleTabs` ; `_Dashboard` en tuiles bento (`StatTile` avec `trendLabel`, `_ChartTile`, `_LevelLine`, `_RankRow`) ; signalements `_ReportRow` + `ReportReviewScreen` (plein écran, navigateur racine) ; alertes `_AdminAlertRow` + menu `_AlertActions` ; comptes `_UserRow` + `AccountDetailScreen` ; journal `_LogTab` filtré par cible (côté appli). `CommunityAlertCard` supprimée (barre de couleur à gauche). Icône `moreHoriz` (Phosphor « dotsThree ») ajoutée par `tools/icons/generate_icons.py`.
 - `StatTile` : nœud sémantique `container` (deux tuiles côte à côte se fondaient en un seul nœud). Tests : `admin_console_test` (helper `scrollIn<T>`, `openTab` sur `ConsoleTabs`), `contents_test`.

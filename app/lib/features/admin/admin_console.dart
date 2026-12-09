@@ -8,6 +8,8 @@ import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
+import 'package:safelink/features/account/avatar.dart';
+import 'package:safelink/features/account/rewards_views.dart';
 import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_export.dart';
 import 'package:safelink/features/admin/admin_models.dart';
@@ -797,7 +799,11 @@ class _Dashboard extends ConsumerWidget {
                   children: [
                     for (final r in stats.byReviewer)
                       _RankRow(
-                        leading: AccountAvatar(name: r.email, size: 36),
+                        leading: _ConsoleAvatar(
+                          name: r.email,
+                          email: r.email,
+                          size: 36,
+                        ),
                         title: r.email,
                         subtitle: l10n.consoleReviewerCount(
                           '${r.count}',
@@ -2627,8 +2633,9 @@ class _UserRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AccountAvatar(
+              _ConsoleAvatar(
                 name: user.name ?? user.email,
+                userId: user.id,
                 role: user.isAdmin
                     ? AvatarRole.admin
                     : user.isModerator
@@ -2686,6 +2693,49 @@ class _UserRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Avatar d'un compte dans la console : sa photo de profil si elle est
+/// connue (lue dans le dossier privé avec la session de l'équipe), sinon
+/// ses initiales.
+class _ConsoleAvatar extends ConsumerWidget {
+  const new({
+    required this.name,
+    this.userId,
+    this.email,
+    this.size = 48,
+    this.role,
+    this.roleLabel,
+  });
+
+  final String name;
+  final String? userId;
+  final String? email;
+  final double size;
+  final AvatarRole? role;
+  final String? roleLabel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(adminAvatarIndexProvider);
+    final avatar = index.byUser[userId] ?? index.byEmail[email?.toLowerCase()];
+    final bytes = avatar == null
+        ? null
+        : ref
+              .watch(
+                avatarImageProvider(
+                  '${avatar.path}?${avatar.updatedAt.toIso8601String()}',
+                ),
+              )
+              .value;
+    return AccountAvatar(
+      name: name,
+      size: size,
+      image: bytes == null ? null : MemoryImage(bytes),
+      role: role,
+      roleLabel: roleLabel,
     );
   }
 }
@@ -2758,8 +2808,9 @@ class AccountDetailScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Center(
-              child: AccountAvatar(
+              child: _ConsoleAvatar(
                 name: name,
+                userId: user.id,
                 size: 96,
                 role: user.isAdmin
                     ? AvatarRole.admin
@@ -2785,23 +2836,9 @@ class AccountDetailScreen extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: LumiereType.small(context),
               ),
+            _PhotoActions(user: user),
             const SizedBox(height: 20),
-            BentoGrid(
-              children: [
-                StatTile(
-                  value: '${user.reports}',
-                  label: l10n.consoleTabReports,
-                  icon: SafeIcons.inbox,
-                  family: IconFamily.amber,
-                ),
-                StatTile(
-                  value: '${user.validated}',
-                  label: l10n.consoleFilterValidated,
-                  icon: SafeIcons.checkCircle,
-                  family: IconFamily.success,
-                ),
-              ],
-            ),
+            _AccountRewards(user: user),
             const SizedBox(height: 20),
             GroupedBlock(
               label: l10n.consoleAccountInfo,
@@ -2877,6 +2914,137 @@ class AccountDetailScreen extends ConsumerWidget {
   }
 }
 
+/// « Voir la photo » et « Retirer la photo » (modération, au journal).
+class _PhotoActions extends ConsumerWidget {
+  const new({required this.user});
+
+  final AdminUser user;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final avatar = ref.watch(adminAvatarIndexProvider).byUser[user.id];
+    if (avatar == null) return const SizedBox.shrink();
+    final bytes = ref
+        .watch(
+          avatarImageProvider(
+            '${avatar.path}?${avatar.updatedAt.toIso8601String()}',
+          ),
+        )
+        .value;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (bytes != null)
+            OutlinedButton.icon(
+              icon: const Icon(SafeIcons.visibility),
+              label: Text(l10n.consoleSeePhoto),
+              onPressed: () => showPhoto(context, bytes),
+            ),
+          FilledButton.icon(
+            style: LumiereButtons.danger(context),
+            icon: const Icon(SafeIcons.delete),
+            label: Text(l10n.moderationPhotoRemove),
+            onPressed: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: Text(l10n.moderationPhotoRemove),
+                  content: Text(
+                    l10n.moderationPhotoRemoveConfirm(user.name ?? user.email),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: Text(l10n.adminCancel),
+                    ),
+                    FilledButton(
+                      style: LumiereButtons.danger(context),
+                      onPressed: () => Navigator.pop(context, true),
+                      child: Text(l10n.moderationPhotoRemove),
+                    ),
+                  ],
+                ),
+              );
+              if (ok != true || !context.mounted) return;
+              await runAdminAction(context, ref, {
+                'action': 'photo_retirer',
+                'id': user.id,
+              }, message: (_) => l10n.moderationPhotoRemoved);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Points, niveau, « reçu aussi » et badges d'un compte.
+class _AccountRewards extends ConsumerWidget {
+  const new({required this.user});
+
+  final AdminUser user;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final stats = ref.watch(adminRewardsProvider(user.id)).value;
+    final next = stats?.nextLevel;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BentoGrid(
+          children: [
+            StatTile(
+              value: '${user.reports}',
+              label: l10n.consoleTabReports,
+              icon: SafeIcons.inbox,
+              family: IconFamily.amber,
+            ),
+            StatTile(
+              value: '${user.validated}',
+              label: l10n.consoleFilterValidated,
+              icon: SafeIcons.checkCircle,
+              family: IconFamily.success,
+            ),
+            if (stats != null) ...[
+              StatTile(
+                value: '${stats.confirmations}',
+                label: l10n.consoleReceivedToo,
+                icon: SafeIcons.groups,
+                family: IconFamily.violet,
+              ),
+              StatTile(
+                value: '${stats.points}',
+                label: stats.level.label(l10n),
+                icon: SafeIcons.trophy,
+                footer: next == null
+                    ? null
+                    : Text(
+                        l10n.rewardsToNext(
+                          '${next.threshold - stats.points}',
+                          next.label(l10n),
+                        ),
+                        style: LumiereType.meta(context),
+                      ),
+              ),
+            ],
+          ],
+        ),
+        if (stats != null) ...[
+          const SizedBox(height: 20),
+          Overline(l10n.consoleBadges),
+          LumiereTile(child: BadgesGrid(stats: stats)),
+        ],
+      ],
+    );
+  }
+}
+
 class _InfoLine extends StatelessWidget {
   const new(this.label, this.value);
 
@@ -2915,6 +3083,21 @@ String _logLabel(AdminLogEntry entry, AppLocalizations l10n) =>
       'bloquer' => l10n.consoleLogBlock,
       'debloquer' => l10n.consoleLogUnblock,
       'supprimer_compte' => l10n.consoleLogDeleteUser,
+      'photo_retirer' => l10n.consoleLogPhotoRemoved,
+      'retour_traiter' || 'retour_rouvrir' => l10n.consoleLogFeedback,
+      'epingler' => l10n.consoleLogPin,
+      'expiration' => l10n.consoleLogExpiry,
+      'reglage' => l10n.consoleLogSettings,
+      'arnaque_enregistrer' ||
+      'arnaque_retirer' ||
+      'annonce_enregistrer' ||
+      'annonce_retirer' ||
+      'marque_enregistrer' ||
+      'marque_retirer' ||
+      'conseil_enregistrer' ||
+      'conseil_retirer' ||
+      'quiz_enregistrer' ||
+      'quiz_retirer' => l10n.consoleLogContent,
       final other => l10n.consoleLogOther(other),
     };
 
@@ -2983,8 +3166,9 @@ class _LogTabState extends ConsumerState<_LogTab> {
                       children: [
                         for (final entry in value)
                           _RankRow(
-                            leading: AccountAvatar(
+                            leading: _ConsoleAvatar(
                               name: entry.adminEmail ?? '?',
+                              email: entry.adminEmail,
                               size: 40,
                             ),
                             title:
