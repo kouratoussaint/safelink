@@ -579,7 +579,7 @@ class AlertThumb extends StatelessWidget {
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: t.tile,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
             bubble,
@@ -656,6 +656,8 @@ class AlertRow extends StatelessWidget {
     this.leadingBadges = const [],
     this.trailing,
     this.onTap,
+    this.onLongPress,
+    this.longPressHint,
     super.key,
   });
 
@@ -676,6 +678,11 @@ class AlertRow extends StatelessWidget {
   /// Pastilles avant le niveau (épinglée…).
   final List<Widget> leadingBadges;
   final VoidCallback? onTap;
+
+  /// Appui long (sélection, actions) ; [longPressHint] le dit aux lecteurs
+  /// d'écran.
+  final VoidCallback? onLongPress;
+  final String? longPressHint;
 
   @override
   Widget build(BuildContext context) {
@@ -737,11 +744,19 @@ class AlertRow extends StatelessWidget {
         ],
       ),
     );
-    if (onTap == null) return MergeSemantics(child: row);
+    if (onTap == null && onLongPress == null) {
+      return MergeSemantics(child: row);
+    }
     return MergeSemantics(
       child: Semantics(
         button: true,
-        child: InkWell(onTap: onTap, splashColor: t.neutralSoft, child: row),
+        onLongPressHint: onLongPress == null ? null : longPressHint,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          splashColor: t.neutralSoft,
+          child: row,
+        ),
       ),
     );
   }
@@ -832,7 +847,7 @@ class SegmentedFilter<T> extends StatelessWidget {
                       color: choice.value == selected
                           ? t.tile
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                       boxShadow: choice.value == selected
                           ? t.controlShadow
                           : const [],
@@ -913,13 +928,18 @@ class ChipFilters<T> extends StatelessWidget {
               button: true,
               child: Material(
                 color: choice.value == selected ? t.ink : t.tile,
-                shape: StadiumBorder(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(LumiereSpace.radiusPill),
                   side: BorderSide(
                     color: choice.value == selected ? t.ink : t.stroke,
                   ),
                 ),
                 child: InkWell(
-                  customBorder: const StadiumBorder(),
+                  customBorder: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      LumiereSpace.radiusPill,
+                    ),
+                  ),
                   onTap: () => onChanged(choice.value),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
@@ -1004,7 +1024,7 @@ class ConsoleTabs extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: active ? t.tile : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(12),
             boxShadow: active ? t.tileShadow : const [],
           ),
           child: Column(

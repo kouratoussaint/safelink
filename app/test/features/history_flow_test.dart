@@ -14,6 +14,12 @@ const Map<String, Object> enabled = {
   HistoryChoiceController.storageKey: 'enabled',
 };
 
+/// Historique activé, réglage « Garder ce qui a été vérifié » coupé.
+const Map<String, Object> withoutContent = {
+  ...enabled,
+  HistoryKeepContentController.storageKey: false,
+};
+
 Future<void> analyzeLink(WidgetTester tester, String url) async {
   await flow.enterText(tester, url);
   await flow.analyze(tester, 'Vérifier');
@@ -91,33 +97,55 @@ void main() {
   });
 
   group('enregistrement', () {
-    testWidgets('lien : enregistré une seule fois, sans le lien complet', (
+    testWidgets(
+      'par défaut, le lien vérifié est gardé et nommé dans la liste',
+      (tester) async {
+        final backend = MemoryHistoryBackend();
+        await pumpSafeLinkApp(
+          tester,
+          preferences: enabled,
+          historyBackend: backend,
+        );
+        await analyzeLink(tester, secretUrl);
+        await flow.scrollTo(tester, find.text('Retirer'));
+        await tester.pumpAndSettle();
+
+        final entries = await backend.entries();
+        expect(entries, hasLength(1));
+        expect(entries.single.content, secretUrl);
+        await tapDestination(tester, 'Historique');
+        expect(find.textContaining('secure-login.xyz/'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'réglage coupé : lien enregistré une fois, sans le lien complet',
+      (tester) async {
+        final backend = MemoryHistoryBackend();
+        await pumpSafeLinkApp(
+          tester,
+          preferences: withoutContent,
+          historyBackend: backend,
+        );
+        await analyzeLink(tester, secretUrl);
+        await flow.scrollTo(tester, find.text('Retirer'));
+        await tester.pumpAndSettle();
+
+        final entries = await backend.entries();
+        expect(entries, hasLength(1));
+        expect(entries.single.kind, HistoryKind.link);
+        expect(entries.single.content, isNull);
+        expect(entries.single.details!.encode(), isNot(contains('token')));
+      },
+    );
+
+    testWidgets('réglage coupé : message sans texte ni extraits', (
       tester,
     ) async {
       final backend = MemoryHistoryBackend();
       await pumpSafeLinkApp(
         tester,
-        preferences: enabled,
-        historyBackend: backend,
-      );
-      await analyzeLink(tester, secretUrl);
-      await flow.scrollTo(tester, find.text('Retirer'));
-      await tester.pumpAndSettle();
-
-      final entries = await backend.entries();
-      expect(entries, hasLength(1));
-      expect(entries.single.kind, HistoryKind.link);
-      expect(entries.single.content, isNull);
-      expect(entries.single.details!.encode(), isNot(contains('token')));
-    });
-
-    testWidgets('message : ni texte ni extraits, liens résumés', (
-      tester,
-    ) async {
-      final backend = MemoryHistoryBackend();
-      await pumpSafeLinkApp(
-        tester,
-        preferences: enabled,
+        preferences: withoutContent,
         historyBackend: backend,
       );
       await analyzeMessage(tester, flow.scamMessage);
@@ -133,13 +161,13 @@ void main() {
       expect(stored, isNot(contains('70 00')));
     });
 
-    testWidgets('texte intégral gardé seulement après avertissement', (
+    testWidgets('réglage coupé : texte gardé seulement après avertissement', (
       tester,
     ) async {
       final backend = MemoryHistoryBackend();
       await pumpSafeLinkApp(
         tester,
-        preferences: enabled,
+        preferences: withoutContent,
         historyBackend: backend,
       );
       await analyzeMessage(tester, flow.scamMessage);
@@ -343,7 +371,8 @@ void main() {
         historyBackend: backend,
       );
       await tapDestination(tester, 'Historique');
-      await tapText(tester, 'secure-login.xyz');
+      await tester.tap(find.textContaining('secure-login.xyz').first);
+      await tester.pumpAndSettle();
       await flow.scrollTo(tester, find.text(secretUrl));
       expect(find.text('Lien complet conservé'), findsOneWidget);
 

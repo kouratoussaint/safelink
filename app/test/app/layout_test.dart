@@ -131,8 +131,10 @@ Future<void> visitOnboarding(WidgetTester tester) async {
 Future<void> visitHistory(WidgetTester tester) async {
   await tapDestination(tester, 'Historique');
   expect(tester.takeException(), isNull, reason: 'Historique');
-  await flow.scrollTo(tester, find.text('secure-login.xyz'));
-  await tester.tap(find.text('secure-login.xyz'));
+  // Le lien vérifié est gardé (réglage par défaut) : il nomme la ligne.
+  final row = find.textContaining('secure-login.xyz').first;
+  await flow.scrollTo(tester, row);
+  await tester.tap(row);
   await tester.pumpAndSettle();
   expect(tester.takeException(), isNull, reason: 'fiche');
   await flow.scrollTo(tester, find.text('Analyser à nouveau'));

@@ -96,7 +96,7 @@ class ScamAlertCard extends StatelessWidget {
         button: true,
         child: SoftCard(
           color: colors.dangerSoft,
-          radius: 22,
+          radius: 14,
           padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
           onTap: () => context.goBelow(AppRoutes.scamAlert(alert.id)),
           child: Row(

@@ -9,7 +9,7 @@ class SoftCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.color,
-    this.radius = 20,
+    this.radius = 14,
     this.onTap,
     super.key,
   });
@@ -339,7 +339,7 @@ class TileButton extends StatelessWidget {
       child: Semantics(
         button: true,
         child: SoftCard(
-          radius: 22,
+          radius: 14,
           padding: const EdgeInsets.all(14),
           onTap: onTap,
           child: Column(

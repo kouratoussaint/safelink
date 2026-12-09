@@ -276,10 +276,10 @@ abstract final class LumiereSpace {
   static const section = 28.0;
 
   /// Rayons : pastille, icône, contrôle (boutons, images), tuile.
-  static const radiusPill = 8.0;
-  static const radiusIcon = 12.0;
-  static const radiusControl = 16.0;
-  static const radiusTile = 24.0;
+  static const radiusPill = 6.0;
+  static const radiusIcon = 8.0;
+  static const radiusControl = 12.0;
+  static const radiusTile = 16.0;
 
   /// Cible tactile minimale.
   static const target = 44.0;

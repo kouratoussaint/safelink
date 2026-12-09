@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/help/help_widgets.dart';
@@ -200,7 +201,7 @@ class PrivacyScreen extends ConsumerWidget {
                   subtitle: Text(OfficialPages.privacyPolicy.host),
                   trailing: const Icon(SafeIcons.chevronRight),
                   onTap: () async {
-                    final messenger = ScaffoldMessenger.of(context);
+                    final messenger = Toaster.of(context);
                     final opened = await ref
                         .read(outgoingShareProvider)
                         .openOfficial(OfficialPages.privacyPolicy);

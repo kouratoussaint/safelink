@@ -14,6 +14,7 @@ import 'package:safelink/core/theme/brand_palette.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/features/history/monthly_stats_card.dart';
@@ -65,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     final text = data?.text;
     if (text == null || text.trim().isEmpty) {
-      ScaffoldMessenger.of(context)
+      Toaster.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
@@ -190,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 side: BorderSide(color: colors.divider),
                 minimumSize: const Size.square(46),
                 shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  borderRadius: BorderRadius.all(Radius.circular(10)),
                 ),
               ),
               icon: DuoIcon(
@@ -249,7 +250,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Appear(
               index: 1,
               child: SoftCard(
-                radius: 24,
+                radius: 16,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -373,7 +374,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   // Vérifier sans ouvrir SafeLink n'est pas une fonction de
                   // plus, mais une autre façon de s'en servir : une astuce,
                   // qui ouvre l'aide.
-                  if (features.systemShortcuts) const _ShareTip(),
                   const LatestScamAlert(),
                 ],
               ),
@@ -404,7 +404,7 @@ class _AppsFeatureCard extends StatelessWidget {
       label: '${l10n.homeAppsTitle}. ${l10n.homeAppsSubtitle}',
       child: ExcludeSemantics(
         child: SoftCard(
-          radius: 24,
+          radius: 16,
           color: Color.alphaBlend(tint, theme.colorScheme.surface),
           padding: const EdgeInsets.fromLTRB(18, 18, 12, 18),
           onTap: () => context.go(AppRoutes.apps),
@@ -437,55 +437,6 @@ class _AppsFeatureCard extends StatelessWidget {
                 ),
               ),
               Icon(SafeIcons.chevronRight, color: colors.textSecondary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Astuce sous les tuiles : vérifier depuis les autres applis.
-class _ShareTip extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => context.go(AppRoutes.help),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-          child: Row(
-            children: [
-              ExcludeSemantics(
-                child: Icon(
-                  SafeIcons.share,
-                  size: 22,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  l10n.homeShareTip,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ),
-              ExcludeSemantics(
-                child: Icon(
-                  SafeIcons.chevronRight,
-                  size: 20,
-                  color: colors.textSecondary,
-                ),
-              ),
             ],
           ),
         ),

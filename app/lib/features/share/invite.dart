@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/share/invite_visual.dart';
@@ -42,7 +43,7 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
   Future<void> _send() async {
     setState(() => _sending = true);
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = Toaster.of(context);
     final platform = ref.read(outgoingShareProvider);
     var sent = false;
     try {
@@ -122,7 +123,7 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
                         constraints: BoxConstraints(maxHeight: height * 0.45),
                         child: FittedBox(
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(12),
                             child: RepaintBoundary(
                               key: _boundary,
                               child: InviteVisual(format: _format),
@@ -136,7 +137,7 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: colors.neutralSoft,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(12),

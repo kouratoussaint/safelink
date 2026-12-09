@@ -41,7 +41,7 @@ class PhotoThumbnail extends StatelessWidget {
       button: bytes != null,
       label: label,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         child: Material(
           color: colors.canvas,
           child: InkWell(
@@ -71,7 +71,7 @@ class PhotoThumbnail extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: Colors.black54,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Padding(
                           padding: EdgeInsets.all(5),

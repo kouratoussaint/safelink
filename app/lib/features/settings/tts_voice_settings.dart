@@ -4,6 +4,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/report.dart';
 import 'package:safelink/features/results/share_card.dart';
@@ -79,7 +80,7 @@ class _GoogleTtsRow extends ConsumerWidget {
       title: l10n.settingsTtsGoogleTitle,
       subtitle: l10n.settingsTtsGoogleBody,
       onTap: () async {
-        final messenger = ScaffoldMessenger.of(context);
+        final messenger = Toaster.of(context);
         final opened = await ref
             .read(outgoingShareProvider)
             .openOfficial(OfficialPages.googleTtsStore);

@@ -7,6 +7,7 @@ import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/google_auth.dart';
 import 'package:safelink/features/account/rewards_views.dart';
 import 'package:safelink/features/admin/admin_console.dart';
@@ -103,6 +104,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
   _Step _step = _Step.signIn;
   bool _busy = false;
   bool _showPassword = false;
+  bool _showRepeat = false;
   String? _error;
 
   @override
@@ -163,7 +165,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
   void _welcome() {
     final session = ref.read(accountProvider).value;
     if (session == null || !mounted) return;
-    ScaffoldMessenger.of(context)
+    Toaster.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
@@ -202,7 +204,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
     _Step.reset => _run(() async {
       await _account.resetPassword(_email.text, _code.text, _password.text);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
+      Toaster.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
@@ -219,7 +221,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
   Future<void> _resend() => _run(() async {
     await _account.resendCode(_email.text);
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
+    Toaster.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).accountResent)),
@@ -274,10 +276,19 @@ class _SignInViewState extends ConsumerState<_SignInView> {
     );
     final repeatField = TextField(
       controller: _password2,
-      obscureText: !_showPassword,
+      obscureText: !_showRepeat,
       autofillHints: const [AutofillHints.newPassword],
       decoration: InputDecoration(
         labelText: l10n.accountPasswordRepeat,
+        suffixIcon: IconButton(
+          tooltip: _showRepeat
+              ? l10n.accountHidePassword
+              : l10n.accountShowPassword,
+          icon: Icon(
+            _showRepeat ? SafeIcons.visibilityOff : SafeIcons.visibility,
+          ),
+          onPressed: () => setState(() => _showRepeat = !_showRepeat),
+        ),
         errorText: _mismatch ? l10n.accountPasswordMismatch : null,
         helperText: _password2.text.isNotEmpty && !_mismatch
             ? l10n.accountPasswordMatch
@@ -454,7 +465,7 @@ class _ProfileView extends ConsumerWidget {
       await ref.read(accountProvider.notifier).rename(name);
     } on Object catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
+      Toaster.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(accountErrorText(e, l10n))));
     }
@@ -582,7 +593,7 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(14),
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -681,7 +692,7 @@ class AccountCard extends ConsumerWidget {
               : ProfileAvatar(
                   name: session.displayName,
                   stats: stats,
-                  radius: 18,
+                  radius: 12,
                 ),
           title: session?.displayName ?? l10n.accountCardSignedOut,
           subtitle: switch (session) {
@@ -724,7 +735,7 @@ Future<void> deleteAccountFlow(BuildContext context, WidgetRef ref) async {
     ),
   );
   if (ok != true || !context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
+  final messenger = Toaster.of(context);
   try {
     await ref.read(accountProvider.notifier).deleteAccount();
     messenger

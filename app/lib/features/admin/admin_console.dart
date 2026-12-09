@@ -9,6 +9,7 @@ import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/avatar.dart';
 import 'package:safelink/features/account/rewards_views.dart';
 import 'package:safelink/features/admin/admin_contents.dart';
@@ -17,6 +18,7 @@ import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_moderation.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
 import 'package:safelink/features/community/account_session.dart';
+import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
@@ -187,7 +189,7 @@ class _ConsoleState extends ConsumerState<_Console> {
 
   Future<void> _export(BuildContext context, WidgetRef ref, String what) async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = Toaster.of(context);
     final share = ref.read(outgoingShareProvider);
     final day = DateTime.now().toIso8601String().substring(0, 10);
     try {
@@ -247,14 +249,15 @@ class _ConsoleState extends ConsumerState<_Console> {
       ),
       if (admin)
         (icon: SafeIcons.groups, label: l10n.consoleTabUsers, badge: null),
-      if (admin)
-        (icon: SafeIcons.history, label: l10n.consoleTabLog, badge: null),
       (icon: SafeIcons.article, label: l10n.consoleTabContents, badge: null),
       (
         icon: SafeIcons.factCheck,
         label: l10n.consoleTabModeration,
         badge: null,
       ),
+      // Le journal en dernier (choix du porteur du 09/12/2026).
+      if (admin)
+        (icon: SafeIcons.history, label: l10n.consoleTabLog, badge: null),
     ];
     return DefaultTabController(
       length: tabs.length,
@@ -367,12 +370,10 @@ class _ConsoleState extends ConsumerState<_Console> {
                           _Dashboard(session: session),
                           _ReportsTab(backStep: _backStep),
                           const _AlertsTab(),
-                          if (admin) ...[
-                            _UsersTab(selfId: session.userId),
-                            const _LogTab(),
-                          ],
+                          if (admin) _UsersTab(selfId: session.userId),
                           const AdminContentsTab(),
                           const AdminModerationTab(),
+                          if (admin) const _LogTab(),
                         ],
                       ),
                     ),
@@ -585,11 +586,7 @@ class _Dashboard extends ConsumerWidget {
                   StatTile(
                     value: stats.reviewHours == null
                         ? '—'
-                        : l10n.consoleHours(
-                            stats.reviewHours!
-                                .toStringAsFixed(1)
-                                .replaceAll('.', ','),
-                          ),
+                        : reviewDelayText(stats.reviewHours!, l10n),
                     label: l10n.consoleKpiDelay,
                     icon: SafeIcons.timer,
                     family: IconFamily.amber,
@@ -1294,6 +1291,12 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
     final pending = ref.watch(adminStatsProvider).value?.reports['pending'];
     final oldest = ref.watch(adminStatsProvider).value?.oldestPending;
     final now = DateTime.now();
+    // Signalements affichés qui peuvent être refusés en lot.
+    final pendingIds = <String>{
+      for (final report
+          in ref.watch(adminReportsProvider).value ?? const <PendingReport>[])
+        if (report.status == 'pending') report.id,
+    };
     return RefreshIndicator(
       onRefresh: () => ref.refresh(adminReportsProvider.future),
       child: ListView(
@@ -1388,9 +1391,11 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
           Row(
             children: [
               Expanded(
-                child: _selecting && _selected.isNotEmpty
+                child: _selecting
                     ? Text(
-                        l10n.consoleSelected('${_selected.length}'),
+                        _selected.isEmpty
+                            ? l10n.consoleSelectHint
+                            : l10n.consoleSelected(_selected.length),
                         style: LumiereType.body(context),
                       )
                     : const SizedBox.shrink(),
@@ -1403,12 +1408,27 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
                     l10n.consoleRejectSelection('${_selected.length}'),
                   ),
                 ),
-              TextButton(
-                onPressed: () => _setSelecting(!_selecting),
-                child: Text(_selecting ? l10n.adminCancel : l10n.consoleSelect),
-              ),
+              // Seuls les signalements à examiner se refusent en lot : pas
+              // de « Sélectionner » sans eux.
+              if (_selecting || pendingIds.isNotEmpty)
+                TextButton(
+                  onPressed: () => _setSelecting(!_selecting),
+                  child: Text(
+                    _selecting ? l10n.adminCancel : l10n.consoleSelect,
+                  ),
+                ),
             ],
           ),
+          if (_selecting &&
+              pendingIds.isNotEmpty &&
+              !_selected.containsAll(pendingIds))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () => setState(() => _selected.addAll(pendingIds)),
+                child: Text(l10n.consoleSelectAll),
+              ),
+            ),
           const SizedBox(height: 8),
           _async(
             context,
@@ -1444,6 +1464,14 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
                                   ? _selected.add(report.id)
                                   : _selected.remove(report.id),
                             ),
+                            // Appui long : passe en mode « Sélectionner »
+                            // avec ce signalement choisi.
+                            onLongPress: report.status == 'pending'
+                                ? () {
+                                    if (!_selecting) _setSelecting(true);
+                                    setState(() => _selected.add(report.id));
+                                  }
+                                : null,
                           ),
                       ],
                     ),
@@ -1558,12 +1586,14 @@ class _ReportRow extends ConsumerWidget {
     required this.selecting,
     required this.selected,
     required this.onSelect,
+    this.onLongPress,
   });
 
   final PendingReport report;
   final bool selecting;
   final bool selected;
   final ValueChanged<bool> onSelect;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1595,6 +1625,8 @@ class _ReportRow extends ConsumerWidget {
         if (report.status != 'pending') _statusLabel(report.status, l10n),
       ],
       meta: [_time(report.createdAt), ?report.appVersion].join(' · '),
+      onLongPress: selecting ? null : onLongPress,
+      longPressHint: l10n.consoleSelectLongPress,
       onTap: selecting
           ? () => onSelect(!selected)
           : () => Navigator.of(context, rootNavigator: true).push(
@@ -1617,6 +1649,16 @@ class _ReportRow extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Délai moyen d'examen lisible : « 18 min », ou « 2 h 05 » au-delà
+/// d'une heure (les heures décimales n'étaient pas comprises).
+String reviewDelayText(double hours, AppLocalizations l10n) {
+  final minutes = (hours * 60).round();
+  if (minutes < 60) return l10n.consoleMinutes(minutes < 1 ? 1 : minutes);
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  return l10n.consoleHoursMinutes(h, m.toString().padLeft(2, '0'));
 }
 
 Severity _severityOf(String level) => switch (level) {
@@ -2547,6 +2589,12 @@ class _AdminAlertRow extends ConsumerWidget {
         if (alert.retractedAt != null) l10n.adminRetracted,
       ].join(' · '),
       trailing: _AlertActions(alert: alert),
+      // La fiche de l'alerte, telle que les utilisateurs la voient.
+      onTap: () => Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AlertDetailScreen(alertId: alert.id, alert: alert),
+        ),
+      ),
     );
   }
 }

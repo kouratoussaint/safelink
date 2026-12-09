@@ -8,6 +8,7 @@ import 'package:safelink/core/settings/theme_mode_controller.dart';
 import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/account_screen.dart';
 import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/apps/apps_reminder.dart';
@@ -476,6 +477,22 @@ class _HistorySettings extends ConsumerWidget {
             }
           },
         ),
+        SwitchListTile(
+          secondary: PictoBadge(
+            icon: SafeIcons.description,
+            color: colors.info,
+            size: 40,
+          ),
+          title: Text(l10n.settingsKeepContentTitle),
+          subtitle: Text(l10n.settingsKeepContentBody),
+          value: ref.watch(historyKeepContentProvider),
+          onChanged: enabled
+              ? (value) => ref
+                    .read(historyKeepContentProvider.notifier)
+                    .select(enabled: value)
+                    .ignore()
+              : null,
+        ),
         ListTile(
           leading: PictoBadge(
             icon: SafeIcons.event,
@@ -551,7 +568,7 @@ class _ShortcutSettingsState extends ConsumerState<_ShortcutSettings> {
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    Toaster.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _onResume() async {
@@ -806,7 +823,7 @@ class _ScamNotificationsSwitch extends ConsumerWidget {
                 await controller.disable();
                 return;
               }
-              final messenger = ScaffoldMessenger.of(context);
+              final messenger = Toaster.of(context);
               if (!await controller.enable()) {
                 messenger
                   ..hideCurrentSnackBar()
@@ -843,7 +860,7 @@ class _AppsReminderSwitch extends ConsumerWidget {
           await controller.disable();
           return;
         }
-        final messenger = ScaffoldMessenger.of(context);
+        final messenger = Toaster.of(context);
         if (!await controller.enable()) {
           messenger
             ..hideCurrentSnackBar()

@@ -486,7 +486,7 @@ class CaptureResultCard extends ConsumerWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 520),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   child: AnnotatedCapture(data: data, onTapMark: showMark),
                 ),
               ),

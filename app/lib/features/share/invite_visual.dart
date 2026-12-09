@@ -71,7 +71,7 @@ class InviteVisual extends StatelessWidget {
             height: tall ? 46 : 38,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
               icon,
@@ -191,7 +191,7 @@ class InviteVisual extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: BrandPalette.turquoise,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [

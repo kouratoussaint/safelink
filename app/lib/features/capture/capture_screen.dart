@@ -216,7 +216,7 @@ class _CaptureTextViewState extends State<CaptureTextView> {
           if (image != null)
             Center(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 220),
                   child: Semantics(

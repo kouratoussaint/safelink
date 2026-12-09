@@ -188,7 +188,7 @@ void main() {
 
       await tapDestination(tester, 'Historique');
       await check();
-      await tester.tap(find.text('secure-login.xyz'));
+      await tester.tap(find.textContaining('secure-login.xyz').first);
       await tester.pumpAndSettle();
       await check();
       handle.dispose();

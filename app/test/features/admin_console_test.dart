@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/admin/admin_console.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 
@@ -94,7 +95,7 @@ Future<void> scrollIn<T>(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.ensureVisible(finder);
   // Un message en bas d'écran (« Connecté… ») cacherait les boutons.
-  ScaffoldMessenger.of(tester.element(find.byType(T))).clearSnackBars();
+  Toaster.of(tester.element(find.byType(T))).clearSnackBars();
   await tester.pumpAndSettle();
 }
 
@@ -135,7 +136,7 @@ void main() {
     await tester.ensureVisible(find.text('Délai moyen d’examen'));
     await tester.pumpAndSettle();
     expect(
-      find.bySemanticsLabel('Délai moyen d’examen : 5,5 h'),
+      find.bySemanticsLabel('Délai moyen d’examen : 5 h 30'),
       findsOneWidget,
     );
     await tester.ensureVisible(find.text('Comptes actifs (période)'));
@@ -290,7 +291,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();
-    expect(find.text('1 sélectionnés'), findsOneWidget);
+    expect(find.text('1 sélectionné'), findsOneWidget);
     await tester.tap(find.text('Refuser (1)'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Refuser'));

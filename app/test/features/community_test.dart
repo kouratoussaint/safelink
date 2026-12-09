@@ -223,7 +223,7 @@ void main() {
     expect(find.text('Faux bonus Orange'), findsOneWidget);
     // DA « Lumière », piste C : mise en garde, niveau écrit, description,
     // méta ; le lien n'apparaît jamais en clair.
-    expect(find.text('Ne cliquez pas, ne payez rien.'), findsOneWidget);
+    expect(find.text('Vérifiez toujours avant d’agir.'), findsOneWidget);
     expect(find.text('DANGER'), findsOneWidget);
     expect(
       find.text('Un faux site promet un bonus : ne payez rien.'),

@@ -123,13 +123,10 @@ void main() {
     expect(find.text('Vérifiez avant de cliquer.'), findsOneWidget);
   });
 
-  testWidgets('Astuce « vérifiez sans ouvrir SafeLink » › Conseils : Retour '
-      'revient à l’aide, puis à l’Accueil', (tester) async {
+  testWidgets('Aide de l’Accueil › Conseils : Retour revient à l’aide, '
+      'puis à l’Accueil', (tester) async {
     await pump(tester);
-    final tip = find.textContaining('vérifiez sans ouvrir SafeLink');
-    await tester.ensureVisible(tip);
-    await tester.pumpAndSettle();
-    await tester.tap(tip);
+    await tester.tap(find.byTooltip('Aide'));
     await tester.pumpAndSettle();
     expect(location(tester), '/accueil/aide');
 

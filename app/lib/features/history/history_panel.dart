@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_dialogs.dart';
@@ -129,7 +130,7 @@ class HistoryPanel extends ConsumerWidget {
                     onPressed: () async {
                       await recorder.remove();
                       if (!context.mounted) return;
-                      ScaffoldMessenger.of(context)
+                      Toaster.of(context)
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
                           SnackBar(content: Text(l10n.historyRemoved)),

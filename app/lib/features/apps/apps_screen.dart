@@ -6,6 +6,7 @@ import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/ai/ai_advice_card.dart';
 import 'package:safelink/features/ai/ai_app_subject.dart';
 import 'package:safelink/features/apk/apk_screen.dart' show apkMegabytes;
@@ -307,7 +308,7 @@ class _AppsReportViewState extends State<_AppsReportView> {
       key: _heroKey,
       child: SoftCard(
         color: VerdictPresentation.softColorOf(context, level),
-        radius: 24,
+        radius: 16,
         padding: const EdgeInsets.fromLTRB(18, 6, 18, 18),
         child: Column(
           children: [
@@ -662,7 +663,7 @@ class _AppDetail extends ConsumerWidget {
     final codes = {for (final s in result.signals) s.code};
     final platform = ref.read(appsPlatformProvider);
     Future<void> open(Future<bool> Function() action) async {
-      final messenger = ScaffoldMessenger.of(context);
+      final messenger = Toaster.of(context);
       if (!await action()) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.appsOpenFailed)));
       }
@@ -816,7 +817,7 @@ class _AppDetail extends ConsumerWidget {
           icon: const Icon(SafeIcons.assignment),
           label: Text(l10n.appsFileCopy),
           onPressed: () async {
-            final messenger = ScaffoldMessenger.of(context);
+            final messenger = Toaster.of(context);
             await Clipboard.setData(
               ClipboardData(text: appFileText(app, l10n, brand: result.brand)),
             );

@@ -253,7 +253,7 @@ class _StatusCard extends StatelessWidget {
     final body = this.body;
     final progress = this.progress;
     return SoftCard(
-      radius: 24,
+      radius: 16,
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

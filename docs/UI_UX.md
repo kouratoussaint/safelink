@@ -40,7 +40,7 @@ maquettes : https://claude.ai/artifact/6Zs1Rq3K6AEDtEB1cJ3PWL.
   `#0E1A2B` / `#33405A` / `#4A5568`, atténué `#5B6576`, accent `#0F7A6C`,
   menthe `#D5F3EC`, gravité (texte, point, fond, anneau), familles d'icônes,
   six séries de graphiques, ombres de tuile, de contrôle et de bouton rond.
-  `LumiereSpace` (marges 20, écarts 12, rayons 8 / 12 / 16 / 24, cible 44)
+  `LumiereSpace` (marges 20, écarts 12, rayons 6 / 8 / 12 / 16 depuis le 09/12/2026, cible 44)
   et `LumiereType` (écran 32, console 30, section 18, carte 15, chiffres 36
   et 28, texte 14, petit 13, méta 12, surtitre 11 ; jamais en Regular).
   `SafeLinkColors.light` et le schéma clair reprennent ces valeurs.
@@ -116,7 +116,7 @@ maquettes : https://claude.ai/artifact/6Zs1Rq3K6AEDtEB1cJ3PWL.
   carte claire ou sombre, issue #80), bulle flottante et notification de la
   bulle : ouvrent le **panneau rapide**.
 - Panneau rapide : carte qui monte du bas (82 % de la hauteur au plus),
-  fond « canevas », coins de 28 dp, application du dessous assombrie et
+  fond « canevas », coins de 18 dp, application du dessous assombrie et
   visible en haut. En-tête : symbole SafeLink, « Vérification rapide »,
   croix. Contenu : verdict resserré (halo de 88 dp, mot d'alerte en
   `headlineMedium`), vrai site, destination d'un lien raccourci, quatre
@@ -178,8 +178,8 @@ Piste A des maquettes (canevas « SafeLink — Refonte de l'interface ») :
 clair, aéré, épuré.
 
 - **Fond et cartes** : fond de page `#F5F7FA` (`SafeLinkColors.canvas`),
-  cartes blanches sans contour, ombre très douce (`SoftCard`), coins de 20
-  à 28 dp ; en sombre, fond `#0B1220` et cartes `#152035` détachées par un liseré clair.
+  cartes blanches sans contour, ombre très douce (`SoftCard`), coins de 14
+  dp (12 à 18 ; arrondis réduits le 09/12/2026 à la demande du porteur) ; en sombre, fond `#0B1220` et cartes `#152035` détachées par un liseré clair.
 - **Un seul bouton principal par écran**, turquoise foncé `#00796B`, 56 dp
   de haut ; boutons secondaires en teinte menthe ; contours `#D5DDE5`.
 - **Pastilles** : pictogramme sur un carré aux coins arrondis, teinté de
@@ -751,3 +751,12 @@ fichier ARB).
 | Signaux de message dans un résultat de lien | Gabarits distincts pour lien et message, avec synthèse combinée |
 | Icône de partage sur le résultat | « Copier le résumé », expurgé, et « Partager le résultat en image » (issue #75), sans contenu personnel |
 | Bouton « Ouvrir » sur le résultat | Absent : SafeLink n'ouvre jamais un lien analysé |
+
+## Messages brefs en haut (09/12/2026)
+
+- Tous les messages brefs (« toasts ») s'affichent **en haut**, sous la barre
+  du haut, au-dessus des pages et des boîtes de dialogue (`TopToastHost`,
+  `Toaster.of(context)` à la place de `ScaffoldMessenger.of(context)`).
+- Ils laissent passer les doigts : seule leur action (« Voir ») se touche.
+- Durée du `SnackBar` reprise ; pas de disparition automatique d'un message
+  à action pour qui navigue au lecteur d'écran.

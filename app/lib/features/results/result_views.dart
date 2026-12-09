@@ -8,6 +8,7 @@ import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/capture/annotated_capture.dart';
 import 'package:safelink/features/community/report_sheet.dart';
@@ -606,7 +607,7 @@ class ResultActions extends StatelessWidget {
               );
               await Clipboard.setData(ClipboardData(text: summary));
               if (!context.mounted) return;
-              ScaffoldMessenger.of(context)
+              Toaster.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(SnackBar(content: Text(l10n.summaryCopied)));
             },
@@ -639,7 +640,7 @@ class OfflineBanner extends StatelessWidget {
     final color = SafeLinkColors.of(context).warning;
     return Card(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: color),
       ),
       child: Padding(

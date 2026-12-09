@@ -205,7 +205,7 @@ class _CapturingState extends State<_Capturing>
                 height: 128,
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: scheme.outlineVariant, width: 2),
                 ),
                 child: Icon(SafeIcons.camera, color: scheme.primary, size: 32),
@@ -308,7 +308,7 @@ class _Shot extends StatelessWidget {
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 240),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: risky ? levelColor : theme.colorScheme.outline,
                     width: 4,
@@ -408,7 +408,7 @@ class _Shot extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: colors.warning.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: colors.warning),
             ),
             child: Column(

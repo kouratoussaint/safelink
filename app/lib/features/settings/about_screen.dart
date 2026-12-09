@@ -6,6 +6,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -37,7 +38,7 @@ class AboutScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             SoftCard(
-              radius: 24,
+              radius: 16,
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +84,7 @@ class AboutScreen extends ConsumerWidget {
                       icon: const Icon(SafeIcons.copy),
                       tooltip: l10n.aboutContactCopy,
                       onPressed: () async {
-                        final messenger = ScaffoldMessenger.of(context);
+                        final messenger = Toaster.of(context);
                         await Clipboard.setData(ClipboardData(text: contact));
                         messenger.showSnackBar(
                           SnackBar(content: Text(l10n.aboutSourceCopied)),

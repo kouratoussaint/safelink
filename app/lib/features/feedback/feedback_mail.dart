@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -40,7 +41,7 @@ Future<void> writeFeedbackMail(
   required String body,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
+  final messenger = Toaster.of(context);
   final platform = ref.read(outgoingShareProvider);
   final confirmed = await showDialog<bool>(
     context: context,
