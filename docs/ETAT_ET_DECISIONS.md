@@ -15,6 +15,10 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## DA « Lumière — Console », lot 2 : onglet Alertes (PR n° 169, 09/12/2026)
+- `alerts_screen.dart` refait (piste C) : `AlertGroup` / `alertGroupOf`, `AlertsFilter` (Toutes, Messages, Captures), recherche, `InviteBox` ; `AlertListRow` remplace `AlertCompactCard` (`alert_views.dart`). « Messages » = alertes de type message seulement ; liens, numéros, applis et documents restent dans « Toutes » et la recherche.
+- Tests : `test/features/community_test.dart` mis à jour, `test/community/alert_groups_test.dart`.
+
 ## DA « Lumière — Console », lot 1 : jetons et composants (PR n° 168, ADR 0040, 09/12/2026)
 - Demande du porteur du 09/12/2026 : intégrer la DA validée (doc du projet `claude/SafeLink_DA_console_a_integrer.md`), une PR par lot : jetons et composants ; onglet Alertes ; tableau de bord et écrans de la console ; photos de profil côté console (serveur compris).
 - `lib/core/theme/lumiere_tokens.dart` (`LumiereTokens`, `LumiereSpace`, `LumiereType`), `lib/core/widgets/lumiere.dart` (composants, voir `docs/UI_UX.md`) ; `SafeLinkColors.light` et le schéma clair aux valeurs de la charte ; contour `#7D8A9D` (3:1 sur tous les fonds). Tests : `test/core/lumiere_test.dart`.

@@ -221,11 +221,17 @@ void main() {
     await tapDestination(tester, 'Alertes');
     expect(find.byType(CommunityAlertsScreen), findsOneWidget);
     expect(find.text('Faux bonus Orange'), findsOneWidget);
-    // Le lien comme un lien, neutralisé : site et chemin.
-    expect(find.text('orange-bonus[.]top'), findsOneWidget);
-    expect(find.text('/retrait'), findsOneWidget);
-    expect(find.text('Danger'), findsOneWidget);
-    expect(find.text('Signalé par 1 personne'), findsOneWidget);
+    // DA « Lumière », piste C : mise en garde, niveau écrit, description,
+    // méta ; le lien n'apparaît jamais en clair.
+    expect(find.text('Ne cliquez pas, ne payez rien.'), findsOneWidget);
+    expect(find.text('DANGER'), findsOneWidget);
+    expect(
+      find.text('Un faux site promet un bonus : ne payez rien.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Signalé par 1 personne'), findsOneWidget);
+    expect(find.textContaining('orange-bonus.top'), findsNothing);
+    expect(find.text('Vous avez reçu une arnaque\u00a0?'), findsOneWidget);
     // Lecture publique : la clé publique seulement, pas de compte.
     final (_, _, headers, _) = server.requests.firstWhere(
       (r) => r.$2.path == '/rest/v1/alerts',
@@ -265,30 +271,26 @@ void main() {
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
     await tapDestination(tester, 'Alertes');
-    expect(find.text('Signalé par 7 personnes'), findsOneWidget);
-    // Le message comme une bulle de discussion.
+    expect(find.textContaining('Signalé par 7 personnes'), findsOneWidget);
+    // Le message en bulle dans la vignette.
     expect(
       find.text('Maman c’est moi, envoie 20 000 F sur ce numéro'),
       findsOneWidget,
     );
-    // Le numéro en grand, groupé ; l'appli avec ses initiales.
-    expect(find.text('+226 70 12 34 56'), findsOneWidget);
-    expect(find.text('« Prêt Rapide BF »'), findsOneWidget);
-    expect(find.text('PR'), findsOneWidget);
-    // Filtre : seulement les messages.
-    // Les filtres défilent de côté sur un petit écran.
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Messages'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Messages'));
+    // Filtres avec compteurs : seulement les messages.
+    await tester.tap(find.text('Messages'));
     await tester.pumpAndSettle();
     expect(find.text('Faux proche en détresse'), findsOneWidget);
     expect(find.text('Faux bonus Orange'), findsNothing);
     expect(find.text('Faux agent Orange Money'), findsNothing);
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Toutes'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Toutes'));
+    await tester.tap(find.text('Toutes'));
     await tester.pumpAndSettle();
     expect(find.text('Faux bonus Orange'), findsOneWidget);
+    // Recherche dans les titres, textes et éléments.
+    await tester.enterText(find.byType(TextField), 'prêt');
+    await tester.pumpAndSettle();
+    expect(find.text('Fausse appli de prêt'), findsOneWidget);
+    expect(find.text('Faux bonus Orange'), findsNothing);
   });
 
   testWidgets('alerte « photo » : la capture floutée, puis sa fiche', (
@@ -322,11 +324,6 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpSafeLinkApp(tester, communityTransport: server);
     await tapDestination(tester, 'Alertes');
-    expect(find.text('Photo'), findsNWidgets(2));
-    expect(
-      find.bySemanticsLabel(RegExp('Capture de l’arnaque, numéros floutés')),
-      findsOneWidget,
-    );
     expect(find.byType(Image), findsWidgets);
     // Sans image publiée : le texte lu, en bulle.
     expect(find.text('Envoyez 5 000 F au •• •• •• 56'), findsOneWidget);
