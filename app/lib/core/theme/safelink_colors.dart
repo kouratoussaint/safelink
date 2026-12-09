@@ -27,22 +27,24 @@ class SafeLinkColors extends ThemeExtension<SafeLinkColors> {
 
   /// Jetons du thème clair.
   static const light = SafeLinkColors(
-    success: Color(0xFF15803D),
-    warning: Color(0xFFB45309),
-    danger: Color(0xFFB91C1C),
-    info: Color(0xFF0369A1),
-    textSecondary: Color(0xFF4A5A6B),
+    // DA « Lumière — Console » (08/12/2026) : voir LumiereTokens.
+    success: Color(0xFF17663D),
+    warning: Color(0xFF9A4A07),
+    danger: Color(0xFFB42318),
+    info: Color(0xFF1D5FA8),
+    textSecondary: Color(0xFF5B6576),
     canvas: Color(0xFFF6F8FB),
-    successSoft: Color(0xFFEBF6EE),
-    warningSoft: Color(0xFFFFF1E0),
-    dangerSoft: Color(0xFFFDEDED),
-    infoSoft: Color(0xFFEAF2FB),
-    neutralSoft: Color(0xFFEEF2F5),
-    divider: Color(0xFFEEF2F5),
+    successSoft: Color(0xFFE3F4EA),
+    warningSoft: Color(0xFFFEF3E2),
+    dangerSoft: Color(0xFFFDECEC),
+    infoSoft: Color(0xFFE7F0FB),
+    neutralSoft: Color(0xFFF1F4F8),
+    divider: Color(0xFFEDF0F5),
     cardShadow: [
-      BoxShadow(color: Color(0x14081E33), blurRadius: 18, offset: Offset(0, 6)),
+      BoxShadow(color: Color(0x0A0E1A2B), blurRadius: 2, offset: Offset(0, 1)),
+      BoxShadow(color: Color(0x0F0E1A2B), blurRadius: 24, offset: Offset(0, 8)),
     ],
-    indicator: Color(0xFFD6F7F1),
+    indicator: Color(0xFFD5F3EC),
   );
 
   /// Jetons du thème sombre.
