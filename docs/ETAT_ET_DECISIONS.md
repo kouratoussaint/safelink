@@ -15,6 +15,11 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## DA « Lumière — Console », lot 3 : écrans de la console (PR n° 170, 09/12/2026)
+- `admin_console.dart` : en-tête et `ConsoleTabs` ; `_Dashboard` en tuiles bento (`StatTile` avec `trendLabel`, `_ChartTile`, `_LevelLine`, `_RankRow`) ; signalements `_ReportRow` + `ReportReviewScreen` (plein écran, navigateur racine) ; alertes `_AdminAlertRow` + menu `_AlertActions` ; comptes `_UserRow` + `AccountDetailScreen` ; journal `_LogTab` filtré par cible (côté appli). `CommunityAlertCard` supprimée (barre de couleur à gauche). Icône `moreHoriz` (Phosphor « dotsThree ») ajoutée par `tools/icons/generate_icons.py`.
+- `StatTile` : nœud sémantique `container` (deux tuiles côte à côte se fondaient en un seul nœud). Tests : `admin_console_test` (helper `scrollIn<T>`, `openTab` sur `ConsoleTabs`), `contents_test`.
+- Reste : lot 4, photos de profil côté console (URL signées ou lecture directe, fiche avec points et badges, « Retirer la photo » au journal).
+
 ## DA « Lumière — Console », lot 2 : onglet Alertes (PR n° 169, 09/12/2026)
 - `alerts_screen.dart` refait (piste C) : `AlertGroup` / `alertGroupOf`, `AlertsFilter` (Toutes, Messages, Captures), recherche, `InviteBox` ; `AlertListRow` remplace `AlertCompactCard` (`alert_views.dart`). « Messages » = alertes de type message seulement ; liens, numéros, applis et documents restent dans « Toutes » et la recherche.
 - Tests : `test/features/community_test.dart` mis à jour, `test/community/alert_groups_test.dart`.

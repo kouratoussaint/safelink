@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/features/admin/admin_console.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 
@@ -69,21 +70,31 @@ Future<void> openConsole(
 }
 
 Future<void> openTab(WidgetTester tester, String tab) async {
+  // Onglets de la console en cartes (DA « Lumière ») : on fait défiler la
+  // rangée jusqu'à l'onglet, puis on le touche.
   final target = find.descendant(
-    of: find.byType(TabBar),
-    matching: find.text(tab),
+    of: find.byType(ConsoleTabs),
+    matching: find.bySemanticsLabel(tab),
   );
-  final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-  // La barre d'onglets défile : on la fait glisser vers la gauche tant que
-  // l'onglet n'est pas à l'écran.
-  for (var i = 0; i < 5 && tester.getRect(target).right > width; i++) {
-    await tester.dragFrom(
-      Offset(width - 20, tester.getCenter(target).dy),
-      const Offset(-150, 0),
-    );
-    await tester.pumpAndSettle();
-  }
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
   await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+/// Fait défiler l'écran [T] jusqu'à [finder].
+Future<void> scrollIn<T>(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    250,
+    scrollable: find
+        .descendant(of: find.byType(T), matching: find.byType(Scrollable))
+        .first,
+  );
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(finder);
+  // Un message en bas d'écran (« Connecté… ») cacherait les boutons.
+  ScaffoldMessenger.of(tester.element(find.byType(T))).clearSnackBars();
   await tester.pumpAndSettle();
 }
 
@@ -97,14 +108,6 @@ void main() {
     await openConsole(tester);
     expect(find.byType(AdminScreen), findsOneWidget);
     expect(find.text('Console d’administration'), findsOneWidget);
-    // Indicateurs.
-    expect(find.bySemanticsLabel('À examiner : 1'), findsOneWidget);
-    expect(find.bySemanticsLabel('Taux de validation : 75 %'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Délai moyen d’examen : 5,5 h'),
-      findsOneWidget,
-    );
-    expect(find.bySemanticsLabel('Comptes : 40'), findsOneWidget);
     // En-tête : salutation et ce qui attend.
     expect(find.text('Bonjour, admin'), findsOneWidget);
     expect(find.textContaining('1 signalement(s) attendent'), findsOneWidget);
@@ -120,24 +123,38 @@ void main() {
     await tester.tap(find.text('7 jours'));
     await tester.pumpAndSettle();
     expect(server.bodies('/rest/v1/rpc/admin_stats').last, {'days': 7});
-    await flow.scrollTo(
-      tester,
+    expect(
       find.textContaining('Le plus ancien attend depuis le 06/12/2026'),
+      findsOneWidget,
     );
+    // Tuiles « bento ».
+    await tester.ensureVisible(find.text('Taux de validation'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('À examiner : 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Taux de validation : 75 %'), findsOneWidget);
+    await tester.ensureVisible(find.text('Délai moyen d’examen'));
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Délai moyen d’examen : 5,5 h'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Comptes actifs (période)'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Comptes : 40'), findsOneWidget);
 
     // Répartitions et éléments les plus signalés.
-    await flow.scrollTo(tester, find.text('Par opérateur ou service visé'));
-    expect(find.bySemanticsLabel(RegExp('Orange : 7')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('Moov : 3')), findsOneWidget);
-    await flow.scrollTo(tester, find.text('Par type'));
+    await flow.scrollTo(tester, find.text('Par motif'));
     expect(
       find.bySemanticsLabel(RegExp('Arnaque à l’argent mobile : 8')),
       findsOneWidget,
     );
+    await flow.scrollTo(tester, find.text('Par opérateur ou service visé'));
+    expect(find.bySemanticsLabel(RegExp('Orange : 7')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Moov : 3')), findsOneWidget);
     await flow.scrollTo(tester, find.text('+226 70 12 34 56'));
     expect(find.text('4 fois · 1 à examiner'), findsOneWidget);
-    await flow.scrollTo(tester, find.text('Alertes les plus reçues'));
-    await flow.scrollTo(tester, find.text('Examens par membre de l’équipe'));
+    await flow.scrollTo(tester, find.text('ALERTES LES PLUS REÇUES'));
+    await flow.scrollTo(tester, find.text('EXAMENS PAR MEMBRE DE L’ÉQUIPE'));
     expect(find.text('8 examinés, 6 validés'), findsOneWidget);
     handle.dispose();
   });
@@ -153,13 +170,18 @@ void main() {
     );
     expect(find.text('+226 70 12 34 56'), findsOneWidget);
     expect(find.text('Signalé 3 fois'), findsOneWidget);
-    expect(find.text('Commentaire : Reçu ce matin'), findsOneWidget);
-    await tester.tap(find.text('Valider…'));
+    // Toucher la ligne ouvre l'examen en plein écran.
+    await tester.tap(find.text('+226 70 12 34 56'));
     await tester.pumpAndSettle();
+    expect(find.byType(ReportReviewScreen), findsOneWidget);
+    expect(find.text('Commentaire : Reçu ce matin'), findsOneWidget);
     // Texte proposé, prudent, modifiable.
     expect(find.textContaining('signalé comme suspect'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Publier'));
+    final publish = find.widgetWithText(FilledButton, 'Publier l’alerte');
+    await scrollIn<ReportReviewScreen>(tester, publish);
+    await tester.tap(publish);
     await tester.pumpAndSettle();
+    expect(find.byType(ReportReviewScreen), findsNothing);
     expect(find.text('Alerte publiée et envoyée à tous.'), findsOneWidget);
     final body = server.bodies('/functions/v1/admin').single;
     expect(body['action'], 'valider');
@@ -195,25 +217,28 @@ void main() {
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
     await openTab(tester, 'Signalements');
-    expect(
-      find.bySemanticsLabel(RegExp('Capture envoyée avec le signalement')),
-      findsOneWidget,
-    );
     // Lue dans le dossier privé, avec le jeton de l'administrateur.
     final (_, _, headers, _) = server.requests.firstWhere(
       (r) => r.$2.path.contains('/signalements/'),
     );
     expect(headers['authorization'], 'Bearer jeton-acces');
-    await tester.tap(find.text('Valider…'));
+    await tester.tap(find.byType(AlertRow));
     await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(RegExp('Capture envoyée avec le signalement')),
+      findsOneWidget,
+    );
     final publish = find.widgetWithText(
       SwitchListTile,
       'Publier aussi la capture',
     );
+    await scrollIn<ReportReviewScreen>(tester, publish);
     expect(tester.widget<SwitchListTile>(publish).value, isTrue);
     await tester.tap(publish);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Publier'));
+    final send = find.widgetWithText(FilledButton, 'Publier l’alerte');
+    await scrollIn<ReportReviewScreen>(tester, send);
+    await tester.tap(send);
     await tester.pumpAndSettle();
     final body = server.bodies('/functions/v1/admin').single;
     expect(body['action'], 'valider');
@@ -226,7 +251,11 @@ void main() {
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
     await openTab(tester, 'Signalements');
-    await tester.tap(find.widgetWithText(TextButton, 'Refuser'));
+    await tester.tap(find.text('+226 70 12 34 56'));
+    await tester.pumpAndSettle();
+    final reject = find.widgetWithText(OutlinedButton, 'Refuser');
+    await scrollIn<ReportReviewScreen>(tester, reject);
+    await tester.tap(reject);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Doublon');
     await tester.tap(find.widgetWithText(FilledButton, 'Refuser'));
@@ -257,6 +286,8 @@ void main() {
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
     await openTab(tester, 'Signalements');
+    await tester.tap(find.text('Sélectionner'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();
     expect(find.text('1 sélectionnés'), findsOneWidget);
@@ -305,6 +336,8 @@ void main() {
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
     await openTab(tester, 'Alertes');
+    await tester.tap(find.byTooltip('Actions'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Modifier'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -317,7 +350,9 @@ void main() {
       server.bodies('/functions/v1/admin').last['title'],
       'Faux bonus Orange Money',
     );
-    await tester.tap(find.widgetWithText(TextButton, 'Retirer'));
+    await tester.tap(find.byTooltip('Actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Retirer'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Retirer'));
     await tester.pumpAndSettle();
@@ -334,9 +369,9 @@ void main() {
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
     await openTab(tester, 'Comptes');
-    expect(find.text('Awa'), findsOneWidget);
+    await flow.scrollTo(tester, find.textContaining('(vous)'));
+    await flow.scrollTo(tester, find.text('Awa'));
     expect(find.textContaining('3 signalements'), findsWidgets);
-    expect(find.textContaining('(vous)'), findsOneWidget);
     await tester.tap(find.text('Awa'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rendre modérateur (signalements et alertes)'));
@@ -357,14 +392,13 @@ void main() {
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester, title: 'Console de modération');
     expect(find.text('Console de modération'), findsOneWidget);
-    expect(find.text('Modérateur'), findsOneWidget);
-    expect(find.text('Signalements'), findsOneWidget);
-    expect(find.text('Comptes'), findsNothing);
-    expect(find.text('Journal'), findsNothing);
+    expect(find.bySemanticsLabel('Signalements'), findsWidgets);
+    expect(find.bySemanticsLabel('Comptes'), findsNothing);
+    expect(find.bySemanticsLabel('Journal'), findsNothing);
     // Pas de chiffres sur les comptes.
     expect(find.text('Comptes actifs (période)'), findsNothing);
     await openTab(tester, 'Signalements');
-    expect(find.text('Valider…'), findsOneWidget);
+    expect(find.text('+226 70 12 34 56'), findsOneWidget);
   });
 
   testWidgets('export CSV : signalements et statistiques', (tester) async {
@@ -402,9 +436,12 @@ void main() {
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
     await openTab(tester, 'Comptes');
+    await flow.scrollTo(tester, find.text('Awa'));
     await tester.tap(find.text('Awa'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Supprimer le compte'));
+    final delete = find.widgetWithText(FilledButton, 'Supprimer le compte');
+    await scrollIn<AccountDetailScreen>(tester, delete);
+    await tester.tap(delete);
     await tester.pumpAndSettle();
     expect(find.textContaining('awa@exemple.bf'), findsWidgets);
     await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
@@ -433,9 +470,12 @@ void main() {
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
     await openTab(tester, 'Comptes');
+    await flow.scrollTo(tester, find.text('Awa'));
     await tester.tap(find.text('Awa'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bloquer le compte'));
+    final block = find.text('Bloquer le compte');
+    await scrollIn<AccountDetailScreen>(tester, block);
+    await tester.tap(block);
     await tester.pumpAndSettle();
     expect(find.text('Impossible sur votre propre compte.'), findsOneWidget);
   });

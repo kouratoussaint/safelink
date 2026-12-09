@@ -6,6 +6,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — DA « Lumière — Console », lot 3 : écrans de la console
+
+- Console refaite : onglets en cartes, résumé en tuiles « bento »,
+  signalements en lignes à vignette avec examen en plein écran, alertes
+  avec menu d'actions, comptes en équipe / communauté avec fiche, journal
+  filtrable avec l'auteur de chaque action.
+
 ### Modifié — DA « Lumière — Console », lot 2 : onglet Alertes
 
 - Onglet Alertes refait (piste C) : mise en garde, recherche, filtres

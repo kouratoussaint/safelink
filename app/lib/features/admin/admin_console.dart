@@ -5,15 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
+import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
-import 'package:safelink/core/widgets/surfaces.dart';
-import 'package:safelink/features/account/rewards_views.dart';
+import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_export.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_moderation.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
 import 'package:safelink/features/community/account_session.dart';
+import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/photo_views.dart';
@@ -207,81 +208,141 @@ class _Console extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
     final pending = ref.watch(adminStatsProvider).value?.reports['pending'];
     final admin = session.isAdmin;
+    // DA « Lumière — Console » : en-tête à boutons ronds, salutation, nom
+    // de l'onglet, onglets en cartes.
+    final tabs = <ConsoleTabItem>[
+      (icon: SafeIcons.tune, label: l10n.consoleTabDashboard, badge: null),
+      (icon: SafeIcons.inbox, label: l10n.consoleTabReports, badge: pending),
+      (
+        icon: SafeIcons.notificationsActive,
+        label: l10n.consoleTabAlerts,
+        badge: null,
+      ),
+      if (admin)
+        (icon: SafeIcons.groups, label: l10n.consoleTabUsers, badge: null),
+      if (admin)
+        (icon: SafeIcons.history, label: l10n.consoleTabLog, badge: null),
+      (icon: SafeIcons.article, label: l10n.consoleTabContents, badge: null),
+      (
+        icon: SafeIcons.factCheck,
+        label: l10n.consoleTabModeration,
+        badge: null,
+      ),
+    ];
     return DefaultTabController(
-      length: admin ? 7 : 5,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(admin ? l10n.consoleTitle : l10n.consoleTitleModerator),
-          actions: [
-            PopupMenuButton<String>(
-              tooltip: l10n.consoleExport,
-              icon: const Icon(SafeIcons.download),
-              onSelected: (what) => _export(context, ref, what),
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'reports',
-                  child: Text(l10n.consoleExportReports),
-                ),
-                PopupMenuItem(
-                  value: 'stats',
-                  child: Text(l10n.consoleExportStats),
-                ),
-              ],
+      length: tabs.length,
+      child: Builder(
+        builder: (context) {
+          final controller = DefaultTabController.of(context);
+          return Scaffold(
+            backgroundColor: t.background,
+            body: SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      LumiereSpace.screen,
+                      8,
+                      LumiereSpace.screen,
+                      0,
+                    ),
+                    child: Row(
+                      children: [
+                        RoundIconButton(
+                          icon: SafeIcons.arrowBack,
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          onPressed: context.goUp,
+                        ),
+                        const Spacer(),
+                        PopupMenuButton<String>(
+                          tooltip: l10n.consoleExport,
+                          onSelected: (what) => _export(context, ref, what),
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'reports',
+                              child: Text(l10n.consoleExportReports),
+                            ),
+                            PopupMenuItem(
+                              value: 'stats',
+                              child: Text(l10n.consoleExportStats),
+                            ),
+                          ],
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: t.tile,
+                              shape: BoxShape.circle,
+                              boxShadow: t.floatingShadow,
+                            ),
+                            child: SizedBox.square(
+                              dimension: LumiereSpace.target,
+                              child: Icon(
+                                SafeIcons.download,
+                                size: 20,
+                                color: t.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      LumiereSpace.screen,
+                      12,
+                      LumiereSpace.screen,
+                      12,
+                    ),
+                    child: ListenableBuilder(
+                      listenable: controller,
+                      builder: (context, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            admin
+                                ? l10n.consoleTitle
+                                : l10n.consoleTitleModerator,
+                            style: LumiereType.body(context, color: t.muted),
+                          ),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              tabs[controller.index].label,
+                              style: LumiereType.consoleScreen(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  ConsoleTabs(tabs: tabs, controller: controller),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _Dashboard(session: session),
+                        const _ReportsTab(),
+                        const _AlertsTab(),
+                        if (admin) ...[
+                          _UsersTab(selfId: session.userId),
+                          const _LogTab(),
+                        ],
+                        const AdminContentsTab(),
+                        const AdminModerationTab(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(
-                icon: const Icon(SafeIcons.tune, size: 20),
-                text: l10n.consoleTabDashboard,
-              ),
-              Tab(
-                icon: Badge(
-                  isLabelVisible: (pending ?? 0) > 0,
-                  label: Text('${pending ?? 0}'),
-                  child: const Icon(SafeIcons.inbox, size: 20),
-                ),
-                text: l10n.consoleTabReports,
-              ),
-              Tab(
-                icon: const Icon(SafeIcons.notificationsActive, size: 20),
-                text: l10n.consoleTabAlerts,
-              ),
-              Tab(
-                icon: const Icon(SafeIcons.article, size: 20),
-                text: l10n.consoleTabContents,
-              ),
-              Tab(
-                icon: const Icon(SafeIcons.factCheck, size: 20),
-                text: l10n.consoleTabModeration,
-              ),
-              if (admin) ...[
-                Tab(
-                  icon: const Icon(SafeIcons.groups, size: 20),
-                  text: l10n.consoleTabUsers,
-                ),
-                Tab(
-                  icon: const Icon(SafeIcons.history, size: 20),
-                  text: l10n.consoleTabLog,
-                ),
-              ],
-            ],
-          ),
-        ),
-        body: TabBarView(
-          children: [
-            _Dashboard(session: session),
-            const _ReportsTab(),
-            const _AlertsTab(),
-            const AdminContentsTab(),
-            const AdminModerationTab(),
-            if (admin) ...[_UsersTab(selfId: session.userId), const _LogTab()],
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -344,8 +405,7 @@ class _Dashboard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
+    final t = LumiereTokens.of(context);
     final days = ref.watch(adminPeriodProvider);
     return RefreshIndicator(
       onRefresh: () => ref.refresh(adminStatsProvider.future),
@@ -359,6 +419,8 @@ class _Dashboard extends ConsumerWidget {
           int? trend(int now, String key) => stats.previous.containsKey(key)
               ? trendPercent(now, stats.previous[key]!)
               : null;
+          String? trendText(int? t) =>
+              t == null ? null : l10n.consoleTrendLabel('$t');
           final weekdays = [
             l10n.consoleMon,
             l10n.consoleTue,
@@ -368,194 +430,255 @@ class _Dashboard extends ConsumerWidget {
             l10n.consoleSat,
             l10n.consoleSun,
           ];
+          List<ChartEntry> sorted(
+            Map<String, int> map,
+            String Function(String) label,
+          ) {
+            final entries = [
+              for (final MapEntry(:key, :value) in map.entries)
+                (label: label(key), value: value),
+            ]..sort((a, b) => b.value.compareTo(a.value));
+            return entries;
+          }
+
+          final operators = [...stats.byOperator.entries]
+            ..sort((a, b) => b.value.compareTo(a.value));
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            padding: const EdgeInsets.fromLTRB(
+              LumiereSpace.screen,
+              8,
+              LumiereSpace.screen,
+              32,
+            ),
             children: [
-              _Hero(session: session, pending: pending),
-              const SizedBox(height: 16),
-              SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final d in const [7, 30, 90])
-                    ButtonSegment(
-                      value: d,
-                      label: Text(l10n.consolePeriod('$d')),
-                    ),
-                ],
-                selected: {days},
-                onSelectionChanged: (s) =>
-                    ref.read(adminPeriodProvider.notifier).set(s.single),
+              _Hero(
+                session: session,
+                pending: pending,
+                oldest: stats.oldestPending,
               ),
-              const SizedBox(height: 16),
-              _KpiGrid(
-                tiles: [
-                  _kpi(
-                    l10n.consoleKpiPending,
-                    '$pending',
-                    SafeIcons.inbox,
-                    colors.warning,
-                    highlight: pending > 0,
+              const SizedBox(height: LumiereSpace.section),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.consoleOverview,
+                        style: LumiereType.section(context),
+                      ),
+                    ),
                   ),
-                  _kpi(
-                    l10n.consoleKpiPeriod,
-                    '${stats.reports['period'] ?? 0}',
-                    SafeIcons.campaign,
-                    theme.colorScheme.primary,
-                    trend: trend(stats.reports['period'] ?? 0, 'received'),
+                  SegmentedFilter<int>(
+                    compact: true,
+                    choices: [
+                      for (final d in const [7, 30, 90])
+                        (
+                          value: d,
+                          label: l10n.consolePeriod('$d'),
+                          count: null,
+                        ),
+                    ],
+                    selected: days,
+                    onChanged: (d) =>
+                        ref.read(adminPeriodProvider.notifier).set(d),
                   ),
-                  _kpi(
-                    l10n.consoleKpiValidatedPeriod,
-                    '${stats.current['validated'] ?? 0}',
-                    SafeIcons.checkCircle,
-                    colors.success,
-                    trend: trend(stats.current['validated'] ?? 0, 'validated'),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.consoleTrendNote(l10n.consolePeriod('$days')),
+                style: LumiereType.meta(context),
+              ),
+              const SizedBox(height: 12),
+              BentoGrid(
+                children: [
+                  WideCell(
+                    StatTile(
+                      hero: true,
+                      value: '${stats.reports['period'] ?? 0}',
+                      label: l10n.consoleKpiPeriod,
+                      icon: SafeIcons.campaign,
+                      trend: trend(stats.reports['period'] ?? 0, 'received'),
+                      trendLabel: trendText(
+                        trend(stats.reports['period'] ?? 0, 'received'),
+                      ),
+                      footer: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TagChip(
+                            l10n.consoleTodayCount(
+                              '${stats.reports['today'] ?? 0}',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _DayChart(
+                            days: stats.perDay,
+                            series: [
+                              (
+                                l10n.consoleChartReceived,
+                                t.series[0],
+                                (d) => d.received,
+                              ),
+                              (
+                                l10n.consoleChartReviewed,
+                                t.series[1],
+                                (d) => d.validated + d.rejected,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  _kpi(
-                    l10n.consoleKpiToday,
-                    '${stats.reports['today'] ?? 0}',
-                    SafeIcons.event,
-                    colors.info,
+                  StatTile(
+                    value: '$pending',
+                    label: l10n.consoleKpiPending,
+                    icon: SafeIcons.inbox,
+                    family: IconFamily.amber,
                   ),
-                  _kpi(
-                    l10n.consoleKpiRate,
-                    rate == null
+                  StatTile(
+                    value: rate == null
                         ? '—'
                         : l10n.consolePercent('${(rate * 100).round()}'),
-                    SafeIcons.factCheck,
-                    colors.success,
+                    label: l10n.consoleKpiRate,
+                    icon: SafeIcons.factCheck,
+                    family: IconFamily.success,
                   ),
-                  _kpi(
-                    l10n.consoleKpiDelay,
-                    stats.reviewHours == null
+                  StatTile(
+                    value: '${stats.current['validated'] ?? 0}',
+                    label: l10n.consoleKpiValidatedPeriod,
+                    icon: SafeIcons.checkCircle,
+                    family: IconFamily.success,
+                    trend: trend(stats.current['validated'] ?? 0, 'validated'),
+                    trendLabel: trendText(
+                      trend(stats.current['validated'] ?? 0, 'validated'),
+                    ),
+                  ),
+                  StatTile(
+                    value: stats.reviewHours == null
                         ? '—'
                         : l10n.consoleHours(
                             stats.reviewHours!
                                 .toStringAsFixed(1)
                                 .replaceAll('.', ','),
                           ),
-                    SafeIcons.timer,
-                    colors.warning,
+                    label: l10n.consoleKpiDelay,
+                    icon: SafeIcons.timer,
+                    family: IconFamily.amber,
                   ),
-                  _kpi(
-                    l10n.consoleKpiAlerts,
-                    '${stats.alerts['active'] ?? 0}',
-                    SafeIcons.notificationsActive,
-                    colors.danger,
+                  StatTile(
+                    value: '${stats.alerts['active'] ?? 0}',
+                    label: l10n.consoleKpiAlerts,
+                    icon: SafeIcons.notificationsActive,
+                    family: IconFamily.danger,
                     trend: trend(stats.alerts['period'] ?? 0, 'alerts'),
+                    trendLabel: trendText(
+                      trend(stats.alerts['period'] ?? 0, 'alerts'),
+                    ),
                   ),
-                  _kpi(
-                    l10n.consoleKpiConfirmations,
-                    '${stats.current['confirmations'] ?? 0}',
-                    SafeIcons.groups,
-                    theme.colorScheme.primary,
+                  StatTile(
+                    value: '${stats.current['confirmations'] ?? 0}',
+                    label: l10n.consoleKpiConfirmations,
+                    icon: SafeIcons.groups,
+                    family: IconFamily.violet,
                     trend: trend(
                       stats.current['confirmations'] ?? 0,
                       'confirmations',
                     ),
+                    trendLabel: trendText(
+                      trend(
+                        stats.current['confirmations'] ?? 0,
+                        'confirmations',
+                      ),
+                    ),
                   ),
-                  if (session.isAdmin) ...[
-                    _kpi(
-                      l10n.consoleKpiAccounts,
-                      '${stats.accounts['total'] ?? 0}',
-                      SafeIcons.account,
-                      colors.info,
-                    ),
-                    _kpi(
-                      l10n.consoleKpiNewAccounts,
-                      '${stats.accounts['period'] ?? 0}',
-                      SafeIcons.groupAdd,
-                      colors.info,
-                      trend: trend(stats.accounts['period'] ?? 0, 'accounts'),
-                    ),
-                    _kpi(
-                      l10n.consoleKpiActive,
-                      '${stats.accounts['active'] ?? 0}',
-                      SafeIcons.verifiedUser,
-                      colors.success,
-                    ),
-                  ],
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  l10n.consoleTrendNote(l10n.consolePeriod('$days')),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ),
-              if (stats.oldestPending case final at?) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.consoleOldestPending(_day(at)),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.warning,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 20),
-              _SectionTitle(SafeIcons.campaign, l10n.consoleChartReports),
-              SoftCard(
-                child: _DayChart(
-                  days: stats.perDay,
-                  series: [
-                    (
-                      l10n.consoleChartReceived,
-                      theme.colorScheme.primary,
-                      (d) => d.received,
+              if (session.isAdmin) ...[
+                const SizedBox(height: LumiereSpace.section),
+                _SectionTitle(SafeIcons.groups, l10n.consoleCommunity),
+                BentoGrid(
+                  children: [
+                    StatTile(
+                      value: '${stats.accounts['total'] ?? 0}',
+                      label: l10n.consoleKpiAccounts,
+                      icon: SafeIcons.account,
+                      family: IconFamily.info,
                     ),
-                    (
-                      l10n.consoleChartReviewed,
-                      colors.warning,
-                      (d) => d.validated + d.rejected,
+                    StatTile(
+                      value: '${stats.accounts['period'] ?? 0}',
+                      label: l10n.consoleKpiNewAccounts,
+                      icon: SafeIcons.groupAdd,
+                      family: IconFamily.info,
+                      trend: trend(stats.accounts['period'] ?? 0, 'accounts'),
+                      trendLabel: trendText(
+                        trend(stats.accounts['period'] ?? 0, 'accounts'),
+                      ),
+                    ),
+                    StatTile(
+                      value: '${stats.accounts['active'] ?? 0}',
+                      label: l10n.consoleKpiActive,
+                      icon: SafeIcons.verifiedUser,
+                      family: IconFamily.success,
+                    ),
+                    WideCell(
+                      LumiereTile(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              l10n.consoleChartAccounts,
+                              style: LumiereType.card(context),
+                            ),
+                            const SizedBox(height: 10),
+                            SeriesBars(
+                              values: [
+                                for (final d in stats.perDay) d.accounts,
+                              ],
+                              height: 72,
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                TagChip(
+                                  l10n.consoleAdminsCount(
+                                    '${stats.accounts['admins'] ?? 0}',
+                                  ),
+                                ),
+                                TagChip(
+                                  l10n.consoleModeratorsSummary(
+                                    '${stats.accounts['moderators'] ?? 0}',
+                                  ),
+                                ),
+                                TagChip(
+                                  l10n.consoleGoogleCount(
+                                    '${stats.accounts['google'] ?? 0}',
+                                  ),
+                                ),
+                                TagChip(
+                                  l10n.consoleBlockedCount(
+                                    '${stats.accounts['blocked'] ?? 0}',
+                                  ),
+                                ),
+                                TagChip(
+                                  l10n.consoleReportsWithAccount(
+                                    '${stats.reports['with_account'] ?? 0}',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              if (session.isAdmin) ...[
-                const SizedBox(height: 16),
-                _SectionTitle(SafeIcons.groupAdd, l10n.consoleChartAccounts),
-                SoftCard(
-                  child: _DayChart(
-                    days: stats.perDay,
-                    series: [
-                      (l10n.consoleKpiAccounts, colors.info, (d) => d.accounts),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.consoleAccountsSummary(
-                    '${stats.accounts['total'] ?? 0}',
-                    '${stats.accounts['admins'] ?? 0}',
-                    '${stats.accounts['google'] ?? 0}',
-                    '${stats.accounts['blocked'] ?? 0}',
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-                Text(
-                  l10n.consoleModeratorsSummary(
-                    '${stats.accounts['moderators'] ?? 0}',
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-                Text(
-                  l10n.consoleReportsWithAccount(
-                    '${stats.reports['with_account'] ?? 0}',
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: LumiereSpace.section),
               if ((stats.reports['period'] ?? 0) == 0)
-                SoftCard(
+                LumiereTile(
                   child: Column(
                     children: [
                       const Illustration(Illustrations.ok, width: 160),
@@ -563,95 +686,83 @@ class _Dashboard extends ConsumerWidget {
                       Text(
                         l10n.consoleEmptyPeriod,
                         textAlign: TextAlign.center,
+                        style: LumiereType.body(context),
                       ),
                     ],
                   ),
                 )
               else ...[
-                _SectionTitle(SafeIcons.storefront, l10n.consoleByOperator),
-                _Breakdown(
-                  bars: [
-                    for (final MapEntry(:key, :value)
-                        in stats.byOperator.entries)
-                      _bar(
-                        operatorLabel(key, l10n),
-                        value,
-                        operatorColor(key),
-                        badge: key == 'autre'
-                            ? null
-                            : operatorLabel(key, l10n).characters.first,
-                      ),
-                  ],
+                _SectionTitle(SafeIcons.layers, l10n.consoleBreakdown),
+                _ChartTile(
+                  title: l10n.consoleByKind,
+                  child: StackedBar(
+                    entries: sorted(stats.byKind, (k) => _kindLabel(k, l10n)),
+                  ),
                 ),
-                const SizedBox(height: 16),
-                _SectionTitle(SafeIcons.layers, l10n.consoleByKind),
-                _Breakdown(
-                  bars: [
-                    for (final MapEntry(:key, :value) in stats.byKind.entries)
-                      _bar(
-                        _kindLabel(key, l10n),
-                        value,
-                        theme.colorScheme.primary,
-                        icon: _kindIcon(key),
-                      ),
-                  ],
+                const SizedBox(height: LumiereSpace.gap),
+                _ChartTile(
+                  title: l10n.consoleByLevel,
+                  child: Column(
+                    children: [
+                      for (final e in sorted(stats.byLevel, (k) => k))
+                        _LevelLine(
+                          level: e.label,
+                          value: e.value,
+                          total: stats.byLevel.values.fold(0, (a, b) => a + b),
+                        ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                _SectionTitle(SafeIcons.flag, l10n.consoleByMotive),
-                _Breakdown(
-                  bars: [
-                    for (final MapEntry(:key, :value) in stats.byMotive.entries)
-                      _bar(
-                        reportMotiveLabel(ReportMotive.of(key), l10n),
-                        value,
-                        colors.warning,
-                      ),
-                  ],
+                const SizedBox(height: LumiereSpace.gap),
+                _ChartTile(
+                  title: l10n.consoleByMotive,
+                  child: RankBars(
+                    entries: sorted(
+                      stats.byMotive,
+                      (k) => reportMotiveLabel(ReportMotive.of(k), l10n),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 16),
-                _SectionTitle(SafeIcons.warning, l10n.consoleByLevel),
-                _Breakdown(
-                  bars: [
-                    for (final MapEntry(:key, :value) in stats.byLevel.entries)
-                      _bar(
-                        _levelLabel(key, l10n),
-                        value,
-                        key == 'danger' ? colors.danger : colors.warning,
-                      ),
-                  ],
+                const SizedBox(height: LumiereSpace.gap),
+                _ChartTile(
+                  title: l10n.consoleByOperator,
+                  child: RankBars(
+                    entries: [
+                      for (final e in operators)
+                        (label: operatorLabel(e.key, l10n), value: e.value),
+                    ],
+                    colors: [for (final e in operators) operatorColor(e.key)],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                _SectionTitle(SafeIcons.event, l10n.consoleByWeekday),
-                SoftCard(
-                  child: _Columns(
-                    labels: weekdays,
+                const SizedBox(height: LumiereSpace.section),
+                _SectionTitle(SafeIcons.event, l10n.consoleWhen),
+                _ChartTile(
+                  title: l10n.consoleByWeekday,
+                  child: SeriesBars(
                     values: [
                       for (var d = 1; d <= 7; d++) stats.byWeekday[d] ?? 0,
                     ],
-                    color: theme.colorScheme.primary,
+                    labels: weekdays,
                   ),
                 ),
-                const SizedBox(height: 16),
-                _SectionTitle(SafeIcons.timer, l10n.consoleByHour),
-                SoftCard(
-                  child: _Columns(
+                const SizedBox(height: LumiereSpace.gap),
+                _ChartTile(
+                  title: l10n.consoleByHour,
+                  child: SeriesBars(
+                    values: [for (var h = 0; h < 24; h++) stats.byHour[h] ?? 0],
                     labels: [
                       for (var h = 0; h < 24; h++)
                         if (h % 6 == 0) '${h}h' else '',
                     ],
-                    values: [for (var h = 0; h < 24; h++) stats.byHour[h] ?? 0],
-                    color: colors.info,
-                    semanticsLabels: [
-                      for (var h = 0; h < 24; h++) l10n.consoleHourLabel('$h'),
-                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                _SectionTitle(SafeIcons.trophy, l10n.consoleTop),
-                GroupedCard(
+                const SizedBox(height: LumiereSpace.section),
+                _SectionTitle(SafeIcons.trophy, l10n.consoleRankings),
+                GroupedBlock(
+                  label: l10n.consoleTop,
                   children: [
                     for (final top in stats.top)
-                      CardRow(
+                      _RankRow(
                         leading: _KindBadge(kind: top.kind),
                         title: consoleElement(top.kind, top.element),
                         subtitle: l10n.consoleTopCount(
@@ -663,13 +774,13 @@ class _Dashboard extends ConsumerWidget {
                 ),
               ],
               if (stats.topAlerts.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _SectionTitle(SafeIcons.groups, l10n.consoleTopAlerts),
-                GroupedCard(
+                const SizedBox(height: LumiereSpace.gap + 8),
+                GroupedBlock(
+                  label: l10n.consoleTopAlerts,
                   children: [
-                    for (final alert in stats.topAlerts)
-                      CardRow(
-                        leading: _KindBadge(kind: alert.kind),
+                    for (final (i, alert) in stats.topAlerts.indexed)
+                      _RankRow(
+                        leading: _RankNumber(i + 1),
                         title: alert.title,
                         subtitle: l10n.consoleTopAlertPeople(
                           '${alert.people}',
@@ -680,13 +791,13 @@ class _Dashboard extends ConsumerWidget {
                 ),
               ],
               if (session.isAdmin && stats.byReviewer.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _SectionTitle(SafeIcons.adminPanel, l10n.consoleByReviewer),
-                GroupedCard(
+                const SizedBox(height: LumiereSpace.gap + 8),
+                GroupedBlock(
+                  label: l10n.consoleByReviewer,
                   children: [
                     for (final r in stats.byReviewer)
-                      CardRow(
-                        leading: const Icon(SafeIcons.account),
+                      _RankRow(
+                        leading: AccountAvatar(name: r.email, size: 36),
                         title: r.email,
                         subtitle: l10n.consoleReviewerCount(
                           '${r.count}',
@@ -704,94 +815,197 @@ class _Dashboard extends ConsumerWidget {
   }
 }
 
-/// En-tête de la console : photo, salutation, rôle, et ce qui attend.
-class _Hero extends ConsumerWidget {
-  const new({required this.session, required this.pending});
+/// Tuile d'un graphique : titre de carte puis le graphique.
+class _ChartTile extends StatelessWidget {
+  const new({required this.title, required this.child});
 
-  final AccountSession session;
-  final int pending;
+  final String title;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) => LumiereTile(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: LumiereType.card(context)),
+        const SizedBox(height: 12),
+        child,
+      ],
+    ),
+  );
+}
+
+/// Ligne « Danger 47 · 37 % » de la répartition par avis.
+class _LevelLine extends StatelessWidget {
+  const new({required this.level, required this.value, required this.total});
+
+  final String level;
+  final int value;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [primary, Color.lerp(primary, Colors.black, 0.3)!],
-        ),
-      ),
+    final severity = switch (level) {
+      'danger' => Severity.danger,
+      'attention' => Severity.attention,
+      _ => Severity.uncertain,
+    };
+    final label = _levelLabel(level, l10n);
+    final percent = total == 0 ? 0 : (value * 100 / total).round();
+    return Semantics(
+      label: '$label : $value',
+      excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+        padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
           children: [
+            SeverityBadge(severity, label, filled: true),
+            const Spacer(),
+            Text('$value', style: LumiereType.card(context)),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 44,
+              child: Text(
+                l10n.consolePercent('$percent'),
+                textAlign: TextAlign.end,
+                style: LumiereType.meta(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rang d'un classement.
+class _RankNumber extends StatelessWidget {
+  const new(this.rank);
+
+  final int rank;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = LumiereTokens.of(context);
+    return Container(
+      width: 32,
+      height: 32,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: rank == 1 ? t.ink : t.neutralSoft,
+        borderRadius: BorderRadius.circular(LumiereSpace.radiusIcon),
+      ),
+      child: Text(
+        '$rank',
+        style: LumiereType.card(context)
+            .copyWith(color: rank == 1 ? t.tile : t.ink),
+      ),
+    );
+  }
+}
+
+/// Ligne d'un classement dans un bloc groupé.
+class _RankRow extends StatelessWidget {
+  const new({required this.leading, required this.title, this.subtitle});
+
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = this.subtitle;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      ProfileAvatar(
-                        name: session.displayName,
-                        stats: ref.watch(rewardsProvider).value,
-                        radius: 18,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.consoleHello(session.displayName),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              session.isAdmin
-                                  ? l10n.accountAdminBadge
-                                  : l10n.accountModeratorBadge,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: Colors.white70,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    pending == 0
-                        ? l10n.consoleHeroNothing
-                        : l10n.consoleHeroPending('$pending'),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: Colors.white,
-                    ),
-                  ),
-                  if (pending > 0) ...[
-                    const SizedBox(height: 10),
-                    FilledButton.tonalIcon(
-                      icon: const Icon(SafeIcons.inbox),
-                      label: Text(l10n.consoleHeroReview),
-                      onPressed: () =>
-                          DefaultTabController.of(context).animateTo(1),
-                    ),
-                  ],
+                  Text(title, style: LumiereType.card(context)),
+                  if (subtitle != null)
+                    Text(subtitle, style: LumiereType.small(context)),
                 ],
               ),
             ),
-            ExcludeSemantics(
-              child: Illustration(
-                pending == 0 ? Illustrations.safe : Illustrations.alert,
-                width: 92,
-              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// « À examiner » : nombre en attente, le plus ancien, « Examiner ».
+class _Hero extends StatelessWidget {
+  const new({required this.session, required this.pending, this.oldest});
+
+  final AccountSession session;
+  final int pending;
+  final DateTime? oldest;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final oldest = this.oldest;
+    return Semantics(
+      container: true,
+      child: LumiereTile(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.consoleHello(session.displayName),
+              style: LumiereType.body(context, color: t.muted),
             ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconBadge(
+                  pending == 0 ? SafeIcons.checkCircle : SafeIcons.inbox,
+                  family: pending == 0 ? IconFamily.success : IconFamily.amber,
+                  size: 44,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        pending == 0
+                            ? l10n.consoleHeroNothing
+                            : l10n.consoleHeroPending('$pending'),
+                        style: LumiereType.card(context),
+                      ),
+                      if (pending > 0 && oldest != null)
+                        Text(
+                          l10n.consoleOldestPending(_day(oldest)),
+                          style: LumiereType.small(context, color: t.amber),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (pending > 0) ...[
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  icon: const Icon(SafeIcons.inbox),
+                  label: Text(l10n.consoleHeroReview),
+                  onPressed: () =>
+                      DefaultTabController.of(context).animateTo(1),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -853,221 +1067,10 @@ class _KindBadge extends StatelessWidget {
   }
 }
 
-typedef _Kpi = (
-  String label,
-  String value,
-  IconData icon,
-  Color color, {
-  bool highlight,
-  int? trend,
-});
+/// Série d'un graphique par jour : nom, couleur, valeur d'une journée.
+typedef _Series = (String, Color, int Function(DayCount));
 
-_Kpi _kpi(
-  String label,
-  String value,
-  IconData icon,
-  Color color, {
-  bool highlight = false,
-  int? trend,
-}) => (label, value, icon, color, highlight: highlight, trend: trend);
-
-class _KpiGrid extends StatelessWidget {
-  const new({required this.tiles});
-
-  final List<_Kpi> tiles;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
-    final l10n = AppLocalizations.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth > 560 ? 3 : 2;
-        final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
-        return Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final (label, value, icon, color, :highlight, :trend) in tiles)
-              SizedBox(
-                width: width,
-                child: Semantics(
-                  container: true,
-                  label: [
-                    '$label : $value',
-                    if (trend != null) l10n.consoleTrendLabel('$trend'),
-                  ].join(', '),
-                  excludeSemantics: true,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: highlight
-                          ? color.withValues(alpha: 0.14)
-                          : theme.colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(18),
-                      border: highlight
-                          ? Border.all(color: color.withValues(alpha: 0.5))
-                          : null,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color: color.withValues(alpha: 0.15),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(icon, size: 18, color: color),
-                              ),
-                              const Spacer(),
-                              if (trend != null) _TrendChip(trend: trend),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            value,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            label,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// « ▲ 20 % » par rapport à la période précédente.
-class _TrendChip extends StatelessWidget {
-  const new({required this.trend});
-
-  final int trend;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = SafeLinkColors.of(context);
-    final color = trend > 0
-        ? colors.success
-        : trend < 0
-        ? colors.danger
-        : colors.textSecondary;
-    final arrow = trend > 0
-        ? '▲'
-        : trend < 0
-        ? '▼'
-        : '=';
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Text(
-          trend == 0 ? arrow : '$arrow ${trend.abs()} %',
-          style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(color: color, fontWeight: FontWeight.w700),
-        ),
-      ),
-    );
-  }
-}
-
-/// Colonnes simples (jours de la semaine, heures).
-class _Columns extends StatelessWidget {
-  const new({
-    required this.labels,
-    required this.values,
-    required this.color,
-    this.semanticsLabels,
-  });
-
-  final List<String> labels;
-  final List<int> values;
-  final Color color;
-  final List<String>? semanticsLabels;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final peak = values.fold(0, math.max);
-    final names = semanticsLabels ?? labels;
-    return Semantics(
-      label: [
-        for (var i = 0; i < values.length; i++)
-          if (values[i] > 0) '${names[i]} : ${values[i]}',
-      ].join(', '),
-      excludeSemantics: true,
-      child: SizedBox(
-        height: 110,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (var i = 0; i < values.length; i++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Flexible(
-                        child: FractionallySizedBox(
-                          heightFactor: peak == 0
-                              ? 0.02
-                              : math.max(0.02, values[i] / peak),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: values[i] == peak && peak > 0
-                                  ? color
-                                  : color.withValues(alpha: 0.45),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const SizedBox.expand(),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      SizedBox(
-                        height: 14,
-                        child: FittedBox(
-                          child: Text(
-                            labels[i],
-                            style: theme.textTheme.labelSmall,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-typedef _Series = (String label, Color color, int Function(DayCount) value);
-
-/// Barres par jour (une couleur par série), avec légende et total.
+/// Deux séries dans le temps (reçus, examinés), en barres.
 class _DayChart extends StatelessWidget {
   const new({required this.days, required this.series});
 
@@ -1195,105 +1198,6 @@ class _BarsPainter extends CustomPainter {
 /// Barres horizontales : une ligne par catégorie, triées.
 /// Une barre d'une répartition : libellé, nombre, couleur, et une icône ou
 /// une initiale.
-typedef _Bar = (
-  String label,
-  int value,
-  Color color, {
-  IconData? icon,
-  String? badge,
-});
-
-_Bar _bar(
-  String label,
-  int value,
-  Color color, {
-  IconData? icon,
-  String? badge,
-}) => (label, value, color, icon: icon, badge: badge);
-
-class _Breakdown extends StatelessWidget {
-  const new({required this.bars});
-
-  final List<_Bar> bars;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final entries = [...bars]..sort((a, b) => b.$2.compareTo(a.$2));
-    final total = entries.fold(0, (a, e) => a + e.$2);
-    return SoftCard(
-      child: Column(
-        children: [
-          for (final (label, value, color, :icon, :badge) in entries)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Semantics(
-                label: '$label : $value',
-                excludeSemantics: true,
-                child: Row(
-                  children: [
-                    if (icon != null || badge != null) ...[
-                      Container(
-                        width: 26,
-                        height: 26,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: badge != null
-                              ? color
-                              : color.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                        ),
-                        child: badge != null
-                            ? Text(
-                                badge,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              )
-                            : Icon(icon, size: 15, color: color),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Expanded(
-                      flex: 5,
-                      child: Text(label, style: theme.textTheme.bodySmall),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 4,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(5),
-                        child: LinearProgressIndicator(
-                          value: total == 0 ? 0 : value / total,
-                          minHeight: 10,
-                          color: color,
-                          backgroundColor: color.withValues(alpha: 0.12),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 40,
-                      child: Text(
-                        '$value',
-                        textAlign: TextAlign.end,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-// --- Signalements ------------------------------------------------------
-
 class _ReportsTab extends ConsumerStatefulWidget {
   const new();
 
@@ -1304,6 +1208,9 @@ class _ReportsTab extends ConsumerStatefulWidget {
 class _ReportsTabState extends ConsumerState<_ReportsTab> {
   final _search = TextEditingController();
   final _selected = <String>{};
+
+  /// Mode « Sélectionner » : cases à cocher pour refuser en lot.
+  bool _selecting = false;
 
   @override
   void dispose() {
@@ -1327,135 +1234,199 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
       'ids': _selected.toList(),
       'note': note,
     }, message: (r) => l10n.consoleRejectedCount('${r['count'] ?? 0}'));
-    if (mounted) setState(_selected.clear);
+    if (mounted) {
+      setState(() {
+        _selected.clear();
+        _selecting = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
     final filter = ref.watch(adminReportFilterProvider);
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final (value, label) in [
-                      ('pending', l10n.consoleFilterPending),
-                      ('validated', l10n.consoleFilterValidated),
-                      ('rejected', l10n.consoleFilterRejected),
-                      (null, l10n.consoleFilterAll),
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(label),
-                          selected: filter.status == value,
-                          onSelected: (_) => _setFilter(
-                            (f) => f.copyWith(status: () => value),
-                          ),
+    final pending = ref.watch(adminStatsProvider).value?.reports['pending'];
+    final oldest = ref.watch(adminStatsProvider).value?.oldestPending;
+    final now = DateTime.now();
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(adminReportsProvider.future),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          LumiereSpace.screen,
+          8,
+          LumiereSpace.screen,
+          32,
+        ),
+        children: [
+          if ((pending ?? 0) > 0) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: t.amberSoft,
+                borderRadius: BorderRadius.circular(LumiereSpace.radiusControl),
+              ),
+              child: Row(
+                children: [
+                  Icon(SafeIcons.hourglass, color: t.amber),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.consoleHeroPending('$pending'),
+                          style: LumiereType.body(
+                            context,
+                            color: t.ink,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
-                      ),
-                    DropdownButton<String?>(
-                      value: filter.kind,
-                      underline: const SizedBox.shrink(),
-                      items: [
-                        DropdownMenuItem(
-                          child: Text(l10n.consoleFilterAllKinds),
-                        ),
-                        for (final kind in ReportKind.values)
-                          DropdownMenuItem(
-                            value: kind.code,
-                            child: Text(_kindLabel(kind.code, l10n)),
+                        if (oldest != null)
+                          Text(
+                            l10n.consoleOldestPending(_day(oldest)),
+                            style: LumiereType.small(context, color: t.ink2),
                           ),
                       ],
-                      onChanged: (value) =>
-                          _setFilter((f) => f.copyWith(kind: () => value)),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _search,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  isDense: true,
-                  prefixIcon: const Icon(SafeIcons.search),
-                  labelText: l10n.consoleSearch,
-                ),
-                onSubmitted: (text) =>
-                    _setFilter((f) => f.copyWith(search: text)),
-              ),
-              if (_selected.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.consoleSelected('${_selected.length}'),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => setState(_selected.clear),
-                        child: Text(l10n.adminCancel),
-                      ),
-                      FilledButton.tonal(
-                        onPressed: _rejectSelected,
-                        child: Text(
-                          l10n.consoleRejectSelection('${_selected.length}'),
-                        ),
-                      ),
-                    ],
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          ChipFilters<String?>(
+            choices: [
+              (value: 'pending', label: l10n.consoleFilterPending, count: null),
+              (
+                value: 'validated',
+                label: l10n.consoleFilterValidated,
+                count: null,
+              ),
+              (
+                value: 'rejected',
+                label: l10n.consoleFilterRejected,
+                count: null,
+              ),
+              (value: null, label: l10n.consoleFilterAll, count: null),
+            ],
+            selected: filter.status,
+            onChanged: (value) =>
+                _setFilter((f) => f.copyWith(status: () => value)),
+          ),
+          const SizedBox(height: 8),
+          ChipFilters<String?>(
+            choices: [
+              (value: null, label: l10n.consoleFilterAllKinds, count: null),
+              for (final kind in ReportKind.values)
+                (
+                  value: kind.code,
+                  label: _kindLabel(kind.code, l10n),
+                  count: null,
                 ),
             ],
+            selected: filter.kind,
+            onChanged: (value) =>
+                _setFilter((f) => f.copyWith(kind: () => value)),
           ),
-        ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: () => ref.refresh(adminReportsProvider.future),
-            child: _async(
-              context,
-              ref.watch(adminReportsProvider),
-              () => ref.invalidate(adminReportsProvider),
-              (reports) => reports.isEmpty
-                  ? _Centered(
-                      icon: SafeIcons.inbox,
-                      text: l10n.consoleReportsEmpty,
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              isDense: true,
+              prefixIcon: const Icon(SafeIcons.search),
+              labelText: l10n.consoleSearch,
+            ),
+            onSubmitted: (text) => _setFilter((f) => f.copyWith(search: text)),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _selecting && _selected.isNotEmpty
+                    ? Text(
+                        l10n.consoleSelected('${_selected.length}'),
+                        style: LumiereType.body(context),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              if (_selecting && _selected.isNotEmpty)
+                FilledButton.tonal(
+                  style: LumiereButtons.danger(context),
+                  onPressed: _rejectSelected,
+                  child: Text(
+                    l10n.consoleRejectSelection('${_selected.length}'),
+                  ),
+                ),
+              TextButton(
+                onPressed: () => setState(() {
+                  _selecting = !_selecting;
+                  _selected.clear();
+                }),
+                child: Text(_selecting ? l10n.adminCancel : l10n.consoleSelect),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _async(
+            context,
+            ref.watch(adminReportsProvider),
+            () => ref.invalidate(adminReportsProvider),
+            (reports) {
+              if (reports.isEmpty) {
+                return _Centered(
+                  icon: SafeIcons.inbox,
+                  text: l10n.consoleReportsEmpty,
+                );
+              }
+              final groups = <String, List<PendingReport>>{};
+              for (final report in reports) {
+                (groups[_dayLabel(report.createdAt, now, l10n)] ??= []).add(
+                  report,
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final MapEntry(:key, :value) in groups.entries) ...[
+                    GroupedBlock(
+                      label: key,
                       children: [
-                        for (final report in reports)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _ReportCard(
-                              report: report,
-                              selected: _selected.contains(report.id),
-                              onSelect: report.status == 'pending'
-                                  ? (value) => setState(
-                                      () => value
-                                          ? _selected.add(report.id)
-                                          : _selected.remove(report.id),
-                                    )
-                                  : null,
+                        for (final report in value)
+                          _ReportRow(
+                            report: report,
+                            selecting: _selecting && report.status == 'pending',
+                            selected: _selected.contains(report.id),
+                            onSelect: (v) => setState(
+                              () => v
+                                  ? _selected.add(report.id)
+                                  : _selected.remove(report.id),
                             ),
                           ),
                       ],
                     ),
-            ),
+                    const SizedBox(height: 16),
+                  ],
+                ],
+              );
+            },
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+/// « Aujourd'hui », « Hier » ou la date.
+String _dayLabel(DateTime at, DateTime now, AppLocalizations l10n) {
+  final local = at.toLocal();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(local.year, local.month, local.day);
+  final diff = today.difference(day).inDays;
+  if (diff <= 0) return l10n.alertsGroupToday;
+  if (diff == 1) return l10n.alertsGroupYesterday;
+  return _day(at);
 }
 
 /// Note demandée avant un refus (vide permise). `null` : annulé.
@@ -1538,204 +1509,410 @@ class _TextPromptDialogState extends State<TextPromptDialog> {
   }
 }
 
-class _ReportCard extends ConsumerWidget {
-  const new({required this.report, required this.selected, this.onSelect});
+/// Ligne d'un signalement (DA « Lumière ») : vignette, avis, élément,
+/// étiquettes ; toucher ouvre l'écran d'examen.
+class _ReportRow extends ConsumerWidget {
+  const new({
+    required this.report,
+    required this.selecting,
+    required this.selected,
+    required this.onSelect,
+  });
 
   final PendingReport report;
+  final bool selecting;
   final bool selected;
-  final ValueChanged<bool>? onSelect;
+  final ValueChanged<bool> onSelect;
 
-  Future<void> _validate(BuildContext context, WidgetRef ref) async {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final path = report.imagePath;
+    final bytes = path == null
+        ? null
+        : ref.watch(adminReportImageProvider(path)).value;
+    final severity = _severityOf(report.level);
+    final row = AlertRow(
+      thumb: AlertThumb(
+        severity: severity,
+        typeIcon: _kindIcon(report.kind.code),
+        image: bytes == null ? null : MemoryImage(bytes),
+        bubble: switch (report.kind) {
+          ReportKind.message || ReportKind.photo => report.excerpt,
+          _ => null,
+        },
+        size: 72,
+      ),
+      severity: severity,
+      severityWord: _levelLabel(report.level, l10n),
+      title: consoleElement(report.kind.code, report.element),
+      tags: [
+        reportMotiveLabel(report.motive, l10n),
+        if (report.duplicates > 1)
+          l10n.consoleDuplicates('${report.duplicates}'),
+        if (report.withAccount) l10n.consoleWithAccount,
+        if (report.status != 'pending') _statusLabel(report.status, l10n),
+      ],
+      meta: [_time(report.createdAt), ?report.appVersion].join(' · '),
+      onTap: selecting
+          ? () => onSelect(!selected)
+          : () => Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ReportReviewScreen(report: report),
+              ),
+            ),
+    );
+    if (!selecting) return row;
+    return Row(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Checkbox(
+            value: selected,
+            onChanged: (v) => onSelect(v ?? false),
+          ),
+        ),
+        Expanded(child: row),
+      ],
+    );
+  }
+}
+
+Severity _severityOf(String level) => switch (level) {
+  'danger' => Severity.danger,
+  'attention' => Severity.attention,
+  _ => Severity.uncertain,
+};
+
+String _statusLabel(String status, AppLocalizations l10n) => switch (status) {
+  'validated' => l10n.consoleStatusValidated,
+  'rejected' => l10n.consoleStatusRejected,
+  _ => l10n.consoleStatusPending,
+};
+
+String _time(DateTime at) {
+  final d = at.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(d.hour)}:${two(d.minute)}';
+}
+
+/// Examen d'un signalement en plein écran (remplace la carte et la boîte
+/// de dialogue) : capture en grand, avis, élément, indices ; formulaire
+/// « Publier l'alerte » ; Refuser ; Note dans l'en-tête.
+class ReportReviewScreen extends ConsumerStatefulWidget {
+  const new({required this.report, super.key});
+
+  final PendingReport report;
+
+  @override
+  ConsumerState<ReportReviewScreen> createState() => _ReportReviewState();
+}
+
+class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
+  late final AppLocalizations _l10n = AppLocalizations.of(context);
+  late final _title = TextEditingController(
+    text: defaultAlertTitle(widget.report.motive, _l10n),
+  );
+  late final _body = TextEditingController(
+    text: defaultAlertBody(widget.report, _l10n),
+  );
+  late String _level = widget.report.level == 'danger' ? 'danger' : 'attention';
+  late bool _notify = !_recent;
+  bool _withImage = true;
+
+  bool get _recent {
     final alerts = ref.read(adminAlertsProvider).value ?? const [];
-    final recent = alerts.any(
+    return alerts.any(
       (a) =>
           a.notifiedAt != null &&
           DateTime.now().difference(a.notifiedAt!) < const Duration(days: 1),
     );
-    final result = await showDialog<_AlertDraft>(
-      context: context,
-      builder: (context) => _AlertDialog(
-        title: l10n.adminValidateTitle,
-        confirm: l10n.adminPublish,
-        initial: _AlertDraft(
-          title: defaultAlertTitle(report.motive, l10n),
-          body: defaultAlertBody(report, l10n),
-          level: report.level == 'danger' ? 'danger' : 'attention',
-          notify: !recent,
-        ),
-        warnRecent: recent,
-        withImageChoice: report.imagePath != null,
-      ),
-    );
-    if (result == null || !context.mounted) return;
-    await runAdminAction(
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
+  bool get _valid =>
+      _title.text.trim().length >= 3 && _body.text.trim().length >= 10;
+
+  Future<void> _publish() async {
+    final l10n = _l10n;
+    final report = widget.report;
+    final notify = _notify;
+    final reply = await runAdminAction(
       context,
       ref,
       {
         'action': 'valider',
         'id': report.id,
-        'title': result.title,
-        'body': result.body,
-        'level': result.level,
-        'notifier': result.notify,
-        if (report.imagePath != null && !result.withImage) 'sans_image': true,
+        'title': _title.text.trim(),
+        'body': _body.text.trim(),
+        'level': _level,
+        'notifier': notify,
+        if (report.imagePath != null && !_withImage) 'sans_image': true,
       },
       message: (reply) => switch (reply['notified']) {
         true => l10n.consolePublishedNotified,
-        _ when result.notify => l10n.adminValidatedNotSent,
+        _ when notify => l10n.adminValidatedNotSent,
         _ => l10n.adminValidated,
       },
     );
+    if (reply != null && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _reject() async {
+    final note = await _askNote(context, _l10n.consoleRejectTitle);
+    if (note == null || !mounted) return;
+    final reply = await runAdminAction(context, ref, {
+      'action': 'refuser',
+      'id': widget.report.id,
+      'note': note,
+    }, message: (_) => _l10n.adminRejected);
+    if (reply != null && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _note() async {
+    final note = await _askNote(
+      context,
+      _l10n.consoleAddNote,
+      initial: widget.report.adminNote ?? '',
+      confirm: _l10n.consoleSave,
+    );
+    if (note == null || !mounted) return;
+    await runAdminAction(context, ref, {
+      'action': 'note',
+      'id': widget.report.id,
+      'note': note,
+    });
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
-    final statusColor = switch (report.status) {
-      'validated' => colors.success,
-      'rejected' => colors.textSecondary,
-      _ => colors.warning,
-    };
-    return SoftCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (onSelect case final select?)
-                Checkbox(value: selected, onChanged: (v) => select(v ?? false)),
-              _KindBadge(kind: report.kind.code),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  consoleElement(report.kind.code, report.element),
-                  style: theme.textTheme.titleSmall,
+    final t = LumiereTokens.of(context);
+    final report = widget.report;
+    final pending = report.status == 'pending';
+    final severity = _severityOf(report.level);
+    return Scaffold(
+      backgroundColor: t.background,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            LumiereSpace.screen,
+            8,
+            LumiereSpace.screen,
+            32,
+          ),
+          children: [
+            Row(
+              children: [
+                RoundIconButton(
+                  icon: SafeIcons.arrowBack,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  icon: const Icon(SafeIcons.textFields),
+                  label: Text(l10n.consoleAddNote),
+                  onPressed: _note,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.consoleReviewTitle,
+              style: LumiereType.body(context, color: t.muted),
+            ),
+            Semantics(
+              header: true,
+              child: Text(
+                consoleElement(report.kind.code, report.element),
+                style: LumiereType.consoleScreen(context)
+                    .copyWith(fontSize: 24),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                SeverityBadge(
+                  severity,
+                  _levelLabel(report.level, l10n),
+                  filled: true,
+                ),
+                TagChip(
+                  _kindLabel(report.kind.code, l10n),
+                  icon: _kindIcon(report.kind.code),
+                ),
+                TagChip(_statusLabel(report.status, l10n)),
+                TagChip(reportMotiveLabel(report.motive, l10n)),
+                if (report.duplicates > 1)
+                  TagChip(l10n.consoleDuplicates('${report.duplicates}')),
+                if (report.withAccount) TagChip(l10n.consoleWithAccount),
+              ],
+            ),
+            if (report.imagePath case final path?) ...[
+              const SizedBox(height: 16),
+              ReportPhoto(path: path),
+            ],
+            const SizedBox(height: 16),
+            LumiereTile(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (report.excerpt case final excerpt?) ...[
+                    Text('« $excerpt »', style: LumiereType.body(context)),
+                    const SizedBox(height: 10),
+                  ],
+                  if (report.comment case final comment?) ...[
+                    Text(
+                      l10n.adminComment(comment),
+                      style: LumiereType.body(context, color: t.ink2),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (report.signals.isNotEmpty) ...[
+                    Text(
+                      l10n.consoleSignals(report.signals.join(', ')),
+                      style: LumiereType.small(context),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (report.adminNote case final note?) ...[
+                    Text(
+                      l10n.consoleNote(note),
+                      style: LumiereType.small(context)
+                          .copyWith(fontStyle: FontStyle.italic),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Text(
+                    [
+                      _dayTime(report.createdAt),
+                      if (report.reviewedAt case final at?)
+                        l10n.consoleReviewedOn(_day(at)),
+                      ?report.appVersion,
+                    ].join(' · '),
+                    style: LumiereType.meta(context),
+                  ),
+                ],
+              ),
+            ),
+            if (pending) ...[
+              const SizedBox(height: LumiereSpace.section),
+              Text(
+                l10n.consolePublishForm,
+                style: LumiereType.section(context),
+              ),
+              const SizedBox(height: 12),
+              LumiereTile(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _title,
+                      maxLength: 80,
+                      decoration: InputDecoration(
+                        labelText: l10n.adminAlertTitle,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 4),
+                    TextField(
+                      controller: _body,
+                      maxLength: 400,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                        labelText: l10n.adminAlertBody,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.consoleAlertLevel,
+                      style: LumiereType.meta(context),
+                    ),
+                    const SizedBox(height: 6),
+                    SegmentedFilter<String>(
+                      choices: [
+                        (
+                          value: 'danger',
+                          label: l10n.consoleLevelDanger,
+                          count: null,
+                        ),
+                        (
+                          value: 'attention',
+                          label: l10n.consoleLevelAttention,
+                          count: null,
+                        ),
+                      ],
+                      selected: _level,
+                      onChanged: (v) => setState(() => _level = v),
+                    ),
+                    if (report.imagePath != null)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.consolePublishPhoto),
+                        subtitle: Text(l10n.consolePublishPhotoHelp),
+                        value: _withImage,
+                        onChanged: (v) => setState(() => _withImage = v),
+                      ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l10n.adminNotifyAll),
+                      value: _notify,
+                      onChanged: (v) => setState(() => _notify = v),
+                    ),
+                    if (_recent)
+                      Text(
+                        l10n.adminNotifiedToday,
+                        style: LumiereType.small(context, color: t.attention),
+                      ),
+                  ],
                 ),
               ),
-              _Tag(switch (report.status) {
-                'validated' => l10n.consoleStatusValidated,
-                'rejected' => l10n.consoleStatusRejected,
-                _ => l10n.consoleStatusPending,
-              }, statusColor),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _Tag(reportMotiveLabel(report.motive, l10n), colors.info),
-              _Tag(
-                _levelLabel(report.level, l10n),
-                report.level == 'danger' ? colors.danger : colors.warning,
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _reject,
+                      child: Text(l10n.adminReject),
+                    ),
+                  ),
+                  const SizedBox(width: LumiereSpace.gap),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton(
+                      onPressed: _valid ? _publish : null,
+                      child: Text(l10n.consolePublishAlert),
+                    ),
+                  ),
+                ],
               ),
-              if (report.duplicates > 1)
-                _Tag(
-                  l10n.consoleDuplicates('${report.duplicates}'),
-                  colors.danger,
-                ),
-              if (report.withAccount)
-                _Tag(l10n.consoleWithAccount, colors.textSecondary),
-            ],
-          ),
-          if (report.imagePath case final path?) ...[
-            const SizedBox(height: 8),
-            ReportPhoto(path: path),
-          ],
-          if (report.excerpt case final excerpt?) ...[
-            const SizedBox(height: 8),
-            Text('« $excerpt »', style: theme.textTheme.bodyMedium),
-          ],
-          if (report.comment case final comment?) ...[
-            const SizedBox(height: 6),
-            Text(l10n.adminComment(comment), style: theme.textTheme.bodySmall),
-          ],
-          if (report.signals.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              l10n.consoleSignals(report.signals.join(', ')),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-          ],
-          if (report.adminNote case final note?) ...[
-            const SizedBox(height: 6),
-            Text(
-              l10n.consoleNote(note),
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-          ],
-          const SizedBox(height: 6),
-          Text(
-            [
-              _dayTime(report.createdAt),
-              if (report.reviewedAt case final at?)
-                l10n.consoleReviewedOn(_day(at)),
-              ?report.appVersion,
-            ].join(' · '),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: colors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 4,
-            children: [
-              TextButton(
+            ] else ...[
+              const SizedBox(height: 16),
+              OutlinedButton(
                 onPressed: () async {
-                  final note = await _askNote(
-                    context,
-                    l10n.consoleAddNote,
-                    initial: report.adminNote ?? '',
-                    confirm: l10n.consoleSave,
-                  );
-                  if (note == null || !context.mounted) return;
-                  await runAdminAction(context, ref, {
-                    'action': 'note',
-                    'id': report.id,
-                    'note': note,
-                  });
-                },
-                child: Text(l10n.consoleAddNote),
-              ),
-              if (report.status == 'pending') ...[
-                TextButton(
-                  onPressed: () async {
-                    final note = await _askNote(
-                      context,
-                      l10n.consoleRejectTitle,
-                    );
-                    if (note == null || !context.mounted) return;
-                    await runAdminAction(context, ref, {
-                      'action': 'refuser',
-                      'id': report.id,
-                      'note': note,
-                    }, message: (_) => l10n.adminRejected);
-                  },
-                  child: Text(l10n.adminReject),
-                ),
-                FilledButton(
-                  onPressed: () => _validate(context, ref),
-                  child: Text(l10n.adminValidate),
-                ),
-              ] else
-                OutlinedButton(
-                  onPressed: () => runAdminAction(context, ref, {
+                  final reply = await runAdminAction(context, ref, {
                     'action': 'rouvrir',
                     'id': report.id,
-                  }),
-                  child: Text(l10n.consoleReopen),
-                ),
+                  });
+                  if (reply != null && context.mounted) {
+                    Navigator.of(context).pop();
+                  }
+                },
+                child: Text(l10n.consoleReopen),
+              ),
             ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1758,28 +1935,6 @@ class ReportPhoto extends ConsumerWidget {
   }
 }
 
-class _Tag extends StatelessWidget {
-  const new(this.label, this.color);
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
-      ),
-    ),
-  );
-}
-
 // --- Alertes ------------------------------------------------------------
 
 @immutable
@@ -1791,7 +1946,6 @@ final class _AlertDraft {
     required this.notify,
     this.kind = 'link',
     this.element = '',
-    this.withImage = true,
   });
 
   final String title;
@@ -1800,9 +1954,6 @@ final class _AlertDraft {
   final bool notify;
   final String kind;
   final String element;
-
-  /// Publier la capture d'un signalement « photo ».
-  final bool withImage;
 }
 
 /// Titre, texte, niveau (et, pour une alerte écrite à la main, type et
@@ -1814,8 +1965,6 @@ class _AlertDialog extends StatefulWidget {
     required this.initial,
     this.withElement = false,
     this.withNotify = true,
-    this.warnRecent = false,
-    this.withImageChoice = false,
   });
 
   final String title;
@@ -1823,10 +1972,6 @@ class _AlertDialog extends StatefulWidget {
   final _AlertDraft initial;
   final bool withElement;
   final bool withNotify;
-  final bool warnRecent;
-
-  /// Propose de publier (ou non) la capture du signalement.
-  final bool withImageChoice;
 
   @override
   State<_AlertDialog> createState() => _AlertDialogState();
@@ -1839,7 +1984,6 @@ class _AlertDialogState extends State<_AlertDialog> {
   late String _level = widget.initial.level;
   late String _kind = widget.initial.kind;
   late bool _notify = widget.initial.notify;
-  late bool _withImage = widget.initial.withImage;
 
   @override
   void dispose() {
@@ -1857,7 +2001,6 @@ class _AlertDialogState extends State<_AlertDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = SafeLinkColors.of(context);
     return AlertDialog(
       title: Text(widget.title),
       scrollable: true,
@@ -1914,14 +2057,6 @@ class _AlertDialogState extends State<_AlertDialog> {
             ],
             onChanged: (v) => setState(() => _level = v ?? _level),
           ),
-          if (widget.withImageChoice)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.consolePublishPhoto),
-              subtitle: Text(l10n.consolePublishPhotoHelp),
-              value: _withImage,
-              onChanged: (v) => setState(() => _withImage = v),
-            ),
           if (widget.withNotify) ...[
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -1929,11 +2064,6 @@ class _AlertDialogState extends State<_AlertDialog> {
               value: _notify,
               onChanged: (v) => setState(() => _notify = v),
             ),
-            if (widget.warnRecent)
-              Text(
-                l10n.adminNotifiedToday,
-                style: TextStyle(color: colors.warning),
-              ),
           ],
         ],
       ),
@@ -1953,7 +2083,6 @@ class _AlertDialogState extends State<_AlertDialog> {
                     notify: widget.withNotify && _notify,
                     kind: _kind,
                     element: _element.text.trim(),
-                    withImage: _withImage,
                   ),
                 )
               : null,
@@ -2013,32 +2142,39 @@ class _AlertsTabState extends ConsumerState<_AlertsTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
+      backgroundColor: LumiereTokens.of(context).background,
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            padding: const EdgeInsets.fromLTRB(
+              LumiereSpace.screen,
+              8,
+              LumiereSpace.screen,
+              0,
+            ),
+            child: Row(
               children: [
-                SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: false,
-                      label: Text(l10n.consoleAlertsActive),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      label: Text(l10n.consoleAlertsRetracted),
-                    ),
-                  ],
-                  selected: {_retracted},
-                  onSelectionChanged: (s) =>
-                      setState(() => _retracted = s.single),
+                Expanded(
+                  child: SegmentedFilter<bool>(
+                    choices: [
+                      (
+                        value: false,
+                        label: l10n.consoleAlertsActive,
+                        count: null,
+                      ),
+                      (
+                        value: true,
+                        label: l10n.consoleAlertsRetracted,
+                        count: null,
+                      ),
+                    ],
+                    selected: _retracted,
+                    onChanged: (v) => setState(() => _retracted = v),
+                  ),
                 ),
+                const SizedBox(width: LumiereSpace.gap),
                 FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
                   icon: const Icon(SafeIcons.newItem),
                   label: Text(l10n.consoleNewAlert),
                   onPressed: _create,
@@ -2064,17 +2200,41 @@ class _AlertsTabState extends ConsumerState<_AlertsTab> {
                       text: l10n.consoleAlertsEmpty,
                     );
                   }
+                  final pinned = [
+                    for (final a in alerts)
+                      if (a.pinned) a,
+                  ];
+                  final others = [
+                    for (final a in alerts)
+                      if (!a.pinned) a,
+                  ];
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(
+                      LumiereSpace.screen,
+                      12,
+                      LumiereSpace.screen,
+                      32,
+                    ),
                     children: [
-                      for (final alert in alerts)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: CommunityAlertCard(
-                            alert: alert,
-                            trailing: _AlertActions(alert: alert),
-                          ),
+                      for (final (label, list) in [
+                        (l10n.alertsGroupPinned, pinned),
+                        (
+                          _retracted
+                              ? l10n.consoleAlertsRetracted
+                              : l10n.consoleAlertsActive,
+                          others,
                         ),
+                      ])
+                        if (list.isNotEmpty) ...[
+                          GroupedBlock(
+                            label: label,
+                            children: [
+                              for (final alert in list)
+                                _AdminAlertRow(alert: alert),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                     ],
                   );
                 },
@@ -2140,132 +2300,167 @@ class _AlertActions extends ConsumerWidget {
         false;
   }
 
+  Future<void> _expiry(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final days = await showModalBottomSheet<int>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final d in contentDurations)
+              ListTile(
+                leading: const Icon(SafeIcons.timer),
+                title: Text(l10n.contentsDays('$d')),
+                onTap: () => Navigator.pop(context, d),
+              ),
+            ListTile(
+              leading: const Icon(SafeIcons.close),
+              title: Text(l10n.consoleExpiryNone),
+              onTap: () => Navigator.pop(context, 0),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (days == null || !context.mounted) return;
+    await runAdminAction(context, ref, {
+      'action': 'expiration',
+      'id': alert.id,
+      'expires_at': days == 0
+          ? null
+          : DateTime.now().toUtc().add(Duration(days: days)).toIso8601String(),
+    });
+  }
+
+  Future<void> _choose(BuildContext context, WidgetRef ref, String c) async {
+    final l10n = AppLocalizations.of(context);
+    switch (c) {
+      case 'edit':
+        await _edit(context, ref);
+      case 'pin':
+        await runAdminAction(context, ref, {
+          'action': 'epingler',
+          'id': alert.id,
+          'pinned': !alert.pinned,
+        });
+      case 'expiry':
+        await _expiry(context, ref);
+      case 'notify':
+        if (!await _confirm(
+              context,
+              l10n.consoleNotifySend,
+              l10n.consoleNotifyConfirm,
+            ) ||
+            !context.mounted) {
+          return;
+        }
+        await runAdminAction(
+          context,
+          ref,
+          {'action': 'notifier', 'id': alert.id},
+          message: (r) => r['notified'] == true
+              ? l10n.consoleNotified
+              : l10n.adminActionFailed,
+        );
+      case 'retract':
+        if (!await _confirm(
+              context,
+              l10n.adminRetract,
+              l10n.adminRetractBody(alert.title),
+            ) ||
+            !context.mounted) {
+          return;
+        }
+        await runAdminAction(context, ref, {
+          'action': 'retirer',
+          'id': alert.id,
+        }, message: (_) => l10n.adminRetractedDone);
+      case 'republish':
+        await runAdminAction(context, ref, {
+          'action': 'republier',
+          'id': alert.id,
+        });
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
     final active = alert.retractedAt == null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          [
-            if (alert.manual) l10n.consoleManual,
-            if (alert.notifiedAt case final at?)
-              l10n.consoleNotifiedOn(_day(at)),
-            if (alert.updatedAt case final at?) l10n.consoleUpdatedOn(_day(at)),
-            if (alert.pinned) l10n.alertPinned,
-            if (alert.expiresAt case final at?) l10n.alertUntil(_day(at)),
-          ].join(' · '),
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: colors.textSecondary,
+    return PopupMenuButton<String>(
+      tooltip: l10n.contentsActions,
+      icon: const Icon(SafeIcons.moreHoriz),
+      onSelected: (c) => _choose(context, ref, c),
+      itemBuilder: (context) => [
+        PopupMenuItem(value: 'edit', child: Text(l10n.consoleEdit)),
+        if (active) ...[
+          PopupMenuItem(
+            value: 'pin',
+            child: Text(alert.pinned ? l10n.consoleUnpin : l10n.consolePin),
           ),
-        ),
-        Wrap(
-          spacing: 4,
-          children: [
-            TextButton(
-              onPressed: () => _edit(context, ref),
-              child: Text(l10n.consoleEdit),
-            ),
-            if (active) ...[
-              TextButton(
-                onPressed: () => runAdminAction(context, ref, {
-                  'action': 'epingler',
-                  'id': alert.id,
-                  'pinned': !alert.pinned,
-                }),
-                child: Text(alert.pinned ? l10n.consoleUnpin : l10n.consolePin),
-              ),
-              TextButton(
-                onPressed: () async {
-                  final days = await showModalBottomSheet<int>(
-                    context: context,
-                    useRootNavigator: true,
-                    showDragHandle: true,
-                    builder: (context) => SafeArea(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final d in contentDurations)
-                            ListTile(
-                              leading: const Icon(SafeIcons.timer),
-                              title: Text(l10n.contentsDays('$d')),
-                              onTap: () => Navigator.pop(context, d),
-                            ),
-                          ListTile(
-                            leading: const Icon(SafeIcons.close),
-                            title: Text(l10n.consoleExpiryNone),
-                            onTap: () => Navigator.pop(context, 0),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                  if (days == null || !context.mounted) return;
-                  await runAdminAction(context, ref, {
-                    'action': 'expiration',
-                    'id': alert.id,
-                    'expires_at': days == 0
-                        ? null
-                        : DateTime.now()
-                              .toUtc()
-                              .add(Duration(days: days))
-                              .toIso8601String(),
-                  });
-                },
-                child: Text(l10n.consoleExpiry),
-              ),
-              TextButton(
-                onPressed: () async {
-                  if (!await _confirm(
-                        context,
-                        l10n.consoleNotifySend,
-                        l10n.consoleNotifyConfirm,
-                      ) ||
-                      !context.mounted) {
-                    return;
-                  }
-                  await runAdminAction(
-                    context,
-                    ref,
-                    {'action': 'notifier', 'id': alert.id},
-                    message: (r) => r['notified'] == true
-                        ? l10n.consoleNotified
-                        : l10n.adminActionFailed,
-                  );
-                },
-                child: Text(l10n.consoleNotifyAgain),
-              ),
-              TextButton(
-                onPressed: () async {
-                  if (!await _confirm(
-                        context,
-                        l10n.adminRetract,
-                        l10n.adminRetractBody(alert.title),
-                      ) ||
-                      !context.mounted) {
-                    return;
-                  }
-                  await runAdminAction(context, ref, {
-                    'action': 'retirer',
-                    'id': alert.id,
-                  }, message: (_) => l10n.adminRetractedDone);
-                },
-                child: Text(l10n.adminRetract),
-              ),
-            ] else
-              TextButton(
-                onPressed: () => runAdminAction(context, ref, {
-                  'action': 'republier',
-                  'id': alert.id,
-                }),
-                child: Text(l10n.consoleRepublish),
-              ),
-          ],
-        ),
+          PopupMenuItem(value: 'expiry', child: Text(l10n.consoleExpiry)),
+          PopupMenuItem(value: 'notify', child: Text(l10n.consoleNotifyAgain)),
+          PopupMenuItem(value: 'retract', child: Text(l10n.adminRetract)),
+        ] else
+          PopupMenuItem(value: 'republish', child: Text(l10n.consoleRepublish)),
       ],
+    );
+  }
+}
+
+/// Ligne d'une alerte publiée, dans la console : vignette, niveau,
+/// étiquettes, méta, menu des actions.
+class _AdminAlertRow extends ConsumerWidget {
+  const new({required this.alert});
+
+  final CommunityAlert alert;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final severity = alert.level == 'danger'
+        ? Severity.danger
+        : Severity.attention;
+    final path = alert.imagePath;
+    final bytes = path == null
+        ? null
+        : ref.watch(alertImageProvider(path)).value;
+    return AlertRow(
+      thumb: AlertThumb(
+        severity: severity,
+        typeIcon: _kindIcon(alert.kind.code),
+        image: bytes == null ? null : MemoryImage(bytes),
+        bubble: switch (alert.kind) {
+          ReportKind.message ||
+          ReportKind.photo => alert.excerpt ?? alert.element,
+          _ => null,
+        },
+        size: 72,
+      ),
+      severity: severity,
+      severityWord: _levelLabel(alert.level, l10n),
+      title: alert.title,
+      description:
+          alert.kind == ReportKind.link || alert.kind == ReportKind.phone
+          ? alertElement(alert)
+          : alert.body,
+      tags: [
+        if (alert.pinned) l10n.alertPinned,
+        if (alert.expiresAt case final at?) l10n.alertUntil(_day(at)),
+        if (alert.manual) l10n.consoleManual,
+      ],
+      meta: [
+        if (alert.notifiedAt case final at?)
+          l10n.consoleNotifiedOn(_day(at))
+        else
+          l10n.alertsPublished(_day(alert.publishedAt)),
+        alertPeople(alert, l10n),
+        if (alert.retractedAt != null) l10n.adminRetracted,
+      ].join(' · '),
+      trailing: _AlertActions(alert: alert),
     );
   }
 }
@@ -2290,61 +2485,227 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
     super.dispose();
   }
 
-  Future<void> _actions(AdminUser user) async {
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final blocked = user.blockedAt(DateTime.now());
-    final action = await showModalBottomSheet<Map<String, Object?>>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(user.name ?? user.email),
-              subtitle: Text(user.email),
+    final stats = ref.watch(adminStatsProvider).value;
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(adminUsersProvider.future),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          LumiereSpace.screen,
+          8,
+          LumiereSpace.screen,
+          32,
+        ),
+        children: [
+          if (stats != null) ...[
+            Builder(
+              builder: (context) {
+                final team =
+                    (stats.accounts['admins'] ?? 0) +
+                    (stats.accounts['moderators'] ?? 0);
+                return BentoGrid(
+                  children: [
+                    StatTile(
+                      value: '${stats.accounts['total'] ?? 0}',
+                      label: l10n.consoleKpiAccounts,
+                      icon: SafeIcons.account,
+                      family: IconFamily.info,
+                    ),
+                    StatTile(
+                      value: '$team',
+                      label: l10n.consoleTeam,
+                      icon: SafeIcons.adminPanel,
+                    ),
+                    StatTile(
+                      value: '${stats.accounts['google'] ?? 0}',
+                      label: l10n.consoleUserGoogle,
+                      icon: SafeIcons.verifiedUser,
+                      family: IconFamily.success,
+                    ),
+                    StatTile(
+                      value: '${stats.accounts['blocked'] ?? 0}',
+                      label: l10n.consoleBlockedLabel,
+                      icon: SafeIcons.block,
+                      family: IconFamily.danger,
+                    ),
+                  ],
+                );
+              },
             ),
-            for (final (role, label, icon) in [
-              ('admin', l10n.consoleRoleAdmin, SafeIcons.adminPanel),
-              ('moderateur', l10n.consoleRoleModerator, SafeIcons.shield),
-              ('aucun', l10n.consoleRoleNone, SafeIcons.account),
-            ])
-              if ((user.role ?? 'aucun') != role)
-                ListTile(
-                  leading: Icon(icon),
-                  title: Text(label),
-                  onTap: () => Navigator.pop(context, {
-                    'action': 'role',
-                    'id': user.id,
-                    'role': role,
-                  }),
-                ),
-            ListTile(
-              leading: const Icon(SafeIcons.block),
-              title: Text(blocked ? l10n.consoleUnblock : l10n.consoleBlock),
-              onTap: () => Navigator.pop(context, {
-                'action': blocked ? 'debloquer' : 'bloquer',
-                'id': user.id,
-              }),
-            ),
-            ListTile(
-              leading: Icon(
-                SafeIcons.personOff,
-                color: SafeLinkColors.of(context).danger,
-              ),
-              title: Text(l10n.consoleDeleteUser),
-              onTap: () => Navigator.pop(context, {
-                'action': 'supprimer_compte',
-                'id': user.id,
-              }),
-            ),
+            const SizedBox(height: 16),
           ],
+          TextField(
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              isDense: true,
+              prefixIcon: const Icon(SafeIcons.search),
+              labelText: l10n.consoleUsersSearch,
+            ),
+            onSubmitted: (text) =>
+                ref.read(adminUserSearchProvider.notifier).set(text),
+          ),
+          const SizedBox(height: 16),
+          _async(
+            context,
+            ref.watch(adminUsersProvider),
+            () => ref.invalidate(adminUsersProvider),
+            (users) {
+              if (users.isEmpty) {
+                return _Centered(
+                  icon: SafeIcons.groups,
+                  text: l10n.consoleUsersEmpty,
+                );
+              }
+              final team = [
+                for (final u in users)
+                  if (u.isAdmin || u.isModerator) u,
+              ];
+              final community = [
+                for (final u in users)
+                  if (!u.isAdmin && !u.isModerator) u,
+              ];
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (label, list) in [
+                    (l10n.consoleTeamBlock, team),
+                    (l10n.consoleCommunity, community),
+                  ])
+                    if (list.isNotEmpty) ...[
+                      GroupedBlock(
+                        label: label,
+                        children: [
+                          for (final user in list)
+                            _UserRow(
+                              user: user,
+                              self: user.id == widget.selfId,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ligne d'un compte : avatar et badge de rôle, nom, e-mail, compteurs,
+/// étiquettes ; toucher ouvre la fiche.
+class _UserRow extends StatelessWidget {
+  const new({required this.user, required this.self});
+
+  final AdminUser user;
+  final bool self;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final now = DateTime.now();
+    final tags = [
+      if (user.provider == 'google') l10n.consoleUserGoogle,
+      if (!user.confirmed) l10n.consoleUserUnconfirmed,
+      if (user.blockedAt(now)) l10n.consoleUserBlocked,
+    ];
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => Navigator.of(context, rootNavigator: true).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AccountDetailScreen(user: user, self: self),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AccountAvatar(
+                name: user.name ?? user.email,
+                role: user.isAdmin
+                    ? AvatarRole.admin
+                    : user.isModerator
+                    ? AvatarRole.moderator
+                    : null,
+                roleLabel: user.isAdmin
+                    ? l10n.consoleUserAdmin
+                    : user.isModerator
+                    ? l10n.consoleModoShort
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      [
+                        user.name ?? user.email,
+                        if (self) '(${l10n.consoleYou})',
+                      ].join(' '),
+                      style: LumiereType.card(context),
+                    ),
+                    if (user.name != null)
+                      Text(user.email, style: LumiereType.small(context)),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        l10n.consoleUserMeta(
+                          _day(user.createdAt),
+                          '${user.reports}',
+                        ),
+                        if (user.validated > 0)
+                          l10n.consoleUserValidated('${user.validated}'),
+                      ].join(' · '),
+                      style: LumiereType.meta(context, color: t.ink2),
+                    ),
+                    Text(switch (user.lastSignInAt) {
+                      final at? => l10n.consoleUserLastSeen(_day(at)),
+                      null => l10n.consoleUserNeverSeen,
+                    }, style: LumiereType.meta(context)),
+                    if (tags.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [for (final tag in tags) TagChip(tag)],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(SafeIcons.chevronRight, color: t.muted),
+            ],
+          ),
         ),
       ),
     );
-    if (action == null || !mounted) return;
+  }
+}
+
+/// Fiche d'un compte : avatar, informations, rôle, bloquer, supprimer.
+class AccountDetailScreen extends ConsumerWidget {
+  const new({required this.user, required this.self, super.key});
+
+  final AdminUser user;
+
+  /// Le compte de la personne connectée : ni rôle, ni blocage, ni
+  /// suppression.
+  final bool self;
+
+  Future<void> _run(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, Object?> action,
+  ) async {
+    final l10n = AppLocalizations.of(context);
     if (action['action'] == 'supprimer_compte') {
       final ok = await showDialog<bool>(
         context: context,
@@ -2357,123 +2718,183 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
               child: Text(l10n.adminCancel),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: SafeLinkColors.of(context).danger,
-              ),
+              style: LumiereButtons.danger(context),
               onPressed: () => Navigator.pop(context, true),
               child: Text(l10n.accountDeleteConfirm),
             ),
           ],
         ),
       );
-      if (ok != true || !mounted) return;
+      if (ok != true || !context.mounted) return;
     }
-    if (!mounted) return;
-    await runAdminAction(context, ref, action);
+    final reply = await runAdminAction(context, ref, action);
+    if (reply != null && context.mounted) Navigator.of(context).pop();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = SafeLinkColors.of(context);
-    final now = DateTime.now();
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: TextField(
-            controller: _search,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              isDense: true,
-              prefixIcon: const Icon(SafeIcons.search),
-              labelText: l10n.consoleUsersSearch,
-            ),
-            onSubmitted: (text) =>
-                ref.read(adminUserSearchProvider.notifier).set(text),
+    final t = LumiereTokens.of(context);
+    final blocked = user.blockedAt(DateTime.now());
+    final name = user.name ?? user.email;
+    return Scaffold(
+      backgroundColor: t.background,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            LumiereSpace.screen,
+            8,
+            LumiereSpace.screen,
+            32,
           ),
-        ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: () => ref.refresh(adminUsersProvider.future),
-            child: _async(
-              context,
-              ref.watch(adminUsersProvider),
-              () => ref.invalidate(adminUsersProvider),
-              (users) => users.isEmpty
-                  ? _Centered(
-                      icon: SafeIcons.groups,
-                      text: l10n.consoleUsersEmpty,
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                      children: [
-                        GroupedCard(
-                          children: [
-                            for (final user in users)
-                              CardRow(
-                                leading: CircleAvatar(
-                                  radius: 18,
-                                  child: Text(
-                                    (user.name ?? user.email).isEmpty
-                                        ? '?'
-                                        : (user.name ?? user.email)
-                                              .characters
-                                              .first
-                                              .toUpperCase(),
-                                  ),
-                                ),
-                                title: [
-                                  user.name ?? user.email,
-                                  if (user.id == widget.selfId)
-                                    '(${l10n.consoleYou})',
-                                ].join(' '),
-                                subtitle: [
-                                  if (user.name != null) user.email,
-                                  l10n.consoleUserMeta(
-                                    _day(user.createdAt),
-                                    '${user.reports}',
-                                  ),
-                                  if (user.lastSignInAt case final at?)
-                                    l10n.consoleUserLastSeen(_day(at))
-                                  else
-                                    l10n.consoleUserNeverSeen,
-                                  [
-                                    if (user.isAdmin) l10n.consoleUserAdmin,
-                                    if (user.isModerator)
-                                      l10n.consoleUserModerator,
-                                    if (user.validated > 0)
-                                      l10n.consoleUserValidated(
-                                        '${user.validated}',
-                                      ),
-                                    if (user.provider == 'google')
-                                      l10n.consoleUserGoogle,
-                                    if (!user.confirmed)
-                                      l10n.consoleUserUnconfirmed,
-                                    if (user.blockedAt(now))
-                                      l10n.consoleUserBlocked,
-                                  ].join(' · '),
-                                ].where((s) => s.isNotEmpty).join('\n'),
-                                trailing: user.blockedAt(now)
-                                    ? Icon(
-                                        SafeIcons.block,
-                                        color: colors.danger,
-                                      )
-                                    : null,
-                                onTap: user.id == widget.selfId
-                                    ? null
-                                    : () => _actions(user),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: RoundIconButton(
+                icon: SafeIcons.arrowBack,
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
             ),
-          ),
+            const SizedBox(height: 16),
+            Center(
+              child: AccountAvatar(
+                name: name,
+                size: 96,
+                role: user.isAdmin
+                    ? AvatarRole.admin
+                    : user.isModerator
+                    ? AvatarRole.moderator
+                    : null,
+                roleLabel: user.isAdmin
+                    ? l10n.consoleUserAdmin
+                    : user.isModerator
+                    ? l10n.consoleModoShort
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              name,
+              textAlign: TextAlign.center,
+              style: LumiereType.section(context).copyWith(fontSize: 22),
+            ),
+            if (user.name != null)
+              Text(
+                user.email,
+                textAlign: TextAlign.center,
+                style: LumiereType.small(context),
+              ),
+            const SizedBox(height: 20),
+            BentoGrid(
+              children: [
+                StatTile(
+                  value: '${user.reports}',
+                  label: l10n.consoleTabReports,
+                  icon: SafeIcons.inbox,
+                  family: IconFamily.amber,
+                ),
+                StatTile(
+                  value: '${user.validated}',
+                  label: l10n.consoleFilterValidated,
+                  icon: SafeIcons.checkCircle,
+                  family: IconFamily.success,
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            GroupedBlock(
+              label: l10n.consoleAccountInfo,
+              children: [
+                _InfoLine(l10n.consoleAccountCreated, _day(user.createdAt)),
+                _InfoLine(
+                  l10n.consoleAccountLastSeen,
+                  switch (user.lastSignInAt) {
+                    final at? => _day(at),
+                    null => l10n.consoleUserNeverSeen,
+                  },
+                ),
+                _InfoLine(
+                  l10n.consoleAccountProvider,
+                  user.provider == 'google' ? l10n.consoleUserGoogle : 'E-mail',
+                ),
+                if (!user.confirmed)
+                  _InfoLine(l10n.consoleUserUnconfirmed, '—'),
+                if (blocked) _InfoLine(l10n.consoleUserBlocked, '—'),
+              ],
+            ),
+            if (!self) ...[
+              const SizedBox(height: 20),
+              GroupedBlock(
+                label: l10n.consoleAccountRole,
+                children: [
+                  for (final (role, label, icon) in [
+                    ('admin', l10n.consoleRoleAdmin, SafeIcons.adminPanel),
+                    ('moderateur', l10n.consoleRoleModerator, SafeIcons.shield),
+                    ('aucun', l10n.consoleRoleNone, SafeIcons.account),
+                  ])
+                    if ((user.role ?? 'aucun') != role)
+                      ListTile(
+                        leading: Icon(icon),
+                        title: Text(label),
+                        onTap: () => _run(context, ref, {
+                          'action': 'role',
+                          'id': user.id,
+                          'role': role,
+                        }),
+                      ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                icon: const Icon(SafeIcons.block),
+                label: Text(blocked ? l10n.consoleUnblock : l10n.consoleBlock),
+                onPressed: () => _run(context, ref, {
+                  'action': blocked ? 'debloquer' : 'bloquer',
+                  'id': user.id,
+                }),
+              ),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                style: LumiereButtons.danger(context),
+                icon: const Icon(SafeIcons.personOff),
+                label: Text(l10n.consoleDeleteUser),
+                onPressed: () => _run(context, ref, {
+                  'action': 'supprimer_compte',
+                  'id': user.id,
+                }),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.consoleDeleteUserConfirm(user.email),
+                style: LumiereType.meta(context),
+              ),
+            ],
+          ],
         ),
-      ],
+      ),
     );
   }
+}
+
+class _InfoLine extends StatelessWidget {
+  const new(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: LumiereType.small(context))),
+          Text(value, style: LumiereType.body(context)),
+        ],
+      ),
+    ),
+  );
 }
 
 // --- Journal ------------------------------------------------------------
@@ -2497,42 +2918,94 @@ String _logLabel(AdminLogEntry entry, AppLocalizations l10n) =>
       final other => l10n.consoleLogOther(other),
     };
 
-class _LogTab extends ConsumerWidget {
+/// Journal : filtres par cible, lignes par jour avec l'auteur.
+class _LogTab extends ConsumerStatefulWidget {
   const new();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_LogTab> createState() => _LogTabState();
+}
+
+class _LogTabState extends ConsumerState<_LogTab> {
+  /// Cible affichée ; `null` : tout.
+  String? _target;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final now = DateTime.now();
     return RefreshIndicator(
       onRefresh: () => ref.refresh(adminLogProvider.future),
-      child: _async(
-        context,
-        ref.watch(adminLogProvider),
-        () => ref.invalidate(adminLogProvider),
-        (entries) => entries.isEmpty
-            ? _Centered(icon: SafeIcons.history, text: l10n.consoleLogEmpty)
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          LumiereSpace.screen,
+          8,
+          LumiereSpace.screen,
+          32,
+        ),
+        children: [
+          ChipFilters<String?>(
+            choices: [
+              (value: null, label: l10n.consoleLogAll, count: null),
+              (value: 'report', label: l10n.consoleTabReports, count: null),
+              (value: 'alert', label: l10n.consoleTabAlerts, count: null),
+              (value: 'user', label: l10n.consoleTabUsers, count: null),
+            ],
+            selected: _target,
+            onChanged: (v) => setState(() => _target = v),
+          ),
+          const SizedBox(height: 16),
+          _async(
+            context,
+            ref.watch(adminLogProvider),
+            () => ref.invalidate(adminLogProvider),
+            (all) {
+              final entries = [
+                for (final e in all)
+                  if (_target == null || e.targetType == _target) e,
+              ];
+              if (entries.isEmpty) {
+                return _Centered(
+                  icon: SafeIcons.history,
+                  text: l10n.consoleLogEmpty,
+                );
+              }
+              final groups = <String, List<AdminLogEntry>>{};
+              for (final e in entries) {
+                (groups[_dayLabel(e.at, now, l10n)] ??= []).add(e);
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  GroupedCard(
-                    children: [
-                      for (final entry in entries)
-                        CardRow(
-                          leading: const Icon(SafeIcons.history),
-                          title:
-                              '${entry.adminEmail ?? '?'} '
-                              '${_logLabel(entry, l10n)}',
-                          subtitle: [
-                            _dayTime(entry.at),
-                            if (entry.detail['title'] case final String t) t,
-                            if (entry.detail['email'] case final String e) e,
-                            if (entry.detail['note'] case final String n) n,
-                          ].join(' · '),
-                        ),
-                    ],
-                  ),
+                  for (final MapEntry(:key, :value) in groups.entries) ...[
+                    GroupedBlock(
+                      label: key,
+                      children: [
+                        for (final entry in value)
+                          _RankRow(
+                            leading: AccountAvatar(
+                              name: entry.adminEmail ?? '?',
+                              size: 40,
+                            ),
+                            title:
+                                '${entry.adminEmail ?? '?'} '
+                                '${_logLabel(entry, l10n)}',
+                            subtitle: [
+                              _time(entry.at),
+                              if (entry.detail['title'] case final String t) t,
+                              if (entry.detail['email'] case final String e) e,
+                              if (entry.detail['note'] case final String n) n,
+                            ].join(' · '),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                 ],
-              ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

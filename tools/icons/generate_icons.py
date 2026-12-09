@@ -39,6 +39,7 @@ ICONS = {
     "attachment": "paperclip",
     "magic": "magicWand",
     "mic": "microphone",
+    "moreHoriz": "dotsThree",
     "badge": "identificationBadge",
     "block": "prohibit",
     "brokenImage": "imageBroken",
