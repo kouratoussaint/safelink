@@ -45,6 +45,7 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - Les clés privées (distribution, signature des données `SAFELINK_DATA_SIGNING_KEY`) sont gardées par le porteur. Seule une clé publique peut passer par la conversation.
 
 ## 5. État au 09/12/2026
+- **Retour et chargement dans la console** (PR n° 182) : transitions Android sans « Retour prédictif » (`FadeForwardsPageTransitionsBuilder`) — le geste fermait aussi l'écran caché dessous ; client HTTP partagé (connexions réutilisées) ; listes gardées affichées pendant un rechargement.
 - **Textes des conseils** (PR n° 181) : validés par le porteur le 09/12/2026 (`docs/CONSEILS_TEXTES.md`) ; situation, étapes et exemple pour les 11 fiches ; 8 nouvelles fiches (19 en tout).
 - **Images des contenus** (PR n° 180, lot 5b) : champ « Image (facultative) » + description obligatoire dans chaque formulaire de la console (`ContentImageField`, 16:9, ≤ 1 200 px) ; serveur déployé (migration `images_contenus`, dossier public `contenus`, action `image_envoyer`) ; images montrées sur les arnaques du moment, annonces, conseils, quiz, alertes écrites à la main. **Plan « Retours du 09/12 » intégré.**
 - **Formulaires et appui long** (PR n° 179, lot 5a) : champs du thème (libellé gras toujours visible, 52 points, arrondi 12) ; feuille d'appui long commune `showActionSheet` (Historique, Alertes, Conseils, Mes applis, alertes de la console).
@@ -79,7 +80,7 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - Dossier de publication Google Play : doc Claude https://claude.ai/artifact/3Pue9dV958qvGsmLXiHWhG. Liste des phrases des voix (à jour) : https://claude.ai/artifact/3Xj9GXx3HRxrcomeDckrJc.
 - Google Play : version 0.1.0 (build 8) **envoyée en examen le 04/12/2026** ; secrets de la clé d'envoi en place, le workflow « Paquet Play Store » produit un AAB `-envoi`. Les changements suivants iront dans la prochaine version Play (numéro de version à augmenter avant l'envoi : 0.1.1 ou 0.2.0).
 - Certificats officiels (ADR 0026) : WhatsApp, WhatsApp Business, Facebook, Facebook Lite (APKMirror) ; Orange Max it, MOOV MONEY BF, MyMOOV, Coris Money, Wave (ancienne clé APKMirror + nouvelle relevée) relevés sur le téléphone du porteur le 04/12/2026. Manque : Wave Business (« Copier la fiche », appli installée depuis Google Play). SafeLink lui-même : clés `safelink-dev` (PR n° 133) et de signature Google Play (`72:1C:A7:…:B4:5A`, donnée par le porteur le 05/12/2026, PR n° 143) reconnues (`SafeLinkApp`).
-- Tests : appli 855, moteur 1145, relais IA 14 (`cd services/ia && node --test`), signalements 36 (`cd supabase && node --test`). Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
+- Tests : appli 856, moteur 1145, relais IA 14 (`cd services/ia && node --test`), signalements 36 (`cd supabase && node --test`). Émulateurs API 24 et 36 : tous les scénarios verts (repère de l'Accueil : « SafeLink cherche les signes » ou « Plus rapide »).
 - Règle de ton, contrôlée par `result_summary_test` : jamais « sûr / sans danger / sans risque / fiable / protégé / 100 % ». Quand rien n'est trouvé, la phrase dit aussi sa limite.
 
 ## 6. En cours / à faire

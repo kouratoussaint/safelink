@@ -108,6 +108,17 @@ abstract final class AppTheme {
     );
     const fieldRadius = BorderRadius.all(Radius.circular(12));
     return base.copyWith(
+      // Pas de transition « Retour prédictif » d'Android : avec les onglets
+      // (une pile d'écrans par onglet) et les écrans ouverts par-dessus, le
+      // geste Retour fermait aussi l'écran caché dessous (une partie de la
+      // console et l'accueil de la console d'un coup). Le geste passe
+      // désormais par le Retour ordinaire, qui ferme un seul écran.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          ...base.pageTransitionsTheme.builders,
+          TargetPlatform.android: const FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
       scaffoldBackgroundColor: colors.canvas,
       dividerColor: colors.divider,
       textTheme: text.copyWith(

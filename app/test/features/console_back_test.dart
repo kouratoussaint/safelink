@@ -3,6 +3,7 @@
 // une partie ramène à l'accueil de la console, et seulement ensuite on
 // revient aux Paramètres. Une alerte en cours de rédaction n'est pas
 // perdue sans confirmation.
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
@@ -29,7 +30,73 @@ bool onConsoleHome() =>
 
 bool inSection() => find.byType(ConsoleSectionScreen).evaluate().isNotEmpty;
 
+/// Geste Retour d'Android (glisser depuis le bord), avec les transitions
+/// « Retour prédictif ».
+Future<void> backGesture(WidgetTester tester) async {
+  const codec = StandardMethodCodec();
+  Future<void> send(String method, [Object? args]) =>
+      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        SystemChannels.backGesture.name,
+        codec.encodeMethodCall(MethodCall(method, args)),
+        (_) {},
+      );
+  final event = <String, Object?>{
+    'touchOffset': <double>[5, 400],
+    'progress': 0.0,
+    'swipeEdge': 0,
+  };
+  await send('startBackGesture', event);
+  await tester.pump();
+  await send('updateBackGestureProgress', {...event, 'progress': 0.5});
+  await tester.pump();
+  await send('commitBackGesture');
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('geste Retour depuis une partie : accueil de la console', (
+    tester,
+  ) async {
+    await pumpSafeLinkApp(tester, communityTransport: adminServer());
+    await openConsole(tester);
+    await openTab(tester, 'Alertes');
+    expect(find.byType(ConsoleSectionScreen), findsOneWidget);
+    await backGesture(tester);
+    expect(find.byType(ConsoleSectionScreen), findsNothing);
+    expect(find.text('Gérer'), findsOneWidget);
+  });
+
+  testWidgets('geste Retour : examen d’un signalement puis partie', (
+    tester,
+  ) async {
+    await pumpSafeLinkApp(tester, communityTransport: adminServer());
+    await openConsole(tester);
+    await openTab(tester, 'Signalements');
+    await tester.tap(find.byType(AlertRow).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportReviewScreen), findsOneWidget);
+    await backGesture(tester);
+    expect(find.byType(ReportReviewScreen), findsNothing);
+    expect(find.byType(ConsoleSectionScreen), findsOneWidget);
+    await backGesture(tester);
+    expect(find.text('Gérer'), findsOneWidget);
+  });
+
+  testWidgets('tirer pour actualiser : la liste reste affichée', (
+    tester,
+  ) async {
+    await pumpSafeLinkApp(tester, communityTransport: adminServer());
+    await openConsole(tester);
+    await openTab(tester, 'Signalements');
+    expect(find.byType(AlertRow), findsWidgets);
+    await tester.fling(find.byType(AlertRow).first, const Offset(0, 400), 1200);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(AlertRow), findsWidgets);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertRow), findsWidgets);
+  });
+
   testWidgets('une partie ramène à l’accueil, puis on quitte la console', (
     tester,
   ) async {

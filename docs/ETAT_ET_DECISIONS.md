@@ -15,6 +15,11 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Retour et chargement dans la console (PR n° 182, 09/12/2026)
+- **Geste Retour** (glisser depuis le bord) : avec les transitions « Retour prédictif » d'Android, chaque pile d'écrans (onglets, console) recevait le geste ; depuis une partie de la console, il fermait aussi l'accueil de la console caché dessous. Transitions Android remplacées par `FadeForwardsPageTransitionsBuilder` (`app_theme.dart`) : le geste passe par le Retour ordinaire, qui ferme un seul écran. Tests : `console_back_test.dart` (gestes simulés).
+- **Chargement** : connexion au serveur gardée ouverte et réutilisée (`IoCommunityTransport`, client partagé, 30 s d'inactivité, 6 connexions) au lieu d'une nouvelle connexion sécurisée par requête ; abandon propre en cas de délai dépassé.
+- **Pendant un rechargement** (après une action ou en tirant pour actualiser), la liste déjà là reste affichée avec une fine barre en haut (`_async`, `adminLoading`) au lieu d'être remplacée par un rond de chargement, qui faisait perdre la liste sous le geste « tirer pour actualiser ». La console n'est plus remplacée par un écran de chargement quand le compte est relu.
+
 ## Textes des conseils validés (PR n° 181, 09/12/2026)
 - Textes validés par le porteur le 09/12/2026 (« textes validés ») : `docs/CONSEILS_TEXTES.md`.
 - Les 11 fiches ont leur situation (« Si… », en tête de l'image partagée), « Comment ça se passe » en 3 étapes et un exemple de message (sauf la fiche d'urgence : situation seulement).
