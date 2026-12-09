@@ -281,7 +281,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
                         children: [
                           if (alert.pinned)
                             Chip(
-                              avatar: const Icon(SafeIcons.pin, size: 16),
+                              avatar: const Icon(SafeIcons.pushPin, size: 16),
                               label: Text(l10n.alertPinned),
                             ),
                           if (alert.expiresAt case final at?)

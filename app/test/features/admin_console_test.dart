@@ -110,7 +110,7 @@ void main() {
     expect(find.text('Console d’administration'), findsOneWidget);
     // En-tête : salutation et ce qui attend.
     expect(find.text('Bonjour, admin'), findsOneWidget);
-    expect(find.textContaining('1 signalement(s) attendent'), findsOneWidget);
+    expect(find.textContaining('1 signalement attend'), findsOneWidget);
     // Comparaison avec la période précédente : 12 reçus contre 8.
     expect(
       find.bySemanticsLabel(

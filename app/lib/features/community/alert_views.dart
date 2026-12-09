@@ -373,7 +373,7 @@ class AlertListRow extends ConsumerWidget {
           ? l10n.alertLevelDanger
           : l10n.alertLevelAttention,
       leadingBadges: [
-        if (alert.pinned) TagChip(l10n.alertPinned, icon: SafeIcons.pin),
+        if (alert.pinned) TagChip(l10n.alertPinned, icon: SafeIcons.pushPin),
         if (expires != null) TagChip(l10n.alertUntil(alertDateShort(expires))),
       ],
       title: alert.title,

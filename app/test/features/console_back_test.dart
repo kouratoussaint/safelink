@@ -1,0 +1,137 @@
+// Retour (bouton du téléphone ou geste) dans la console d'administration :
+// un écran ouvert par-dessus se ferme, le mode « Sélectionner » se quitte,
+// un onglet ramène au Résumé, et seulement ensuite on revient aux
+// Paramètres. Une alerte en cours de rédaction n'est pas perdue sans
+// confirmation.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/widgets/lumiere.dart';
+import 'package:safelink/features/admin/admin_console.dart';
+
+import '../helpers/pump_app.dart';
+import 'admin_console_test.dart';
+import 'analysis_flow_test.dart' as flow;
+
+/// Retour du système (bouton ou geste d'Android).
+Future<void> systemBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}
+
+/// Nom de l'onglet affiché en titre de la console.
+Finder consoleScreen(String name) =>
+    find.descendant(of: find.byType(Semantics), matching: find.text(name));
+
+bool inConsole() =>
+    find.text('Console d’administration').evaluate().isNotEmpty &&
+    find.byType(ConsoleTabs).evaluate().isNotEmpty;
+
+void main() {
+  testWidgets('un onglet ramène au Résumé, puis on quitte la console', (
+    tester,
+  ) async {
+    await pumpSafeLinkApp(tester, communityTransport: adminServer());
+    await openConsole(tester);
+    await openTab(tester, 'Alertes');
+    expect(find.text('Bonjour, admin'), findsNothing);
+
+    await systemBack(tester);
+    expect(inConsole(), isTrue);
+    expect(find.text('Bonjour, admin'), findsOneWidget);
+
+    await systemBack(tester);
+    expect(find.byType(ConsoleTabs), findsNothing);
+    // Retour aux Paramètres, où la carte de la console attend.
+    expect(find.text('Console d’administration'), findsOneWidget);
+  });
+
+  testWidgets('Retour quitte d’abord le mode « Sélectionner »', (tester) async {
+    await pumpSafeLinkApp(tester, communityTransport: adminServer());
+    await openConsole(tester);
+    await openTab(tester, 'Signalements');
+    await tester.tap(find.text('Sélectionner'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    expect(find.text('1 sélectionnés'), findsOneWidget);
+
+    await systemBack(tester);
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.text('Sélectionner'), findsOneWidget);
+    expect(inConsole(), isTrue);
+
+    // Le Retour suivant ramène au Résumé, comme depuis tout onglet.
+    await systemBack(tester);
+    expect(find.text('Bonjour, admin'), findsOneWidget);
+  });
+
+  testWidgets('examen : Retour garde l’onglet Signalements', (tester) async {
+    await pumpSafeLinkApp(tester, communityTransport: adminServer());
+    await openConsole(tester);
+    await openTab(tester, 'Signalements');
+    await tester.tap(find.byType(AlertRow).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportReviewScreen), findsOneWidget);
+
+    // Rien de modifié : on revient sans question.
+    await systemBack(tester);
+    expect(find.byType(ReportReviewScreen), findsNothing);
+    expect(find.text('Sélectionner'), findsOneWidget);
+  });
+
+  testWidgets('examen : une alerte modifiée n’est pas perdue sans accord', (
+    tester,
+  ) async {
+    await pumpSafeLinkApp(tester, communityTransport: adminServer());
+    await openConsole(tester);
+    await openTab(tester, 'Signalements');
+    await tester.tap(find.byType(AlertRow).first);
+    await tester.pumpAndSettle();
+    final title = find.descendant(
+      of: find.byType(ReportReviewScreen),
+      matching: find.byType(TextField),
+    );
+    await scrollIn<ReportReviewScreen>(tester, title.first);
+    await tester.enterText(title.first, 'Faux agent qui demande le code');
+    await tester.pumpAndSettle();
+
+    await systemBack(tester);
+    expect(find.text('Abandonner cette alerte\u00a0?'), findsOneWidget);
+    await tester.tap(find.text('Continuer l’examen'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportReviewScreen), findsOneWidget);
+    expect(find.text('Faux agent qui demande le code'), findsOneWidget);
+
+    // La flèche en haut pose la même question.
+    final arrow = find.descendant(
+      of: find.byType(ReportReviewScreen),
+      matching: find.byTooltip('Retour'),
+    );
+    await tester.ensureVisible(arrow);
+    await tester.pumpAndSettle();
+    await tester.tap(arrow);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abandonner'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportReviewScreen), findsNothing);
+    expect(find.text('Sélectionner'), findsOneWidget);
+  });
+
+  testWidgets('fiche d’un compte : Retour revient aux Comptes', (tester) async {
+    await pumpSafeLinkApp(tester, communityTransport: adminServer());
+    await openConsole(tester);
+    await openTab(tester, 'Comptes');
+    await flow.scrollTo(tester, find.text('Awa'));
+    await tester.tap(find.text('Awa'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountDetailScreen), findsOneWidget);
+
+    await systemBack(tester);
+    expect(find.byType(AccountDetailScreen), findsNothing);
+    expect(inConsole(), isTrue);
+    expect(find.text('Awa'), findsOneWidget);
+    // Toujours sur l'onglet Comptes : le Retour suivant mène au Résumé.
+    await systemBack(tester);
+    expect(find.text('Bonjour, admin'), findsOneWidget);
+  });
+}

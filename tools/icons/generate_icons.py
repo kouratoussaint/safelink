@@ -131,6 +131,8 @@ ICONS = {
     "photoLibrary": "images",
     "photoSize": "frameCorners",
     "pin": "numpad",
+    "pushPin": "pushPin",
+    "notePencil": "notePencil",
     "place": "mapPin",
     "play": "playCircle",
     "public": "globe",
