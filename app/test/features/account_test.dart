@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/features/account/my_reports_screen.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 
@@ -77,10 +78,7 @@ void main() {
     });
     expect(find.text('Mon compte'), findsOneWidget);
     expect(find.text('Awa'), findsOneWidget);
-    expect(
-      find.text('Vous n’avez encore rien signalé avec ce compte.'),
-      findsOneWidget,
-    );
+    expect(find.text('Aucun signalement envoyé'), findsOneWidget);
     // Session gardée chiffrée sur le téléphone.
     expect(vault.value, contains('jeton-acces'));
     // Pas d'administration pour un compte ordinaire.
@@ -198,7 +196,9 @@ void main() {
     expect(find.text('Continuer avec Google'), findsNothing);
   });
 
-  testWidgets('mes signalements : état de chacun', (tester) async {
+  testWidgets('mes signalements : état, modifier, archiver, supprimer', (
+    tester,
+  ) async {
     final server = FakeCommunityTransport({
       'POST /auth/v1/token': (200, sessionJson(admin: false)),
       'GET /rest/v1/reports': (
@@ -209,29 +209,90 @@ void main() {
             'created_at': '2026-12-08T09:00:00Z',
             'kind': 'phone',
             'element': '70123456',
+            'motive': 'mobile_money',
             'status': 'validated',
+            'alerts': [
+              {'reports_count': 3, 'confirmations': 14, 'retracted_at': null},
+            ],
           },
           {
             'id': 'b',
             'created_at': '2026-12-07T09:00:00Z',
             'kind': 'link',
             'element': 'https://faux.top/x',
+            'motive': 'fake_site',
+            'comment': 'Reçu par SMS',
             'status': 'rejected',
           },
         ],
       ),
+      'POST /functions/v1/compte': (200, {'status': 'ok'}),
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
     await signInAccount(tester, email: 'a@b.bf');
-    expect(find.text('70 12 34 56'), findsOneWidget);
-    expect(find.text('08/12/2026 · Publié en alerte'), findsOneWidget);
-    expect(find.text('faux[.]top/x'), findsOneWidget);
-    expect(find.text('07/12/2026 · Non retenu'), findsOneWidget);
+    final row = find.text('2 signalements envoyés');
+    await flow.scrollTo(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(MyReportsScreen), findsOneWidget);
     final (_, uri, headers, _) = server.requests.lastWhere(
       (r) => r.$2.path == '/rest/v1/reports',
     );
     expect(uri.queryParameters['user_id'], startsWith('eq.'));
     expect(headers['authorization'], 'Bearer jeton-acces');
+
+    // Un état par carte, et la portée de l'alerte publiée.
+    expect(find.text('70 12 34 56'), findsOneWidget);
+    expect(find.text('Publié\u00a0: alerte en ligne'), findsOneWidget);
+    expect(
+      find.text('Signalé par 3 personnes · reçu aussi par 14 personnes'),
+      findsOneWidget,
+    );
+    expect(find.text('faux[.]top/x'), findsOneWidget);
+    expect(find.text('Refusé'), findsOneWidget);
+
+    // Refusé : modifier et renvoyer en examen.
+    await tester.tap(
+      find.widgetWithText(OutlinedButton, 'Modifier et renvoyer'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MyReportEditScreen), findsOneWidget);
+    await tester.tap(find.text('Autre'));
+    await tester.enterText(find.byType(TextField), 'Reçu par SMS hier soir');
+    await tester.tap(find.text('Renvoyer pour examen'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/compte').last, {
+      'action': 'modifier_signalement',
+      'id': 'b',
+      'motive': 'other',
+      'comment': 'Reçu par SMS hier soir',
+    });
+    expect(find.byType(MyReportEditScreen), findsNothing);
+
+    // Appui long : archiver le signalement publié.
+    await tester.longPress(find.text('70 12 34 56'));
+    await tester.pumpAndSettle();
+    expect(find.text('Modifier et renvoyer'), findsOneWidget);
+    await tester.tap(find.text('Archiver').last);
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/compte').last, {
+      'action': 'archiver_signalement',
+      'id': 'a',
+      'archived': true,
+    });
+
+    // Supprimer, après confirmation.
+    await tester.tap(find.text('70 12 34 56'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Supprimer').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Supprimer ce signalement\u00a0?'), findsOneWidget);
+    await tester.tap(find.text('Supprimer').last);
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/compte').last, {
+      'action': 'supprimer_signalement',
+      'id': 'a',
+    });
   });
 
   testWidgets('supprimer le compte : confirmé, puis déconnecté', (

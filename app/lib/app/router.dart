@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/app/shell.dart';
 import 'package:safelink/features/account/account_screen.dart';
+import 'package:safelink/features/account/my_reports_screen.dart';
 import 'package:safelink/features/admin/admin_console.dart';
 import 'package:safelink/features/analysis/analysis_screen.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
@@ -260,6 +261,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: AppRoutes.accountSegment,
                     builder: (context, state) => const AccountScreen(),
+                    routes: [
+                      GoRoute(
+                        path: AppRoutes.myReportsSegment,
+                        builder: (context, state) => const MyReportsScreen(),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: AppRoutes.adminSegment,

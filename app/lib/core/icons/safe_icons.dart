@@ -24,6 +24,9 @@ abstract final class SafeIcons {
   /// Phosphor « squaresFour ».
   static const apps = IconData(0xe465, fontFamily: fontFamily);
 
+  /// Phosphor « archive ».
+  static const archive = IconData(0xe00d, fontFamily: fontFamily);
+
   /// Phosphor « arrowLeft ».
   static const arrowBack = IconData(0xe059, fontFamily: fontFamily);
 
@@ -484,6 +487,7 @@ abstract final class SafeIcons {
     0xe4cd: IconData(0xe4cc, fontFamily: fontFamily),
     0xe009: IconData(0xe008, fontFamily: fontFamily),
     0xe465: IconData(0xe464, fontFamily: fontFamily),
+    0xe00d: IconData(0xe00c, fontFamily: fontFamily),
     0xe059: IconData(0xe058, fontFamily: fontFamily),
     0xe0a9: IconData(0xe0a8, fontFamily: fontFamily),
     0xe199: IconData(0xe198, fontFamily: fontFamily),
