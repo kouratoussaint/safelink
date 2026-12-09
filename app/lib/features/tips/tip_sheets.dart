@@ -25,6 +25,8 @@ final class TipSheet {
     this.situation,
     this.steps = const [],
     this.example,
+    this.imagePath,
+    this.imageAlt,
   });
 
   /// Identifiant stable, utilisé dans l'adresse de la fiche.
@@ -51,6 +53,11 @@ final class TipSheet {
 
   /// Exemple de message (inventé, inspiré de signalements reçus).
   final String? example;
+
+  /// Image d'une fiche écrite dans la console (dossier `contenus`) et sa
+  /// description lue à voix haute.
+  final String? imagePath;
+  final String? imageAlt;
 
   /// Illustration de la vignette et de la fiche.
   Illustrations get illustration => switch (id) {

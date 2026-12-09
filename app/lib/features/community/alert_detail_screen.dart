@@ -11,6 +11,7 @@ import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/content_image_view.dart';
 import 'package:safelink/features/community/report_sheet.dart';
 import 'package:safelink/features/results/checklist.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
@@ -288,6 +289,16 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       AlertElementView(alert: alert, compact: false),
+                      // Image d'une alerte écrite à la main (lot 5b).
+                      if (alert.kind != ReportKind.photo &&
+                          alert.imagePath != null) ...[
+                        const SizedBox(height: 10),
+                        ContentImage(
+                          path: alert.imagePath!,
+                          alt: alert.imageAlt,
+                          bucket: 'alertes',
+                        ),
+                      ],
                       if (alert.kind != ReportKind.message &&
                           alert.excerpt != null &&
                           // Capture publiée sans image : déjà en bulle.

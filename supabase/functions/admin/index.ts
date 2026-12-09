@@ -106,6 +106,19 @@ async function deleteImages(bucket: string, paths: string[]) {
   });
 }
 
+// Images des contenus (lot 5b) : l'ancienne image est effacée quand une
+// autre la remplace ou qu'elle est retirée.
+async function previousImage(table: string, filter: string): Promise<string | null> {
+  const r = await rest(`${table}?${filter}&select=image_path`);
+  if (!r.ok) return null;
+  const [row] = await r.json();
+  return row?.image_path ?? null;
+}
+
+async function dropReplaced(bucket: string, before: string | null, after: unknown) {
+  if (before && before !== after) await deleteImages(bucket, [before]);
+}
+
 function inList(ids: string[]) {
   return `in.(${ids.join(',')})`;
 }
@@ -232,6 +245,8 @@ Deno.serve(async (request) => {
           level: action.level,
           manual: true,
           published_by: admin.id,
+          image_path: action.image_path ?? null,
+          image_alt: action.image_alt ?? null,
         }),
       });
       if (!created.ok) return json(400, { error: 'ALERT' });
@@ -246,11 +261,18 @@ Deno.serve(async (request) => {
       if (action.title) patch.title = action.title;
       if (action.body) patch.body = action.body;
       if (action.level) patch.level = action.level;
+      const imageChanged = Object.hasOwn(action, 'image_path');
+      if (imageChanged) {
+        patch.image_path = action.image_path;
+        patch.image_alt = action.image_alt;
+      }
+      const before = imageChanged ? await previousImage('alerts', `id=eq.${ids[0]}`) : null;
       const r = await rest(`alerts?id=${inList(ids)}`, {
         method: 'PATCH',
         body: JSON.stringify(patch),
       });
       if (!r.ok) return json(400, { error: 'ALERT' });
+      if (imageChanged) await dropReplaced('alertes', before, action.image_path);
       detail = { title: action.title ?? undefined };
       break;
     }
@@ -305,13 +327,31 @@ Deno.serve(async (request) => {
       detail = action.action === 'epingler' ? { pinned: action.pinned } : { expires_at: action.expiresAt };
       break;
     }
+    case 'image_envoyer': {
+      const path = `${crypto.randomUUID()}.${action.image.ext}`;
+      const stored = await fetch(`${url}/storage/v1/object/${action.bucket}/${path}`, {
+        method: 'POST',
+        headers: {
+          apikey: serviceKey,
+          authorization: `Bearer ${serviceKey}`,
+          'content-type': action.image.type,
+        },
+        body: action.image.bytes,
+      });
+      if (!stored.ok) return json(503, { error: 'STORAGE' });
+      result = { status: 'stored', image_path: path };
+      detail = { image: path, bucket: action.bucket };
+      break;
+    }
     case 'arnaque_enregistrer': {
+      const before = await previousImage('scam_alerts', `id=eq.${encodeURIComponent(action.scam.id)}`);
       const r = await rest('scam_alerts', {
         method: 'POST',
         headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({ ...action.scam, updated_at: now, updated_by: admin.id }),
       });
       if (!r.ok) return json(400, { error: 'SCAM' });
+      await dropReplaced('contenus', before, action.scam.image_path);
       result = { status: 'saved', id: action.scam.id };
       detail = { id: action.scam.id, title: action.scam.title };
       break;
@@ -320,12 +360,14 @@ Deno.serve(async (request) => {
     case 'conseil_enregistrer':
     case 'quiz_enregistrer': {
       // Étape 4c : enregistré ou remplacé (même identifiant).
+      const before = await previousImage(action.table, `id=eq.${encodeURIComponent(action.row.id)}`);
       const r = await rest(action.table, {
         method: 'POST',
         headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({ ...action.row, updated_at: now, updated_by: admin.id }),
       });
       if (!r.ok) return json(400, { error: 'CONTENT' });
+      await dropReplaced('contenus', before, action.row.image_path);
       result = { status: 'saved', id: action.row.id };
       detail = { id: action.row.id, title: action.row.title ?? action.row.name ?? action.row.text };
       break;
@@ -343,6 +385,7 @@ Deno.serve(async (request) => {
     }
     case 'annonce_enregistrer': {
       const { id, ...fields } = action.announcement;
+      const before = id ? await previousImage('announcements', `id=eq.${id}`) : null;
       const r = id
         ? await rest(`announcements?id=eq.${id}`, {
           method: 'PATCH',
@@ -353,6 +396,7 @@ Deno.serve(async (request) => {
           body: JSON.stringify({ ...fields, updated_by: admin.id }),
         });
       if (!r.ok) return json(400, { error: 'ANNOUNCEMENT' });
+      await dropReplaced('contenus', before, fields.image_path);
       const [saved] = await r.json();
       result = { status: 'saved', id: saved?.id ?? id };
       detail = { id: saved?.id ?? id, title: fields.title };

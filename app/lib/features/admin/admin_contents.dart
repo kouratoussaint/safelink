@@ -7,6 +7,7 @@ import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/admin/admin_catalog.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
+import 'package:safelink/features/admin/content_image.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
@@ -309,6 +310,10 @@ class _ScamDialogState extends State<_ScamDialog> {
     text: widget.scam?.alert.signs.join('\n'),
   );
   late final _source = TextEditingController(text: widget.scam?.alert.source);
+  late var _image = ContentImageValue(
+    path: widget.scam?.image?.path,
+    alt: widget.scam?.image?.alt ?? '',
+  );
 
   @override
   void dispose() {
@@ -322,7 +327,8 @@ class _ScamDialogState extends State<_ScamDialog> {
   bool get _valid =>
       _title.text.trim().length >= 3 &&
       _summary.text.trim().length >= 10 &&
-      _signs.text.split('\n').where((s) => s.trim().isNotEmpty).length <= 5;
+      _signs.text.split('\n').where((s) => s.trim().isNotEmpty).length <= 5 &&
+      _image.valid;
 
   @override
   Widget build(BuildContext context) {
@@ -367,6 +373,10 @@ class _ScamDialogState extends State<_ScamDialog> {
                 helperText: l10n.contentsSourceHelp,
               ),
             ),
+            ContentImageField(
+              initial: _image,
+              onChanged: (v) => setState(() => _image = v),
+            ),
           ],
         ),
       ),
@@ -389,6 +399,7 @@ class _ScamDialogState extends State<_ScamDialog> {
                     'since': s.alert.since.toIso8601String().substring(0, 10),
                   if (_source.text.trim().isNotEmpty)
                     'source': _source.text.trim(),
+                  ..._image.fields,
                 })
               : null,
           child: Text(l10n.adminPublish),
@@ -411,6 +422,10 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
   late final _title = TextEditingController(text: widget.announcement?.title);
   late final _body = TextEditingController(text: widget.announcement?.body);
   late bool _important = widget.announcement?.important ?? false;
+  late var _image = ContentImageValue(
+    path: widget.announcement?.image?.path,
+    alt: widget.announcement?.image?.alt ?? '',
+  );
 
   /// Durée en jours ; `null` : sans date de fin.
   int? _days = 7;
@@ -423,7 +438,9 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
   }
 
   bool get _valid =>
-      _title.text.trim().length >= 3 && _body.text.trim().length >= 10;
+      _title.text.trim().length >= 3 &&
+      _body.text.trim().length >= 10 &&
+      _image.valid;
 
   @override
   Widget build(BuildContext context) {
@@ -472,6 +489,10 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
               ],
               onChanged: (v) => setState(() => _days = v),
             ),
+            ContentImageField(
+              initial: _image,
+              onChanged: (v) => setState(() => _image = v),
+            ),
           ],
         ),
       ),
@@ -493,6 +514,7 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
                             .toUtc()
                             .add(Duration(days: _days!))
                             .toIso8601String()),
+                  ..._image.fields,
                 })
               : null,
           child: Text(l10n.adminPublish),

@@ -622,7 +622,7 @@ class _AppRow extends ConsumerWidget {
         actions: [
           SheetAction(
             icon: SafeIcons.chevronRight,
-            label: l10n.actionOpen,
+            label: l10n.longPressOpen,
             onSelected: () => _showAppDetail(context, result, icon),
           ),
           SheetAction(
@@ -665,7 +665,7 @@ class _AppRow extends ConsumerWidget {
       subtitle: [appVerdictLabel(l10n, result.verdict), ?first].join(' · '),
       onTap: () => _showAppDetail(context, result, icon),
       onLongPress: () => _actions(context, ref),
-      longPressHint: l10n.actionsHint,
+      longPressHint: l10n.longPressHint,
     );
   }
 }

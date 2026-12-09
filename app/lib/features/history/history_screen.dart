@@ -370,7 +370,7 @@ class _EntryTile extends ConsumerWidget {
         actions: [
           SheetAction(
             icon: SafeIcons.chevronRight,
-            label: l10n.actionOpen,
+            label: l10n.longPressOpen,
             onSelected: () => context.go(AppRoutes.historyEntry(entry.id)),
           ),
           if (content != null && kind != null)
@@ -384,7 +384,7 @@ class _EntryTile extends ConsumerWidget {
             ),
           SheetAction(
             icon: SafeIcons.share,
-            label: l10n.actionShareResult,
+            label: l10n.longPressShareResult,
             onSelected: () => ref
                 .read(outgoingShareProvider)
                 .shareText(
@@ -392,19 +392,20 @@ class _EntryTile extends ConsumerWidget {
                     presentation.label,
                     neutralShareText(content ?? title),
                   ),
-                  l10n.actionShareResult,
+                  l10n.longPressShareResult,
                 ),
           ),
           if (content != null)
             SheetAction(
               icon: SafeIcons.copy,
               label: kind == AnalysisKind.link
-                  ? l10n.actionCopyLink
-                  : l10n.actionCopyText,
+                  ? l10n.longPressCopyLink
+                  : l10n.longPressCopyText,
               onSelected: () {
                 unawaited(Clipboard.setData(ClipboardData(text: content)));
-                Toaster.of(context)
-                    .showSnackBar(SnackBar(content: Text(l10n.actionCopied)));
+                Toaster.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(l10n.longPressCopied)));
               },
             ),
           SheetAction(
@@ -437,7 +438,7 @@ class _EntryTile extends ConsumerWidget {
       subtitle: '${presentation.label} · ${historyTime(entry.analyzedAt)}',
       onTap: () => context.go(AppRoutes.historyEntry(entry.id)),
       onLongPress: () => _actions(context, ref),
-      longPressHint: l10n.actionsHint,
+      longPressHint: l10n.longPressHint,
     );
   }
 }

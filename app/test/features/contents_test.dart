@@ -1,6 +1,10 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_capture.dart';
 import '../helpers/fake_community.dart';
 import '../helpers/pump_app.dart';
 import 'admin_console_test.dart' show adminServer, openConsole, openTab;
@@ -55,6 +59,45 @@ void main() {
     await tester.tap(find.text('Faux bonus Orange Money'));
     await tester.pumpAndSettle();
     expect(find.text('Un code à composer'), findsOneWidget);
+  });
+
+  testWidgets('arnaque avec une image : sur la carte et dans la fiche', (
+    tester,
+  ) async {
+    const path = '22222222-2222-2222-2222-222222222222.png';
+    final semantics = tester.ensureSemantics();
+    final server =
+        FakeCommunityTransport({
+            'GET /rest/v1/scam_alerts': (
+              200,
+              [
+                {
+                  ...scamJson(),
+                  'image_path': path,
+                  'image_alt': 'Capture du faux SMS',
+                },
+              ],
+            ),
+          })
+          ..files['/storage/v1/object/public/contenus/$path'] = File(
+            'test/fixtures/capture/sms.png',
+          ).readAsBytesSync();
+    await pumpSafeLinkApp(
+      tester,
+      communityTransport: server,
+      now: DateTime(2026, 12, 9),
+    );
+    await tapDestination(tester, 'Alertes');
+    expect(
+      server.requests.where(
+        (r) => r.$2.path == '/storage/v1/object/public/contenus/$path',
+      ),
+      isNotEmpty,
+    );
+    await tester.tap(find.text('Faux bonus Orange Money'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Capture du faux SMS'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('Accueil : maintenance et annonce, que l’on peut fermer', (
@@ -163,6 +206,8 @@ void main() {
         'summary':
             'Un faux agent Wave demande votre code secret par téléphone.',
         'signs': ['On demande le code', 'Appel urgent'],
+        'image_path': null,
+        'image_alt': null,
       });
 
       await tester.ensureVisible(find.text('Nouvelle annonce'));
@@ -187,6 +232,63 @@ void main() {
       expect(announcement['action'], 'annonce_enregistrer');
       expect(announcement['level'], 'info');
       expect(announcement['ends_at'], isA<String>());
+    });
+
+    testWidgets('arnaque du moment avec une image et sa description', (
+      tester,
+    ) async {
+      const path = '22222222-2222-2222-2222-222222222222.png';
+      final png = File('test/fixtures/capture/sms.png').readAsBytesSync();
+      final capture = FakeCapturePlatform(picked: 'content://image');
+      capture.files['content://image'] = png;
+      final server = adminServer({
+        'GET /rest/v1/scam_alerts': (200, <Object?>[]),
+        'GET /rest/v1/announcements': (200, <Object?>[]),
+        'POST /functions/v1/admin': (200, {'image_path': path}),
+      })..files['/storage/v1/object/public/contenus/$path'] = png;
+      Uint8List? prepared;
+      await pumpSafeLinkApp(
+        tester,
+        communityTransport: server,
+        capturePlatform: capture,
+        contentImageProcessor: (bytes) async => prepared = bytes,
+      );
+      await openConsole(tester);
+      await openTab(tester, 'Contenus');
+      await tester.tap(find.text('Nouvelle arnaque du moment'));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), 'Fausse vente de motos');
+      await tester.enterText(
+        fields.at(1),
+        'On demande des frais d’inscription par WhatsApp.',
+      );
+      final pick = find.text('Choisir une image');
+      await tester.ensureVisible(pick);
+      await tester.pumpAndSettle();
+      await tester.tap(pick);
+      await tester.pumpAndSettle();
+      expect(prepared, png);
+      final upload = server.bodies('/functions/v1/admin').last;
+      expect(upload['action'], 'image_envoyer');
+      expect(upload['dossier'], 'contenus');
+      // Sans description, pas de publication.
+      final publish = find.widgetWithText(FilledButton, 'Publier');
+      expect(tester.widget<FilledButton>(publish).onPressed, isNull);
+      expect(find.text('Décrivez l’image en quelques mots.'), findsOneWidget);
+      await tester.enterText(fields.last, 'Capture du faux message WhatsApp');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(publish);
+      await tester.pumpAndSettle();
+      await tester.tap(publish);
+      await tester.pumpAndSettle();
+      final saved = server.bodies('/functions/v1/admin').last;
+      expect(saved['action'], 'arnaque_enregistrer');
+      expect(saved['image_path'], path);
+      expect(saved['image_alt'], 'Capture du faux message WhatsApp');
     });
 
     testWidgets('réglages : maintenance (administrateur seulement)', (

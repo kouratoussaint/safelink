@@ -11,6 +11,7 @@ import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/features/account/avatar.dart';
 import 'package:safelink/features/account/google_auth.dart';
+import 'package:safelink/features/admin/content_image.dart';
 import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/apk/apk_check.dart';
@@ -116,6 +117,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   CommunityTransport? communityTransport,
   PhotoRedactor? photoRedactor,
   Future<Uint8List> Function(Uint8List)? avatarProcessor,
+  Future<Uint8List> Function(Uint8List)? contentImageProcessor,
   SessionVault? sessionVault,
   GoogleAuth? googleAuth,
   AppsPlatform? appsPlatform,
@@ -209,6 +211,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
         ),
         avatarProcessorProvider.overrideWithValue(
           avatarProcessor ?? (bytes) async => bytes,
+        ),
+        contentImageProcessorProvider.overrideWithValue(
+          contentImageProcessor ?? (bytes) async => bytes,
         ),
         sessionVaultProvider.overrideWithValue(
           sessionVault ?? MemorySessionVault(),

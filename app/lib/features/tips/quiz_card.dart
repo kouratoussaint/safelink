@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/community/content_image_view.dart';
 import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/tips/quiz.dart';
@@ -62,6 +63,10 @@ class QuizCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
+          if (question.imagePath case final path?) ...[
+            ContentImage(path: path, alt: question.imageAlt),
+            const SizedBox(height: 12),
+          ],
           DecoratedBox(
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest,

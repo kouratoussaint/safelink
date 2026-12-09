@@ -8,6 +8,7 @@ import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/community/content_image_view.dart';
 import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/help/help_widgets.dart';
@@ -95,15 +96,16 @@ class ScamAlertsCarousel extends ConsumerWidget {
 
 /// Carte du carrousel : bandeau illustré, titre, date, « Voir les
 /// signes ».
-class _CarouselCard extends StatelessWidget {
+class _CarouselCard extends ConsumerWidget {
   const new({required this.alert});
 
   final ScamAlert alert;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final t = LumiereTokens.of(context);
+    final image = ref.watch(scamImagesProvider)[alert.id];
     return SizedBox(
       width: 232,
       child: MergeSemantics(
@@ -119,9 +121,11 @@ class _CarouselCard extends StatelessWidget {
                   height: 76,
                   color: t.dangerSoft,
                   alignment: Alignment.center,
-                  child: const ExcludeSemantics(
-                    child: Illustration(Illustrations.alert, width: 56),
-                  ),
+                  child: image == null
+                      ? const ExcludeSemantics(
+                          child: Illustration(Illustrations.alert, width: 56),
+                        )
+                      : SizedBox.expand(child: _CoverImage(path: image.path)),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -290,13 +294,16 @@ class ScamAlertScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            Center(
-              child: PictoBadge(
-                icon: SafeIcons.campaign,
-                color: colors.warning,
-                size: 84,
+            if (ref.watch(scamImagesProvider)[alert.id] case final image?)
+              ContentImage(path: image.path, alt: image.alt)
+            else
+              Center(
+                child: PictoBadge(
+                  icon: SafeIcons.campaign,
+                  color: colors.warning,
+                  size: 84,
+                ),
               ),
-            ),
             const SizedBox(height: 12),
             Semantics(
               header: true,
@@ -356,6 +363,27 @@ class ScamAlertScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Image d'une arnaque du moment qui couvre le bandeau de sa carte ; le
+/// bandeau illustré reste tant qu'elle se charge.
+class _CoverImage extends ConsumerWidget {
+  const new({required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bytes = ref.watch(contentImageProvider('contenus/$path')).value;
+    if (bytes == null) {
+      return const ExcludeSemantics(
+        child: Center(child: Illustration(Illustrations.alert, width: 56)),
+      );
+    }
+    return ExcludeSemantics(
+      child: Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true),
     );
   }
 }

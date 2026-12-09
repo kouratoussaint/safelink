@@ -390,7 +390,7 @@ class AlertListRow extends ConsumerWidget {
       ].join(' · '),
       onTap: onTap,
       onLongPress: () => _actions(context, ref),
-      longPressHint: l10n.actionsHint,
+      longPressHint: l10n.longPressHint,
     );
   }
 
@@ -408,7 +408,7 @@ class AlertListRow extends ConsumerWidget {
           if (onTap != null)
             SheetAction(
               icon: SafeIcons.chevronRight,
-              label: l10n.actionOpen,
+              label: l10n.longPressOpen,
               onSelected: onTap,
             ),
           SheetAction(
@@ -425,7 +425,7 @@ class AlertListRow extends ConsumerWidget {
             ),
           SheetAction(
             icon: SafeIcons.copy,
-            label: l10n.actionCopyElement,
+            label: l10n.longPressCopyElement,
             onSelected: () {
               unawaited(
                 Clipboard.setData(
@@ -433,7 +433,7 @@ class AlertListRow extends ConsumerWidget {
                 ),
               );
               Toaster.of(context)
-                  .showSnackBar(SnackBar(content: Text(l10n.actionCopied)));
+                  .showSnackBar(SnackBar(content: Text(l10n.longPressCopied)));
             },
           ),
         ],

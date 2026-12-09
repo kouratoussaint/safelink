@@ -221,6 +221,8 @@ void main() {
         'text': 'Un ami vous envoie un lien pour gagner un téléphone.',
         'scam': true,
         'explain': 'Arnaque : les faux concours volent vos données.',
+        'image_path': null,
+        'image_alt': null,
       });
     });
 

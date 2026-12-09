@@ -5,6 +5,7 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
+import 'package:safelink/features/admin/content_image.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/remote_catalog.dart';
@@ -172,7 +173,7 @@ class AdminCatalogSections extends ConsumerWidget {
     Map<String, Object?>? row,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final values = await showDialog<Map<String, String>>(
+    final values = await showDialog<Map<String, Object?>>(
       context: context,
       builder: (context) => ContentFormDialog(
         title: row == null ? l10n.contentsNewTip : l10n.consoleEdit,
@@ -192,6 +193,7 @@ class AdminCatalogSections extends ConsumerWidget {
             (row?['level'] as String?) ?? 'attention',
             {'danger': l10n.levelDanger, 'attention': l10n.levelAttention},
           ),
+          FormImage(row),
         ],
       ),
     );
@@ -209,7 +211,7 @@ class AdminCatalogSections extends ConsumerWidget {
     Map<String, Object?>? row,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final values = await showDialog<Map<String, String>>(
+    final values = await showDialog<Map<String, Object?>>(
       context: context,
       builder: (context) => ContentFormDialog(
         title: row == null ? l10n.contentsNewQuestion : l10n.consoleEdit,
@@ -234,6 +236,7 @@ class AdminCatalogSections extends ConsumerWidget {
             max: 400,
             lines: 3,
           ),
+          FormImage(row),
         ],
       ),
     );
@@ -244,6 +247,8 @@ class AdminCatalogSections extends ConsumerWidget {
       'text': values['text'],
       'scam': values['scam'] == 'true',
       'explain': values['explain'],
+      'image_path': values['image_path'],
+      'image_alt': values['image_alt'],
     });
   }
 
@@ -254,7 +259,7 @@ class AdminCatalogSections extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(context);
     final certificates = row?['certificates'];
-    final values = await showDialog<Map<String, String>>(
+    final values = await showDialog<Map<String, Object?>>(
       context: context,
       builder: (context) => ContentFormDialog(
         title: row == null ? l10n.contentsNewBrand : l10n.consoleEdit,
@@ -317,12 +322,15 @@ class AdminCatalogSections extends ConsumerWidget {
             max: 300,
             lines: 2,
           ),
+          FormImage(row),
         ],
       ),
     );
     if (values == null || !context.mounted) return;
     final shas = <String, List<String>>{};
-    for (final line in (values['certificates'] ?? '').split('\n')) {
+    for (final line in ((values['certificates'] as String?) ?? '').split(
+      '\n',
+    )) {
       final parts = line.split('=');
       if (parts.length != 2) continue;
       (shas[parts[0].trim()] ??= []).add(parts[1].trim());
@@ -337,6 +345,8 @@ class AdminCatalogSections extends ConsumerWidget {
       'android_apps': values['android_apps'],
       'certificates': shas,
       'source': values['source'],
+      'image_path': values['image_path'],
+      'image_alt': values['image_alt'],
       if (row?['keywords'] case final List<Object?> k when k.isNotEmpty)
         'keywords': k,
     });
@@ -447,6 +457,13 @@ final class FormText {
   final bool readOnly;
 }
 
+/// Image d'un formulaire de contenu (lot 5b), lue dans la ligne [row].
+final class FormImage {
+  const new(this.row);
+
+  final Map<String, Object?>? row;
+}
+
 /// Choix d'un formulaire de contenu (valeur → libellé).
 final class FormChoice {
   const new(this.key, this.label, this.initial, this.options);
@@ -478,6 +495,15 @@ class _ContentFormDialogState extends State<ContentFormDialog> {
   late final Map<String, String> _choices = {
     for (final f in widget.fields.whereType<FormChoice>()) f.key: f.initial,
   };
+  late ContentImageValue? _image = switch (widget.fields
+      .whereType<FormImage>()
+      .firstOrNull) {
+    null => null,
+    final f => switch (f.row == null ? null : contentImageOf(f.row!)) {
+      final ref? => ContentImageValue(path: ref.path, alt: ref.alt ?? ''),
+      null => const ContentImageValue(),
+    },
+  };
 
   @override
   void dispose() {
@@ -487,9 +513,11 @@ class _ContentFormDialogState extends State<ContentFormDialog> {
     super.dispose();
   }
 
-  bool get _valid => widget.fields.whereType<FormText>().every(
-    (f) => f.optional || _texts[f.key]!.text.trim().length >= 2,
-  );
+  bool get _valid =>
+      widget.fields.whereType<FormText>().every(
+        (f) => f.optional || _texts[f.key]!.text.trim().length >= 2,
+      ) &&
+      (_image?.valid ?? true);
 
   @override
   Widget build(BuildContext context) {
@@ -531,6 +559,10 @@ class _ContentFormDialogState extends State<ContentFormDialog> {
                     },
                   ),
                 ),
+                FormImage() => ContentImageField(
+                  initial: _image ?? const ContentImageValue(),
+                  onChanged: (v) => setState(() => _image = v),
+                ),
                 _ => const SizedBox.shrink(),
               },
           ],
@@ -547,6 +579,7 @@ class _ContentFormDialogState extends State<ContentFormDialog> {
                   for (final MapEntry(:key, :value) in _texts.entries)
                     key: value.text.trim(),
                   ..._choices,
+                  ...?_image?.fields,
                 })
               : null,
           child: Text(l10n.adminPublish),

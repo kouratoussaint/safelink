@@ -493,6 +493,8 @@ export const ADMIN_ACTIONS = {
   conseil_retirer: 'content',
   quiz_enregistrer: 'content',
   quiz_retirer: 'content',
+  // Lot 5b des « Retours du 09/12 » : une image pour chaque contenu.
+  image_envoyer: 'content',
 };
 
 /** Actions sans identifiant (création, réglage) ou avec un identifiant
@@ -509,6 +511,7 @@ const FREE_ID = [
   'conseil_retirer',
   'quiz_enregistrer',
   'quiz_retirer',
+  'image_envoyer',
 ];
 
 /** Contenus à identifiant lisible : action « retirer » → table. */
@@ -520,6 +523,33 @@ export const SLUG_TABLES = {
 };
 
 const SLUG = /^[a-z][a-z0-9_-]{0,63}$/;
+
+/** Image d'un contenu ou d'une alerte écrite à la main : nom tiré au sort
+ * par la fonction « admin ». */
+export const IMAGE_PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg)$/;
+
+/** Taille maximale d'une image de contenu (1 200 px de large au plus,
+ * préparée sur le téléphone). */
+export const MAX_CONTENT_IMAGE_BYTES = 1500000;
+
+/** Dossiers où la console peut déposer une image. */
+export const IMAGE_BUCKETS = ['contenus', 'alertes'];
+
+/**
+ * Image facultative d'un contenu : `image_path` (ou `null` pour la
+ * retirer) et sa description `image_alt`, lue à voix haute, obligatoire
+ * avec une image. Rend `{ image_path, image_alt }`, `{}` si [optional] et
+ * absente du corps, ou `{ error }`.
+ */
+export function imageFields(body, { optional = false } = {}) {
+  if (optional && !Object.hasOwn(body, 'image_path')) return {};
+  const path = body.image_path ?? null;
+  if (path === null) return { image_path: null, image_alt: null };
+  if (typeof path !== 'string' || !IMAGE_PATH.test(path)) return { error: 'IMAGE' };
+  const alt = cleanText(body.image_alt, 120);
+  if (!alt || alt.length < 3) return { error: 'IMAGE_ALT' };
+  return { image_path: path, image_alt: alt };
+}
 
 /** Identifiant lisible tiré d'un titre : « Faux bonus Orange ! » →
  * « faux-bonus-orange ». */
@@ -557,6 +587,8 @@ function scamFields(body) {
   }
   const source = cleanText(body.source, 80);
   if (source === undefined) return { error: 'SOURCE' };
+  const image = imageFields(body);
+  if (image.error) return { error: image.error };
   return {
     scam: {
       id,
@@ -566,6 +598,7 @@ function scamFields(body) {
       since,
       source,
       published: body.published !== false,
+      ...image,
     },
   };
 }
@@ -639,6 +672,8 @@ function brandFields(body) {
   }
   const note = cleanText(body.note, 200);
   if (note === undefined) return { error: 'NOTE' };
+  const image = imageFields(body);
+  if (image.error) return { error: image.error };
   return {
     brand: {
       id,
@@ -653,6 +688,7 @@ function brandFields(body) {
       verified_on: verifiedOn,
       note,
       published: body.published !== false,
+      ...image,
     },
   };
 }
@@ -687,7 +723,11 @@ function tipFields(body) {
   if (!['danger', 'attention'].includes(level)) return { error: 'LEVEL' };
   const id = body.id == null ? slugify(title) : body.id;
   if (typeof id !== 'string' || !SLUG.test(id)) return { error: 'ID' };
-  return { tip: { id, title, trap, signs, actions, level, published: body.published !== false } };
+  const image = imageFields(body);
+  if (image.error) return { error: image.error };
+  return {
+    tip: { id, title, trap, signs, actions, level, published: body.published !== false, ...image },
+  };
 }
 
 /** Question du quiz écrite dans la console. */
@@ -699,7 +739,11 @@ function quizFields(body) {
   if (typeof body.scam !== 'boolean') return { error: 'ANSWER' };
   const id = body.id == null ? slugify(text) : body.id;
   if (typeof id !== 'string' || !SLUG.test(id)) return { error: 'ID' };
-  return { question: { id, text, scam: body.scam, explain, published: body.published !== false } };
+  const image = imageFields(body);
+  if (image.error) return { error: image.error };
+  return {
+    question: { id, text, scam: body.scam, explain, published: body.published !== false, ...image },
+  };
 }
 
 /** Annonce écrite dans la console. */
@@ -715,8 +759,10 @@ function announcementFields(body, now) {
   if (body.id != null && (typeof body.id !== 'string' || !UUID.test(body.id))) {
     return { error: 'ID' };
   }
+  const image = imageFields(body);
+  if (image.error) return { error: image.error };
   return {
-    announcement: { id: body.id ?? null, title, body: text, level, ends_at: endsAt },
+    announcement: { id: body.id ?? null, title, body: text, level, ends_at: endsAt, ...image },
   };
 }
 
@@ -887,6 +933,23 @@ export function parseAdminAction(body, now = Date.now()) {
     value.kind = body.kind;
     value.element = element;
     value.level = value.level ?? 'danger';
+  }
+  // Image d'une alerte écrite à la main ; « modifier » sans `image_path` :
+  // l'image ne change pas.
+  if (action === 'creer' || action === 'modifier') {
+    const image = imageFields(body, { optional: true });
+    if (image.error) return { ok: false, error: image.error };
+    Object.assign(value, image);
+  }
+  if (action === 'image_envoyer') {
+    const image = decodeImage(body.image);
+    if (!image.ok || image.bytes.length > MAX_CONTENT_IMAGE_BYTES) {
+      return { ok: false, error: 'IMAGE' };
+    }
+    const bucket = body.dossier ?? 'contenus';
+    if (!IMAGE_BUCKETS.includes(bucket)) return { ok: false, error: 'BUCKET' };
+    value.image = image;
+    value.bucket = bucket;
   }
   if (action === 'valider' || action === 'creer') value.notify = body.notifier === true;
   // Capture d'un signalement « photo » : publiée avec l'alerte, sauf si

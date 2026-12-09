@@ -203,6 +203,8 @@ TipSheet? teamTip(Map<String, Object?> row) {
       for (final a in actions)
         (icon: SafeIcons.checkCircle, text: a, forbid: false),
     ],
+    imagePath: contentImageOf(row)?.path,
+    imageAlt: contentImageOf(row)?.alt,
   );
 }
 
@@ -224,6 +226,8 @@ QuizQuestion? teamQuestion(Map<String, Object?> row) {
     scam: scam,
     customText: text,
     customExplain: explain,
+    imagePath: contentImageOf(row)?.path,
+    imageAlt: contentImageOf(row)?.alt,
   );
 }
 
