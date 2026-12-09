@@ -529,15 +529,47 @@ final class MyReport {
     required this.kind,
     required this.element,
     required this.status,
+    this.excerpt,
+    this.motive = ReportMotive.other,
+    this.comment,
+    this.archivedAt,
+    this.editedAt,
+    this.hasImage = false,
+    this.alertReports,
+    this.alertConfirmations = 0,
   });
 
-  factory fromJson(Map<String, Object?> json) => MyReport(
-    id: json['id']! as String,
-    createdAt: DateTime.parse(json['created_at']! as String),
-    kind: ReportKind.of(json['kind'] as String? ?? 'link'),
-    element: json['element'] as String? ?? '',
-    status: json['status'] as String? ?? 'pending',
-  );
+  factory fromJson(Map<String, Object?> json) {
+    final alert = switch (json['alerts']) {
+      [final Map<String, Object?> a, ...] when a['retracted_at'] == null => a,
+      final Map<String, Object?> a when a['retracted_at'] == null => a,
+      _ => null,
+    };
+    return MyReport(
+      id: json['id']! as String,
+      createdAt: DateTime.parse(json['created_at']! as String),
+      kind: ReportKind.of(json['kind'] as String? ?? 'link'),
+      element: json['element'] as String? ?? '',
+      status: json['status'] as String? ?? 'pending',
+      excerpt: json['excerpt'] as String?,
+      motive: ReportMotive.values.firstWhere(
+        (m) => m.code == json['motive'],
+        orElse: () => ReportMotive.other,
+      ),
+      comment: json['comment'] as String?,
+      archivedAt: switch (json['archived_at']) {
+        final String at => DateTime.parse(at),
+        _ => null,
+      },
+      editedAt: switch (json['edited_at']) {
+        final String at => DateTime.parse(at),
+        _ => null,
+      },
+      hasImage: json['image_path'] is String,
+      alertReports: (alert?['reports_count'] as num?)?.toInt(),
+      alertConfirmations: (alert?['confirmations'] as num?)?.toInt() ?? 0,
+    );
+  }
 
   final String id;
   final DateTime createdAt;
@@ -546,6 +578,32 @@ final class MyReport {
 
   /// « pending », « validated » ou « rejected ».
   final String status;
+  final String? excerpt;
+  final ReportMotive motive;
+  final String? comment;
+
+  /// Rangé dans « Archivés ».
+  final DateTime? archivedAt;
+
+  /// Modifié par son auteur (et renvoyé en examen).
+  final DateTime? editedAt;
+
+  /// Une capture (floutée) accompagne le signalement.
+  final bool hasImage;
+
+  /// Alerte publiée à partir du signalement : nombre de signalements
+  /// regroupés et de « Je l'ai reçu aussi » ; `null` sans alerte en ligne.
+  final int? alertReports;
+  final int alertConfirmations;
+
+  bool get pending => status == 'pending';
+  bool get validated => status == 'validated';
+  bool get rejected => status == 'rejected';
+  bool get archived => archivedAt != null;
+
+  /// Modifiable par son auteur : en attente ou refusé (il repasse en
+  /// examen).
+  bool get editable => pending || rejected;
 }
 
 /// Erreur d'un appel au serveur.
@@ -1095,6 +1153,48 @@ final class CommunityApi {
     };
   }
 
+  /// Modifie un de ses signalements (motif, commentaire) : il repasse en
+  /// examen.
+  Future<void> editMyReport(
+    AccountSession session,
+    String id, {
+    required ReportMotive motive,
+    required String comment,
+  }) => _account(session, {
+    'action': 'modifier_signalement',
+    'id': id,
+    'motive': motive.code,
+    'comment': comment,
+  });
+
+  /// Range un de ses signalements dans « Archivés », ou l'en ressort.
+  Future<void> archiveMyReport(
+    AccountSession session,
+    String id, {
+    required bool archived,
+  }) => _account(session, {
+    'action': 'archiver_signalement',
+    'id': id,
+    'archived': archived,
+  });
+
+  /// Supprime un de ses signalements (une alerte déjà publiée reste).
+  Future<void> deleteMyReport(AccountSession session, String id) =>
+      _account(session, {'action': 'supprimer_signalement', 'id': id});
+
+  Future<void> _account(
+    AccountSession session,
+    Map<String, Object?> body,
+  ) async {
+    final (status, reply) = await transport.send(
+      'POST',
+      _uri('/functions/v1/compte'),
+      headers: _headers(session.accessToken),
+      body: body,
+    );
+    _check(status, reply);
+  }
+
   /// Retire la photo de profil.
   Future<void> removeAvatar(AccountSession session) async {
     final (status, reply) = await transport.send(
@@ -1123,7 +1223,10 @@ final class CommunityApi {
     final (status, body) = await transport.send(
       'GET',
       _uri('/rest/v1/reports', {
-        'select': 'id,created_at,kind,element,status',
+        'select':
+            'id,created_at,kind,element,excerpt,motive,comment,status,'
+            'archived_at,edited_at,image_path,'
+            'alerts(reports_count,confirmations,retracted_at)',
         'user_id': 'eq.${session.userId}',
         'order': 'created_at.desc',
         'limit': '100',

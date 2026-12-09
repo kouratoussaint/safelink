@@ -396,10 +396,52 @@ export function parseAccountAction(body) {
       }
       return { ok: true, value: { action: 'photo', image } };
     }
+    // Mes signalements (09/12/2026) : modifier (repasse en examen),
+    // archiver ou ressortir, supprimer.
+    case 'modifier_signalement': {
+      if (!UUID.test(body.id ?? '')) return { ok: false, error: 'ID' };
+      if (!MOTIVES.includes(body.motive)) return { ok: false, error: 'MOTIVE' };
+      const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
+      if (comment.length > 500) return { ok: false, error: 'COMMENT' };
+      return {
+        ok: true,
+        value: {
+          action: body.action,
+          id: body.id,
+          motive: body.motive,
+          comment: comment || null,
+        },
+      };
+    }
+    case 'archiver_signalement': {
+      if (!UUID.test(body.id ?? '')) return { ok: false, error: 'ID' };
+      return {
+        ok: true,
+        value: { action: body.action, id: body.id, archived: body.archived !== false },
+      };
+    }
+    case 'supprimer_signalement': {
+      if (!UUID.test(body.id ?? '')) return { ok: false, error: 'ID' };
+      return { ok: true, value: { action: body.action, id: body.id } };
+    }
+    // Profil (09/12/2026) : bio et ville, visibles de l'équipe seulement.
+    case 'profil': {
+      const bio = typeof body.bio === 'string' ? body.bio.trim() : '';
+      const city = typeof body.city === 'string' ? body.city.trim() : '';
+      if (bio.length > 160) return { ok: false, error: 'BIO' };
+      if (city.length > 60) return { ok: false, error: 'CITY' };
+      return { ok: true, value: { action: 'profil', bio: bio || null, city: city || null } };
+    }
     default:
       return { ok: false, error: 'ACTION' };
   }
 }
+
+/** Modifications au plus d'un même signalement (évite les allers-retours). */
+export const MAX_REPORT_EDITS = 5;
+
+/** Statuts d'un signalement que son auteur peut encore modifier. */
+export const EDITABLE_STATUSES = ['pending', 'rejected'];
 
 /** Taille maximale d'une photo de profil (512 × 512 sur le téléphone). */
 export const MAX_AVATAR_BYTES = 1_000_000;

@@ -5,6 +5,8 @@ import {
   accountTopic,
   MAX_AVATAR_BYTES,
   parseAccountAction,
+  EDITABLE_STATUSES,
+  MAX_REPORT_EDITS,
   pointsMessage,
 } from '../functions/_shared/signalements.js';
 
@@ -36,4 +38,53 @@ test('actions du compte : photo bornée, actions connues', () => {
   assert.equal(parseAccountAction({ action: 'retirer_photo' }).ok, true);
   assert.equal(parseAccountAction({ action: 'supprimer' }).ok, true);
   assert.equal(parseAccountAction({ action: 'tout_effacer' }).error, 'ACTION');
+});
+
+test('Mes signalements : modifier, archiver, supprimer', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const edit = parseAccountAction({
+    action: 'modifier_signalement',
+    id,
+    motive: 'impersonation',
+    comment: '  Reçu sur WhatsApp  ',
+  });
+  assert.equal(edit.ok, true);
+  assert.equal(edit.value.comment, 'Reçu sur WhatsApp');
+  assert.equal(
+    parseAccountAction({ action: 'modifier_signalement', id, motive: 'x' }).error,
+    'MOTIVE',
+  );
+  assert.equal(
+    parseAccountAction({ action: 'modifier_signalement', id: 'abc', motive: 'other' }).error,
+    'ID',
+  );
+  assert.equal(
+    parseAccountAction({
+      action: 'modifier_signalement',
+      id,
+      motive: 'other',
+      comment: 'x'.repeat(501),
+    }).error,
+    'COMMENT',
+  );
+  assert.equal(parseAccountAction({ action: 'archiver_signalement', id }).value.archived, true);
+  assert.equal(
+    parseAccountAction({ action: 'archiver_signalement', id, archived: false }).value.archived,
+    false,
+  );
+  assert.equal(parseAccountAction({ action: 'supprimer_signalement', id }).ok, true);
+  assert.deepEqual(EDITABLE_STATUSES, ['pending', 'rejected']);
+  assert.equal(MAX_REPORT_EDITS, 5);
+});
+
+test('profil : bio et ville bornées, vides acceptées', () => {
+  const ok = parseAccountAction({ action: 'profil', bio: '  Vigilant  ', city: 'Ouagadougou' });
+  assert.deepEqual(ok.value, { action: 'profil', bio: 'Vigilant', city: 'Ouagadougou' });
+  assert.deepEqual(parseAccountAction({ action: 'profil' }).value, {
+    action: 'profil',
+    bio: null,
+    city: null,
+  });
+  assert.equal(parseAccountAction({ action: 'profil', bio: 'x'.repeat(161) }).error, 'BIO');
+  assert.equal(parseAccountAction({ action: 'profil', city: 'x'.repeat(61) }).error, 'CITY');
 });

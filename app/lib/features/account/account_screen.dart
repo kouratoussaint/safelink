@@ -13,7 +13,6 @@ import 'package:safelink/features/account/rewards_views.dart';
 import 'package:safelink/features/admin/admin_console.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
-import 'package:safelink/features/community/report_sheet.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -605,6 +604,8 @@ class _Chip extends StatelessWidget {
   );
 }
 
+/// Ligne vers « Mes signalements » : nombre envoyés, et l'écran complet
+/// (modifier, archiver, supprimer) au toucher.
 class _MyReports extends ConsumerWidget {
   const new();
 
@@ -612,61 +613,23 @@ class _MyReports extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = SafeLinkColors.of(context);
-    final theme = Theme.of(context);
-    return switch (ref.watch(myReportsProvider)) {
-      AsyncData(:final value) when value.isEmpty => SoftCard(
-        child: Text(l10n.accountMyReportsEmpty),
-      ),
-      AsyncData(:final value) => GroupedCard(
-        children: [
-          for (final report in value)
-            CardRow(
-              leading: PictoBadge(
-                icon: switch (report.kind) {
-                  ReportKind.link => SafeIcons.link,
-                  ReportKind.phone => SafeIcons.phone,
-                  ReportKind.message => SafeIcons.sms,
-                  ReportKind.document => SafeIcons.description,
-                  ReportKind.app => SafeIcons.android,
-                  ReportKind.photo => SafeIcons.photoLibrary,
-                },
-                color: colors.textSecondary,
-                size: 40,
-              ),
-              title: switch (report.kind) {
-                ReportKind.phone => groupDigits(report.element),
-                ReportKind.link =>
-                  report.element
-                      .replaceFirst(RegExp('^https?://'), '')
-                      .replaceAll('.', '[.]'),
-                _ => report.element,
-              },
-              subtitle:
-                  '${_date(report.createdAt)} · ${switch (report.status) {
-                    'validated' => l10n.accountReportValidated,
-                    'rejected' => l10n.accountReportRejected,
-                    _ => l10n.accountReportPending,
-                  }}',
-            ),
-        ],
-      ),
-      AsyncError() => SoftCard(
-        child: Text(
-          l10n.accountMyReportsError,
-          style: theme.textTheme.bodyMedium,
+    final reports = ref.watch(myReportsProvider).value;
+    return GroupedCard(
+      children: [
+        CardRow(
+          leading: PictoBadge(
+            icon: SafeIcons.campaign,
+            color: colors.info,
+            size: 40,
+          ),
+          title: l10n.myReportsOpen,
+          subtitle: reports == null
+              ? null
+              : l10n.myReportsCount(reports.length),
+          onTap: () => context.goBelow(AppRoutes.myReportsSegment),
         ),
-      ),
-      _ => const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      ),
-    };
-  }
-
-  static String _date(DateTime at) {
-    final d = at.toLocal();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(d.day)}/${two(d.month)}/${d.year}';
+      ],
+    );
   }
 }
 

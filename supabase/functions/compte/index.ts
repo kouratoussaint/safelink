@@ -5,7 +5,17 @@
 //   étrangère « on delete set null ») ; la photo de profil est effacée.
 // - « photo » / « retirer_photo » : photo de profil (étape 2), rangée dans
 //   le dossier privé `avatars` sous le nom du compte.
-import { json, parseAccountAction } from '../_shared/signalements.js';
+// - « modifier_signalement » / « archiver_signalement » /
+//   « supprimer_signalement » (09/12/2026) : seulement ses propres
+//   signalements. Modifier (en attente ou refusé) le renvoie en examen ;
+//   supprimer efface aussi la capture ; une alerte déjà publiée reste.
+// - « profil » (09/12/2026) : bio et ville, visibles de l'équipe seulement.
+import {
+  EDITABLE_STATUSES,
+  json,
+  MAX_REPORT_EDITS,
+  parseAccountAction,
+} from '../_shared/signalements.js';
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -97,6 +107,70 @@ Deno.serve(async (request) => {
         }),
       });
       return json(200, { avatar_path: null });
+    }
+    case 'profil': {
+      const saved = await fetch(`${url}/rest/v1/profiles`, {
+        method: 'POST',
+        headers: { ...service, prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({
+          user_id: userId,
+          bio: action.bio,
+          city: action.city,
+          updated_at: new Date().toISOString(),
+        }),
+      });
+      return saved.ok ? json(200, { status: 'ok' }) : json(503, { error: 'DATABASE' });
+    }
+    case 'modifier_signalement':
+    case 'archiver_signalement':
+    case 'supprimer_signalement': {
+      const found = await fetch(
+        `${url}/rest/v1/reports?id=eq.${action.id}&user_id=eq.${userId}` +
+          '&select=id,status,edit_count,image_path',
+        { headers: service },
+      );
+      const rows = found.ok ? await found.json() : [];
+      const report = Array.isArray(rows) ? rows[0] : null;
+      if (!report) return json(404, { error: 'REPORT' });
+      const target = `${url}/rest/v1/reports?id=eq.${action.id}`;
+      if (action.action === 'supprimer_signalement') {
+        if (report.image_path) {
+          await fetch(`${url}/storage/v1/object/signalements`, {
+            method: 'DELETE',
+            headers: service,
+            body: JSON.stringify({ prefixes: [report.image_path] }),
+          });
+        }
+        const deleted = await fetch(target, { method: 'DELETE', headers: service });
+        return deleted.ok ? json(200, { status: 'deleted' }) : json(503, { error: 'DATABASE' });
+      }
+      let patch: Record<string, unknown>;
+      if (action.action === 'archiver_signalement') {
+        patch = { archived_at: action.archived ? new Date().toISOString() : null };
+      } else {
+        if (!EDITABLE_STATUSES.includes(report.status)) {
+          return json(409, { error: 'STATUS' });
+        }
+        if ((report.edit_count ?? 0) >= MAX_REPORT_EDITS) {
+          return json(429, { error: 'EDITS' });
+        }
+        patch = {
+          motive: action.motive,
+          comment: action.comment,
+          status: 'pending',
+          reviewed_at: null,
+          reviewed_by: null,
+          archived_at: null,
+          edited_at: new Date().toISOString(),
+          edit_count: (report.edit_count ?? 0) + 1,
+        };
+      }
+      const saved = await fetch(target, {
+        method: 'PATCH',
+        headers: { ...service, prefer: 'return=minimal' },
+        body: JSON.stringify(patch),
+      });
+      return saved.ok ? json(200, { status: 'ok' }) : json(503, { error: 'DATABASE' });
     }
   }
   return json(400, { error: 'ACTION' });

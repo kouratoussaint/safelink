@@ -27,6 +27,10 @@ abstract final class AppRoutes {
   static const accountSegment = 'compte';
   static const account = '/parametres/compte';
 
+  /// Mes signalements, sous Mon compte.
+  static const myReports = '/parametres/compte/signalements';
+  static const myReportsSegment = 'signalements';
+
   /// Console d'administration, ouverte depuis les Paramètres d'un compte
   /// administrateur.
   static const adminSegment = 'administration';
