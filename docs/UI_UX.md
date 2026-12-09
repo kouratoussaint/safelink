@@ -10,12 +10,12 @@ foncées. Les valeurs ci-dessous sont vérifiées par
 
 | Rôle | Origine | Thème clair | Thème sombre |
 | --- | --- | --- | --- |
-| Primaire (accent) | `#00C2A8` | `#0F7A6C` (5,22:1 sur blanc) | `#00C2A8` (7,46:1 sur `#081E33`) |
-| Accent / information | `#3BA9FF` | `#1D5FA8` | `#3BA9FF` (6,68:1) |
-| Succès | `#22C55E` | `#17663D` | `#22C55E` (7,41:1) |
-| Attention | `#F59E0B` | `#9A4A07` | `#F59E0B` (7,86:1) |
-| Danger | `#EF4444` | `#B42318` | `#F87171` (6,10:1) |
-| Texte principal / secondaire | — | `#0E1A2B` / `#5B6576` | blanc / `#A9B8C9` |
+| Primaire (accent) | `#00C2A8` | `#0F7A6C` (5,22:1 sur blanc) | `#2EC4AE` (7,46:1 sur tuile `#152035`) |
+| Accent / information | `#3BA9FF` | `#1D5FA8` | `#7DB8FF` (7,89:1) |
+| Succès | `#22C55E` | `#17663D` | `#4ADE80` (9,34:1) |
+| Attention | `#F59E0B` | `#9A4A07` | `#FDB45C` (9,19:1) |
+| Danger | `#EF4444` | `#B42318` | `#FF8A80` (7,13:1) |
+| Texte principal / secondaire | — | `#0E1A2B` / `#5B6576` | `#F1F5FA` / `#97A6BA` |
 
 Depuis le 09/12/2026, le thème clair suit la DA « Lumière — Console »
 (section suivante).
@@ -24,8 +24,8 @@ Règles :
 
 - Une couleur sémantique n'est jamais le seul porteur du sens : texte et
   icône disent la même chose.
-- Bouton principal : texte blanc sur `#0F7A6C` en clair, texte `#081E33` sur
-  `#00C2A8` en sombre. Jamais de texte blanc sur la turquoise d'origine
+- Bouton principal : texte blanc sur `#0F7A6C` en clair, texte `#0B1220` sur
+  `#2EC4AE` en sombre. Jamais de texte blanc sur la turquoise d'origine
   (2,26:1).
 - Toute nouvelle couleur passe par `AppTheme` ou `SafeLinkColors` et par le
   test de contraste.
@@ -43,8 +43,16 @@ maquettes : https://claude.ai/artifact/6Zs1Rq3K6AEDtEB1cJ3PWL.
   `LumiereSpace` (marges 20, écarts 12, rayons 8 / 12 / 16 / 24, cible 44)
   et `LumiereType` (écran 32, console 30, section 18, carte 15, chiffres 36
   et 28, texte 14, petit 13, méta 12, surtitre 11 ; jamais en Regular).
-  `SafeLinkColors.light` et le schéma clair reprennent ces valeurs ; le
-  thème sombre est une transposition provisoire (la charte n'en a pas).
+  `SafeLinkColors.light` et le schéma clair reprennent ces valeurs.
+- **Thème sombre « Lumière — Nuit »** (proposé au Laboratoire, validé par le
+  porteur le 09/12/2026) : fond `#0B1220`, tuile `#152035`, creux `#050A13`
+  (le choix actif d'un sélecteur ressort), pastilles `#1F2B42`, encres
+  `#F1F5FA` / `#D5DEEA` / `#B4C0D0`, atténué `#97A6BA`, accent `#2EC4AE`
+  (texte `#0B1220` dessus), menthe `#123F3A`, danger `#FF8A80`, attention
+  `#FDB45C`, succès `#4ADE80`, information `#7DB8FF`, violet `#B9A4FF`,
+  fonds de sens assombris (contraste ≥ 6,7:1). Pas d'ombre : un liseré clair
+  d'un point (blanc à 8 % pour les tuiles, 16 % pour le choix actif, 12 %
+  pour les boutons ronds) détache les éléments. Tout texte ≥ 4,5:1 sur tuile.
 - **Composants** (`lib/core/widgets/lumiere.dart`) : `LumiereTile`,
   `IconBadge`, `TrendBadge` (neutre), `StatTile`, `BentoGrid` / `WideCell`,
   `Overline`, `GroupedBlock` (filet retiré de 16 px), `SeverityBadge` (point
@@ -171,7 +179,7 @@ clair, aéré, épuré.
 
 - **Fond et cartes** : fond de page `#F5F7FA` (`SafeLinkColors.canvas`),
   cartes blanches sans contour, ombre très douce (`SoftCard`), coins de 20
-  à 28 dp ; en sombre, fond `#06182A` et cartes `#0D2640` sans ombre.
+  à 28 dp ; en sombre, fond `#0B1220` et cartes `#152035` détachées par un liseré clair.
 - **Un seul bouton principal par écran**, turquoise foncé `#00796B`, 56 dp
   de haut ; boutons secondaires en teinte menthe ; contours `#D5DDE5`.
 - **Pastilles** : pictogramme sur un carré aux coins arrondis, teinté de

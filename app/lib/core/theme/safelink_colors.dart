@@ -49,20 +49,20 @@ class SafeLinkColors extends ThemeExtension<SafeLinkColors> {
 
   /// Jetons du thème sombre.
   static const dark = SafeLinkColors(
-    success: Color(0xFF22C55E),
-    warning: Color(0xFFF59E0B),
-    danger: Color(0xFFF87171),
-    info: Color(0xFF3BA9FF),
-    textSecondary: Color(0xFFA9B8C9),
-    canvas: Color(0xFF06182A),
-    successSoft: Color(0xFF0E3322),
-    warningSoft: Color(0xFF3A2708),
-    dangerSoft: Color(0xFF3D1414),
-    infoSoft: Color(0xFF0E2E4C),
-    neutralSoft: Color(0xFF13314F),
-    divider: Color(0xFF1A3856),
+    success: Color(0xFF4ADE80),
+    warning: Color(0xFFFDB45C),
+    danger: Color(0xFFFF8A80),
+    info: Color(0xFF7DB8FF),
+    textSecondary: Color(0xFF97A6BA),
+    canvas: Color(0xFF0B1220),
+    successSoft: Color(0xFF0F3323),
+    warningSoft: Color(0xFF3A2810),
+    dangerSoft: Color(0xFF3A1619),
+    infoSoft: Color(0xFF122A4A),
+    neutralSoft: Color(0xFF1F2B42),
+    divider: Color(0xFF1E2A40),
     cardShadow: [],
-    indicator: Color(0xFF0B4A44),
+    indicator: Color(0xFF123F3A),
   );
 
   /// Aucun indice relevé.

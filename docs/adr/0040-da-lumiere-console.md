@@ -31,7 +31,8 @@ Intégration en quatre lots, une PR chacun :
 
 ## Conséquences
 
-- Le thème sombre n'existe pas dans la charte : transposition provisoire,
-  à revoir avec le porteur.
+- Le thème sombre n'existe pas dans la charte : proposition « Lumière —
+  Nuit » faite au Laboratoire et validée par le porteur le 09/12/2026 (PR
+  n° 173, `docs/UI_UX.md`).
 - Les textes restent ceux de l'ARB ; les tests de contraste couvrent les
   nouveaux jetons (`test/core/lumiere_test.dart`).
