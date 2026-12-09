@@ -6,6 +6,13 @@ Versions : [gestion sémantique](https://semver.org/lang/fr/), tags
 
 ## [Non publié]
 
+### Modifié — DA « Lumière — Console », lot 1 : jetons et composants
+
+- Couleurs, ombres et sélecteurs segmentés de la charte validée le
+  08/12/2026 appliqués au thème clair de toute l'appli ; composants de la
+  charte (tuile, bloc groupé, ligne d'alerte, pastille de gravité, avatar,
+  onglets de la console, filtres, boutons, graphiques). ADR 0040.
+
 ### Ajouté — Marques, conseils et quiz depuis la console (étape 4c)
 
 - Console, onglet « Contenus » : fiches de conseils et questions du quiz

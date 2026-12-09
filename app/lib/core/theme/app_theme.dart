@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/theme/brand_palette.dart';
+import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 
 /// Thèmes clair et sombre de SafeLink.
@@ -16,28 +17,29 @@ abstract final class AppTheme {
   /// Schéma de couleurs du thème clair.
   static const lightScheme = ColorScheme(
     brightness: Brightness.light,
-    primary: Color(0xFF00796B),
+    primary: Color(0xFF0F7A6C),
     onPrimary: BrandPalette.white,
-    primaryContainer: Color(0xFFE3F4F1),
-    onPrimaryContainer: Color(0xFF00332D),
-    secondary: Color(0xFF0369A1),
+    primaryContainer: Color(0xFFDDF4EE),
+    onPrimaryContainer: Color(0xFF0B5E53),
+    secondary: Color(0xFF1D5FA8),
     onSecondary: BrandPalette.white,
-    secondaryContainer: Color(0xFFE3F4F1),
-    onSecondaryContainer: Color(0xFF00483F),
-    error: Color(0xFFB91C1C),
+    secondaryContainer: Color(0xFFDDF4EE),
+    onSecondaryContainer: Color(0xFF0B5E53),
+    error: Color(0xFFB42318),
     onError: BrandPalette.white,
     errorContainer: Color(0xFFFDE2E2),
     onErrorContainer: Color(0xFF5F0B0B),
     surface: BrandPalette.white,
-    onSurface: BrandPalette.navy,
-    onSurfaceVariant: Color(0xFF4A5A6B),
+    onSurface: Color(0xFF0E1A2B),
+    onSurfaceVariant: Color(0xFF5B6576),
     surfaceContainerLowest: BrandPalette.white,
-    surfaceContainerLow: Color(0xFFF5F7FA),
-    surfaceContainer: Color(0xFFF1F5F9),
-    surfaceContainerHigh: Color(0xFFE7ECF1),
-    surfaceContainerHighest: Color(0xFFE1E7ED),
-    outline: Color(0xFF6B7A8A),
-    outlineVariant: Color(0xFFD5DDE5),
+    surfaceContainerLow: Color(0xFFF6F8FB),
+    surfaceContainer: Color(0xFFF1F4F8),
+    surfaceContainerHigh: Color(0xFFEEF1F6),
+    surfaceContainerHighest: Color(0xFFEAEEF4),
+    // « contour-champ » de la charte, foncé pour 3:1 sur tous les fonds.
+    outline: Color(0xFF7D8A9D),
+    outlineVariant: Color(0xFFE6EAF0),
     inverseSurface: BrandPalette.navy,
     onInverseSurface: BrandPalette.white,
     inversePrimary: BrandPalette.turquoise,
@@ -70,21 +72,27 @@ abstract final class AppTheme {
     outlineVariant: Color(0xFF22405E),
     inverseSurface: Color(0xFFE2E8F0),
     onInverseSurface: BrandPalette.navy,
-    inversePrimary: Color(0xFF00796B),
+    inversePrimary: Color(0xFF0F7A6C),
   );
 
   /// Thème clair.
-  static ThemeData get light => _build(lightScheme, SafeLinkColors.light);
+  static ThemeData get light =>
+      _build(lightScheme, SafeLinkColors.light, LumiereTokens.light);
 
   /// Thème sombre.
-  static ThemeData get dark => _build(darkScheme, SafeLinkColors.dark);
+  static ThemeData get dark =>
+      _build(darkScheme, SafeLinkColors.dark, LumiereTokens.dark);
 
-  static ThemeData _build(ColorScheme scheme, SafeLinkColors colors) {
+  static ThemeData _build(
+    ColorScheme scheme,
+    SafeLinkColors colors,
+    LumiereTokens tokens,
+  ) {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: bodyFont,
-      extensions: [colors],
+      extensions: [colors, tokens],
     );
     const heading = TextStyle(
       fontFamily: headingFont,
@@ -150,12 +158,14 @@ abstract final class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           shape: buttonShape,
           foregroundColor: scheme.onSurface,
-          side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+          backgroundColor: tokens.tile,
+          side: BorderSide(color: tokens.stroke, width: 1.5),
           textStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          foregroundColor: tokens.accentStrong,
           minimumSize: const Size(48, 48),
           shape: buttonShape,
           textStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
@@ -170,11 +180,11 @@ abstract final class AppTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: fieldRadius,
-          borderSide: BorderSide(color: scheme.outlineVariant, width: 1.5),
+          borderSide: BorderSide(color: tokens.fieldOutline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: fieldRadius,
-          borderSide: BorderSide(color: scheme.outlineVariant, width: 1.5),
+          borderSide: BorderSide(color: tokens.fieldOutline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: fieldRadius,
@@ -229,11 +239,12 @@ abstract final class AppTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
-          backgroundColor: scheme.surface,
-          foregroundColor: scheme.onSurface,
-          selectedBackgroundColor: scheme.onSurface,
-          selectedForegroundColor: scheme.surface,
-          side: BorderSide(color: scheme.outlineVariant),
+          // Charte : fond « creux », choix actif en tuile blanche.
+          backgroundColor: tokens.hollow,
+          foregroundColor: tokens.ink3,
+          selectedBackgroundColor: tokens.tile,
+          selectedForegroundColor: tokens.ink,
+          side: BorderSide(color: tokens.hollow, width: 3),
           minimumSize: const Size(0, 44),
           textStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),

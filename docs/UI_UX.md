@@ -10,22 +10,56 @@ foncées. Les valeurs ci-dessous sont vérifiées par
 
 | Rôle | Origine | Thème clair | Thème sombre |
 | --- | --- | --- | --- |
-| Primaire | `#00C2A8` | `#00796B` (5,32:1 sur blanc) | `#00C2A8` (7,46:1 sur `#081E33`) |
-| Accent / information | `#3BA9FF` | `#0369A1` (5,93:1) | `#3BA9FF` (6,68:1) |
-| Succès | `#22C55E` | `#15803D` (5,02:1) | `#22C55E` (7,41:1) |
-| Attention | `#F59E0B` | `#B45309` (5,02:1) | `#F59E0B` (7,86:1) |
-| Danger | `#EF4444` | `#B91C1C` (6,47:1) | `#F87171` (6,10:1) |
-| Texte secondaire | — | `#475569` | `#A9B8C9` |
+| Primaire (accent) | `#00C2A8` | `#0F7A6C` (5,22:1 sur blanc) | `#00C2A8` (7,46:1 sur `#081E33`) |
+| Accent / information | `#3BA9FF` | `#1D5FA8` | `#3BA9FF` (6,68:1) |
+| Succès | `#22C55E` | `#17663D` | `#22C55E` (7,41:1) |
+| Attention | `#F59E0B` | `#9A4A07` | `#F59E0B` (7,86:1) |
+| Danger | `#EF4444` | `#B42318` | `#F87171` (6,10:1) |
+| Texte principal / secondaire | — | `#0E1A2B` / `#5B6576` | blanc / `#A9B8C9` |
+
+Depuis le 09/12/2026, le thème clair suit la DA « Lumière — Console »
+(section suivante).
 
 Règles :
 
 - Une couleur sémantique n'est jamais le seul porteur du sens : texte et
   icône disent la même chose.
-- Bouton principal : texte blanc sur `#00796B` en clair, texte `#081E33` sur
+- Bouton principal : texte blanc sur `#0F7A6C` en clair, texte `#081E33` sur
   `#00C2A8` en sombre. Jamais de texte blanc sur la turquoise d'origine
   (2,26:1).
 - Toute nouvelle couleur passe par `AppTheme` ou `SafeLinkColors` et par le
   test de contraste.
+
+## DA « SafeLink Lumière — Console » (validée le 08/12/2026, ADR 0040)
+
+Charte : https://claude.ai/artifact/1JqUPBSqK3kgdYcANgwFcE (jetons, composants),
+maquettes : https://claude.ai/artifact/6Zs1Rq3K6AEDtEB1cJ3PWL.
+
+- **Jetons** : `LumiereTokens` (`lib/core/theme/lumiere_tokens.dart`, extension
+  du thème) — fond `#F6F8FB`, tuile blanche, creux `#EAEEF4`, encres
+  `#0E1A2B` / `#33405A` / `#4A5568`, atténué `#5B6576`, accent `#0F7A6C`,
+  menthe `#D5F3EC`, gravité (texte, point, fond, anneau), familles d'icônes,
+  six séries de graphiques, ombres de tuile, de contrôle et de bouton rond.
+  `LumiereSpace` (marges 20, écarts 12, rayons 8 / 12 / 16 / 24, cible 44)
+  et `LumiereType` (écran 32, console 30, section 18, carte 15, chiffres 36
+  et 28, texte 14, petit 13, méta 12, surtitre 11 ; jamais en Regular).
+  `SafeLinkColors.light` et le schéma clair reprennent ces valeurs ; le
+  thème sombre est une transposition provisoire (la charte n'en a pas).
+- **Composants** (`lib/core/widgets/lumiere.dart`) : `LumiereTile`,
+  `IconBadge`, `TrendBadge` (neutre), `StatTile`, `BentoGrid` / `WideCell`,
+  `Overline`, `GroupedBlock` (filet retiré de 16 px), `SeverityBadge` (point
+  + mot, ou pastille pleine), `AccountAvatar` (photo ou initiales, badge
+  Admin / Modo), `AlertThumb` (88 px, anneau de gravité, bulle du message
+  ou icône du type) et `AlertRow`, `TagChip`, `SegmentedFilter` (creux,
+  choix actif blanc, compteurs), `ChipFilters`, `ConsoleTabs` (cartes de
+  84 px), `RoundIconButton`, `LumiereButtons.danger`, `SeriesBars`,
+  `StackedBar`, `RankBars`, `InviteBox` (pointillés).
+- **Règles** : tout contenu sur une tuile blanche ; plus de barre de couleur
+  sur le bord gauche des cartes ; rouge, ambre et gris disent seulement le
+  risque, le mot est toujours écrit ; flèches de tendance neutres ;
+  sélecteurs segmentés de l'appli au style « creux » de la charte.
+- Lots suivants : onglet Alertes (piste C), tableau de bord et écrans de la
+  console, photos de profil côté console.
 
 ## Raccourcis du système (ADR 0014 et 0015)
 
