@@ -13,7 +13,14 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 /// Question du quiz.
 @immutable
 final class QuizQuestion {
-  const new(this.id, {required this.scam, this.customText, this.customExplain});
+  const new(
+    this.id, {
+    required this.scam,
+    this.customText,
+    this.customExplain,
+    this.imagePath,
+    this.imageAlt,
+  });
 
   /// Identifiant stable.
   final String id;
@@ -24,6 +31,11 @@ final class QuizQuestion {
   /// Situation et explication d'une question ajoutée par l'équipe.
   final String? customText;
   final String? customExplain;
+
+  /// Image d'une question écrite dans la console (dossier `contenus`) et
+  /// sa description lue à voix haute.
+  final String? imagePath;
+  final String? imageAlt;
 
   /// Situation à juger.
   String text(AppLocalizations l10n) =>

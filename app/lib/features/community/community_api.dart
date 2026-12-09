@@ -213,6 +213,7 @@ final class CommunityAlert {
     this.reportsCount = 1,
     this.confirmations = 0,
     this.imagePath,
+    this.imageAlt,
     this.pinned = false,
     this.expiresAt,
   });
@@ -238,6 +239,7 @@ final class CommunityAlert {
     reportsCount: (json['reports_count'] as num?)?.toInt() ?? 1,
     confirmations: (json['confirmations'] as num?)?.toInt() ?? 0,
     imagePath: json['image_path'] as String?,
+    imageAlt: json['image_alt'] as String?,
     pinned: json['pinned'] == true,
     expiresAt: _date(json['expires_at']),
   );
@@ -272,6 +274,10 @@ final class CommunityAlert {
 
   /// Capture publiée avec l'alerte (dossier public `alertes`).
   final String? imagePath;
+
+  /// Description de l'image d'une alerte écrite à la main, lue à voix
+  /// haute (lot 5b).
+  final String? imageAlt;
 
   /// Épinglée en tête de la liste.
   final bool pinned;
@@ -312,6 +318,7 @@ final class CommunityAlert {
     reportsCount: reportsCount,
     confirmations: confirmations,
     imagePath: imagePath,
+    imageAlt: imageAlt,
     pinned: pinned,
     expiresAt: expiresAt,
   );
@@ -839,6 +846,37 @@ final class CommunityApi {
       headers: _headers(),
     );
     return status == 200 ? bytes : null;
+  }
+
+  /// Image d'un contenu de la console (dossier public [bucket] :
+  /// `contenus`, ou `alertes` pour une alerte écrite à la main).
+  Future<Uint8List?> contentImage(
+    String path, {
+    String bucket = 'contenus',
+  }) async {
+    final (status, bytes) = await transport.download(
+      _uri('/storage/v1/object/public/$bucket/${Uri.encodeComponent(path)}'),
+      headers: _headers(),
+    );
+    return status == 200 ? bytes : null;
+  }
+
+  /// Dépose une image de contenu ([bytes] : PNG préparé sur le téléphone)
+  /// et rend le nom que le serveur lui a donné.
+  Future<String> uploadContentImage(
+    AccountSession session,
+    Uint8List bytes, {
+    String bucket = 'contenus',
+  }) async {
+    final reply = await adminAction(session, {
+      'action': 'image_envoyer',
+      'image': base64Encode(bytes),
+      'dossier': bucket,
+    });
+    return switch (reply) {
+      {'image_path': final String path} => path,
+      _ => throw const CommunityException(500),
+    };
   }
 
   /// Capture d'un signalement « photo », pour l'administrateur.
@@ -1479,10 +1517,24 @@ final Provider<String> installationIdProvider = Provider((ref) {
 DateTime? _date(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;
 
+/// Image d'un contenu de la console (lot 5b) : nom dans le dossier
+/// `contenus` et description lue à voix haute.
+typedef ContentImageRef = ({String path, String? alt});
+
+/// Image d'une ligne de contenu ; `null` sans image.
+ContentImageRef? contentImageOf(Map<String, Object?> json) =>
+    switch (json['image_path']) {
+      final String path when path.isNotEmpty => (
+        path: path,
+        alt: json['image_alt'] as String?,
+      ),
+      _ => null,
+    };
+
 /// Arnaque du moment publiée depuis la console (étape 4a, choix E1).
 @immutable
 final class RemoteScam {
-  const new({required this.alert, this.published = true});
+  const new({required this.alert, this.published = true, this.image});
 
   /// Lit une ligne de `scam_alerts` ; `null` si elle est invalide.
   static RemoteScam? tryParse(Map<String, Object?> json) {
@@ -1505,11 +1557,15 @@ final class RemoteScam {
         source: json['source'] as String?,
       ),
       published: json['published'] != false,
+      image: contentImageOf(json),
     );
   }
 
   final ScamAlert alert;
   final bool published;
+
+  /// Image choisie dans la console.
+  final ContentImageRef? image;
 }
 
 /// Annonce de l'équipe SafeLink (étape 4a).
@@ -1522,6 +1578,7 @@ final class Announcement {
     this.important = false,
     this.endsAt,
     this.published = true,
+    this.image,
   });
 
   factory fromJson(Map<String, Object?> json) => Announcement(
@@ -1531,6 +1588,7 @@ final class Announcement {
     important: json['level'] == 'important',
     endsAt: _date(json['ends_at']),
     published: json['published'] != false,
+    image: contentImageOf(json),
   );
 
   final String id;
@@ -1539,6 +1597,9 @@ final class Announcement {
   final bool important;
   final DateTime? endsAt;
   final bool published;
+
+  /// Image choisie dans la console.
+  final ContentImageRef? image;
 }
 
 /// Réglages à distance (étape 4a) : maintenance, version minimale,

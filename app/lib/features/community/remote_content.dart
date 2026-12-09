@@ -8,6 +8,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/content_image_view.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart' show ScamAlert;
 
@@ -16,8 +17,8 @@ import 'package:safelink_engine/safelink_engine.dart' show ScamAlert;
 // des signalements. Sans serveur ou sans réseau : rien de nouveau, et les
 // derniers réglages reçus restent valables.
 
-/// Arnaques du moment publiées depuis la console.
-final FutureProvider<List<ScamAlert>> remoteScamsProvider = FutureProvider((
+/// Arnaques du moment publiées depuis la console, avec leur image.
+final FutureProvider<List<RemoteScam>> remoteScamRowsProvider = FutureProvider((
   ref,
 ) async {
   if (!ref.watch(communityEnabledProvider)) return const [];
@@ -25,12 +26,29 @@ final FutureProvider<List<ScamAlert>> remoteScamsProvider = FutureProvider((
     final scams = await ref.watch(communityApiProvider).scamAlerts();
     return [
       for (final s in scams)
-        if (s.published) s.alert,
+        if (s.published) s,
     ];
   } on Object {
     return const [];
   }
 }, retry: (_, _) => null);
+
+/// Arnaques du moment publiées depuis la console.
+final FutureProvider<List<ScamAlert>> remoteScamsProvider = FutureProvider(
+  (ref) async => [
+    for (final s in await ref.watch(remoteScamRowsProvider.future)) s.alert,
+  ],
+  retry: (_, _) => null,
+);
+
+/// Image de chaque arnaque du moment qui en a une, par identifiant.
+final Provider<Map<String, ContentImageRef>> scamImagesProvider = Provider(
+  (ref) => {
+    for (final s
+        in ref.watch(remoteScamRowsProvider).value ?? const <RemoteScam>[])
+      s.alert.id: ?s.image,
+  },
+);
 
 /// Annonces en cours.
 final FutureProvider<List<Announcement>> announcementsProvider = FutureProvider(
@@ -162,6 +180,7 @@ class RemoteBanners extends ConsumerWidget {
           color: a.important ? colors.danger : colors.info,
           title: a.title,
           body: a.body,
+          image: a.image,
           onClose: () =>
               ref.read(dismissedAnnouncementsProvider.notifier).dismiss(a.id),
         ),
@@ -185,6 +204,7 @@ class _Banner extends StatelessWidget {
     required this.color,
     required this.title,
     required this.body,
+    this.image,
     this.onClose,
   });
 
@@ -192,6 +212,7 @@ class _Banner extends StatelessWidget {
   final Color color;
   final String title;
   final String body;
+  final ContentImageRef? image;
   final VoidCallback? onClose;
 
   @override
@@ -231,6 +252,10 @@ class _Banner extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(body, style: theme.textTheme.bodyMedium),
+                    if (image case final image?) ...[
+                      const SizedBox(height: 8),
+                      ContentImage(path: image.path, alt: image.alt, radius: 8),
+                    ],
                   ],
                 ),
               ),

@@ -18,6 +18,7 @@ import 'package:safelink/features/admin/admin_export.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_moderation.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
+import 'package:safelink/features/admin/content_image.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/alert_views.dart';
@@ -2391,6 +2392,7 @@ final class _AlertDraft {
     required this.notify,
     this.kind = 'link',
     this.element = '',
+    this.image,
   });
 
   final String title;
@@ -2399,6 +2401,9 @@ final class _AlertDraft {
   final bool notify;
   final String kind;
   final String element;
+
+  /// Image d'une alerte écrite à la main (lot 5b) ; `null` : pas de champ.
+  final ContentImageValue? image;
 }
 
 /// Titre, texte, niveau (et, pour une alerte écrite à la main, type et
@@ -2429,6 +2434,7 @@ class _AlertDialogState extends State<_AlertDialog> {
   late String _level = widget.initial.level;
   late String _kind = widget.initial.kind;
   late bool _notify = widget.initial.notify;
+  late ContentImageValue? _image = widget.initial.image;
 
   @override
   void dispose() {
@@ -2441,7 +2447,8 @@ class _AlertDialogState extends State<_AlertDialog> {
   bool get _valid =>
       _title.text.trim().length >= 3 &&
       _body.text.trim().length >= 10 &&
-      (!widget.withElement || _element.text.trim().isNotEmpty);
+      (!widget.withElement || _element.text.trim().isNotEmpty) &&
+      (_image?.valid ?? true);
 
   @override
   Widget build(BuildContext context) {
@@ -2510,6 +2517,12 @@ class _AlertDialogState extends State<_AlertDialog> {
               onChanged: (v) => setState(() => _notify = v),
             ),
           ],
+          if (_image case final image?)
+            ContentImageField(
+              initial: image,
+              bucket: 'alertes',
+              onChanged: (v) => setState(() => _image = v),
+            ),
         ],
       ),
       actions: [
@@ -2528,6 +2541,7 @@ class _AlertDialogState extends State<_AlertDialog> {
                     notify: widget.withNotify && _notify,
                     kind: _kind,
                     element: _element.text.trim(),
+                    image: _image,
                   ),
                 )
               : null,
@@ -2561,6 +2575,7 @@ class _AlertsTabState extends ConsumerState<_AlertsTab> {
           body: '',
           level: 'danger',
           notify: false,
+          image: ContentImageValue(),
         ),
       ),
     );
@@ -2576,6 +2591,7 @@ class _AlertsTabState extends ConsumerState<_AlertsTab> {
         'body': draft.body,
         'level': draft.level,
         'notifier': draft.notify,
+        ...?draft.image?.fields,
       },
       message: (reply) => reply['notified'] == true
           ? l10n.consolePublishedNotified
@@ -2710,6 +2726,14 @@ class _AlertActions extends ConsumerWidget {
           body: alert.body,
           level: alert.level,
           notify: false,
+          // Seules les alertes écrites à la main ont une image à choisir
+          // (celle d'un signalement « photo » est sa capture).
+          image: alert.manual
+              ? ContentImageValue(
+                  path: alert.imagePath,
+                  alt: alert.imageAlt ?? '',
+                )
+              : null,
         ),
       ),
     );
@@ -2720,6 +2744,7 @@ class _AlertActions extends ConsumerWidget {
       'title': draft.title,
       'body': draft.body,
       'level': draft.level,
+      ...?draft.image?.fields,
     });
   }
 
@@ -2941,7 +2966,7 @@ class _AdminAlertRow extends ConsumerWidget {
       ].join(' · '),
       trailing: _AlertActions(alert: alert),
       onLongPress: () => _actions(context, ref),
-      longPressHint: l10n.actionsHint,
+      longPressHint: l10n.longPressHint,
       // La fiche de l'alerte, telle que les utilisateurs la voient.
       onTap: () => Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(

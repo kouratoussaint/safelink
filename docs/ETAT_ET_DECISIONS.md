@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Une image pour chaque contenu (PR n° 180, 09/12/2026) — lot 5b des « Retours du 09/12 »
+- Champ « Image (facultative) » dans tous les formulaires de la console (`admin/content_image.dart` : `ContentImageField`, `ContentImageValue`, `wideImage` — recadrée 16:9, 1 200 px de large au plus, PNG sans EXIF, réduite si plus de 1,4 Mo) : arnaques du moment, annonces, conseils, questions du quiz, marques (logo), alertes écrites à la main (dossier `alertes`). Description obligatoire avec une image (lue à voix haute, 120 caractères).
+- Serveur (déployé le 09/12/2026) : migration `images_contenus` (dossier public `contenus`, 1,5 Mo, colonnes `image_path` / `image_alt` sur `scam_alerts`, `announcements`, `official_brands`, `tip_sheets`, `quiz_questions`, `image_alt` sur `alerts`) ; fonction `admin` : action `image_envoyer` (nom tiré au sort), `imageFields` dans chaque enregistrement, ancienne image effacée quand elle est remplacée ou retirée. Tests : `supabase/tests/images.test.js`.
+- Dans l'appli (`community/content_image_view.dart` : `ContentImage`, `contentImageProvider`) : bandeau de la carte et fiche d'une arnaque du moment, annonces, vignette et fiche d'un conseil, question du quiz, fiche d'une alerte écrite à la main.
+- Clés de l'appui long renommées `longPress…` (le préfixe `act` est réservé aux phrases enregistrées des voix).
+
 ## Formulaires et appui long (PR n° 179, 09/12/2026) — lot 5a des « Retours du 09/12 »
 - Formulaires (thème) : libellé toujours visible en gras, champ de 52 points, arrondi 12, aide et compteur en petit, erreur en rouge.
 - Appui long, même feuille partout (`core/widgets/action_sheet.dart` : `showActionSheet`, `SheetAction`) : Historique (ouvrir, analyser à nouveau, partager le résultat — liens neutralisés `neutralShareText` —, copier, supprimer), Alertes (ouvrir, prévenir un proche, « Je l'ai reçu aussi », copier l'élément neutralisé), Conseils (ouvrir, partager en image), Mes applis (fiche, ouvrir dans les réglages, copier la fiche), alertes de la console (les actions du menu). Déjà là : Mes signalements, sélection des signalements de la console.

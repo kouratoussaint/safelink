@@ -251,7 +251,7 @@ Future<Map<String, Object?>?> runAdminAction(
       ..invalidate(adminFeedbackProvider)
       ..invalidate(adminAvatarsProvider)
       ..invalidate(adminRewardsProvider)
-      ..invalidate(remoteScamsProvider)
+      ..invalidate(remoteScamRowsProvider)
       ..invalidate(announcementsProvider);
     if (action['action'] == 'reglage') {
       await ref.read(remoteSettingsProvider.notifier).refresh();

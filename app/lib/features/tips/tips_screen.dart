@@ -11,6 +11,7 @@ import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/action_sheet.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/community/content_image_view.dart';
 import 'package:safelink/features/community/remote_catalog.dart';
 import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
@@ -94,7 +95,7 @@ class _SheetTile extends StatelessWidget {
     return Semantics(
       button: true,
       onTapHint: AppLocalizations.of(context).tipOpen,
-      onLongPressHint: AppLocalizations.of(context).actionsHint,
+      onLongPressHint: AppLocalizations.of(context).longPressHint,
       child: SoftCard(
         radius: 14,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
@@ -103,7 +104,10 @@ class _SheetTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Illustration(sheet.illustration, width: 72),
+            if (sheet.imagePath case final path?)
+              ContentImage(path: path, alt: sheet.imageAlt, radius: 8)
+            else
+              Illustration(sheet.illustration, width: 72),
             const SizedBox(height: 8),
             Text(
               sheet.title,
@@ -137,7 +141,7 @@ class _UrgentTile extends StatelessWidget {
     return Semantics(
       button: true,
       onTapHint: AppLocalizations.of(context).tipOpen,
-      onLongPressHint: AppLocalizations.of(context).actionsHint,
+      onLongPressHint: AppLocalizations.of(context).longPressHint,
       child: SoftCard(
         color: background,
         radius: 14,
@@ -226,7 +230,10 @@ class TipDetailScreen extends ConsumerWidget {
     final children = <Widget>[
       Column(
         children: [
-          Illustration(sheet.illustration, width: 128),
+          if (sheet.imagePath case final path?)
+            ContentImage(path: path, alt: sheet.imageAlt)
+          else
+            Illustration(sheet.illustration, width: 128),
           const SizedBox(height: 12),
           Semantics(
             header: true,
@@ -457,7 +464,7 @@ void showTipActions(BuildContext context, TipSheet sheet) {
       actions: [
         SheetAction(
           icon: SafeIcons.chevronRight,
-          label: l10n.actionOpen,
+          label: l10n.longPressOpen,
           onSelected: () => context.goBelow(sheet.id),
         ),
         SheetAction(
