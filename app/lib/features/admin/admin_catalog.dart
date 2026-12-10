@@ -5,6 +5,7 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
+import 'package:safelink/features/admin/console_form.dart';
 import 'package:safelink/features/admin/content_image.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
@@ -57,8 +58,14 @@ String _lines(Object? value) => [
 
 /// Sections « Fiches de conseils », « Questions du quiz » et, pour les
 /// administrateurs, « Marques et applis officielles ».
+/// Partie du catalogue montrée par [AdminCatalogSections].
+enum CatalogPart { tips, quiz, brands }
+
 class AdminCatalogSections extends ConsumerWidget {
-  const new({super.key});
+  const new({required this.part, super.key});
+
+  /// Contenus en cartes (10/12/2026) : chaque partie a son écran.
+  final CatalogPart part;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,49 +74,50 @@ class AdminCatalogSections extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 24),
-        ContentHeader(
-          icon: SafeIcons.lightbulb,
-          title: l10n.contentsTips,
-          hint: l10n.contentsTipsHint,
-          action: FilledButton.tonalIcon(
-            icon: const Icon(SafeIcons.newItem),
-            label: Text(l10n.contentsNewTip),
-            onPressed: () => _editTip(context, ref, null),
+        if (part == CatalogPart.tips) ...[
+          ContentHeader(
+            icon: SafeIcons.lightbulb,
+            title: l10n.contentsTips,
+            hint: l10n.contentsTipsHint,
+            action: FilledButton.tonalIcon(
+              icon: const Icon(SafeIcons.newItem),
+              label: Text(l10n.contentsNewTip),
+              onPressed: () => _editTip(context, ref, null),
+            ),
           ),
-        ),
-        _Rows(
-          table: TeamTables.tips,
-          empty: l10n.contentsNoTip,
-          icon: SafeIcons.lightbulb,
-          title: (row) => row['title'] as String? ?? '',
-          subtitle: (row) => row['trap'] as String? ?? '',
-          onEdit: (row) => _editTip(context, ref, row),
-          republish: _tipAction,
-        ),
-        const SizedBox(height: 24),
-        ContentHeader(
-          icon: SafeIcons.help,
-          title: l10n.contentsQuiz,
-          hint: l10n.contentsQuizHint,
-          action: FilledButton.tonalIcon(
-            icon: const Icon(SafeIcons.newItem),
-            label: Text(l10n.contentsNewQuestion),
-            onPressed: () => _editQuestion(context, ref, null),
+          _Rows(
+            table: TeamTables.tips,
+            empty: l10n.contentsNoTip,
+            icon: SafeIcons.lightbulb,
+            title: (row) => row['title'] as String? ?? '',
+            subtitle: (row) => row['trap'] as String? ?? '',
+            onEdit: (row) => _editTip(context, ref, row),
+            republish: _tipAction,
           ),
-        ),
-        _Rows(
-          table: TeamTables.quiz,
-          empty: l10n.contentsNoQuestion,
-          icon: SafeIcons.help,
-          title: (row) => row['text'] as String? ?? '',
-          subtitle: (row) =>
-              row['scam'] == true ? l10n.quizScam : l10n.quizNotScam,
-          onEdit: (row) => _editQuestion(context, ref, row),
-          republish: _quizAction,
-        ),
-        if (admin) ...[
-          const SizedBox(height: 24),
+        ],
+        if (part == CatalogPart.quiz) ...[
+          ContentHeader(
+            icon: SafeIcons.help,
+            title: l10n.contentsQuiz,
+            hint: l10n.contentsQuizHint,
+            action: FilledButton.tonalIcon(
+              icon: const Icon(SafeIcons.newItem),
+              label: Text(l10n.contentsNewQuestion),
+              onPressed: () => _editQuestion(context, ref, null),
+            ),
+          ),
+          _Rows(
+            table: TeamTables.quiz,
+            empty: l10n.contentsNoQuestion,
+            icon: SafeIcons.help,
+            title: (row) => row['text'] as String? ?? '',
+            subtitle: (row) =>
+                row['scam'] == true ? l10n.quizScam : l10n.quizNotScam,
+            onEdit: (row) => _editQuestion(context, ref, row),
+            republish: _quizAction,
+          ),
+        ],
+        if (part == CatalogPart.brands && admin) ...[
           ContentHeader(
             icon: SafeIcons.verified,
             title: l10n.contentsBrands,
@@ -173,9 +181,9 @@ class AdminCatalogSections extends ConsumerWidget {
     Map<String, Object?>? row,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final values = await showDialog<Map<String, Object?>>(
-      context: context,
-      builder: (context) => ContentFormDialog(
+    final values = await openConsoleForm<Map<String, Object?>>(
+      context,
+      ContentFormDialog(
         title: row == null ? l10n.contentsNewTip : l10n.consoleEdit,
         fields: [
           FormText('title', l10n.adminAlertTitle, row?['title'], max: 80),
@@ -211,9 +219,9 @@ class AdminCatalogSections extends ConsumerWidget {
     Map<String, Object?>? row,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final values = await showDialog<Map<String, Object?>>(
-      context: context,
-      builder: (context) => ContentFormDialog(
+    final values = await openConsoleForm<Map<String, Object?>>(
+      context,
+      ContentFormDialog(
         title: row == null ? l10n.contentsNewQuestion : l10n.consoleEdit,
         fields: [
           FormText(
@@ -259,9 +267,9 @@ class AdminCatalogSections extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(context);
     final certificates = row?['certificates'];
-    final values = await showDialog<Map<String, Object?>>(
-      context: context,
-      builder: (context) => ContentFormDialog(
+    final values = await openConsoleForm<Map<String, Object?>>(
+      context,
+      ContentFormDialog(
         title: row == null ? l10n.contentsNewBrand : l10n.consoleEdit,
         fields: [
           FormText(
@@ -522,68 +530,54 @@ class _ContentFormDialogState extends State<ContentFormDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final field in widget.fields)
-              switch (field) {
-                FormText() => TextField(
-                  controller: _texts[field.key],
-                  readOnly: field.readOnly,
-                  maxLength: field.max < 2000 ? field.max : null,
-                  minLines: field.lines,
-                  maxLines: field.lines + 2,
-                  decoration: InputDecoration(
-                    labelText: field.label,
-                    helperText: field.helper,
-                    helperMaxLines: 3,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                FormChoice() => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _choices[field.key],
-                    isExpanded: true,
-                    decoration: InputDecoration(labelText: field.label),
-                    items: [
-                      for (final MapEntry(:key, :value)
-                          in field.options.entries)
-                        DropdownMenuItem(value: key, child: Text(value)),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) setState(() => _choices[field.key] = v);
-                    },
-                  ),
-                ),
-                FormImage() => ContentImageField(
-                  initial: _image ?? const ContentImageValue(),
-                  onChanged: (v) => setState(() => _image = v),
-                ),
-                _ => const SizedBox.shrink(),
-              },
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.adminCancel),
-        ),
-        FilledButton(
-          onPressed: _valid
-              ? () => Navigator.pop(context, {
-                  for (final MapEntry(:key, :value) in _texts.entries)
-                    key: value.text.trim(),
-                  ..._choices,
-                  ...?_image?.fields,
-                })
-              : null,
-          child: Text(l10n.adminPublish),
-        ),
+    return ConsoleFormPage(
+      title: widget.title,
+      submitLabel: l10n.adminPublish,
+      onSubmit: _valid
+          ? () => Navigator.pop(context, {
+              for (final MapEntry(:key, :value) in _texts.entries)
+                key: value.text.trim(),
+              ..._choices,
+              ...?_image?.fields,
+            })
+          : null,
+      children: [
+        for (final field in widget.fields)
+          switch (field) {
+            FormText() => TextField(
+              controller: _texts[field.key],
+              readOnly: field.readOnly,
+              maxLength: field.max < 2000 ? field.max : null,
+              minLines: field.lines,
+              maxLines: field.lines + 2,
+              decoration: InputDecoration(
+                labelText: field.label,
+                helperText: field.helper,
+                helperMaxLines: 3,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            FormChoice() => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: DropdownButtonFormField<String>(
+                initialValue: _choices[field.key],
+                isExpanded: true,
+                decoration: InputDecoration(labelText: field.label),
+                items: [
+                  for (final MapEntry(:key, :value) in field.options.entries)
+                    DropdownMenuItem(value: key, child: Text(value)),
+                ],
+                onChanged: (v) {
+                  if (v != null) setState(() => _choices[field.key] = v);
+                },
+              ),
+            ),
+            FormImage() => ContentImageField(
+              initial: _image ?? const ContentImageValue(),
+              onChanged: (v) => setState(() => _image = v),
+            ),
+            _ => const SizedBox.shrink(),
+          },
       ],
     );
   }

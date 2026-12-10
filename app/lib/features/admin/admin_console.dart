@@ -20,6 +20,7 @@ import 'package:safelink/features/admin/admin_mail.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_moderation.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
+import 'package:safelink/features/admin/console_form.dart';
 import 'package:safelink/features/admin/content_image.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/community/account_session.dart';
@@ -35,6 +36,7 @@ import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart' show RiskLevel;
 
+part 'admin_pilot.dart';
 part 'admin_review.dart';
 
 // Console d'administration de SafeLink (ADR 0033, demande du porteur du
@@ -285,32 +287,6 @@ class _ConsoleState extends ConsumerState<_Console> {
                         .backButtonTooltip,
                     onPressed: context.goUp,
                   ),
-                  const Spacer(),
-                  PopupMenuButton<String>(
-                    tooltip: l10n.consoleExport,
-                    onSelected: (what) => _export(context, ref, what),
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
-                        value: 'reports',
-                        child: Text(l10n.consoleExportReports),
-                      ),
-                      PopupMenuItem(
-                        value: 'stats',
-                        child: Text(l10n.consoleExportStats),
-                      ),
-                    ],
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: t.tile,
-                        shape: BoxShape.circle,
-                        boxShadow: t.floatingShadow,
-                      ),
-                      child: SizedBox.square(
-                        dimension: LumiereSpace.target,
-                        child: Icon(SafeIcons.download, size: 20, color: t.ink),
-                      ),
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -326,16 +302,16 @@ class _ConsoleState extends ConsumerState<_Console> {
                 ),
               ),
               const SizedBox(height: 16),
-              _Hero(
+              // « À faire » (console du 10/12/2026), ou « Tout est à jour ».
+              _TodoCard(
                 session: session,
-                pending: pending,
-                oldest: stats?.oldestPending,
-                onReview: () => _open(context, ConsoleSection.reports),
+                onOpen: (section) => _open(context, section),
               ),
               const SizedBox(height: 12),
               _SummaryCard(
                 stats: stats,
                 onTap: () => _open(context, ConsoleSection.dashboard),
+                onExport: admin ? (what) => _export(context, ref, what) : null,
               ),
               const SizedBox(height: LumiereSpace.section),
               Semantics(
@@ -375,11 +351,13 @@ enum ConsoleSection {
   users,
   contents,
   moderation,
+  appSettings,
   mail,
   log;
 
-  /// Réservée aux administrateurs.
-  bool get adminOnly => this == users || this == mail || this == log;
+  /// Réservée aux administrateurs. « Notifications » (ex-Courriels) est
+  /// ouverte à toute l'équipe : chacun règle son téléphone.
+  bool get adminOnly => this == users || this == appSettings || this == log;
 
   IconData get icon => switch (this) {
     dashboard => SafeIcons.tune,
@@ -388,7 +366,8 @@ enum ConsoleSection {
     users => SafeIcons.groups,
     contents => SafeIcons.article,
     moderation => SafeIcons.factCheck,
-    mail => SafeIcons.mail,
+    appSettings => SafeIcons.settings,
+    mail => SafeIcons.notifications,
     log => SafeIcons.history,
   };
 
@@ -399,6 +378,7 @@ enum ConsoleSection {
     users => IconFamily.info,
     contents => IconFamily.violet,
     moderation => IconFamily.success,
+    appSettings => IconFamily.neutral,
     mail => IconFamily.accent,
     log => IconFamily.neutral,
   };
@@ -410,7 +390,8 @@ enum ConsoleSection {
     users => l10n.consoleTabUsers,
     contents => l10n.consoleTabContents,
     moderation => l10n.consoleTabModeration,
-    mail => l10n.consoleTabMail,
+    appSettings => l10n.consoleTabAppSettings,
+    mail => l10n.consoleTabNotifications,
     log => l10n.consoleTabLog,
   };
 
@@ -425,7 +406,8 @@ enum ConsoleSection {
     users => l10n.consoleCardUsers(stats?.accounts['total'] ?? 0),
     contents => l10n.consoleCardContents,
     moderation => l10n.consoleCardModeration,
-    mail => l10n.consoleCardMail,
+    appSettings => l10n.consoleCardAppSettings,
+    mail => l10n.consoleCardNotifications,
     log => l10n.consoleCardLog,
   };
 }
@@ -466,7 +448,8 @@ class _ConsoleSectionScreenState extends ConsumerState<ConsoleSectionScreen> {
       ConsoleSection.users => _UsersTab(selfId: session.userId),
       ConsoleSection.contents => const AdminContentsTab(),
       ConsoleSection.moderation => const AdminModerationTab(),
-      ConsoleSection.mail => const AdminMailTab(),
+      ConsoleSection.appSettings => const AppSettingsTab(),
+      ConsoleSection.mail => _NotificationsTab(admin: session.isAdmin),
       ConsoleSection.log => const _LogTab(),
     };
     return ListenableBuilder(
@@ -539,10 +522,13 @@ class _ConsoleSectionScreenState extends ConsumerState<ConsoleSectionScreen> {
 /// Carte « Résumé » de l'accueil : trois chiffres de la période, et le
 /// tableau de bord complet au toucher.
 class _SummaryCard extends StatelessWidget {
-  const new({required this.stats, required this.onTap});
+  const new({required this.stats, required this.onTap, this.onExport});
 
   final AdminStats? stats;
   final VoidCallback onTap;
+
+  /// Export en tableau (CSV) : « reports » ou « stats » (administrateurs).
+  final ValueChanged<String>? onExport;
 
   @override
   Widget build(BuildContext context) {
@@ -620,6 +606,30 @@ class _SummaryCard extends StatelessWidget {
                       l10n.consoleCardDelay,
                     ),
                   ],
+                ),
+              ],
+              if (onExport case final export?) ...[
+                const SizedBox(height: 12),
+                PopupMenuButton<String>(
+                  tooltip: l10n.consoleExport,
+                  onSelected: export,
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'reports',
+                      child: Text(l10n.consoleExportReports),
+                    ),
+                    PopupMenuItem(
+                      value: 'stats',
+                      child: Text(l10n.consoleExportStats),
+                    ),
+                  ],
+                  child: IgnorePointer(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(SafeIcons.download),
+                      label: Text(l10n.consoleExportCsv),
+                      onPressed: () {},
+                    ),
+                  ),
                 ),
               ],
             ],
@@ -1287,113 +1297,50 @@ class _RankNumber extends StatelessWidget {
 
 /// Ligne d'un classement dans un bloc groupé.
 class _RankRow extends StatelessWidget {
-  const new({required this.leading, required this.title, this.subtitle});
+  const new({
+    required this.leading,
+    required this.title,
+    this.subtitle,
+    this.onTap,
+  });
 
   final Widget leading;
   final String title;
   final String? subtitle;
 
+  /// Ouvre l'élément de la ligne (journal).
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final subtitle = this.subtitle;
-    return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            leading,
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: LumiereType.card(context)),
-                  if (subtitle != null)
-                    Text(subtitle, style: LumiereType.small(context)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// « À examiner » : nombre en attente, le plus ancien, « Examiner ».
-class _Hero extends StatelessWidget {
-  const new({
-    required this.session,
-    required this.pending,
-    required this.onReview,
-    this.oldest,
-  });
-
-  final AccountSession session;
-  final int pending;
-  final DateTime? oldest;
-  final VoidCallback onReview;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = LumiereTokens.of(context);
-    final oldest = this.oldest;
-    return Semantics(
-      container: true,
-      child: LumiereTile(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.consoleHello(session.displayName),
-              style: LumiereType.body(context, color: t.muted),
-            ),
-            const SizedBox(height: 10),
-            Row(
+    final onTap = this.onTap;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          leading,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconBadge(
-                  pending == 0 ? SafeIcons.checkCircle : SafeIcons.inbox,
-                  family: pending == 0 ? IconFamily.success : IconFamily.amber,
-                  size: 44,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pending == 0
-                            ? l10n.consoleHeroNothing
-                            : l10n.consoleHeroPending(pending),
-                        style: LumiereType.card(context),
-                      ),
-                      if (pending > 0 && oldest != null)
-                        Text(
-                          l10n.consoleOldestPending(_day(oldest)),
-                          style: LumiereType.small(context, color: t.amber),
-                        ),
-                    ],
-                  ),
-                ),
+                Text(title, style: LumiereType.card(context)),
+                if (subtitle != null)
+                  Text(subtitle, style: LumiereType.small(context)),
               ],
             ),
-            if (pending > 0) ...[
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  icon: const Icon(SafeIcons.inbox),
-                  label: Text(l10n.consoleHeroReview),
-                  onPressed: onReview,
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+          if (onTap != null)
+            Icon(
+              SafeIcons.chevronRight,
+              color: LumiereTokens.of(context).muted,
+            ),
+        ],
       ),
+    );
+    return MergeSemantics(
+      child: onTap == null ? row : InkWell(onTap: onTap, child: row),
     );
   }
 }
@@ -2226,100 +2173,88 @@ class _AlertDialogState extends State<_AlertDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(widget.title),
-      scrollable: true,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.withElement) ...[
-            DropdownButtonFormField<String>(
-              initialValue: _kind,
-              decoration: InputDecoration(labelText: l10n.consoleAlertKind),
-              items: [
-                // Pas d'alerte « photo » écrite à la main (aucune capture).
-                for (final kind in ReportKind.values)
-                  if (kind != ReportKind.photo)
-                    DropdownMenuItem(
-                      value: kind.code,
-                      child: Text(_kindLabel(kind.code, l10n)),
-                    ),
-              ],
-              onChanged: (v) => setState(() => _kind = v ?? _kind),
-            ),
-            TextField(
-              controller: _element,
-              decoration: InputDecoration(labelText: l10n.consoleAlertElement),
-              onChanged: (_) => setState(() {}),
-            ),
-          ],
-          TextField(
-            controller: _title,
-            maxLength: 80,
-            decoration: InputDecoration(labelText: l10n.adminAlertTitle),
-            onChanged: (_) => setState(() {}),
-          ),
-          TextField(
-            controller: _body,
-            maxLength: 400,
-            maxLines: 4,
-            decoration: InputDecoration(labelText: l10n.adminAlertBody),
-            onChanged: (_) => setState(() {}),
-          ),
+    // Formulaire en plein écran (console du 10/12/2026).
+    return ConsoleFormPage(
+      title: widget.title,
+      submitLabel: widget.confirm,
+      onSubmit: _valid
+          ? () => Navigator.pop(
+              context,
+              _AlertDraft(
+                title: _title.text.trim(),
+                body: _body.text.trim(),
+                level: _level,
+                notify: widget.withNotify && _notify,
+                kind: _kind,
+                element: _element.text.trim(),
+                image: _image,
+              ),
+            )
+          : null,
+      children: [
+        if (widget.withElement) ...[
           DropdownButtonFormField<String>(
-            initialValue: _level,
-            decoration: InputDecoration(labelText: l10n.consoleAlertLevel),
+            initialValue: _kind,
+            decoration: InputDecoration(labelText: l10n.consoleAlertKind),
             items: [
-              DropdownMenuItem(
-                value: 'danger',
-                child: Text(l10n.consoleLevelDanger),
-              ),
-              DropdownMenuItem(
-                value: 'attention',
-                child: Text(l10n.consoleLevelAttention),
-              ),
+              // Pas d'alerte « photo » écrite à la main (aucune capture).
+              for (final kind in ReportKind.values)
+                if (kind != ReportKind.photo)
+                  DropdownMenuItem(
+                    value: kind.code,
+                    child: Text(_kindLabel(kind.code, l10n)),
+                  ),
             ],
-            onChanged: (v) => setState(() => _level = v ?? _level),
+            onChanged: (v) => setState(() => _kind = v ?? _kind),
           ),
-          if (widget.withNotify) ...[
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.adminNotifyAll),
-              value: _notify,
-              onChanged: withTap((v) => setState(() => _notify = v)),
+          TextField(
+            controller: _element,
+            decoration: InputDecoration(labelText: l10n.consoleAlertElement),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+        TextField(
+          controller: _title,
+          maxLength: 80,
+          decoration: InputDecoration(labelText: l10n.adminAlertTitle),
+          onChanged: (_) => setState(() {}),
+        ),
+        TextField(
+          controller: _body,
+          maxLength: 400,
+          maxLines: 4,
+          decoration: InputDecoration(labelText: l10n.adminAlertBody),
+          onChanged: (_) => setState(() {}),
+        ),
+        DropdownButtonFormField<String>(
+          initialValue: _level,
+          decoration: InputDecoration(labelText: l10n.consoleAlertLevel),
+          items: [
+            DropdownMenuItem(
+              value: 'danger',
+              child: Text(l10n.consoleLevelDanger),
+            ),
+            DropdownMenuItem(
+              value: 'attention',
+              child: Text(l10n.consoleLevelAttention),
             ),
           ],
-          if (_image case final image?)
-            ContentImageField(
-              initial: image,
-              bucket: 'alertes',
-              onChanged: (v) => setState(() => _image = v),
-            ),
+          onChanged: (v) => setState(() => _level = v ?? _level),
+        ),
+        if (widget.withNotify) ...[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.adminNotifyAll),
+            value: _notify,
+            onChanged: withTap((v) => setState(() => _notify = v)),
+          ),
         ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.adminCancel),
-        ),
-        FilledButton(
-          onPressed: _valid
-              ? () => Navigator.pop(
-                  context,
-                  _AlertDraft(
-                    title: _title.text.trim(),
-                    body: _body.text.trim(),
-                    level: _level,
-                    notify: widget.withNotify && _notify,
-                    kind: _kind,
-                    element: _element.text.trim(),
-                    image: _image,
-                  ),
-                )
-              : null,
-          child: Text(widget.confirm),
-        ),
+        if (_image case final image?)
+          ContentImageField(
+            initial: image,
+            bucket: 'alertes',
+            onChanged: (v) => setState(() => _image = v),
+          ),
       ],
     );
   }
@@ -2337,9 +2272,9 @@ class _AlertsTabState extends ConsumerState<_AlertsTab> {
 
   Future<void> _create() async {
     final l10n = AppLocalizations.of(context);
-    final draft = await showDialog<_AlertDraft>(
-      context: context,
-      builder: (context) => _AlertDialog(
+    final draft = await openConsoleForm<_AlertDraft>(
+      context,
+      _AlertDialog(
         title: l10n.consoleNewAlert,
         confirm: l10n.adminPublish,
         withElement: true,
@@ -2488,9 +2423,9 @@ class _AlertActions extends ConsumerWidget {
 
   Future<void> _edit(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
-    final draft = await showDialog<_AlertDraft>(
-      context: context,
-      builder: (context) => _AlertDialog(
+    final draft = await openConsoleForm<_AlertDraft>(
+      context,
+      _AlertDialog(
         title: l10n.consoleEdit,
         confirm: l10n.consoleSave,
         withNotify: false,
@@ -2740,10 +2675,11 @@ class _AdminAlertRow extends ConsumerWidget {
       trailing: _AlertActions(alert: alert),
       onLongPress: () => _actions(context, ref),
       longPressHint: l10n.longPressHint,
-      // La fiche de l'alerte, telle que les utilisateurs la voient.
+      // Vie de l'alerte dans la console (10/12/2026) ; de là, la fiche
+      // telle que les utilisateurs la voient.
       onTap: () => Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
-          builder: (_) => AlertDetailScreen(alertId: alert.id, alert: alert),
+          builder: (_) => AdminAlertLifeScreen(alert: alert),
         ),
       ),
     );
@@ -2763,6 +2699,10 @@ class _UsersTab extends ConsumerStatefulWidget {
 
 class _UsersTabState extends ConsumerState<_UsersTab> {
   final _search = TextEditingController();
+  UserFilter _filter = UserFilter.all;
+
+  /// Tri par dernière visite (sinon par date de création).
+  bool _lastSeen = false;
 
   @override
   void dispose() {
@@ -2832,12 +2772,83 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
             onSubmitted: (text) =>
                 ref.read(adminUserSearchProvider.notifier).set(text),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           _async(
             context,
             ref.watch(adminUsersProvider),
             () => ref.invalidate(adminUsersProvider),
-            (users) {
+            (all) {
+              final now = DateTime.now();
+              int n(UserFilter f) =>
+                  all.where((u) => userMatches(u, f, now)).length;
+              final users = sortUsers([
+                for (final u in all)
+                  if (userMatches(u, _filter, now)) u,
+              ], lastSeen: _lastSeen);
+              final admins = all.where((u) => u.isAdmin).length;
+              final header = [
+                // Un seul administrateur : en nommer un deuxième.
+                if (admins == 1 && _search.text.isEmpty) ...[
+                  const _SingleAdminBanner(),
+                  const SizedBox(height: 12),
+                ],
+                ChipFilters<UserFilter>(
+                  choices: [
+                    (
+                      value: UserFilter.all,
+                      label: l10n.consoleFilterAll,
+                      count: n(UserFilter.all),
+                    ),
+                    (
+                      value: UserFilter.team,
+                      label: l10n.consoleTeam,
+                      count: n(UserFilter.team),
+                    ),
+                    (
+                      value: UserFilter.google,
+                      label: l10n.consoleUserGoogle,
+                      count: n(UserFilter.google),
+                    ),
+                    (
+                      value: UserFilter.unconfirmed,
+                      label: l10n.consoleUsersUnconfirmed,
+                      count: n(UserFilter.unconfirmed),
+                    ),
+                    (
+                      value: UserFilter.blocked,
+                      label: l10n.consoleBlockedLabel,
+                      count: n(UserFilter.blocked),
+                    ),
+                  ],
+                  selected: _filter,
+                  onChanged: (v) => setState(() => _filter = v),
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    icon: const Icon(SafeIcons.list, size: 18),
+                    label: Text(
+                      _lastSeen
+                          ? l10n.consoleUsersSortSeen
+                          : l10n.consoleUsersSortNew,
+                    ),
+                    onPressed: () => setState(() => _lastSeen = !_lastSeen),
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ];
+              if (users.isEmpty) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ...header,
+                    _Centered(
+                      icon: SafeIcons.groups,
+                      text: l10n.consoleUsersEmpty,
+                    ),
+                  ],
+                );
+              }
               if (users.isEmpty) {
                 return _Centered(
                   icon: SafeIcons.groups,
@@ -2855,6 +2866,7 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  ...header,
                   for (final (label, list) in [
                     (l10n.consoleTeamBlock, team),
                     (l10n.consoleCommunity, community),
@@ -3407,8 +3419,46 @@ class _LogTab extends ConsumerStatefulWidget {
 }
 
 class _LogTabState extends ConsumerState<_LogTab> {
-  /// Cible affichée ; `null` : tout.
+  /// Cible affichée ; `null` : tout ; `content` : contenus et réglages.
   String? _target;
+
+  /// Membre de l'équipe affiché ; `null` : tous.
+  String? _member;
+
+  /// Ouvre l'alerte ou le compte d'une ligne du journal, s'ils sont chargés.
+  VoidCallback? _opener(AdminLogEntry entry) {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (entry.targetType == 'alert' ||
+        entry.detail['alert'] is String ||
+        entry.action == 'creer') {
+      final id =
+          entry.detail['alert'] as String? ??
+          entry.detail['id'] as String? ??
+          entry.targetId;
+      final alert = (ref.read(adminAlertsProvider).value ?? const [])
+          .where((a) => a.id == id)
+          .firstOrNull;
+      if (alert == null) return null;
+      return () => navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => AdminAlertLifeScreen(alert: alert),
+        ),
+      );
+    }
+    if (entry.targetType == 'user') {
+      final user = (ref.read(adminUsersProvider).value ?? const [])
+          .where((u) => u.id == entry.targetId)
+          .firstOrNull;
+      if (user == null) return null;
+      final self = ref.read(accountProvider).value?.userId == user.id;
+      return () => navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => AccountDetailScreen(user: user, self: self),
+        ),
+      );
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -3430,11 +3480,47 @@ class _LogTabState extends ConsumerState<_LogTab> {
               (value: 'report', label: l10n.consoleTabReports, count: null),
               (value: 'alert', label: l10n.consoleTabAlerts, count: null),
               (value: 'user', label: l10n.consoleTabUsers, count: null),
+              (value: 'content', label: l10n.consoleTabContents, count: null),
             ],
             selected: _target,
             onChanged: (v) => setState(() => _target = v),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
+          // Filtre par membre de l'équipe.
+          Builder(
+            builder: (context) {
+              final members = {
+                for (final e
+                    in ref.watch(adminLogProvider).value ??
+                        const <AdminLogEntry>[])
+                  ?e.adminEmail,
+              }.toList()..sort();
+              return Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: PopupMenuButton<String?>(
+                  tooltip: l10n.consoleLogMember,
+                  onSelected: (v) => setState(() => _member = v),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(child: Text(l10n.consoleLogAllMembers)),
+                    for (final m in members)
+                      PopupMenuItem(value: m, child: Text(m)),
+                  ],
+                  child: IgnorePointer(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(SafeIcons.account, size: 18),
+                      label: Text(
+                        l10n.consoleLogMemberChoice(
+                          _member ?? l10n.consoleLogAllMembers,
+                        ),
+                      ),
+                      onPressed: () {},
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
           _async(
             context,
             ref.watch(adminLogProvider),
@@ -3442,8 +3528,14 @@ class _LogTabState extends ConsumerState<_LogTab> {
             (all) {
               final entries = [
                 for (final e in all)
-                  if (_target == null || e.targetType == _target) e,
+                  if ((_target == null ||
+                          e.targetType == _target ||
+                          (_target == 'content' && e.targetType == null)) &&
+                      (_member == null || e.adminEmail == _member))
+                    e,
               ];
+              final limit = ref.read(adminLogLimitProvider);
+              final more = all.length >= limit;
               if (entries.isEmpty) {
                 return _Centered(
                   icon: SafeIcons.history,
@@ -3463,6 +3555,7 @@ class _LogTabState extends ConsumerState<_LogTab> {
                       children: [
                         for (final entry in value)
                           _RankRow(
+                            onTap: _opener(entry),
                             leading: _ConsoleAvatar(
                               name: entry.adminEmail ?? '?',
                               email: entry.adminEmail,
@@ -3482,6 +3575,14 @@ class _LogTabState extends ConsumerState<_LogTab> {
                     ),
                     const SizedBox(height: 16),
                   ],
+                  // La liste se complète par paquets de 100.
+                  if (more)
+                    OutlinedButton(
+                      onPressed: () => ref
+                          .read(adminLogLimitProvider.notifier)
+                          .set(limit + 100),
+                      child: Text(l10n.consoleLogMore),
+                    ),
                 ],
               );
             },

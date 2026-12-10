@@ -8,6 +8,7 @@ import {
   allowedFor,
   json,
   logEntry,
+  needsReauth,
   parseAdminAction,
   pointsMessage,
   reviewedMessage,
@@ -153,6 +154,11 @@ Deno.serve(async (request) => {
   const action = parsed.value;
   // Comptes et rôles : administrateurs seulement.
   if (!allowedFor(admin.role, action.action)) return json(403, { error: 'ROLE' });
+  // Actions sensibles : connexion de moins de 10 minutes.
+  const token = (request.headers.get('authorization') ?? '').slice(7);
+  if (needsReauth(action.action, token, Math.floor(Date.now() / 1000))) {
+    return json(401, { error: 'REAUTH' });
+  }
   const now = new Date().toISOString();
   const ids: string[] = action.ids ?? [];
   let result: Record<string, unknown> = { status: 'ok' };
@@ -413,7 +419,7 @@ Deno.serve(async (request) => {
       const r = id
         ? await rest(`announcements?id=eq.${id}`, {
           method: 'PATCH',
-          body: JSON.stringify({ ...fields, published: true, updated_at: now, updated_by: admin.id }),
+          body: JSON.stringify({ published: true, ...fields, updated_at: now, updated_by: admin.id }),
         })
         : await rest('announcements', {
           method: 'POST',

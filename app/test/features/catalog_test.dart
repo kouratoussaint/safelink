@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/admin/admin_contents.dart';
+import 'package:safelink/features/admin/console_form.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/remote_catalog.dart';
@@ -195,14 +197,24 @@ void main() {
       lastServer = server;
     }
 
+    /// Ouvre une rubrique des contenus (cartes, 10/12/2026).
+    Future<void> openRubric(WidgetTester tester, String title) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AdminContentsTab),
+          matching: find.text(title),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('nouvelle question du quiz envoyée', (tester) async {
       await openContents(tester);
-      final add = find.text('Nouvelle question');
-      await flow.scrollTo(tester, add);
-      await tester.tap(add);
+      await openRubric(tester, 'Questions du quiz');
+      await tester.tap(find.text('Nouvelle question'));
       await tester.pumpAndSettle();
       final fields = find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(ConsoleFormPage),
         matching: find.byType(TextField),
       );
       await tester.enterText(
@@ -230,7 +242,11 @@ void main() {
       tester,
     ) async {
       await openContents(tester);
-      await flow.scrollTo(tester, find.text('Faso Énergie (faso-energie)'));
+      await openRubric(tester, 'Marques et applis officielles');
+      expect(find.text('Faso Énergie (faso-energie)'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await openRubric(tester, 'Fiches de conseils');
       final tip = find.text('Faux recrutement');
       await flow.scrollTo(tester, tip);
       await tester.tap(
@@ -252,7 +268,7 @@ void main() {
       tester,
     ) async {
       await openContents(tester, role: 'moderateur');
-      await flow.scrollTo(tester, find.text('Questions du quiz'));
+      expect(find.text('Questions du quiz'), findsOneWidget);
       expect(find.text('Marques et applis officielles'), findsNothing);
     });
   });

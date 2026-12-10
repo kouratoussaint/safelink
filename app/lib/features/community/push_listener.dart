@@ -73,6 +73,10 @@ class _PushListenerState extends ConsumerState<PushListener> {
       _onReviewed(event);
       return;
     }
+    if (event.type == 'equipe') {
+      _onTeam(event);
+      return;
+    }
     ref.invalidate(communityAlertsProvider);
     if (event.opened) {
       GoRouter.of(context).go(AppRoutes.communityAlerts);
@@ -90,6 +94,28 @@ class _PushListenerState extends ConsumerState<PushListener> {
           action: SnackBarAction(
             label: l10n.alertsSee,
             onPressed: () => GoRouter.of(context).go(AppRoutes.communityAlerts),
+          ),
+        ),
+      );
+  }
+
+  /// Notification de l'équipe (signalement à examiner, retour…) : ouvre la
+  /// console.
+  void _onTeam(PushEvent event) {
+    if (event.opened) {
+      GoRouter.of(context).go(AppRoutes.admin);
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    Toaster.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text(event.title ?? l10n.consoleTitle),
+          action: SnackBarAction(
+            label: l10n.pushPointsSee,
+            onPressed: () => GoRouter.of(context).go(AppRoutes.admin),
           ),
         ),
       );

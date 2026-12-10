@@ -9,10 +9,12 @@ import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/admin/admin_catalog.dart';
 import 'package:safelink/features/admin/admin_numbers.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
+import 'package:safelink/features/admin/console_form.dart';
 import 'package:safelink/features/admin/content_image.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/remote_catalog.dart';
 import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -21,6 +23,19 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 // montrées à l'Accueil et, pour les administrateurs, réglages à distance.
 
 /// Onglet « Contenus ».
+/// Rubriques de l'onglet « Contenus » (cartes, console du 10/12/2026).
+enum ContentKind {
+  scams,
+  announcements,
+  tips,
+  quiz,
+  brands,
+  numbers;
+
+  /// Réservée aux administrateurs.
+  bool get adminOnly => this == brands || this == numbers;
+}
+
 class AdminContentsTab extends ConsumerWidget {
   const new({super.key});
 
@@ -28,88 +43,275 @@ class AdminContentsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final admin = ref.watch(accountProvider).value?.isAdmin ?? false;
+    final scams = ref.watch(adminScamsProvider).value;
+    final announcements = ref.watch(adminAnnouncementsProvider).value;
+    final tips = ref.watch(adminContentRowsProvider(TeamTables.tips)).value;
+    final quiz = ref.watch(adminContentRowsProvider(TeamTables.quiz)).value;
+    final brands = admin
+        ? ref.watch(adminContentRowsProvider(TeamTables.brands)).value
+        : null;
+    final numbers = admin ? ref.watch(adminNumbersProvider).value : null;
+    final now = DateTime.now();
+    String? count(List<Object?>? list, String Function(int) text) =>
+        list == null ? null : text(list.length);
+    final cards = [
+      (
+        ContentKind.scams,
+        SafeIcons.warning,
+        IconFamily.danger,
+        l10n.contentsScams,
+        scams == null
+            ? null
+            : l10n.contentsCardScams(
+                scams.where((s) => s.visibleAt(now)).length,
+                scams.where((s) => !s.published).length,
+              ),
+      ),
+      (
+        ContentKind.announcements,
+        SafeIcons.campaign,
+        IconFamily.amber,
+        l10n.contentsAnnouncements,
+        announcements == null
+            ? null
+            : l10n.contentsCardAnnouncements(
+                announcements.where((a) => a.visibleAt(now)).length,
+              ),
+      ),
+      (
+        ContentKind.tips,
+        SafeIcons.lightbulb,
+        IconFamily.success,
+        l10n.contentsTips,
+        count(tips, l10n.contentsCardTips),
+      ),
+      (
+        ContentKind.quiz,
+        SafeIcons.help,
+        IconFamily.violet,
+        l10n.contentsQuiz,
+        count(quiz, l10n.contentsCardQuiz),
+      ),
+      if (admin) ...[
+        (
+          ContentKind.brands,
+          SafeIcons.verified,
+          IconFamily.info,
+          l10n.contentsBrands,
+          count(brands, l10n.contentsCardBrands),
+        ),
+        (
+          ContentKind.numbers,
+          SafeIcons.call,
+          IconFamily.accent,
+          l10n.numbersTitle,
+          numbers == null ? null : l10n.numbersCount(numbers.length),
+        ),
+      ],
+    ];
     return RefreshIndicator(
       onRefresh: () async {
         ref
           ..invalidate(adminScamsProvider)
           ..invalidate(adminAnnouncementsProvider)
-          ..invalidate(adminContentRowsProvider);
-        await ref.read(remoteSettingsProvider.notifier).refresh();
+          ..invalidate(adminContentRowsProvider)
+          ..invalidate(adminNumbersProvider);
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          ContentHeader(
-            icon: SafeIcons.lightbulb,
-            title: l10n.contentsScams,
-            hint: l10n.contentsScamsHint,
-            action: FilledButton.tonalIcon(
-              icon: const Icon(SafeIcons.newItem),
-              label: Text(l10n.contentsNewScam),
-              onPressed: () => _editScam(context, ref, null),
-            ),
+          Text(l10n.contentsHubLead, style: LumiereType.body(context)),
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = (constraints.maxWidth - 12) / 2;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final (kind, icon, family, title, subtitle) in cards)
+                    SizedBox(
+                      width: width,
+                      child: LumiereTile(
+                        onTap: () => _open(context, kind, title),
+                        child: SizedBox(
+                          height: 96,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              IconBadge(icon, family: family, size: 40),
+                              const Spacer(),
+                              Text(title, style: LumiereType.card(context)),
+                              Text(
+                                subtitle ?? '…',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: LumiereType.meta(context),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
-          _ScamList(onEdit: (scam) => _editScam(context, ref, scam)),
-          const SizedBox(height: 24),
-          ContentHeader(
-            icon: SafeIcons.campaign,
-            title: l10n.contentsAnnouncements,
-            hint: l10n.contentsAnnouncementsHint,
-            action: FilledButton.tonalIcon(
-              icon: const Icon(SafeIcons.newItem),
-              label: Text(l10n.contentsNewAnnouncement),
-              onPressed: () => _editAnnouncement(context, ref, null),
-            ),
-          ),
-          _AnnouncementList(onEdit: (a) => _editAnnouncement(context, ref, a)),
-          const AdminCatalogSections(),
-          if (admin) ...[
-            const SizedBox(height: 24),
-            const AdminNumbersSection(),
-            const SizedBox(height: 24),
-            ContentHeader(
-              icon: SafeIcons.tune,
-              title: l10n.contentsSettings,
-              hint: l10n.contentsSettingsHint,
-            ),
-            const _SettingsCard(),
-          ],
         ],
       ),
     );
   }
 
-  Future<void> _editScam(
-    BuildContext context,
-    WidgetRef ref,
-    RemoteScam? scam,
-  ) async {
-    final result = await showDialog<Map<String, Object?>>(
-      context: context,
-      builder: (context) => _ScamDialog(scam: scam),
-    );
-    if (result == null || !context.mounted) return;
-    await runAdminAction(context, ref, {
-      'action': 'arnaque_enregistrer',
-      ...result,
-    });
+  void _open(BuildContext context, ContentKind kind, String title) {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (kind == ContentKind.numbers) {
+      navigator
+          .push(
+            MaterialPageRoute<void>(builder: (_) => const AdminNumbersScreen()),
+          )
+          .ignore();
+      return;
+    }
+    navigator
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => ContentSectionScreen(kind: kind, title: title),
+          ),
+        )
+        .ignore();
   }
+}
 
-  Future<void> _editAnnouncement(
-    BuildContext context,
-    WidgetRef ref,
-    Announcement? announcement,
-  ) async {
-    final result = await showDialog<Map<String, Object?>>(
-      context: context,
-      builder: (context) => _AnnouncementDialog(announcement: announcement),
+/// Une rubrique des contenus sur son propre écran.
+class ContentSectionScreen extends ConsumerWidget {
+  const new({required this.kind, required this.title, super.key});
+
+  final ContentKind kind;
+  final String title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final body = switch (kind) {
+      ContentKind.scams => [
+        ContentHeader(
+          icon: SafeIcons.lightbulb,
+          title: l10n.contentsScams,
+          hint: l10n.contentsScamsHint,
+          action: FilledButton.tonalIcon(
+            icon: const Icon(SafeIcons.newItem),
+            label: Text(l10n.contentsNewScam),
+            onPressed: () => editScam(context, ref, null),
+          ),
+        ),
+        _ScamList(onEdit: (scam) => editScam(context, ref, scam)),
+      ],
+      ContentKind.announcements => [
+        ContentHeader(
+          icon: SafeIcons.campaign,
+          title: l10n.contentsAnnouncements,
+          hint: l10n.contentsAnnouncementsHint,
+          action: FilledButton.tonalIcon(
+            icon: const Icon(SafeIcons.newItem),
+            label: Text(l10n.contentsNewAnnouncement),
+            onPressed: () => editAnnouncement(context, ref, null),
+          ),
+        ),
+        _AnnouncementList(onEdit: (a) => editAnnouncement(context, ref, a)),
+      ],
+      ContentKind.tips => [const AdminCatalogSections(part: CatalogPart.tips)],
+      ContentKind.quiz => [const AdminCatalogSections(part: CatalogPart.quiz)],
+      ContentKind.brands => [
+        const AdminCatalogSections(part: CatalogPart.brands),
+      ],
+      ContentKind.numbers => [const AdminNumbersSection()],
+    };
+    return Scaffold(
+      backgroundColor: t.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                LumiereSpace.screen,
+                8,
+                LumiereSpace.screen,
+                4,
+              ),
+              child: Row(
+                children: [
+                  RoundIconButton(
+                    icon: SafeIcons.arrowBack,
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(title, style: LumiereType.section(context)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  ref
+                    ..invalidate(adminScamsProvider)
+                    ..invalidate(adminAnnouncementsProvider)
+                    ..invalidate(adminContentRowsProvider);
+                },
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                  children: body,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-    if (result == null || !context.mounted) return;
-    await runAdminAction(context, ref, {
-      'action': 'annonce_enregistrer',
-      ...result,
-    });
   }
+}
+
+/// Nouvelle arnaque du moment ([scam] nul) ou modification.
+Future<void> editScam(
+  BuildContext context,
+  WidgetRef ref,
+  RemoteScam? scam,
+) async {
+  final result = await openConsoleForm<Map<String, Object?>>(
+    context,
+    _ScamDialog(scam: scam),
+  );
+  if (result == null || !context.mounted) return;
+  await runAdminAction(context, ref, {
+    'action': 'arnaque_enregistrer',
+    ...result,
+  });
+}
+
+/// Nouvelle annonce ([announcement] nulle) ou modification.
+Future<void> editAnnouncement(
+  BuildContext context,
+  WidgetRef ref,
+  Announcement? announcement,
+) async {
+  final result = await openConsoleForm<Map<String, Object?>>(
+    context,
+    _AnnouncementDialog(announcement: announcement),
+  );
+  if (result == null || !context.mounted) return;
+  await runAdminAction(context, ref, {
+    'action': 'annonce_enregistrer',
+    ...result,
+  });
 }
 
 /// En-tête d'une section de la console : pastille, titre, aide, action.
@@ -192,7 +394,11 @@ class _ScamList extends ConsumerWidget {
               title: scam.alert.title,
               subtitle: [
                 alertDate(scam.alert.since),
-                if (!scam.published) l10n.contentsWithdrawn,
+                if (!scam.published)
+                  l10n.contentsDraftOrWithdrawn
+                else if (scam.publishAt case final at?
+                    when at.isAfter(DateTime.now()))
+                  l10n.contentsScheduled(publishDate(at)),
                 ?scam.alert.source,
               ].join(' · '),
               trailing: PopupMenuButton<String>(
@@ -263,7 +469,9 @@ class _AnnouncementList extends ConsumerWidget {
               title: a.title,
               subtitle: [
                 if (!a.published)
-                  l10n.contentsWithdrawn
+                  l10n.contentsDraftOrWithdrawn
+                else if (a.startsAt case final at? when at.isAfter(now))
+                  l10n.contentsScheduled(publishDate(at))
                 else if (a.endsAt case final end? when end.isBefore(now))
                   l10n.contentsEnded
                 else if (a.endsAt case final end?)
@@ -329,89 +537,95 @@ class _ScamDialogState extends State<_ScamDialog> {
     super.dispose();
   }
 
+  late PublishMode _mode = switch (widget.scam) {
+    RemoteScam(published: false) => PublishMode.draft,
+    RemoteScam(:final publishAt?) when publishAt.isAfter(DateTime.now()) =>
+      PublishMode.schedule,
+    _ => PublishMode.now,
+  };
+  late DateTime? _at = widget.scam?.publishAt;
+
   bool get _valid =>
       _title.text.trim().length >= 3 &&
       _summary.text.trim().length >= 10 &&
       _signs.text.split('\n').where((s) => s.trim().isNotEmpty).length <= 5 &&
-      _image.valid;
+      _image.valid &&
+      (_mode != PublishMode.schedule || _at != null);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(
-        widget.scam == null ? l10n.contentsNewScam : l10n.consoleEdit,
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _title,
-              maxLength: 80,
-              decoration: InputDecoration(labelText: l10n.adminAlertTitle),
-              onChanged: (_) => setState(() {}),
-            ),
-            TextField(
-              controller: _summary,
-              maxLength: 400,
-              minLines: 2,
-              maxLines: 5,
-              decoration: InputDecoration(labelText: l10n.contentsSummary),
-              onChanged: (_) => setState(() {}),
-            ),
-            TextField(
-              controller: _signs,
-              minLines: 2,
-              maxLines: 6,
-              decoration: InputDecoration(
-                labelText: l10n.contentsSigns,
-                helperText: l10n.contentsSignsHelp,
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            TextField(
-              controller: _source,
-              maxLength: 80,
-              decoration: InputDecoration(
-                labelText: l10n.contentsSource,
-                helperText: l10n.contentsSourceHelp,
-              ),
-            ),
-            ContentImageField(
-              initial: _image,
-              onChanged: (v) => setState(() => _image = v),
-            ),
-          ],
+    return ConsoleFormPage(
+      title: widget.scam == null ? l10n.contentsNewScam : l10n.consoleEdit,
+      submitLabel: publishLabel(_mode, l10n),
+      onSubmit: _valid ? _submit : null,
+      children: [
+        TextField(
+          controller: _title,
+          maxLength: 80,
+          decoration: InputDecoration(labelText: l10n.adminAlertTitle),
+          onChanged: (_) => setState(() {}),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.adminCancel),
+        TextField(
+          controller: _summary,
+          maxLength: 400,
+          minLines: 2,
+          maxLines: 5,
+          decoration: InputDecoration(labelText: l10n.contentsSummary),
+          onChanged: (_) => setState(() {}),
         ),
-        FilledButton(
-          onPressed: _valid
-              ? () => Navigator.pop(context, {
-                  'id': ?widget.scam?.alert.id,
-                  'title': _title.text.trim(),
-                  'summary': _summary.text.trim(),
-                  'signs': [
-                    for (final s in _signs.text.split('\n'))
-                      if (s.trim().isNotEmpty) s.trim(),
-                  ],
-                  if (widget.scam case final s?)
-                    'since': s.alert.since.toIso8601String().substring(0, 10),
-                  if (_source.text.trim().isNotEmpty)
-                    'source': _source.text.trim(),
-                  ..._image.fields,
-                })
-              : null,
-          child: Text(l10n.adminPublish),
+        TextField(
+          controller: _signs,
+          minLines: 2,
+          maxLines: 6,
+          decoration: InputDecoration(
+            labelText: l10n.contentsSigns,
+            helperText: l10n.contentsSignsHelp,
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        TextField(
+          controller: _source,
+          maxLength: 80,
+          decoration: InputDecoration(
+            labelText: l10n.contentsSource,
+            helperText: l10n.contentsSourceHelp,
+          ),
+        ),
+        ContentImageField(
+          initial: _image,
+          onChanged: (v) => setState(() => _image = v),
+        ),
+        const SizedBox(height: 16),
+        PublicationChoice(
+          mode: _mode,
+          at: _at,
+          onChanged: (mode, at) => setState(() {
+            _mode = mode;
+            _at = at;
+          }),
         ),
       ],
     );
   }
+
+  void _submit() => Navigator.pop(context, {
+    'id': ?widget.scam?.alert.id,
+    'title': _title.text.trim(),
+    'summary': _summary.text.trim(),
+    'signs': [
+      for (final s in _signs.text.split('\n'))
+        if (s.trim().isNotEmpty) s.trim(),
+    ],
+    if (widget.scam case final s?)
+      'since': s.alert.since.toIso8601String().substring(0, 10),
+    if (_source.text.trim().isNotEmpty) 'source': _source.text.trim(),
+    'published': _mode != PublishMode.draft,
+    'publish_at': _mode == PublishMode.schedule
+        ? _at?.toUtc().toIso8601String()
+        : null,
+    ..._image.fields,
+  });
 }
 
 class _AnnouncementDialog extends StatefulWidget {
@@ -442,89 +656,167 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
     super.dispose();
   }
 
+  late PublishMode _mode = switch (widget.announcement) {
+    Announcement(published: false) => PublishMode.draft,
+    Announcement(:final startsAt?) when startsAt.isAfter(DateTime.now()) =>
+      PublishMode.schedule,
+    _ => PublishMode.now,
+  };
+  late DateTime? _at = widget.announcement?.startsAt;
+
   bool get _valid =>
       _title.text.trim().length >= 3 &&
       _body.text.trim().length >= 10 &&
-      _image.valid;
+      _image.valid &&
+      (_mode != PublishMode.schedule || _at != null);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(
-        widget.announcement == null
-            ? l10n.contentsNewAnnouncement
-            : l10n.consoleEdit,
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _title,
-              maxLength: 80,
-              decoration: InputDecoration(labelText: l10n.adminAlertTitle),
-              onChanged: (_) => setState(() {}),
-            ),
-            TextField(
-              controller: _body,
-              maxLength: 400,
-              minLines: 2,
-              maxLines: 5,
-              decoration: InputDecoration(labelText: l10n.adminAlertBody),
-              onChanged: (_) => setState(() {}),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.contentsImportant),
-              value: _important,
-              onChanged: withTap((v) => setState(() => _important = v)),
-            ),
-            DropdownButtonFormField<int?>(
-              initialValue: _days,
-              decoration: InputDecoration(labelText: l10n.contentsDuration),
-              items: [
-                for (final d in contentDurations)
-                  DropdownMenuItem(
-                    value: d,
-                    child: Text(l10n.contentsDays('$d')),
-                  ),
-                DropdownMenuItem(child: Text(l10n.contentsNoEnd)),
-              ],
-              onChanged: (v) => setState(() => _days = v),
-            ),
-            ContentImageField(
-              initial: _image,
-              onChanged: (v) => setState(() => _image = v),
-            ),
+    return ConsoleFormPage(
+      title: widget.announcement == null
+          ? l10n.contentsNewAnnouncement
+          : l10n.consoleEdit,
+      submitLabel: publishLabel(_mode, l10n),
+      onSubmit: _valid ? _submit : null,
+      children: [
+        TextField(
+          controller: _title,
+          maxLength: 80,
+          decoration: InputDecoration(labelText: l10n.adminAlertTitle),
+          onChanged: (_) => setState(() {}),
+        ),
+        TextField(
+          controller: _body,
+          maxLength: 400,
+          minLines: 2,
+          maxLines: 5,
+          decoration: InputDecoration(labelText: l10n.adminAlertBody),
+          onChanged: (_) => setState(() {}),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.contentsImportant),
+          value: _important,
+          onChanged: withTap((v) => setState(() => _important = v)),
+        ),
+        DropdownButtonFormField<int?>(
+          initialValue: _days,
+          decoration: InputDecoration(labelText: l10n.contentsDuration),
+          items: [
+            for (final d in contentDurations)
+              DropdownMenuItem(value: d, child: Text(l10n.contentsDays('$d'))),
+            DropdownMenuItem(child: Text(l10n.contentsNoEnd)),
           ],
+          onChanged: (v) => setState(() => _days = v),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.adminCancel),
+        ContentImageField(
+          initial: _image,
+          onChanged: (v) => setState(() => _image = v),
         ),
-        FilledButton(
-          onPressed: _valid
-              ? () => Navigator.pop(context, {
-                  'id': ?widget.announcement?.id,
-                  'title': _title.text.trim(),
-                  'body': _body.text.trim(),
-                  'level': _important ? 'important' : 'info',
-                  'ends_at': ?(_days == null
-                      ? null
-                      : DateTime.now()
-                            .toUtc()
-                            .add(Duration(days: _days!))
-                            .toIso8601String()),
-                  ..._image.fields,
-                })
-              : null,
-          child: Text(l10n.adminPublish),
+        const SizedBox(height: 16),
+        PublicationChoice(
+          mode: _mode,
+          at: _at,
+          onChanged: (mode, at) => setState(() {
+            _mode = mode;
+            _at = at;
+          }),
         ),
       ],
+    );
+  }
+
+  void _submit() {
+    // La durée compte à partir du début, programmé ou non.
+    final start = _mode == PublishMode.schedule && _at != null
+        ? _at!
+        : DateTime.now();
+    Navigator.pop(context, {
+      'id': ?widget.announcement?.id,
+      'title': _title.text.trim(),
+      'body': _body.text.trim(),
+      'level': _important ? 'important' : 'info',
+      'ends_at': ?(_days == null
+          ? null
+          : start.toUtc().add(Duration(days: _days!)).toIso8601String()),
+      'published': _mode != PublishMode.draft,
+      if (_mode == PublishMode.schedule && _at != null)
+        'starts_at': _at!.toUtc().toIso8601String(),
+      ..._image.fields,
+    });
+  }
+}
+
+/// « Réglages de l'appli » (administrateurs) : état en tête, puis
+/// maintenance, version minimale et fonctions (console du 10/12/2026).
+class AppSettingsTab extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final settings = ref.watch(remoteSettingsProvider);
+    final normal =
+        !settings.maintenance &&
+        settings.minBuild == 0 &&
+        const ['signalements', 'audit_ia', 'photos'].every(settings.allows);
+    final (color, soft, icon, text) = settings.maintenance
+        ? (
+            t.danger,
+            t.dangerSoft,
+            SafeIcons.warning,
+            l10n.appSettingsMaintenanceOn,
+          )
+        : normal
+        ? (
+            t.success,
+            t.successSoft,
+            SafeIcons.checkCircle,
+            l10n.appSettingsNormal,
+          )
+        : (
+            t.attention,
+            t.attentionSoft,
+            SafeIcons.info,
+            l10n.appSettingsChanged,
+          );
+    return RefreshIndicator(
+      onRefresh: () => ref.read(remoteSettingsProvider.notifier).refresh(),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: soft,
+              borderRadius: BorderRadius.circular(LumiereSpace.radiusControl),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Icon(icon, color: color),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: LumiereType.body(
+                        context,
+                        color: color,
+                      ).copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(l10n.contentsSettingsHint, style: LumiereType.small(context)),
+          const SizedBox(height: 12),
+          const _SettingsCard(),
+        ],
+      ),
     );
   }
 }
@@ -563,8 +855,10 @@ class _SettingsCard extends ConsumerWidget {
                 ? await showDialog<String>(
                     context: context,
                     builder: (context) => _MessageDialog(
-                      title: l10n.contentsMaintenance,
+                      title: l10n.appSettingsMaintenanceConfirm,
                       initial: settings.maintenanceMessage,
+                      warning: l10n.appSettingsMaintenanceWarning,
+                      confirmWord: 'MAINTENANCE',
                     ),
                   )
                 : '';
@@ -613,10 +907,21 @@ class _SettingsCard extends ConsumerWidget {
 }
 
 class _MessageDialog extends StatefulWidget {
-  const new({required this.title, required this.initial});
+  const new({
+    required this.title,
+    required this.initial,
+    this.warning,
+    this.confirmWord,
+  });
 
   final String title;
   final String initial;
+
+  /// Avertissement montré au-dessus du message.
+  final String? warning;
+
+  /// Mot à recopier pour confirmer (maintenance).
+  final String? confirmWord;
 
   @override
   State<_MessageDialog> createState() => _MessageDialogState();
@@ -624,23 +929,52 @@ class _MessageDialog extends StatefulWidget {
 
 class _MessageDialogState extends State<_MessageDialog> {
   late final _controller = TextEditingController(text: widget.initial);
+  final _confirm = TextEditingController();
 
   @override
   void dispose() {
     _controller.dispose();
+    _confirm.dispose();
     super.dispose();
   }
+
+  bool get _confirmed =>
+      widget.confirmWord == null ||
+      _confirm.text.trim().toUpperCase() == widget.confirmWord;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final word = widget.confirmWord;
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        maxLength: 200,
-        maxLines: 3,
-        decoration: InputDecoration(labelText: l10n.contentsMessage),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.warning case final w?) ...[
+              Text(w, style: LumiereType.small(context, color: t.danger)),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              controller: _controller,
+              maxLength: 200,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: l10n.contentsMessage),
+            ),
+            if (word != null)
+              TextField(
+                controller: _confirm,
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: l10n.appSettingsTypeToConfirm(word),
+                ),
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -648,8 +982,13 @@ class _MessageDialogState extends State<_MessageDialog> {
           child: Text(l10n.adminCancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text.trim()),
-          child: Text(l10n.consoleSave),
+          style: word == null ? null : LumiereButtons.danger(context),
+          onPressed: _confirmed
+              ? () => Navigator.pop(context, _controller.text.trim())
+              : null,
+          child: Text(
+            word == null ? l10n.consoleSave : l10n.appSettingsActivate,
+          ),
         ),
       ],
     );

@@ -109,3 +109,13 @@ test('un réglage pour l\'administrateur, un pour les modérateurs', () => {
   assert.match(second, /p_kind = any \(s\.moderator_events\)/);
   assert.match(second, /if not public\.is_admin\(\)/);
 });
+
+test('notification de l’équipe : titre et phrase de l’e-mail, sans détail', async () => {
+  const { teamPushMessage } = await import('../functions/_shared/courriels.js');
+  const m = teamPushMessage('abc', 'signalement', { kind: 'link', level: 'danger', element: 'faux.top' });
+  assert.equal(m.message.topic, 'compte-abc');
+  assert.equal(m.message.data.type, 'equipe');
+  assert.equal(m.message.android.notification.channel_id, 'safelink_equipe');
+  assert.doesNotMatch(JSON.stringify(m.message.notification), /faux\.top/);
+  assert.equal(teamPushMessage('abc', 'inconnu'), null);
+});

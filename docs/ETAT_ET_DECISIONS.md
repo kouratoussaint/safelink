@@ -15,6 +15,17 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Console, lots B « Piloter » et C « Équipe et sécurité » (PR n° 193, 10/12/2026)
+- Accueil « À faire » (`_TodoCard`, `admin_pilot.dart`) : signalements à examiner, retours « Ce résultat est faux ? », nouvelles photos de profil (48 h), alertes qui expirent sous 48 h ; « Tout est à jour » sinon. L'export devient un bouton « Exporter en tableau (CSV) » dans la carte Résumé.
+- Contenus en cartes (`ContentKind`, `ContentSectionScreen`) : arnaques du moment, annonces, conseils, quiz, marques et numéros (administrateurs), chacun sur son écran. Formulaires en plein écran (`console_form.dart` : `ConsoleFormPage`, `openConsoleForm`) pour les arnaques, annonces, conseils, quiz, marques et alertes.
+- Brouillon, programmer, publier maintenant (`PublicationChoice`) pour les arnaques du moment (`scam_alerts.publish_at`) et les annonces (`starts_at`) ; invisibles pour les utilisateurs avant la date (règles de lecture et `visibleAt`).
+- « Réglages de l'appli » à part (administrateurs, `AppSettingsTab`) : état en tête, maintenance confirmée en recopiant « MAINTENANCE ».
+- Vie d'une alerte (`AdminAlertLifeScreen`, fonction SQL `admin_alert_life`) : « Je l'ai reçu aussi » total et des 7 derniers jours, historique de l'équipe, suggestion de retrait quand plus personne ne la reçoit depuis 3 jours ; « Voir comme les utilisateurs ».
+- Comptes : filtres (Tous, Équipe, Google, Non confirmés, Bloqués) et tri ; alerte « Un seul administrateur ». Journal : filtre par membre, rubrique Contenus, lignes qui ouvrent l'alerte ou le compte, « Afficher plus ».
+- Notifications de l'équipe sur le téléphone (partie « Notifications », ex-Courriels, ouverte aux modérateurs) : chacun choisit ses évènements (`team_push_settings`, `my_team_push`, `my_team_push_save`) ; la fonction `courriels` envoie aussi la notification (canal Android « Équipe SafeLink » `safelink_equipe`, type `equipe`, ouvre la console), sans contenu personnel.
+- Actions sensibles (rôle, blocage, suppression de compte, réglages de l'appli) : connexion de moins de 10 minutes exigée par le serveur (`needsReauth`, champ `amr` du jeton) ; sinon « Confirmez que c'est vous » (mot de passe, ou Google) puis l'action est refaite (`reauth_sheet.dart`).
+- Serveur : migration `console_equipe`, fonctions `admin` et `courriels`.
+
 ## Console, lot A « Mieux décider » et badges sur tuiles blanches (PR n° 192, 10/12/2026)
 - Analyse de la console (10/12) : 15 recommandations, **toutes retenues par le porteur** ; maquettes validées (canevas, page « Console — 10/12 »). Intégration en trois lots : A mieux décider (ici), B piloter, C équipe et sécurité.
 - File des signalements : un élément signalé plusieurs fois forme une seule carte (`ReportGroup`, `groupReports`), triée « Plus urgent d'abord » (Danger, nombre de signalements, argent mobile, ancienneté : `compareUrgency`), le plus urgent encadré ; « Plus récent d'abord » au choix.

@@ -403,6 +403,50 @@ final class PendingReport {
   final String? rejectReason;
 }
 
+/// Vie d'une alerte dans la console (10/12/2026).
+final class AlertLife {
+  const new({
+    this.perDay = const [],
+    this.total = 0,
+    this.last,
+    this.history = const [],
+  });
+
+  factory fromJson(Map<String, Object?> json) => AlertLife(
+    perDay: [
+      for (final row in (json['per_day'] as List<Object?>?) ?? const [])
+        if (row is Map<String, Object?>)
+          (
+            day:
+                DateTime.tryParse(row['day'] as String? ?? '') ??
+                DateTime(2026),
+            count: (row['count'] as num?)?.toInt() ?? 0,
+          ),
+    ],
+    total: (json['total'] as num?)?.toInt() ?? 0,
+    last: _date(json['last']),
+    history: [
+      for (final row in (json['history'] as List<Object?>?) ?? const [])
+        if (row is Map<String, Object?>)
+          (
+            at: _date(row['at']) ?? DateTime(2026),
+            action: row['action'] as String? ?? '',
+            by: row['admin_email'] as String?,
+          ),
+    ],
+  );
+
+  /// « Je l'ai reçu aussi » par jour, des 7 derniers jours.
+  final List<({DateTime day, int count})> perDay;
+  final int total;
+
+  /// Dernier « Je l'ai reçu aussi ».
+  final DateTime? last;
+
+  /// Actions de l'équipe sur l'alerte, de la plus récente à la plus ancienne.
+  final List<({DateTime at, String action, String? by})> history;
+}
+
 /// Contexte d'un élément signalé (panneau « Enquête ») : décisions passées
 /// et fiabilité des personnes qui l'ont signalé, en nombres seulement.
 final class ReportContext {
@@ -1512,6 +1556,40 @@ final class CommunityApi {
     return ReportContext.fromJson(body);
   }
 
+  /// Vie d'une alerte (console) : « Je l'ai reçu aussi » des 7 derniers
+  /// jours et historique de l'équipe.
+  Future<AlertLife> adminAlertLife(AccountSession session, String id) async {
+    final (status, body) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/admin_alert_life'),
+      headers: _headers(session.accessToken),
+      body: {'p_alert': id},
+    );
+    if (status != 200 || body is! Map<String, Object?>) {
+      throw CommunityException(status);
+    }
+    return AlertLife.fromJson(body);
+  }
+
+  /// Évènements notifiés sur le téléphone du membre connecté.
+  Future<Set<String>> myTeamPush(AccountSession session) async {
+    final (status, body) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/my_team_push'),
+      headers: _headers(session.accessToken),
+      body: const <String, Object?>{},
+    );
+    if (status != 200 || body is! List) throw CommunityException(status);
+    return {
+      for (final e in body)
+        if (e is String) e,
+    };
+  }
+
+  /// Enregistre les évènements notifiés sur le téléphone du membre.
+  Future<void> myTeamPushSave(AccountSession session, Set<String> events) =>
+      adminRpc(session, 'my_team_push_save', {'p_events': events.toList()});
+
   /// Statistiques du tableau de bord sur les [days] derniers jours.
   Future<AdminStats> adminStats(AccountSession session, {int days = 30}) async {
     final (status, body) = await transport.send(
@@ -1582,6 +1660,7 @@ final class CommunityApi {
   Future<List<AdminLogEntry>> adminLog(
     AccountSession session, {
     int limit = 100,
+    int offset = 0,
   }) async {
     final (code, body) = await transport.send(
       'GET',
@@ -1589,6 +1668,7 @@ final class CommunityApi {
         'select': '*',
         'order': 'at.desc',
         'limit': '$limit',
+        if (offset > 0) 'offset': '$offset',
       }),
       headers: _headers(session.accessToken),
     );
@@ -1679,7 +1759,12 @@ ContentImageRef? contentImageOf(Map<String, Object?> json) =>
 /// Arnaque du moment publiée depuis la console (étape 4a, choix E1).
 @immutable
 final class RemoteScam {
-  const new({required this.alert, this.published = true, this.image});
+  const new({
+    required this.alert,
+    this.published = true,
+    this.image,
+    this.publishAt,
+  });
 
   /// Lit une ligne de `scam_alerts` ; `null` si elle est invalide.
   static RemoteScam? tryParse(Map<String, Object?> json) {
@@ -1703,11 +1788,21 @@ final class RemoteScam {
       ),
       published: json['published'] != false,
       image: contentImageOf(json),
+      publishAt: _date(json['publish_at']),
     );
   }
 
   final ScamAlert alert;
+
+  /// Faux : brouillon (ou retirée).
   final bool published;
+
+  /// Publication programmée (console du 10/12/2026).
+  final DateTime? publishAt;
+
+  /// Visible par les utilisateurs à [now].
+  bool visibleAt(DateTime now) =>
+      published && !(publishAt?.isAfter(now) ?? false);
 
   /// Image choisie dans la console.
   final ContentImageRef? image;
@@ -1724,6 +1819,7 @@ final class Announcement {
     this.endsAt,
     this.published = true,
     this.image,
+    this.startsAt,
   });
 
   factory fromJson(Map<String, Object?> json) => Announcement(
@@ -1734,6 +1830,7 @@ final class Announcement {
     endsAt: _date(json['ends_at']),
     published: json['published'] != false,
     image: contentImageOf(json),
+    startsAt: _date(json['starts_at']),
   );
 
   final String id;
@@ -1742,6 +1839,15 @@ final class Announcement {
   final bool important;
   final DateTime? endsAt;
   final bool published;
+
+  /// Début (programmé si dans le futur).
+  final DateTime? startsAt;
+
+  /// Visible par les utilisateurs à [now].
+  bool visibleAt(DateTime now) =>
+      published &&
+      !(startsAt?.isAfter(now) ?? false) &&
+      !(endsAt?.isBefore(now) ?? false);
 
   /// Image choisie dans la console.
   final ContentImageRef? image;

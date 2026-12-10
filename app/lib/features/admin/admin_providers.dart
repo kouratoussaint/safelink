@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/rewards.dart';
 import 'package:safelink/features/admin/admin_models.dart';
+import 'package:safelink/features/admin/reauth_sheet.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/remote_catalog.dart';
@@ -142,9 +143,42 @@ final FutureProvider<List<AdminUser>> adminUsersProvider =
 /// Journal des actions.
 final FutureProvider<List<AdminLogEntry>> adminLogProvider =
     FutureProvider.autoDispose((ref) async {
+      final limit = ref.watch(adminLogLimitProvider);
       final session = await _session(ref);
-      return await ref.watch(communityApiProvider).adminLog(session);
+      return await ref
+          .watch(communityApiProvider)
+          .adminLog(session, limit: limit);
     }, retry: (_, _) => null);
+
+/// Nombre de lignes du journal chargées (« Afficher plus » en ajoute 100).
+final NotifierProvider<ValueController<int>, int> adminLogLimitProvider =
+    NotifierProvider.autoDispose(() => ValueController(100));
+
+/// Vie d'une alerte (console du 10/12/2026).
+// Le type de famille n'est pas exporté par Riverpod.
+// ignore: specify_nonobvious_property_types
+final adminAlertLifeProvider = FutureProvider.autoDispose
+    .family<AlertLife, String>((ref, id) async {
+      final session = await _session(ref);
+      return await ref.watch(communityApiProvider).adminAlertLife(session, id);
+    }, retry: (_, _) => null);
+
+/// Évènements notifiés sur le téléphone du membre connecté.
+final FutureProvider<Set<String>> myTeamPushProvider =
+    FutureProvider.autoDispose((ref) async {
+      final session = await _session(ref);
+      return await ref.watch(communityApiProvider).myTeamPush(session);
+    }, retry: (_, _) => null);
+
+/// Connexion à confirmer avant une action sensible (rôle, suppression,
+/// réglages de l'appli) : rend vrai si la personne s'est reconnectée.
+/// Fourni par la console (feuille « Confirmez que c'est vous »).
+typedef Reauthenticate = Future<bool> Function(BuildContext context);
+
+/// Feuille de reconnexion de la console ; remplacée dans les tests.
+final Provider<Reauthenticate?> reauthenticateProvider = Provider(
+  (ref) => null,
+);
 
 /// Arnaques du moment, publiées ou retirées (onglet Contenus).
 final FutureProvider<List<RemoteScam>> adminScamsProvider =
@@ -265,6 +299,7 @@ Future<Map<String, Object?>?> runAdminAction(
   WidgetRef ref,
   Map<String, Object?> action, {
   String Function(Map<String, Object?> reply)? message,
+  bool retry = true,
 }) async {
   final l10n = AppLocalizations.of(context);
   final messenger = Toaster.of(context);
@@ -300,6 +335,22 @@ Future<Map<String, Object?>?> runAdminAction(
     }
     return reply;
   } on CommunityException catch (e) {
+    // Action sensible avec une connexion trop ancienne : on demande de
+    // confirmer que c'est bien la personne, puis on réessaie une fois.
+    if (e.code == 'REAUTH' && retry) {
+      final reauth = ref.read(reauthenticateProvider) ?? showReauthSheet;
+      if (context.mounted && await reauth(context) && context.mounted) {
+        return await runAdminAction(
+          context,
+          ref,
+          action,
+          message: message,
+          retry: false,
+        );
+      }
+      show(l10n.reauthCancelled);
+      return null;
+    }
     show(e.code == 'SELF' ? l10n.consoleSelf : l10n.adminActionFailed);
     return null;
   }

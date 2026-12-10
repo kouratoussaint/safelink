@@ -3,11 +3,13 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/features/admin/console_form.dart';
 
 import '../helpers/fake_capture.dart';
 import '../helpers/fake_community.dart';
 import '../helpers/pump_app.dart';
-import 'admin_console_test.dart' show adminServer, openConsole, openTab;
+import 'admin_console_test.dart'
+    show adminServer, openConsole, openContent, openTab;
 import 'analysis_flow_test.dart' as flow;
 
 Map<String, Object?> scamJson({
@@ -181,12 +183,13 @@ void main() {
       });
       await pumpSafeLinkApp(tester, communityTransport: server);
       await openConsole(tester);
-      await openTab(tester, 'Contenus');
+      await openContent(tester, 'Arnaques du moment');
       expect(find.textContaining('retirée'), findsOneWidget);
       await tester.tap(find.text('Nouvelle arnaque du moment'));
       await tester.pumpAndSettle();
+      // Formulaire en plein écran (10/12/2026).
       final fields = find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(ConsoleFormPage),
         matching: find.byType(TextField),
       );
       await tester.enterText(fields.at(0), 'Faux agent Wave');
@@ -206,16 +209,17 @@ void main() {
         'summary':
             'Un faux agent Wave demande votre code secret par téléphone.',
         'signs': ['On demande le code', 'Appel urgent'],
+        'published': true,
+        'publish_at': null,
         'image_path': null,
         'image_alt': null,
       });
 
-      await tester.ensureVisible(find.text('Nouvelle annonce'));
-      await tester.pumpAndSettle();
+      await openContent(tester, 'Annonces');
       await tester.tap(find.text('Nouvelle annonce'));
       await tester.pumpAndSettle();
       final inDialog = find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(ConsoleFormPage),
         matching: find.byType(TextField),
       );
       await tester.enterText(inDialog.at(0), 'Bonne année');
@@ -254,11 +258,11 @@ void main() {
         contentImageProcessor: (bytes) async => prepared = bytes,
       );
       await openConsole(tester);
-      await openTab(tester, 'Contenus');
+      await openContent(tester, 'Arnaques du moment');
       await tester.tap(find.text('Nouvelle arnaque du moment'));
       await tester.pumpAndSettle();
       final fields = find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(ConsoleFormPage),
         matching: find.byType(TextField),
       );
       await tester.enterText(fields.at(0), 'Fausse vente de motos');
@@ -301,12 +305,25 @@ void main() {
       });
       await pumpSafeLinkApp(tester, communityTransport: server);
       await openConsole(tester);
-      await openTab(tester, 'Contenus');
-      await flow.scrollTo(tester, find.text('Maintenance'));
+      // Réglages de l'appli : leur propre partie (10/12/2026).
+      await openTab(tester, 'Réglages de l’appli');
+      expect(find.text('L’appli fonctionne normalement'), findsOneWidget);
       await tester.tap(find.widgetWithText(SwitchListTile, 'Maintenance'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, 'Retour à 20 h');
-      await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+      final fields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.first, 'Retour à 20 h');
+      // Confirmation forte : il faut recopier MAINTENANCE.
+      final activate = find.widgetWithText(
+        FilledButton,
+        'Activer la maintenance',
+      );
+      expect(tester.widget<FilledButton>(activate).onPressed, isNull);
+      await tester.enterText(fields.last, 'maintenance');
+      await tester.pumpAndSettle();
+      await tester.tap(activate);
       await tester.pumpAndSettle();
       expect(server.bodies('/functions/v1/admin').last, {
         'action': 'reglage',
@@ -325,8 +342,10 @@ void main() {
       await openConsole(tester, title: 'Console de modération');
       await openTab(tester, 'Contenus');
       expect(find.text('Arnaques du moment'), findsOneWidget);
-      await flow.scrollTo(tester, find.text('Nouvelle annonce'));
-      expect(find.text('Réglages à distance'), findsNothing);
+      expect(find.text('Annonces'), findsOneWidget);
+      // Ni marques ni numéros pour un modérateur.
+      expect(find.text('Marques et applis officielles'), findsNothing);
+      expect(find.text('Numéros officiels'), findsNothing);
     });
 
     testWidgets('alerte : épingler, puis date de fin', (tester) async {
