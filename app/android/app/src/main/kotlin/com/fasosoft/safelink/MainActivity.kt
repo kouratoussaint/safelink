@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.StatusBarManager
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,6 +19,7 @@ import android.provider.MediaStore
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.textclassifier.TextClassifier
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -405,6 +408,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "requestNotifications" -> requestNotifications(result)
                     "openAppSettings" -> result.success(openAppSettings())
+                    "clipHint" -> result.success(clipHint())
                     "setBubble" -> {
                         val enabled = call.argument<Boolean>("enabled") == true
                         if (enabled && BubbleService.canDraw(this@MainActivity)) {
@@ -752,6 +756,48 @@ class MainActivity : FlutterActivity() {
 
     /** Ouvre le réglage « Afficher par-dessus d'autres applis » de SafeLink. */
     /** Fiche de SafeLink dans les réglages (autorisation de la caméra refusée). */
+    /**
+     * Ce qui vient d'être copié, d'après la seule description du
+     * presse-papiers : le texte n'est pas lu (Android 12 et plus ne montre
+     * donc pas « SafeLink a collé… »). Android 12 et plus dit si c'est un
+     * lien ; avant, seulement que c'est du texte. `null` : rien, contenu
+     * marqué sensible (mot de passe), texte qui n'est pas un lien, ou
+     * Android 7 (pas d'heure de copie pour ne pas reproposer le même).
+     */
+    private fun clipHint(): Map<String, Any>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+        val clipboard = getSystemService(ClipboardManager::class.java) ?: return null
+        return try {
+            if (!clipboard.hasPrimaryClip()) return null
+            val description = clipboard.primaryClipDescription ?: return null
+            if (!description.hasMimeType("text/*")) return null
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true
+            ) {
+                return null
+            }
+            val stamp = description.timestamp
+            if (stamp <= 0L) return null
+            var kind = "text"
+            if (description.hasMimeType(ClipDescription.MIMETYPE_TEXT_URILIST)) {
+                kind = "link"
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (description.classificationStatus != ClipDescription.CLASSIFICATION_COMPLETE) {
+                    return null
+                }
+                if (description.getConfidenceScore(TextClassifier.TYPE_URL) < 0.5f) return null
+                kind = "link"
+            }
+            mapOf(
+                "kind" to kind,
+                "stamp" to stamp,
+                "age" to (System.currentTimeMillis() - stamp).coerceAtLeast(0L),
+            )
+        } catch (e: RuntimeException) {
+            null
+        }
+    }
+
     private fun openAppSettings(): Boolean =
         try {
             startActivity(

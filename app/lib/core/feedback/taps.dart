@@ -7,9 +7,14 @@ import 'package:flutter/services.dart';
 /// Petite vibration : l'action a été prise en compte.
 void confirmTap() => HapticFeedback.selectionClick().ignore();
 
+/// Heure de la dernière copie faite par SafeLink : l'accueil ne propose pas
+/// de vérifier ce que SafeLink vient lui-même de copier.
+DateTime? lastOwnCopy;
+
 /// Copie [text] dans le presse-papiers avec une petite vibration.
 Future<void> copyWithTap(String text) async {
   confirmTap();
+  lastOwnCopy = DateTime.now();
   await Clipboard.setData(ClipboardData(text: text));
 }
 

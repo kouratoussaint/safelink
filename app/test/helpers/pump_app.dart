@@ -28,6 +28,7 @@ import 'package:safelink/features/document/document_check.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_store.dart';
+import 'package:safelink/features/home/copied_hint.dart';
 import 'package:safelink/features/onboarding/onboarding_controller.dart';
 import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
@@ -114,6 +115,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   HistoryBackend? historyBackend,
   ShareSource? shareSource,
   ShortcutsPlatform? shortcuts,
+  CopiedClipSource? copiedClips,
   FakeQrScanner? qrScanner,
   ApkPlatform? apkPlatform,
   DocumentPlatform? documentPlatform,
@@ -197,6 +199,10 @@ Future<SharedPreferences> pumpSafeLinkApp(
         ),
         shareSourceProvider.overrideWithValue(shareSource ?? FakeShareSource()),
         shortcutsProvider.overrideWithValue(shortcuts ?? FakeShortcuts()),
+        // Rien de copié sauf demande : pas de bandeau « lien copié ».
+        copiedClipSourceProvider.overrideWithValue(
+          copiedClips ?? FakeCopiedClips(),
+        ),
         // Jamais la vraie caméra dans les tests.
         qrScannerViewProvider.overrideWithValue(
           (qrScanner ?? FakeQrScanner()).build,
@@ -370,4 +376,18 @@ class FixedReferenceData extends ReferenceDataController {
 
   @override
   Future<void> refreshIfDue({DateTime? now}) async {}
+}
+
+/// Presse-papiers d'essai : la copie décrite par [clip].
+class FakeCopiedClips implements CopiedClipSource {
+  new([this.clip]);
+
+  CopiedClip? clip;
+  int peeks = 0;
+
+  @override
+  Future<CopiedClip?> peek() async {
+    peeks++;
+    return clip;
+  }
 }
