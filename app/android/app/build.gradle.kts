@@ -32,8 +32,18 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // « SafeLink Dév » (10/12/2026) : les APK de développement (dev-apk.yml,
+    // SAFELINK_APP_VARIANT=dev) ont leur propre identifiant, pour
+    // s'installer à côté de la version du Play Store (signée par Google, que
+    // la clé safelink-dev ne peut pas remplacer). Nom, couleur de l'icône et
+    // appli Firebase à part : src/dev/res. Le Play Store et release.yml
+    // gardent com.fasosoft.safelink.
+    val devApp = System.getenv("SAFELINK_APP_VARIANT") == "dev" &&
+        System.getenv("SAFELINK_STORE") != "play"
+
     defaultConfig {
-        applicationId = "com.fasosoft.safelink"
+        applicationId = if (devApp) "com.fasosoft.safelink.dev" else "com.fasosoft.safelink"
+        manifestPlaceholders["appLabel"] = if (devApp) "SafeLink Dév" else "SafeLink"
         minSdk = 24
         targetSdk = 36
         // Repris de pubspec.yaml. Pour les APK par architecture, Flutter
@@ -81,6 +91,9 @@ android {
     // à jour elle-même. Les APK de développement (GitHub) la gardent.
     if (System.getenv("SAFELINK_STORE") == "play") {
         sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
+    }
+    if (devApp) {
+        sourceSets.getByName("release").res.srcDir("src/dev/res")
     }
 
     buildTypes {

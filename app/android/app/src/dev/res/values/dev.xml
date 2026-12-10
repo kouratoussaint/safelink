@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  « SafeLink Dév » (com.fasosoft.safelink.dev, 10/12/2026) : ressources qui
+  remplacent celles de src/main dans les APK de développement seulement
+  (SAFELINK_APP_VARIANT=dev, voir build.gradle.kts).
+-->
+<resources>
+    <!-- Appli « SafeLink Dév » du projet Firebase safelink-50267 (ajoutée
+         par le porteur le 10/12/2026), pour les notifications. -->
+    <string name="google_app_id" translatable="false">1:259529535055:android:79c4f7bb79adafcb76843a</string>
+    <!-- Fond ambre de l'icône : on distingue l'appli d'essai d'un coup
+         d'œil (la version du Play Store garde le bleu nuit). -->
+    <color name="ic_launcher_background">#9A4A07</color>
+</resources>

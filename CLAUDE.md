@@ -30,6 +30,7 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - **À chaque mise à jour, donner les liens GitHub directs des APK avec la taille de chacun** :
   - `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.2.0-dev-<sha7>-arm64-v8a.apk`
   - `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.2.0-dev-<sha7>-armeabi-v7a.apk`
+  - Ces APK installent « SafeLink Dév » (`com.fasosoft.safelink.dev`), à côté de la version du Play Store (depuis la PR n° 189).
   - Mac (workflow « Appli macOS », ajouté à la même pré-version quelques minutes après) : `https://github.com/kouratoussaint/safelink/releases/download/dev-<sha7>/SafeLink-0.2.0-dev-<sha7>-macos.dmg` (et `…-macos.zip`)
 - **Version Mac : aucun travail jusqu'à nouvel ordre du porteur** (consigne répétée le 08/12/2026). Le workflow « Appli macOS » n'est pas requis ; ne pas le réparer s'il échoue. Les tests Flutter qui simulent macOS restent à garder verts.
 - Garder la signature **`safelink-dev`**. Ne jamais bloquer la génération des APK.
@@ -45,6 +46,7 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - Les clés privées (distribution, signature des données `SAFELINK_DATA_SIGNING_KEY`) sont gardées par le porteur. Seule une clé publique peut passer par la conversation.
 
 ## 5. État au 10/12/2026
+- **Appli d'essai « SafeLink Dév »** (PR n° 189) : les APK de développement s'appellent « SafeLink Dév » (`com.fasosoft.safelink.dev`, icône ambre, `SAFELINK_APP_VARIANT=dev` dans `dev-apk.yml`, `src/dev/res`) et s'installent à côté de la version du Play Store ; appli Firebase à part (ID dans `dev.xml`). Reconnue par Mes applis avec la clé `safelink-dev` seulement.
 - **Courriels de l'équipe** (PR n° 187) : e-mails instantanés à l'administrateur (ou à l'équipe, au choix dans la console › Courriels) sur 7 évènements du serveur, un réglage « Pour moi » et un « Pour les modérateurs » (PR n° 188, `admin_mail_save`) ; déclencheurs → `mail_outbox` → fonction `courriels` → API Brevo (secret Supabase `BREVO_API_KEY`, expéditeur kouratoussaint0@gmail.com). Serveur déployé le 10/12/2026.
 - **Notifications appli fermée** (PR n° 186) : Firebase démarré par Android (`res/values/firebase.xml`, gardé par `res/raw/keep_firebase.xml`) : sans cela, les alertes n'arrivaient pas dans la barre appli fermée.
 - **Pages web** (PR n° 184) : `docs/site/` (page de présentation avec captures — `accueil/build.py`, dossiers `img/` et `fonts/` à copier avec —, conditions d'utilisation, confidentialité, suppression du compte) à publier sur fasosoft.com/projets/safelink/. E-mails par Brevo (SMTP réparé le 09/12/2026). Connexion Google de la version Play : SHA-1 de la clé Google Play à ajouter dans Firebase et appli OAuth à passer « En production » (côté porteur).

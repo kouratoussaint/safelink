@@ -580,6 +580,34 @@ void main() {
       expect(r.verdict, ApkVerdict.officialSafeLinkApk);
     });
 
+    test(
+      "SafeLink Dév (appli d'essai) reconnue avec la clé de développement",
+      () {
+        final r = analyze(
+          const ApkFacts(
+            packageName: SafeLinkApp.devPackageName,
+            label: 'SafeLink Dév',
+            certificateSha256: SafeLinkApp.devCertificateSha256,
+          ),
+        );
+        expect(r.verdict, ApkVerdict.officialSafeLinkApk);
+        expect(codes(r), isNot(contains(ApkSignalCodes.fakeSafeLink)));
+      },
+    );
+
+    test('SafeLink Dév signée par une autre clé : copie', () {
+      final other = analyze(
+        ApkFacts(
+          packageName: SafeLinkApp.devPackageName,
+          label: 'SafeLink Dév',
+          // La clé du Play Store ne vaut pas pour l'appli d'essai.
+          certificateSha256: SafeLinkApp.certificatesSha256.last,
+        ),
+      );
+      expect(other.verdict, isNot(ApkVerdict.officialSafeLinkApk));
+      expect(codes(other), contains(ApkSignalCodes.fakeSafeLink));
+    });
+
     test('empreinte en majuscules reconnue', () {
       final r = analyze(
         ApkFacts(
