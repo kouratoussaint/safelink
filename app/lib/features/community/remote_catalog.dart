@@ -19,6 +19,9 @@ abstract final class TeamTables {
   static const brands = 'official_brands';
   static const tips = 'tip_sheets';
   static const quiz = 'quiz_questions';
+
+  /// Numéros officiels de la fiche « Déjà piégé ? » (10/12/2026).
+  static const numbers = 'official_numbers';
 }
 
 /// Lignes d'une table, gardées sur le téléphone et relues au lancement.

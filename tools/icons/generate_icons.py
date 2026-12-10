@@ -104,6 +104,8 @@ ICONS = {
     "link": "link",
     "linkOff": "linkBreak",
     "list": "list",
+    "dragHandle": "dotsSixVertical",
+    "edit": "pencilSimple",
     "police": "policeCar",
     "lockClock": "lockKey",
     "lockOpen": "lockOpen",

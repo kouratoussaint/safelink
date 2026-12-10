@@ -15,6 +15,11 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Déjà piégé ? et numéros officiels (PR n° 190, 10/12/2026)
+- Recommandations du 10/12 retenues par le porteur (1 à 4 ; design, animations, sons B, rapport d'erreur) ; maquettes validées le 10/12/2026 (canevas, page « Retours du 10/12 »). Intégration par lots ; lot A ici.
+- Reprend la PR n° 139 (mise de côté le 05/12) : la fiche « Déjà piégé ? Que faire » montre les numéros officiels juste après les gestes à faire tout de suite, chacun avec « Appeler » (le clavier s'ouvre, la personne appelle elle-même) ; lien vers la fiche sous chaque résultat Danger et sous un APK à risque.
+- Numéros gérés depuis la console (Contenus › Numéros officiels, administrateurs seulement) : ajouter, modifier, masquer, retirer, glisser pour l'ordre (`admin_numbers.dart`). Table `official_numbers` (source officielle en https obligatoire, numéro composé `^\+?[0-9]{3,15}$`, jamais de code USSD), fonctions SQL `admin_number_save`, `admin_number_remove`, `admin_numbers_order`, inscrites au journal (migration `numeros_officiels`). L'appli garde la dernière liste reçue (`teamNumberRowsProvider`), sinon les 5 numéros livrés (`builtInNumbers`). Côté Android, `OutgoingShare.dial` n'accepte qu'un numéro de cette forme.
+
 ## Appli d'essai « SafeLink Dév » (PR n° 189, 10/12/2026)
 - Constat du porteur : avec la version du Play Store installée (signée par Google), les APK de développement (clé `safelink-dev`) ne s'installent plus par-dessus. Choix du porteur : une appli à part.
 - Les APK de `dev-apk.yml` (variable `SAFELINK_APP_VARIANT=dev`) ont l'identifiant `com.fasosoft.safelink.dev`, le nom « SafeLink Dév » (`manifestPlaceholders.appLabel`) et une icône à fond ambre (`src/dev/res/values/dev.xml`, ressources du type `release` qui remplacent celles de `main`). Ils s'installent à côté de la version du Play Store, chacun ses données ; même serveur, mêmes comptes. Le Play Store (`play.yml`) et `release.yml` gardent `com.fasosoft.safelink`.

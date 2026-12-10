@@ -265,6 +265,14 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                "dial" -> {
+                    val number = call.argument<String>("number") ?: ""
+                    try {
+                        result.success(OutgoingShare.dial(this, number))
+                    } catch (e: RuntimeException) {
+                        result.success(false)
+                    }
+                }
                 "openOfficial" -> {
                     val url = call.argument<String>("url") ?: ""
                     try {

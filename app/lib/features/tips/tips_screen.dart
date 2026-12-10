@@ -17,6 +17,7 @@ import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/features/share/invite.dart';
+import 'package:safelink/features/tips/official_numbers_block.dart';
 import 'package:safelink/features/tips/tip_share.dart';
 import 'package:safelink/features/tips/tip_sheets.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -307,6 +308,9 @@ class TipDetailScreen extends ConsumerWidget {
         color: color,
         children: [for (final line in sheet.signs) _Line(line, color: color)],
       ),
+      // Fiche d'urgence : les numéros officiels, pour appeler soi-même,
+      // juste après les gestes à faire tout de suite.
+      if (sheet.id == 'victime') const OfficialNumbersBlock(),
       _Block(
         title: sheet.actionsTitle ?? l10n.tipActions,
         color: theme.colorScheme.primary,
