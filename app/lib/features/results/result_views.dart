@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
@@ -605,7 +605,7 @@ class ResultActions extends StatelessWidget {
                 l10n,
                 formatAnalysisDate,
               );
-              await Clipboard.setData(ClipboardData(text: summary));
+              await copyWithTap(summary);
               if (!context.mounted) return;
               Toaster.of(context)
                 ..hideCurrentSnackBar()

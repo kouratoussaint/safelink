@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart' show Size;
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/speech/speaker.dart';
+import 'package:safelink/core/speech/verdict_sound.dart';
 import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/history/history_controller.dart';
@@ -18,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_online.dart';
 import 'fake_quick.dart';
 import 'fake_speaker.dart';
+import 'fake_verdict_feedback.dart';
 import 'fake_voice.dart';
 import 'pump_app.dart' show referenceSize;
 
@@ -41,6 +43,7 @@ Future<FakeQuickPlatform> pumpQuickPanel(
   HistoryBackend? historyBackend,
   Speaker? speaker,
   VoicePlayer? voicePlayer,
+  VerdictFeedback? verdictFeedback,
   VoiceRecordings? voiceRecordings,
   FakeQuickPlatform? platform,
   bool settle = true,
@@ -71,6 +74,9 @@ Future<FakeQuickPlatform> pumpQuickPanel(
         googleApiKeyProvider.overrideWithValue(''),
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
         voicePlayerProvider.overrideWithValue(voicePlayer ?? FakeVoicePlayer()),
+        verdictFeedbackProvider.overrideWithValue(
+          verdictFeedback ?? FakeVerdictFeedback(),
+        ),
         voiceRecordingsProvider.overrideWith(
           (ref) async => voiceRecordings ?? VoiceRecordings.empty,
         ),

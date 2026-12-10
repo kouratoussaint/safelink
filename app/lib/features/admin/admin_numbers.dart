@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
@@ -419,7 +420,7 @@ class _AdminNumberEditScreenState extends ConsumerState<AdminNumberEditScreen> {
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.numberShown, style: LumiereType.card(context)),
               value: _published,
-              onChanged: (v) => setState(() => _published = v),
+              onChanged: withTap((v) => setState(() => _published = v)),
             ),
             const SizedBox(height: 8),
             DecoratedBox(

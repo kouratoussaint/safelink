@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -478,7 +479,7 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.contentsImportant),
               value: _important,
-              onChanged: (v) => setState(() => _important = v),
+              onChanged: withTap((v) => setState(() => _important = v)),
             ),
             DropdownButtonFormField<int?>(
               initialValue: _days,
@@ -557,7 +558,7 @@ class _SettingsCard extends ConsumerWidget {
                 : l10n.contentsMaintenanceHint,
           ),
           value: settings.maintenance,
-          onChanged: (on) async {
+          onChanged: withTap((on) async {
             final message = on
                 ? await showDialog<String>(
                     context: context,
@@ -569,7 +570,7 @@ class _SettingsCard extends ConsumerWidget {
                 : '';
             if (message == null || !context.mounted) return;
             await save('maintenance', {'active': on, 'message': message});
-          },
+          }),
         ),
         ListTile(
           leading: const Icon(SafeIcons.systemUpdate),
@@ -604,7 +605,7 @@ class _SettingsCard extends ConsumerWidget {
             secondary: Icon(icon),
             title: Text(label),
             value: settings.allows(key),
-            onChanged: (on) => save('features', features(key, on)),
+            onChanged: withTap((on) => save('features', features(key, on))),
           ),
       ],
     );

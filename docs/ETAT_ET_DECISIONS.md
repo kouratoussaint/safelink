@@ -15,6 +15,13 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Sons et vibrations des résultats (PR n° 191, 10/12/2026)
+- Lot B des recommandations du 10/12 ; jeu de sons **B « plus marqué »** choisi par le porteur (maquette « Sons » du canevas). Sons de synthèse faits par `tools/sons/generer.py` (notes de cloche, aucun échantillon extérieur) : `app/assets/sons/verdict_{rien,attention,danger}.ogg` (7 Ko chacun) ; montant et léger quand rien n'est trouvé, double pour Attention, descendant pour Danger ; pas de son pour Incertain ou Impossible.
+- Joué quand le verdict s'affiche (`VerdictHero` → `announceVerdict`, `lib/core/speech/verdict_sound.dart`) par le canal de la voix (`VoicePlayer.kt`, méthode `earcon`, son d'interface `USAGE_ASSISTANCE_SONIFICATION`) ; **muet si le téléphone est en silencieux ou en vibreur**. Réglage « Sons des résultats » (Voix et affichage, activé par défaut, `ResultSoundsController`).
+- Vibrations : légère (rien d'évident), double (Attention), forte (Danger), même son coupé ; petite vibration en copiant, à l'ouverture d'une feuille d'appui long et sur chaque interrupteur (`core/feedback/taps.dart` : `confirmTap`, `copyWithTap`, `withTap`). Android les coupe si le retour tactile est désactivé.
+- Notifications : canal Android « Alertes urgentes » (`safelink_urgentes`, son Danger `res/raw/alerte_urgente.ogg`, vibration marquée) pour les alertes de la communauté de niveau Danger (`fcmMessage` côté serveur) ; les autres restent dans « Alertes de la communauté ». Une ancienne version sans ce canal les montre dans le canal par défaut. Fonctions `admin` et `publier` à redéployer.
+- Tests : `test/core/verdict_sound_test.dart` ; dans les tests, `FakeVerdictFeedback` remplace son et vibration (`pumpSafeLinkApp(verdictFeedback:)`).
+
 ## Déjà piégé ? et numéros officiels (PR n° 190, 10/12/2026)
 - Recommandations du 10/12 retenues par le porteur (1 à 4 ; design, animations, sons B, rapport d'erreur) ; maquettes validées le 10/12/2026 (canevas, page « Retours du 10/12 »). Intégration par lots ; lot A ici.
 - Reprend la PR n° 139 (mise de côté le 05/12) : la fiche « Déjà piégé ? Que faire » montre les numéros officiels juste après les gestes à faire tout de suite, chacun avec « Appeler » (le clavier s'ouvre, la personne appelle elle-même) ; lien vers la fiche sous chaque résultat Danger et sous un APK à risque.

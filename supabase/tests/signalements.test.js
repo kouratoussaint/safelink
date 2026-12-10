@@ -97,6 +97,10 @@ test('message FCM : sujet, canal et remplacement de la précédente', () => {
   assert.equal(m.message.android.notification.channel_id, 'safelink_alertes');
   assert.equal(m.message.android.notification.tag, 'safelink_alerte');
   assert.deepEqual(m.message.data, { type: 'alerte', id: 'x' });
+  const urgent = fcmMessage({ id: 'y', title: 'T', body: 'B', level: 'danger' });
+  assert.equal(urgent.message.android.notification.channel_id, 'safelink_urgentes');
+  const attention = fcmMessage({ id: 'z', title: 'T', body: 'B', level: 'attention' });
+  assert.equal(attention.message.android.notification.channel_id, 'safelink_alertes');
 });
 
 test('compte de service : jeton RS256 vérifiable, puis envoi FCM', async () => {

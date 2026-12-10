@@ -1,7 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/build_info.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/brand.dart';
@@ -85,7 +85,7 @@ class AboutScreen extends ConsumerWidget {
                       tooltip: l10n.aboutContactCopy,
                       onPressed: () async {
                         final messenger = Toaster.of(context);
-                        await Clipboard.setData(ClipboardData(text: contact));
+                        await copyWithTap(contact);
                         messenger.showSnackBar(
                           SnackBar(content: Text(l10n.aboutSourceCopied)),
                         );

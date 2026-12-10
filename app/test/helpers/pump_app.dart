@@ -8,6 +8,7 @@ import 'package:safelink/app/app.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/speech/speaker.dart';
+import 'package:safelink/core/speech/verdict_sound.dart';
 import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/features/account/avatar.dart';
 import 'package:safelink/features/account/google_auth.dart';
@@ -59,6 +60,7 @@ import 'fake_share.dart';
 import 'fake_shortcuts.dart';
 import 'fake_speaker.dart';
 import 'fake_updates.dart';
+import 'fake_verdict_feedback.dart';
 import 'fake_voice.dart';
 
 /// Taille de référence des maquettes (cahier des charges, §4).
@@ -105,6 +107,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   bool expert = true,
   Speaker? speaker,
   VoicePlayer? voicePlayer,
+  VerdictFeedback? verdictFeedback,
   VoiceRecordings? voiceRecordings,
   Map<String, String>? frenchClips,
   ShortLinkResolver? shortLinks,
@@ -179,6 +182,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
         aiClockProvider.overrideWithValue(() => DateTime(2026, 12, 7, 15, 32)),
         speakerProvider.overrideWithValue(speaker ?? FakeSpeaker()),
         voicePlayerProvider.overrideWithValue(voicePlayer ?? FakeVoicePlayer()),
+        verdictFeedbackProvider.overrideWithValue(
+          verdictFeedback ?? FakeVerdictFeedback(),
+        ),
         frenchClipsProvider.overrideWith(
           (ref) async => frenchClips ?? const {},
         ),

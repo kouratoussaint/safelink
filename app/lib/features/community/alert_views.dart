@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/action_sheet.dart';
@@ -427,11 +427,7 @@ class AlertListRow extends ConsumerWidget {
             icon: SafeIcons.copy,
             label: l10n.longPressCopyElement,
             onSelected: () {
-              unawaited(
-                Clipboard.setData(
-                  ClipboardData(text: alertShareElement(alert)),
-                ),
-              );
+              unawaited(copyWithTap(alertShareElement(alert)));
               Toaster.of(context)
                   .showSnackBar(SnackBar(content: Text(l10n.longPressCopied)));
             },

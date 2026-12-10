@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -682,8 +683,9 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
                       title: Text(l10n.shareShowChecked),
                       subtitle: Text(l10n.shareShowCheckedHint),
                       value: _showChecked,
-                      onChanged: (value) =>
-                          setState(() => _showChecked = value),
+                      onChanged: withTap(
+                        (value) => setState(() => _showChecked = value),
+                      ),
                     ),
                   Semantics(
                     label: l10n.cardImageSemantics,

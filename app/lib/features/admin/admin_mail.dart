@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
@@ -206,7 +207,7 @@ class _EventRow extends StatelessWidget {
       title: Text(title, style: LumiereType.card(context)),
       subtitle: hint == null ? null : Text(hint),
       value: value,
-      onChanged: onChanged,
+      onChanged: withTap(onChanged),
     );
   }
 }

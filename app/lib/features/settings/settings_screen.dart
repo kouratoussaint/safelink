@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/platform/platform_features.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/theme_mode_controller.dart';
+import 'package:safelink/core/speech/verdict_sound.dart';
 import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
@@ -197,9 +199,11 @@ class ChecksSettingsScreen extends ConsumerWidget {
               title: Text(l10n.settingsOnlineSwitch),
               subtitle: Text(l10n.settingsOnlineShortBody),
               value: online,
-              onChanged: (value) => ref
-                  .read(onlineChoiceProvider.notifier)
-                  .select(enabled: value),
+              onChanged: withTap(
+                (value) => ref
+                    .read(onlineChoiceProvider.notifier)
+                    .select(enabled: value),
+              ),
             ),
             CardRow(
               leading: PictoBadge(
@@ -227,11 +231,13 @@ class ChecksSettingsScreen extends ConsumerWidget {
                   online ? l10n.settingsAiSwitchBody : l10n.settingsNeedsOnline,
                 ),
                 value: online && ref.watch(aiChoiceProvider),
-                onChanged: online
-                    ? (value) => ref
-                          .read(aiChoiceProvider.notifier)
-                          .select(enabled: value)
-                    : null,
+                onChanged: withTap(
+                  online
+                      ? (value) => ref
+                            .read(aiChoiceProvider.notifier)
+                            .select(enabled: value)
+                      : null,
+                ),
               ),
             SwitchListTile(
               secondary: PictoBadge(
@@ -242,8 +248,11 @@ class ChecksSettingsScreen extends ConsumerWidget {
               title: Text(l10n.settingsExpertSwitch),
               subtitle: Text(l10n.settingsExpertBody),
               value: ref.watch(expertModeProvider),
-              onChanged: (value) =>
-                  ref.read(expertModeProvider.notifier).select(enabled: value),
+              onChanged: withTap(
+                (value) => ref
+                    .read(expertModeProvider.notifier)
+                    .select(enabled: value),
+              ),
             ),
           ],
         ),
@@ -467,7 +476,7 @@ class _HistorySettings extends ConsumerWidget {
           title: Text(l10n.settingsHistorySwitch),
           subtitle: Text(l10n.settingsHistorySwitchBody),
           value: enabled,
-          onChanged: (value) async {
+          onChanged: withTap((value) async {
             if (value) {
               await ref
                   .read(historyChoiceProvider.notifier)
@@ -475,7 +484,7 @@ class _HistorySettings extends ConsumerWidget {
             } else {
               await confirmStopHistory(context, ref);
             }
-          },
+          }),
         ),
         SwitchListTile(
           secondary: PictoBadge(
@@ -486,12 +495,14 @@ class _HistorySettings extends ConsumerWidget {
           title: Text(l10n.settingsKeepContentTitle),
           subtitle: Text(l10n.settingsKeepContentBody),
           value: ref.watch(historyKeepContentProvider),
-          onChanged: enabled
-              ? (value) => ref
-                    .read(historyKeepContentProvider.notifier)
-                    .select(enabled: value)
-                    .ignore()
-              : null,
+          onChanged: withTap(
+            enabled
+                ? (value) => ref
+                      .read(historyKeepContentProvider.notifier)
+                      .select(enabled: value)
+                      .ignore()
+                : null,
+          ),
         ),
         ListTile(
           leading: PictoBadge(
@@ -671,7 +682,7 @@ class _ShortcutSettingsState extends ConsumerState<_ShortcutSettings> {
             title: Text(l10n.settingsBubbleTitle),
             subtitle: Text(l10n.settingsBubbleBody),
             value: bubble.enabled,
-            onChanged: (value) => _toggleBubble(enabled: value),
+            onChanged: withTap((value) => _toggleBubble(enabled: value)),
           )
         else
           CardRow(
@@ -815,25 +826,27 @@ class _ScamNotificationsSwitch extends ConsumerWidget {
         online ? l10n.settingsScamNotificationsBody : l10n.settingsNeedsOnline,
       ),
       value: enabled,
-      onChanged: !online
-          ? null
-          : (value) async {
-              final controller = ref.read(scamNotificationsProvider.notifier);
-              if (!value) {
-                await controller.disable();
-                return;
-              }
-              final messenger = Toaster.of(context);
-              if (!await controller.enable()) {
-                messenger
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: Text(l10n.settingsScamNotificationsDenied),
-                    ),
-                  );
-              }
-            },
+      onChanged: withTap(
+        !online
+            ? null
+            : (value) async {
+                final controller = ref.read(scamNotificationsProvider.notifier);
+                if (!value) {
+                  await controller.disable();
+                  return;
+                }
+                final messenger = Toaster.of(context);
+                if (!await controller.enable()) {
+                  messenger
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(l10n.settingsScamNotificationsDenied),
+                      ),
+                    );
+                }
+              },
+      ),
     );
   }
 }
@@ -854,7 +867,7 @@ class _AppsReminderSwitch extends ConsumerWidget {
       title: Text(l10n.settingsAppsReminder),
       subtitle: Text(l10n.settingsAppsReminderBody),
       value: ref.watch(appsReminderProvider),
-      onChanged: (value) async {
+      onChanged: withTap((value) async {
         final controller = ref.read(appsReminderProvider.notifier);
         if (!value) {
           await controller.disable();
@@ -868,7 +881,7 @@ class _AppsReminderSwitch extends ConsumerWidget {
               SnackBar(content: Text(l10n.settingsScamNotificationsDenied)),
             );
         }
-      },
+      }),
     );
   }
 }
@@ -921,16 +934,30 @@ class _VoiceSettings extends ConsumerWidget {
             ],
           ),
         ),
+        // Son court et vibration avec le verdict (jeu B, 10/12/2026).
+        SwitchListTile(
+          title: Text(l10n.settingsResultSounds),
+          subtitle: Text(l10n.settingsResultSoundsBody),
+          value: ref.watch(resultSoundsProvider),
+          onChanged: withTap(
+            (value) => ref
+                .read(resultSoundsProvider.notifier)
+                .select(enabled: value)
+                .ignore(),
+          ),
+        ),
         // Phrases fixes en voix enregistrée (si l'APK les contient).
         if ((ref.watch(frenchClipsProvider).value ?? const {}).isNotEmpty)
           SwitchListTile(
             title: Text(l10n.settingsNaturalVoice),
             subtitle: Text(l10n.settingsNaturalVoiceBody),
             value: ref.watch(naturalVoiceProvider),
-            onChanged: (value) => ref
-                .read(naturalVoiceProvider.notifier)
-                .select(enabled: value)
-                .ignore(),
+            onChanged: withTap(
+              (value) => ref
+                  .read(naturalVoiceProvider.notifier)
+                  .select(enabled: value)
+                  .ignore(),
+            ),
           ),
         const TtsVoiceRows(),
       ],
@@ -995,7 +1022,9 @@ class _CommunityPushSwitch extends ConsumerWidget {
       title: Text(l10n.settingsCommunityAlerts),
       subtitle: Text(l10n.settingsCommunityAlertsSubtitle),
       value: ref.watch(pushChoiceProvider),
-      onChanged: (value) => ref.read(pushChoiceProvider.notifier).set(value),
+      onChanged: withTap(
+        (value) => ref.read(pushChoiceProvider.notifier).set(value),
+      ),
     );
   }
 }

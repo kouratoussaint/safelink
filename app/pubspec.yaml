@@ -52,6 +52,7 @@ flutter:
     - assets/licenses/phosphor-mit.txt
     - assets/illustrations/
     - assets/voix/fr/
+    - assets/sons/
     - assets/licenses/public_suffix_list.txt
     - assets/licenses/unicode.txt
     - assets/licenses/zxing-cpp.txt

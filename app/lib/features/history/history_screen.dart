@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -402,7 +402,7 @@ class _EntryTile extends ConsumerWidget {
                   ? l10n.longPressCopyLink
                   : l10n.longPressCopyText,
               onSelected: () {
-                unawaited(Clipboard.setData(ClipboardData(text: content)));
+                unawaited(copyWithTap(content));
                 Toaster.of(
                   context,
                 ).showSnackBar(SnackBar(content: Text(l10n.longPressCopied)));
