@@ -1413,6 +1413,20 @@ final class CommunityApi {
     return AdminMailSettings.fromJson(body);
   }
 
+  /// Enregistre le réglage des courriels de l'équipe (administrateurs).
+  Future<void> adminMailSave(
+    AccountSession session,
+    AdminMailSettings settings,
+  ) async {
+    final (status, _) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/admin_mail_save'),
+      headers: _headers(session.accessToken),
+      body: settings.toSave(),
+    );
+    if (status != 200) throw CommunityException(status);
+  }
+
   /// Statistiques du tableau de bord sur les [days] derniers jours.
   Future<AdminStats> adminStats(AccountSession session, {int days = 30}) async {
     final (status, body) = await transport.send(

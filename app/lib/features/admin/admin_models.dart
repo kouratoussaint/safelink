@@ -408,51 +408,70 @@ const mailEvents = [
   'action_moderateur',
 ];
 
-/// Réglage des courriels de l'équipe (`admin_mail_settings`).
+/// Réglage des courriels de l'équipe (`admin_mail_settings`) : les
+/// évènements envoyés à l'administrateur et ceux envoyés aux modérateurs.
 final class AdminMailSettings {
   const new({
-    required this.team,
     required this.events,
+    this.moderatorEvents = const {},
     this.moderators = 0,
     this.lastSent,
     this.lastError,
   });
 
   factory fromJson(Map<String, Object?> json) => AdminMailSettings(
-    team: json['recipients'] == 'equipe',
-    events: {
-      if (json['events'] case final List<Object?> list)
-        for (final e in list)
-          if (e is String && mailEvents.contains(e)) e,
-    },
+    events: _events(json['events']),
+    moderatorEvents: _events(json['moderator_events']),
     moderators: _int(json['moderators']),
     lastSent: _date(json['last_sent']),
     lastError: json['last_error'] as String?,
   );
 
-  /// Vrai : administrateurs et modérateurs ; faux : administrateurs seuls.
-  final bool team;
+  static Set<String> _events(Object? value) => {
+    if (value case final List<Object?> list)
+      for (final e in list)
+        if (e is String && mailEvents.contains(e)) e,
+  };
+
+  /// Évènements envoyés à l'administrateur.
   final Set<String> events;
+
+  /// Évènements envoyés aux modérateurs.
+  final Set<String> moderatorEvents;
   final int moderators;
   final DateTime? lastSent;
   final String? lastError;
 
-  AdminMailSettings copyWith({bool? team, Set<String>? events}) =>
-      AdminMailSettings(
-        team: team ?? this.team,
-        events: events ?? this.events,
-        moderators: moderators,
-        lastSent: lastSent,
-        lastError: lastError,
-      );
+  /// Évènements de [team] (modérateurs) ou de l'administrateur.
+  Set<String> eventsFor({required bool team}) =>
+      team ? moderatorEvents : events;
 
-  /// Corps de l'action `courriels_regler`.
-  Map<String, Object?> toAction() => {
-    'action': 'courriels_regler',
-    'recipients': team ? 'equipe' : 'admin',
-    'events': [
+  /// Même réglage, [event] allumé ou éteint pour [team] ou l'administrateur.
+  AdminMailSettings toggle(
+    String event, {
+    required bool team,
+    required bool on,
+  }) {
+    Set<String> apply(Set<String> set) =>
+        on ? {...set, event} : ({...set}..remove(event));
+    return AdminMailSettings(
+      events: team ? events : apply(events),
+      moderatorEvents: team ? apply(moderatorEvents) : moderatorEvents,
+      moderators: moderators,
+      lastSent: lastSent,
+      lastError: lastError,
+    );
+  }
+
+  /// Paramètres de `admin_mail_save`, dans l'ordre de la console.
+  Map<String, Object?> toSave() => {
+    'p_events': [
       for (final e in mailEvents)
         if (events.contains(e)) e,
+    ],
+    'p_moderator_events': [
+      for (final e in mailEvents)
+        if (moderatorEvents.contains(e)) e,
     ],
   };
 }

@@ -97,3 +97,15 @@ test('le modérateur ne reçoit pas sa propre action, adresses masquées', () =>
   assert.match(migration, /courriel_masque\(old\.email\)/);
   assert.ok(mailContent('compte_cree', { provider: 'google' }).intro.includes('Google'));
 });
+
+test('un réglage pour l\'administrateur, un pour les modérateurs', () => {
+  const second = readFileSync(
+    new URL('../migrations/20261210090000_courriels_par_public.sql', import.meta.url),
+    'utf8',
+  );
+  // Mêmes évènements connus que la console.
+  for (const e of MAIL_EVENTS) assert.match(second, new RegExp(`'${e}'`));
+  assert.match(second, /p_kind = any \(s\.events\)/);
+  assert.match(second, /p_kind = any \(s\.moderator_events\)/);
+  assert.match(second, /if not public\.is_admin\(\)/);
+});
