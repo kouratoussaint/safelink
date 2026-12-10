@@ -1,5 +1,6 @@
 // Logique des signalements de SafeLink (ADR 0031), sans dépendance : elle
 // tourne dans les fonctions Supabase (Deno) et dans les tests (Node).
+import { parseMailSettings } from './courriels.js';
 
 /** Ce qui peut être signalé. */
 export const KINDS = ['link', 'phone', 'message', 'document', 'app', 'photo'];
@@ -495,6 +496,9 @@ export const ADMIN_ACTIONS = {
   quiz_retirer: 'content',
   // Lot 5b des « Retours du 09/12 » : une image pour chaque contenu.
   image_envoyer: 'content',
+  // Courriels de l'équipe (09/12/2026) : administrateurs seulement.
+  courriels_regler: 'mail',
+  courriels_essai: 'mail',
 };
 
 /** Actions sans identifiant (création, réglage) ou avec un identifiant
@@ -512,6 +516,8 @@ const FREE_ID = [
   'quiz_enregistrer',
   'quiz_retirer',
   'image_envoyer',
+  'courriels_regler',
+  'courriels_essai',
 ];
 
 /** Contenus à identifiant lisible : action « retirer » → table. */
@@ -909,6 +915,11 @@ export function parseAdminAction(body, now = Date.now()) {
     if (!setting) return { ok: false, error: 'SETTING' };
     value.key = body.key;
     value.setting = setting;
+  }
+  if (action === 'courriels_regler') {
+    const mail = parseMailSettings(body);
+    if (!mail.ok) return mail;
+    value.mail = mail.value;
   }
   if (action === 'retour_traiter') {
     const note = cleanText(body.note, 500);

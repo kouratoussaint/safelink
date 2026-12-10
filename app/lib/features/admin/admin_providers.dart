@@ -178,6 +178,13 @@ final FutureProvider<List<AdminFeedback>> adminFeedbackProvider =
           .adminFeedback(session, handled: handled);
     }, retry: (_, _) => null);
 
+/// Courriels de l'équipe (administrateurs).
+final FutureProvider<AdminMailSettings> adminMailProvider =
+    FutureProvider.autoDispose((ref) async {
+      final session = await _session(ref);
+      return await ref.watch(communityApiProvider).adminMailSettings(session);
+    }, retry: (_, _) => null);
+
 /// Photos de profil à modérer (étape 4b).
 final FutureProvider<List<AdminAvatar>> adminAvatarsProvider =
     FutureProvider.autoDispose((ref) async {
@@ -250,6 +257,7 @@ Future<Map<String, Object?>?> runAdminAction(
       ..invalidate(adminAnnouncementsProvider)
       ..invalidate(adminFeedbackProvider)
       ..invalidate(adminAvatarsProvider)
+      ..invalidate(adminMailProvider)
       ..invalidate(adminRewardsProvider)
       ..invalidate(remoteScamRowsProvider)
       ..invalidate(announcementsProvider);

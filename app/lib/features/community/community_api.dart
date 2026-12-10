@@ -1399,6 +1399,20 @@ final class CommunityApi {
     if (status != 200) throw CommunityException(status);
   }
 
+  /// Réglage des courriels de l'équipe (administrateurs).
+  Future<AdminMailSettings> adminMailSettings(AccountSession session) async {
+    final (status, body) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/admin_mail_settings'),
+      headers: _headers(session.accessToken),
+      body: const <String, Object?>{},
+    );
+    if (status != 200 || body is! Map<String, Object?>) {
+      throw CommunityException(status);
+    }
+    return AdminMailSettings.fromJson(body);
+  }
+
   /// Statistiques du tableau de bord sur les [days] derniers jours.
   Future<AdminStats> adminStats(AccountSession session, {int days = 30}) async {
     final (status, body) = await transport.send(

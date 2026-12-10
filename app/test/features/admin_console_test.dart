@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/admin/admin_console.dart';
+import 'package:safelink/features/admin/admin_mail.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 
 import '../helpers/fake_community.dart';
@@ -53,6 +54,16 @@ FakeCommunityTransport adminServer([Map<String, CommunityReplyLike>? more]) =>
         ],
       ),
       'POST /functions/v1/admin': (200, {'status': 'ok', 'notified': true}),
+      'POST /rest/v1/rpc/admin_mail_settings': (
+        200,
+        {
+          'recipients': 'admin',
+          'events': ['signalement', 'retour', 'compte_cree'],
+          'moderators': 2,
+          'last_sent': '2026-12-09T22:41:00Z',
+          'last_error': null,
+        },
+      ),
       ...?more,
     });
 
@@ -415,11 +426,56 @@ void main() {
     expect(card('Signalements'), findsOneWidget);
     expect(card('Comptes'), findsNothing);
     expect(card('Journal'), findsNothing);
+    expect(card('Courriels'), findsNothing);
     // Pas de chiffres sur les comptes.
     await openTab(tester, 'Résumé');
     expect(find.text('Comptes actifs (période)'), findsNothing);
     await openTab(tester, 'Signalements');
     expect(find.text('+226 70 12 34 56'), findsOneWidget);
+  });
+
+  testWidgets("courriels de l'équipe : destinataires, évènements, essai", (
+    tester,
+  ) async {
+    final server = adminServer();
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Courriels');
+    expect(find.byType(AdminMailTab), findsOneWidget);
+    expect(find.text('Moi seulement'), findsOneWidget);
+    expect(find.textContaining('2 modérateurs.'), findsOneWidget);
+    expect(find.textContaining('Dernier e-mail envoyé'), findsOneWidget);
+    SwitchListTile tile(String title) => tester.widget<SwitchListTile>(
+      find.ancestor(
+        of: find.text(title),
+        matching: find.byType(SwitchListTile),
+      ),
+    );
+    expect(tile('Nouveau signalement').value, isTrue);
+    expect(tile('Signalement renvoyé').value, isFalse);
+    // Un évènement de plus : tout le réglage est envoyé, dans l'ordre.
+    await tester.tap(find.text('Signalement renvoyé'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/admin').last, {
+      'action': 'courriels_regler',
+      'recipients': 'admin',
+      'events': ['signalement', 'signalement_renvoye', 'retour', 'compte_cree'],
+    });
+    // Les modérateurs aussi.
+    await tester.tap(find.text('Moi et les modérateurs'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/admin').last['recipients'], 'equipe');
+    // E-mail d'essai.
+    await scrollIn<AdminMailTab>(
+      tester,
+      find.text('Envoyer un e-mail d’essai'),
+    );
+    await tester.tap(find.text('Envoyer un e-mail d’essai'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/functions/v1/admin').last, {
+      'action': 'courriels_essai',
+    });
+    expect(find.textContaining('E-mail d’essai demandé'), findsOneWidget);
   });
 
   testWidgets('export CSV : signalements et statistiques', (tester) async {
