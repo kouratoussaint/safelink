@@ -7,6 +7,15 @@ abstract final class SafeLinkApp {
   /// Identifiant Android de SafeLink.
   static const packageName = 'com.fasosoft.safelink';
 
+  /// Identifiant de « SafeLink Dév », l'appli d'essai installée à côté de
+  /// la version du Play Store (10/12/2026). Officielle seulement avec la clé
+  /// de développement `safelink-dev`.
+  static const devPackageName = 'com.fasosoft.safelink.dev';
+
+  /// Empreinte SHA-256 de la clé `safelink-dev` (APK de développement).
+  static const devCertificateSha256 =
+      '8127fb60c75d11dda39c5b8c10419c3f6e8f34a53d5936f56c6db4fb99c47553';
+
   /// Éditeur affiché.
   static const publisher = 'FasoSoft';
 
@@ -19,7 +28,7 @@ abstract final class SafeLinkApp {
   ///   Play Store (Play Console, « Signature de l'appli », donnée par le
   ///   porteur le 05/12/2026).
   static const certificatesSha256 = <String>{
-    '8127fb60c75d11dda39c5b8c10419c3f6e8f34a53d5936f56c6db4fb99c47553',
+    devCertificateSha256,
     '721ca781209f56ee55009d2b4a70fa0163def8e94e823b29ab20e6e17db5b45a',
   };
 
@@ -29,10 +38,16 @@ abstract final class SafeLinkApp {
     required String? label,
     required Iterable<String> certificatesSha256,
   }) {
+    final seen = {for (final c in certificatesSha256) c.toLowerCase()};
     if (packageName == SafeLinkApp.packageName) {
-      final seen = {for (final c in certificatesSha256) c.toLowerCase()};
       if (seen.isEmpty) return SafeLinkIdentity.unreadableSignature;
       return seen.any(SafeLinkApp.certificatesSha256.contains)
+          ? SafeLinkIdentity.official
+          : SafeLinkIdentity.copy;
+    }
+    if (packageName == devPackageName) {
+      if (seen.isEmpty) return SafeLinkIdentity.unreadableSignature;
+      return seen.contains(devCertificateSha256)
           ? SafeLinkIdentity.official
           : SafeLinkIdentity.copy;
     }

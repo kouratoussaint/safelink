@@ -89,9 +89,13 @@ jobs:
           # dépôt, sinon secret du même nom, sinon le relais FasoSoft (adresse
           # publique, pas un secret).
           SAFELINK_AI_URL: ${{ vars.SAFELINK_AI_URL || secrets.SAFELINK_AI_URL || 'https://safelink-ia.fasosoft.workers.dev/v1/avis' }}
+          # « SafeLink Dév » (10/12/2026) : identifiant com.fasosoft.safelink.dev,
+          # pour s'installer à côté de la version du Play Store.
+          SAFELINK_APP_VARIANT: dev
         run: |
           flutter pub get --enforce-lockfile
           flutter build apk --release --split-per-abi \
+            --dart-define=SAFELINK_FIREBASE_APP_ID=1:259529535055:android:79c4f7bb79adafcb76843a \
             --dart-define=SAFELINK_GOOGLE_API_KEY="$SAFELINK_GOOGLE_API_KEY" \
             --dart-define=SAFELINK_AI_URL="$SAFELINK_AI_URL" \
             --target-platform android-arm,android-arm64 \

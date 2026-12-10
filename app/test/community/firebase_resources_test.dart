@@ -32,4 +32,18 @@ void main() {
       expect(keep, contains(name));
     }
   });
+
+  test('SafeLink Dév : sa propre appli Firebase, partout la même', () {
+    final dev = File('android/app/src/dev/res/values/dev.xml')
+        .readAsStringSync();
+    final appId = RegExp('<string name="google_app_id"[^>]*>([^<]+)</string>')
+        .firstMatch(dev)![1]!;
+    expect(appId, isNot(firebaseDefaults.appId));
+    expect(appId, startsWith('1:${firebaseDefaults.senderId}:android:'));
+    // Le code Dart reçoit le même identifiant (dev-apk.yml).
+    final workflow = File('../.github/workflows/dev-apk.yml')
+        .readAsStringSync();
+    expect(workflow, contains('--dart-define=SAFELINK_FIREBASE_APP_ID=$appId'));
+    expect(workflow, contains('SAFELINK_APP_VARIANT: dev'));
+  });
 }
