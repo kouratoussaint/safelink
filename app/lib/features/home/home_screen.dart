@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
@@ -18,6 +19,7 @@ import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/features/history/monthly_stats_card.dart';
+import 'package:safelink/features/home/copied_hint.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/share/shared_content.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
@@ -30,15 +32,18 @@ import 'package:safelink_engine/safelink_engine.dart';
 /// SafeLink décide seul : un lien seul est analysé comme lien, tout le
 /// reste comme message, liens compris ([requestForInput]). Le résultat
 /// s'obtient en deux actions (coller, vérifier). Le presse-papiers n'est lu
-/// que lorsque l'utilisateur appuie sur « Coller ».
-class HomeScreen extends StatefulWidget {
+/// que lorsque l'utilisateur appuie sur « Coller » ou sur « Vérifier le lien
+/// copié » ; le bandeau qui le propose ne regarde que sa description
+/// ([copiedHintProvider]).
+class HomeScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
   static final _parser = UrlParser();
 
   final _controller = TextEditingController();
@@ -48,13 +53,53 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _controller.addListener(_changed);
+    WidgetsBinding.instance.addObserver(this);
+    _refreshCopied();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Retour dans SafeLink : un lien a peut-être été copié ailleurs.
+    if (state == AppLifecycleState.resumed) _refreshCopied();
+  }
+
+  void _refreshCopied() {
+    if (!PlatformFeatures.current().systemShortcuts) return;
+    unawaited(ref.read(copiedHintProvider.notifier).refresh());
+  }
+
+  /// « Vérifier le lien copié » : lit le texte copié, puis l'analyse.
+  Future<void> _verifyCopied() async {
+    final hint = ref.read(copiedHintProvider.notifier);
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    await hint.handle();
+    if (!mounted) return;
+    final text = data?.text;
+    if (text == null || text.trim().isEmpty) {
+      Toaster.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).homeClipboardEmpty),
+          ),
+        );
+      return;
+    }
+    _focus.unfocus();
+    unawaited(
+      context.push(
+        AppRoutes.analysis,
+        extra: requestForInput(text, parser: _parser),
+      ),
+    );
   }
 
   void _changed() => setState(() {});
@@ -210,6 +255,13 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             const RemoteBanners(),
+            if (ref.watch(copiedHintProvider) case final copied?)
+              CopiedBanner(
+                clip: copied,
+                onVerify: _verifyCopied,
+                onDismiss: () =>
+                    unawaited(ref.read(copiedHintProvider.notifier).handle()),
+              ),
             Appear(
               child: Column(
                 children: [
@@ -438,6 +490,110 @@ class _AppsFeatureCard extends StatelessWidget {
               ),
               Icon(SafeIcons.chevronRight, color: colors.textSecondary),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bandeau « Vous venez de copier un lien » : vérifier avant d'ouvrir.
+class CopiedBanner extends StatelessWidget {
+  const new({
+    required this.clip,
+    required this.onVerify,
+    required this.onDismiss,
+    super.key,
+  });
+
+  final CopiedClip clip;
+  final VoidCallback onVerify;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final link = clip.kind == CopiedKind.link;
+    final primary = theme.colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: primary, width: 2),
+          ),
+          child: SoftCard(
+            radius: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: PictoBadge(
+                        icon: link ? SafeIcons.link : SafeIcons.paste,
+                        color: BrandPalette.turquoise,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            link
+                                ? l10n.homeCopiedLinkTitle
+                                : l10n.homeCopiedTextTitle,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            link
+                                ? l10n.homeCopiedLinkBody
+                                : l10n.homeCopiedTextBody,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton.filledTonal(
+                      style: IconButton.styleFrom(
+                        backgroundColor: colors.canvas,
+                        foregroundColor: theme.colorScheme.onSurface,
+                        minimumSize: const Size.square(40),
+                      ),
+                      tooltip: l10n.homeCopiedDismiss,
+                      icon: const Icon(SafeIcons.close, size: 18),
+                      onPressed: onDismiss,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  icon: const Icon(SafeIcons.verifiedUser),
+                  label: Text(
+                    link
+                        ? l10n.homeCopiedLinkVerify
+                        : l10n.homeCopiedTextVerify,
+                  ),
+                  onPressed: onVerify,
+                ),
+              ],
+            ),
           ),
         ),
       ),

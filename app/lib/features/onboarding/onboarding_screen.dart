@@ -9,14 +9,20 @@ import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/theme/brand_palette.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/analysis/analysis_service.dart';
+import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/onboarding/onboarding_controller.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/results/listen_button.dart';
+import 'package:safelink/features/results/verdict_hero.dart';
+import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
-/// Présentation de première ouverture, en quatre étapes : mission, limites,
-/// confidentialité, puis choix de la vérification en ligne. Aucun compte,
-/// aucune autorisation Android demandée.
+/// Présentation de première ouverture, en cinq étapes : mission, limites,
+/// confidentialité, choix de la vérification en ligne, puis un premier essai
+/// guidé sur un faux message, vérifié par le vrai moteur (recommandations
+/// du 10/12/2026). Aucun compte, aucune autorisation Android demandée.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -25,7 +31,10 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  static const _pageCount = 4;
+  static const _pageCount = 5;
+
+  /// Résultat du premier essai, une fois « Vérifier ce message » touché.
+  MessageOutcome? _trial;
 
   final _controller = PageController();
   int _page = 0;
@@ -41,9 +50,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     curve: Curves.easeOut,
   );
 
-  /// Dernière étape : retient le choix pour la vérification en ligne.
-  Future<void> _finish({required bool online}) async {
+  /// Retient le choix pour la vérification en ligne, puis passe à l'essai.
+  Future<void> _chooseOnline({required bool online}) async {
     await ref.read(onlineChoiceProvider.notifier).select(enabled: online);
+    await _next();
+  }
+
+  /// Premier essai : le message d'exemple passe par le vrai moteur, sur le
+  /// téléphone (il ne contient aucun lien).
+  void _verifyTrial(String message) {
+    setState(() {
+      _trial = DeviceAnalysisService.analyzeNow(
+        AnalysisKind.message,
+        message,
+        brands: ref.read(referenceBrandsProvider),
+      ) as MessageOutcome;
+    });
+  }
+
+  /// Fin de la présentation (essai fait ou passé).
+  Future<void> _finish() async {
     await ref.read(onboardingDoneProvider.notifier).complete();
     if (mounted) context.go(AppRoutes.home);
   }
@@ -99,7 +125,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 l10n.onboardingOnlinePoint3,
               ],
       ),
+      _TrialPage(outcome: _trial, onSkip: _finish),
     ];
+    final online = _page == _pageCount - 2;
     final last = _page == _pageCount - 1;
     return PopScope<Object?>(
       // Retour revient à l'étape précédente ; sur la première, il ferme
@@ -135,20 +163,37 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       label: l10n.onboardingStep(_page + 1, _pageCount),
                     ),
                     const SizedBox(height: 16),
-                    if (last) ...[
+                    if (online) ...[
                       FilledButton(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(56),
                         ),
-                        onPressed: () => _finish(online: true),
+                        onPressed: () => _chooseOnline(online: true),
                         child: Text(l10n.onboardingOnlineEnable),
                       ),
                       const SizedBox(height: 8),
                       TextButton(
-                        onPressed: () => _finish(online: false),
+                        onPressed: () => _chooseOnline(online: false),
                         child: Text(l10n.onboardingOnlineDecline),
                       ),
-                    ] else
+                    ] else if (last)
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56),
+                        ),
+                        icon: _trial == null
+                            ? const Icon(SafeIcons.verifiedUser)
+                            : null,
+                        onPressed: _trial == null
+                            ? () => _verifyTrial(l10n.onboardingTrialMessage)
+                            : _finish,
+                        label: Text(
+                          _trial == null
+                              ? l10n.onboardingTrialVerify
+                              : l10n.onboardingStart,
+                        ),
+                      )
+                    else
                       FilledButton(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(56),
@@ -346,6 +391,173 @@ class _OnboardingPage extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Dernière étape : un faux message à vérifier, puis son verdict.
+class _TrialPage extends StatelessWidget {
+  const new({required this.outcome, required this.onSkip});
+
+  /// Résultat du moteur ; `null` tant que l'essai n'est pas fait.
+  final MessageOutcome? outcome;
+  final VoidCallback onSkip;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final outcome = this.outcome;
+    final children = <Widget>[];
+    if (outcome == null) {
+      children.addAll([
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: onSkip,
+            child: Text(l10n.onboardingTrialSkip),
+          ),
+        ),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.onboardingTrialTitle,
+            style: theme.textTheme.headlineSmall?.copyWith(letterSpacing: -0.3),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.onboardingTrialBody,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: colors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 20),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: colors.canvas,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        SafeIcons.sms,
+                        size: 18,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.onboardingTrialSender,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        l10n.onboardingTrialSample,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(
+                  color: colors.canvas,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(4),
+                    topRight: Radius.circular(14),
+                    bottomLeft: Radius.circular(14),
+                    bottomRight: Radius.circular(14),
+                  ),
+                ),
+                child: Text(
+                  l10n.onboardingTrialMessage,
+                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ]);
+    } else {
+      final result = outcome.result;
+      final presentation = VerdictPresentation.forCombined(result.level, l10n);
+      children.addAll([
+        const SizedBox(height: 8),
+        VerdictHero(
+          presentation: presentation,
+          compact: true,
+          speech: verdictSpeech(
+            l10n,
+            presentation,
+            signals: result.message.signals,
+            actions: result.recommendedActions,
+          ),
+        ),
+        const SizedBox(height: 16),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.onboardingTrialBravo,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.onboardingTrialBravoBody,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SoftCard(
+          color: Color.alphaBlend(
+            BrandPalette.turquoise.withValues(alpha: 0.12),
+            theme.colorScheme.surface,
+          ),
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: Icon(SafeIcons.lock, color: theme.colorScheme.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  l10n.onboardingTrialReminder,
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ]);
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+      children: children,
     );
   }
 }

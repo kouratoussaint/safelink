@@ -192,13 +192,16 @@ void main() {
         online: null,
         shareSource: FakeShareSource([const SharedText(twoLinks)]),
       );
-      expect(find.text('Étape 1 sur 4'), findsOneWidget);
+      expect(find.text('Étape 1 sur 5'), findsOneWidget);
       expect(appBarTitle('Partage reçu'), findsNothing);
       for (var i = 0; i < 3; i++) {
         await tester.tap(find.text('Suivant'));
         await tester.pumpAndSettle();
       }
       await tester.tap(find.text('Continuer'));
+      await tester.pumpAndSettle();
+      expect(appBarTitle('Partage reçu'), findsNothing);
+      await tester.tap(find.text('Passer'));
       await tester.pumpAndSettle();
       expect(appBarTitle('Partage reçu'), findsOneWidget);
     });

@@ -239,7 +239,7 @@ def test_installation(d: Device) -> None:
         screen = d.dump()
         if screen.find_any(*HOME):
             return
-        for label in ('Continuer', 'Commencer', 'Suivant'):
+        for label in ('Continuer', 'Commencer', 'Suivant', 'Passer'):
             node = screen.find(label)
             if node:
                 sh('input tap {} {}'.format(*node['center']))

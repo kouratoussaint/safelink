@@ -37,7 +37,7 @@ void main() {
   ) async {
     final prefs = await pumpSafeLinkApp(tester, onboarded: false, online: null);
     expect(find.text('Vérifiez avant de cliquer'), findsOneWidget);
-    expect(find.text('Étape 1 sur 4'), findsOneWidget);
+    expect(find.text('Étape 1 sur 5'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(
       find.text('Gratuit et sans publicité · Une appli de FasoSoft'),
@@ -72,40 +72,62 @@ void main() {
     expect(prefs.getBool(OnboardingController.storageKey), isNull);
 
     await tapButton(tester, 'Continuer');
+    expect(prefs.getString(OnlineChoiceController.storageKey), 'enabled');
+    expect(find.text('Étape 5 sur 5'), findsOneWidget);
+    expect(find.text('Essayez une fois'), findsOneWidget);
+    expect(find.textContaining('tombola Orange Money'), findsOneWidget);
+    expect(prefs.getBool(OnboardingController.storageKey), isNull);
+
+    // Premier essai : le vrai moteur trouve l'arnaque.
+    await tapButton(tester, 'Vérifier ce message');
+    expect(find.text('Danger\u00a0!'), findsOneWidget);
+    expect(find.text('Bravo, vous savez vérifier\u00a0!'), findsOneWidget);
+    expect(find.textContaining('personne de sérieux'), findsOneWidget);
+    expect(find.text('Passer'), findsNothing);
+
+    await tapButton(tester, 'Commencer');
     expect(find.text('Lien ou message'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(prefs.getBool(OnboardingController.storageKey), isTrue);
-    expect(prefs.getString(OnlineChoiceController.storageKey), 'enabled');
+  });
+
+  testWidgets('le premier essai peut être passé', (tester) async {
+    final prefs = await pumpSafeLinkApp(tester, onboarded: false, online: null);
+    await toLastStep(tester);
+    await tapButton(tester, 'Continuer');
+    await tapButton(tester, 'Passer');
+    expect(find.text('Lien ou message'), findsOneWidget);
+    expect(prefs.getBool(OnboardingController.storageKey), isTrue);
   });
 
   testWidgets('« Rester hors ligne » est retenu', (tester) async {
     final prefs = await pumpSafeLinkApp(tester, onboarded: false, online: null);
     await toLastStep(tester);
     await tapButton(tester, 'Rester hors ligne');
-    expect(find.text('Lien ou message'), findsOneWidget);
     expect(prefs.getString(OnlineChoiceController.storageKey), 'disabled');
+    expect(find.text('Essayez une fois'), findsOneWidget);
   });
 
   testWidgets('Retour revient à l’étape précédente', (tester) async {
     await pumpSafeLinkApp(tester, onboarded: false);
     await tapButton(tester, 'Suivant');
-    expect(find.text('Étape 2 sur 4'), findsOneWidget);
+    expect(find.text('Étape 2 sur 5'), findsOneWidget);
     await pressBack(tester);
-    expect(find.text('Étape 1 sur 4'), findsOneWidget);
+    expect(find.text('Étape 1 sur 5'), findsOneWidget);
   });
 
   testWidgets('les étapes se parcourent aussi d’un glissement', (tester) async {
     await pumpSafeLinkApp(tester, onboarded: false);
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
-    expect(find.text('Étape 2 sur 4'), findsOneWidget);
+    expect(find.text('Étape 2 sur 5'), findsOneWidget);
   });
 
   testWidgets('une fois vue, la présentation n’est plus montrée', (
     tester,
   ) async {
     await pumpSafeLinkApp(tester);
-    expect(find.text('Étape 1 sur 4'), findsNothing);
+    expect(find.text('Étape 1 sur 5'), findsNothing);
     expect(find.text('Lien ou message'), findsOneWidget);
   });
 }

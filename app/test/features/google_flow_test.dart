@@ -136,6 +136,8 @@ void main() {
     );
     await tester.tap(flow.button('Continuer'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Passer'));
+    await tester.pumpAndSettle();
     await openSettings(tester, SettingsSection.checks);
     await tester.scrollUntilVisible(
       find.textContaining('Google reçoit le lien'),
