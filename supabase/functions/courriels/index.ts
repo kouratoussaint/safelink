@@ -75,6 +75,7 @@ Deno.serve(async (request) => {
     const list = await rpc('courriels_destinataires', {
       p_exclure: essai ? null : row.actor,
       p_seul: essai ? row.actor : null,
+      p_kind: row.kind,
     });
     const to = list.ok ? ((await list.json()) as { email: string }[]).map((r) => r.email) : [];
     if (to.length === 0) {

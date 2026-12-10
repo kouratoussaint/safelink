@@ -185,6 +185,13 @@ final FutureProvider<AdminMailSettings> adminMailProvider =
       return await ref.watch(communityApiProvider).adminMailSettings(session);
     }, retry: (_, _) => null);
 
+/// Enregistre le réglage des courriels, sans recharger la console.
+Future<void> saveMailSettings(WidgetRef ref, AdminMailSettings settings) async {
+  final session = await ref.read(accountProvider.notifier).fresh();
+  if (session == null || !session.isAdmin) throw const CommunityException(401);
+  await ref.read(communityApiProvider).adminMailSave(session, settings);
+}
+
 /// Photos de profil à modérer (étape 4b).
 final FutureProvider<List<AdminAvatar>> adminAvatarsProvider =
     FutureProvider.autoDispose((ref) async {

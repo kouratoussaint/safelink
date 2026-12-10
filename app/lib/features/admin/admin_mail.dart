@@ -3,15 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
+import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
 import 'package:safelink/features/results/result_widgets.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
-// Partie « Courriels » de la console (maquette validée le 10/12/2026),
-// administrateurs seulement : qui reçoit les e-mails de l'équipe (soi seul,
-// ou aussi les modérateurs) et pour quels évènements ; e-mail d'essai.
+// Partie « Courriels » de la console (maquette validée le 10/12/2026,
+// revue le même jour), administrateurs seulement : les évènements envoyés à
+// soi, et ceux envoyés aux modérateurs (deux réglages) ; e-mail d'essai.
 // L'envoi se fait côté serveur (fonction `courriels`, par Brevo).
 
 /// Partie « Courriels ».
@@ -23,19 +24,34 @@ class AdminMailTab extends ConsumerStatefulWidget {
 }
 
 class _AdminMailTabState extends ConsumerState<AdminMailTab> {
-  /// Réglage affiché pendant l'enregistrement.
-  AdminMailSettings? _pending;
+  /// Réglage affiché : pris au chargement, puis changé tout de suite à
+  /// chaque interrupteur (enregistré en arrière-plan, sans recharger).
+  AdminMailSettings? _settings;
 
-  Future<void> _save(AdminMailSettings next) async {
+  /// Réglage montré : le sien (faux) ou celui des modérateurs (vrai).
+  bool _team = false;
+
+  /// Enregistrements en file : le dernier réglage gagne toujours.
+  Future<void> _saving = Future.value();
+
+  void _toggle(AdminMailSettings current, String event, bool on) {
+    final before = current;
+    final next = current.toggle(event, team: _team, on: on);
+    setState(() => _settings = next);
+    final messenger = Toaster.of(context);
     final l10n = AppLocalizations.of(context);
-    setState(() => _pending = next);
-    await runAdminAction(
-      context,
-      ref,
-      next.toAction(),
-      message: (_) => l10n.mailSaved,
-    );
-    if (mounted) setState(() => _pending = null);
+    _saving = _saving.then((_) async {
+      try {
+        await saveMailSettings(ref, next);
+      } on Object {
+        if (!mounted) return;
+        // Échec : l'interrupteur revient à sa place.
+        if (identical(_settings, next)) setState(() => _settings = before);
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.mailSaveError)));
+      }
+    });
   }
 
   @override
@@ -43,7 +59,11 @@ class _AdminMailTabState extends ConsumerState<AdminMailTab> {
     final l10n = AppLocalizations.of(context);
     final t = LumiereTokens.of(context);
     return RefreshIndicator(
-      onRefresh: () => ref.refresh(adminMailProvider.future),
+      onRefresh: () async {
+        _settings = null;
+        ref.invalidate(adminMailProvider);
+        await ref.read(adminMailProvider.future);
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(
           LumiereSpace.screen,
@@ -53,19 +73,22 @@ class _AdminMailTabState extends ConsumerState<AdminMailTab> {
         ),
         children: [
           adminLoading(context, ref.watch(adminMailProvider), (loaded) {
-            final s = _pending ?? loaded;
-            void toggle(String event, bool on) => _save(
-              s.copyWith(
-                events: on
-                    ? {...s.events, event}
-                    : ({...s.events}..remove(event)),
-              ),
-            );
+            final s = _settings ??= loaded;
+            final chosen = s.eventsFor(team: _team);
             Widget row(String event) => _EventRow(
               event: event,
-              value: s.events.contains(event),
-              onChanged: (on) => toggle(event, on),
+              value: chosen.contains(event),
+              onChanged: (on) => _toggle(s, event, on),
             );
+            final hint = _team
+                ? [
+                    l10n.mailModerators(s.moderators),
+                    if (chosen.isEmpty)
+                      l10n.mailModeratorsNone
+                    else
+                      l10n.mailOwnAction,
+                  ].join(' ')
+                : l10n.mailForMe;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -74,23 +97,19 @@ class _AdminMailTabState extends ConsumerState<AdminMailTab> {
                   style: LumiereType.body(context, color: t.muted),
                 ),
                 const SizedBox(height: LumiereSpace.section),
-                Overline(l10n.mailWho),
                 SegmentedButton<bool>(
                   segments: [
                     ButtonSegment(value: false, label: Text(l10n.mailWhoAdmin)),
                     ButtonSegment(value: true, label: Text(l10n.mailWhoTeam)),
                   ],
-                  selected: {s.team},
+                  selected: {_team},
                   showSelectedIcon: false,
-                  onSelectionChanged: (v) => _save(s.copyWith(team: v.first)),
+                  onSelectionChanged: (v) => setState(() => _team = v.first),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                   child: Text(
-                    [
-                      l10n.mailModerators(s.moderators),
-                      l10n.mailOwnAction,
-                    ].join(' '),
+                    hint,
                     style: LumiereType.small(context, color: t.muted),
                   ),
                 ),

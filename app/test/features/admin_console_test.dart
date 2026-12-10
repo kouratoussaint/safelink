@@ -57,13 +57,14 @@ FakeCommunityTransport adminServer([Map<String, CommunityReplyLike>? more]) =>
       'POST /rest/v1/rpc/admin_mail_settings': (
         200,
         {
-          'recipients': 'admin',
           'events': ['signalement', 'retour', 'compte_cree'],
+          'moderator_events': ['signalement'],
           'moderators': 2,
           'last_sent': '2026-12-09T22:41:00Z',
           'last_error': null,
         },
       ),
+      'POST /rest/v1/rpc/admin_mail_save': (200, <String, Object?>{}),
       ...?more,
     });
 
@@ -434,48 +435,96 @@ void main() {
     expect(find.text('+226 70 12 34 56'), findsOneWidget);
   });
 
-  testWidgets("courriels de l'équipe : destinataires, évènements, essai", (
+  testWidgets(
+    "courriels de l'équipe : un réglage pour soi, un pour les modérateurs",
+    (tester) async {
+      final server = adminServer();
+      await pumpSafeLinkApp(tester, communityTransport: server);
+      await openConsole(tester);
+      await openTab(tester, 'Courriels');
+      expect(find.byType(AdminMailTab), findsOneWidget);
+      expect(find.text('Pour moi'), findsOneWidget);
+      expect(find.textContaining('Dernier e-mail envoyé'), findsOneWidget);
+      SwitchListTile tile(String title) => tester.widget<SwitchListTile>(
+        find.ancestor(
+          of: find.text(title),
+          matching: find.byType(SwitchListTile),
+        ),
+      );
+      expect(tile('Nouveau signalement').value, isTrue);
+      expect(tile('Signalement renvoyé').value, isFalse);
+      // L'interrupteur change tout de suite ; le réglage part en arrière-plan.
+      await tester.tap(find.text('Signalement renvoyé'));
+      await tester.pump();
+      expect(tile('Signalement renvoyé').value, isTrue);
+      await tester.pumpAndSettle();
+      expect(tile('Signalement renvoyé').value, isTrue);
+      expect(server.bodies('/rest/v1/rpc/admin_mail_save').last, {
+        'p_events': [
+          'signalement',
+          'signalement_renvoye',
+          'retour',
+          'compte_cree',
+        ],
+        'p_moderator_events': ['signalement'],
+      });
+      // Réglage des modérateurs : à part.
+      await tester.tap(find.text('Pour les modérateurs'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2 modérateurs.'), findsOneWidget);
+      expect(tile('Nouveau signalement').value, isTrue);
+      expect(tile('Signalement renvoyé').value, isFalse);
+      expect(tile('Nouveau compte').value, isFalse);
+      await tester.tap(find.text('Nouveau signalement'));
+      await tester.pumpAndSettle();
+      expect(server.bodies('/rest/v1/rpc/admin_mail_save').last, {
+        'p_events': [
+          'signalement',
+          'signalement_renvoye',
+          'retour',
+          'compte_cree',
+        ],
+        'p_moderator_events': <String>[],
+      });
+      expect(find.textContaining('ne reçoivent aucun e-mail'), findsOneWidget);
+      // Retour à son propre réglage : inchangé.
+      await tester.tap(find.text('Pour moi'));
+      await tester.pumpAndSettle();
+      expect(tile('Nouveau signalement').value, isTrue);
+      expect(tile('Nouveau compte').value, isTrue);
+      // E-mail d'essai.
+      await scrollIn<AdminMailTab>(
+        tester,
+        find.text('Envoyer un e-mail d’essai'),
+      );
+      await tester.tap(find.text('Envoyer un e-mail d’essai'));
+      await tester.pumpAndSettle();
+      expect(server.bodies('/functions/v1/admin').last, {
+        'action': 'courriels_essai',
+      });
+      expect(find.textContaining('E-mail d’essai demandé'), findsOneWidget);
+    },
+  );
+
+  testWidgets('courriels : échec de l’enregistrement, l’interrupteur revient', (
     tester,
   ) async {
-    final server = adminServer();
+    final server = adminServer({
+      'POST /rest/v1/rpc/admin_mail_save': (503, <String, Object?>{}),
+    });
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
     await openTab(tester, 'Courriels');
-    expect(find.byType(AdminMailTab), findsOneWidget);
-    expect(find.text('Moi seulement'), findsOneWidget);
-    expect(find.textContaining('2 modérateurs.'), findsOneWidget);
-    expect(find.textContaining('Dernier e-mail envoyé'), findsOneWidget);
     SwitchListTile tile(String title) => tester.widget<SwitchListTile>(
       find.ancestor(
         of: find.text(title),
         matching: find.byType(SwitchListTile),
       ),
     );
-    expect(tile('Nouveau signalement').value, isTrue);
-    expect(tile('Signalement renvoyé').value, isFalse);
-    // Un évènement de plus : tout le réglage est envoyé, dans l'ordre.
     await tester.tap(find.text('Signalement renvoyé'));
     await tester.pumpAndSettle();
-    expect(server.bodies('/functions/v1/admin').last, {
-      'action': 'courriels_regler',
-      'recipients': 'admin',
-      'events': ['signalement', 'signalement_renvoye', 'retour', 'compte_cree'],
-    });
-    // Les modérateurs aussi.
-    await tester.tap(find.text('Moi et les modérateurs'));
-    await tester.pumpAndSettle();
-    expect(server.bodies('/functions/v1/admin').last['recipients'], 'equipe');
-    // E-mail d'essai.
-    await scrollIn<AdminMailTab>(
-      tester,
-      find.text('Envoyer un e-mail d’essai'),
-    );
-    await tester.tap(find.text('Envoyer un e-mail d’essai'));
-    await tester.pumpAndSettle();
-    expect(server.bodies('/functions/v1/admin').last, {
-      'action': 'courriels_essai',
-    });
-    expect(find.textContaining('E-mail d’essai demandé'), findsOneWidget);
+    expect(tile('Signalement renvoyé').value, isFalse);
+    expect(find.textContaining('Réglage non enregistré'), findsOneWidget);
   });
 
   testWidgets('export CSV : signalements et statistiques', (tester) async {
