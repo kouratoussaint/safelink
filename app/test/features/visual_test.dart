@@ -86,7 +86,10 @@ void main() {
       expect(find.text('N’ouvrez pas ce lien.'), findsNothing);
       await tester.tap(find.text('Ne touchez pas le lien'));
       await tester.pumpAndSettle();
+      // « Ce qu'il faut faire » : la phrase complète dans une feuille.
       expect(find.text('N’ouvrez pas ce lien.'), findsOneWidget);
+      await tester.tap(find.text('Compris'));
+      await tester.pumpAndSettle();
 
       await flow.scrollTo(tester, find.text('Voir les explications'));
       expect(find.text('Détails techniques'), findsNothing);
@@ -166,6 +169,7 @@ void main() {
       );
       await history.analyzeLink(tester, 'https://lefaso.net/');
       expect(find.text('Danger !'), findsOneWidget);
+      await flow.scrollToAny(tester, find.text('Signalé comme dangereux'));
       expect(find.text('Signalé comme dangereux'), findsWidgets);
       expect(haptics, contains('HapticFeedbackType.heavyImpact'));
     });

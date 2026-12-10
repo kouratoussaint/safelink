@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
+import 'package:safelink/core/widgets/empty_state.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
+import 'package:safelink/core/widgets/skeleton.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/community_api.dart';
@@ -186,13 +189,10 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
               const ScamAlertsCarousel(),
               ...switch (alerts) {
                 AsyncData(:final value) when value.isEmpty => [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 32),
-                    child: Text(
-                      l10n.alertsEmpty,
-                      textAlign: TextAlign.center,
-                      style: LumiereType.body(context),
-                    ),
+                  EmptyState(
+                    illustration: Illustrations.emptyAlerts,
+                    title: l10n.alertsEmpty,
+                    body: l10n.alertsEmptyBody,
                   ),
                 ],
                 AsyncData(:final value) => [
@@ -262,12 +262,7 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
                     ),
                   ),
                 ],
-                _ => [
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 32),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                ],
+                _ => [const SkeletonList(chips: true)],
               },
               const SizedBox(height: 8),
               InviteBox(

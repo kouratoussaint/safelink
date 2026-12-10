@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/duo_icon.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/motion/appear.dart';
+import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/results/pictograms.dart';
@@ -489,4 +490,232 @@ class _MoreSectionState extends State<MoreSection> {
       ],
     );
   }
+}
+
+/// « Ce qu'il faut faire » : les gestes en grands pictogrammes, juste sous
+/// le verdict (maquettes du 10/12/2026). Un appui ouvre la phrase complète.
+class ActionStrip extends StatelessWidget {
+  const new({required this.actions, super.key});
+
+  /// Gestes du résultat ; seuls ceux qui ont un pictogramme sont montrés.
+  final List<RecommendedAction> actions;
+
+  /// Au plus quatre gestes à pictogramme, dans l'ordre du moteur.
+  static List<RecommendedAction> shown(
+    List<RecommendedAction> actions,
+    AppLocalizations l10n,
+  ) => actions
+      .where((a) => actionPictogram(a.code, l10n) != null)
+      .take(4)
+      .toList();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final items = shown(actions, l10n);
+    if (items.isEmpty) return const SizedBox.shrink();
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return SoftCard(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 14),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final perRow =
+              constraints.maxWidth / items.length >= 84 * scale ||
+                  items.length < 3
+              ? items.length
+              : 2;
+          final rows = <List<RecommendedAction>>[
+            for (var i = 0; i < items.length; i += perRow)
+              items.sublist(i, (i + perRow).clamp(0, items.length)),
+          ];
+          return Column(
+            children: [
+              for (final (i, row) in rows.indexed) ...[
+                if (i > 0) const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final action in row)
+                      Expanded(child: _ActionTile(action: action)),
+                    for (var k = row.length; k < perRow; k++) const Spacer(),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Couleurs d'un geste : rouge pour un interdit, ambre pour bloquer ou
+/// supprimer, vert pour le reste.
+(Color, Color) _actionColors(BuildContext context, String code, bool forbid) {
+  final t = LumiereTokens.of(context);
+  if (forbid) return (t.dangerSoft, t.danger);
+  if (const {'REPORT_AND_BLOCK', 'DELETE_MESSAGE'}.contains(code)) {
+    return (t.attentionSoft, t.attention);
+  }
+  return (t.successSoft, t.success);
+}
+
+class _ActionTile extends StatelessWidget {
+  const new({required this.action});
+
+  final RecommendedAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final picto = actionPictogram(action.code, l10n)!;
+    final (soft, strong) = _actionColors(context, action.code, picto.forbid);
+    return Semantics(
+      button: true,
+      label: picto.label,
+      child: ExcludeSemantics(
+        child: InkWell(
+          key: ValueKey('do-now-${action.code}'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _showAction(context, action, picto, soft, strong),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Column(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: soft,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: _Glyph(
+                    icon: picto.icon,
+                    color: strong,
+                    forbid: picto.forbid,
+                    size: 30,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  picto.label,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _showAction(
+  BuildContext context,
+  RecommendedAction action,
+  ({IconData icon, String label, bool forbid}) picto,
+  Color soft,
+  Color strong,
+) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: soft,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: _Glyph(
+                  icon: picto.icon,
+                  color: strong,
+                  forbid: picto.forbid,
+                  size: 34,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Semantics(
+              header: true,
+              child: Text(
+                picto.label,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              action.description,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.doNowClose),
+            ),
+          ],
+        ),
+      ),
+    );
+  },
+);
+
+/// Pictogramme d'un geste dans sa case : trait et aplat de [color], signe
+/// « interdit » en coin pour un interdit.
+class _Glyph extends StatelessWidget {
+  const new({
+    required this.icon,
+    required this.color,
+    required this.forbid,
+    required this.size,
+  });
+
+  final IconData icon;
+  final Color color;
+  final bool forbid;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    alignment: Alignment.center,
+    children: [
+      DuoIcon(
+        icon,
+        color: color,
+        accent: color.withValues(alpha: 0.35),
+        size: size,
+      ),
+      if (forbid)
+        Positioned(
+          right: 6,
+          top: 6,
+          child: Icon(SafeIcons.block, color: color, size: size * 0.45),
+        ),
+    ],
+  );
 }

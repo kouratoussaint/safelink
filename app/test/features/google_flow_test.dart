@@ -59,6 +59,7 @@ void main() {
     expect(find.text('faux-orange.xyz'), findsNWidgets(2));
     await tester.tap(flow.button('Vérifier cette destination'));
     await tester.pumpAndSettle();
+    await flow.scrollTo(tester, find.text('https://faux-orange.xyz/login'));
     expect(find.text('https://faux-orange.xyz/login'), findsOneWidget);
   });
 

@@ -11,6 +11,7 @@ import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/action_sheet.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
+import 'package:safelink/core/widgets/skeleton.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/avatar.dart';
 import 'package:safelink/features/account/rewards_views.dart';
@@ -774,7 +775,10 @@ Widget _async<T>(
         onPressed: retry,
       ),
     ),
-    _ => const Center(child: CircularProgressIndicator()),
+    _ => const SingleChildScrollView(
+      padding: EdgeInsets.all(16),
+      child: SkeletonList(),
+    ),
   };
 }
 

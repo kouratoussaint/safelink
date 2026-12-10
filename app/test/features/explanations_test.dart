@@ -199,6 +199,7 @@ void main() {
       await flow.enterText(tester, 'http://orange-gain.xyz/retrait');
       await flow.analyze(tester, 'Vérifier');
 
+      await flow.scrollTo(tester, find.text('Imitation de Orange'));
       expect(find.text('Imitation de Orange'), findsOneWidget);
       // Ni « Sur le téléphone » ni « En ligne » : à la demande du porteur.
       expect(find.text('Sur le téléphone'), findsNothing);

@@ -62,7 +62,13 @@ enum Illustrations {
   gift('gift', 140, 140),
 
   /// Bouclier vert.
-  safe('safe', 140, 140);
+  safe('safe', 140, 140),
+
+  /// Loupe sur une feuille vide : Historique vide.
+  emptyHistory('empty_history', 180, 150),
+
+  /// Cloche tranquille : aucune alerte.
+  emptyAlerts('empty_alerts', 180, 150);
 
   new(this.file, this.width, this.height);
 
