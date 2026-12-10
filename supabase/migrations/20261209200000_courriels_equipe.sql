@@ -143,9 +143,12 @@ begin
         where (u.raw_app_meta_data ->> 'role') = 'moderateur'
       ),
       'last_sent', (select max(sent_at) from public.mail_outbox),
+      -- Seulement une erreur arrivée après le dernier envoi réussi.
       'last_error', (
-        select error from public.mail_outbox
-        where error is not null order by id desc limit 1
+        select o.error from public.mail_outbox o
+        where o.error is not null and o.sent_at is null
+          and o.created_at > coalesce((select max(sent_at) from public.mail_outbox), '-infinity')
+        order by o.id desc limit 1
       )
     )
     from public.team_mail_settings s where s.id = 1

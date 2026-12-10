@@ -15,6 +15,7 @@ import 'package:safelink/features/account/avatar.dart';
 import 'package:safelink/features/account/rewards_views.dart';
 import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_export.dart';
+import 'package:safelink/features/admin/admin_mail.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_moderation.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
@@ -364,10 +365,11 @@ enum ConsoleSection {
   users,
   contents,
   moderation,
+  mail,
   log;
 
   /// Réservée aux administrateurs.
-  bool get adminOnly => this == users || this == log;
+  bool get adminOnly => this == users || this == mail || this == log;
 
   IconData get icon => switch (this) {
     dashboard => SafeIcons.tune,
@@ -376,6 +378,7 @@ enum ConsoleSection {
     users => SafeIcons.groups,
     contents => SafeIcons.article,
     moderation => SafeIcons.factCheck,
+    mail => SafeIcons.mail,
     log => SafeIcons.history,
   };
 
@@ -386,6 +389,7 @@ enum ConsoleSection {
     users => IconFamily.info,
     contents => IconFamily.violet,
     moderation => IconFamily.success,
+    mail => IconFamily.accent,
     log => IconFamily.neutral,
   };
 
@@ -396,6 +400,7 @@ enum ConsoleSection {
     users => l10n.consoleTabUsers,
     contents => l10n.consoleTabContents,
     moderation => l10n.consoleTabModeration,
+    mail => l10n.consoleTabMail,
     log => l10n.consoleTabLog,
   };
 
@@ -410,6 +415,7 @@ enum ConsoleSection {
     users => l10n.consoleCardUsers(stats?.accounts['total'] ?? 0),
     contents => l10n.consoleCardContents,
     moderation => l10n.consoleCardModeration,
+    mail => l10n.consoleCardMail,
     log => l10n.consoleCardLog,
   };
 }
@@ -450,6 +456,7 @@ class _ConsoleSectionScreenState extends ConsumerState<ConsoleSectionScreen> {
       ConsoleSection.users => _UsersTab(selfId: session.userId),
       ConsoleSection.contents => const AdminContentsTab(),
       ConsoleSection.moderation => const AdminModerationTab(),
+      ConsoleSection.mail => const AdminMailTab(),
       ConsoleSection.log => const _LogTab(),
     };
     return ListenableBuilder(

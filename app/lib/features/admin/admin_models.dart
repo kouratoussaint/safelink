@@ -395,3 +395,64 @@ final class AdminAvatar {
   final String? email;
   final String? name;
 }
+
+/// Évènements qui déclenchent un e-mail à l'équipe (courriels, 09/12/2026),
+/// dans l'ordre de la console ; mêmes noms que `MAIL_EVENTS` côté serveur.
+const mailEvents = [
+  'signalement',
+  'signalement_renvoye',
+  'retour',
+  'compte_cree',
+  'compte_supprime',
+  'alerte_tres_recue',
+  'action_moderateur',
+];
+
+/// Réglage des courriels de l'équipe (`admin_mail_settings`).
+final class AdminMailSettings {
+  const new({
+    required this.team,
+    required this.events,
+    this.moderators = 0,
+    this.lastSent,
+    this.lastError,
+  });
+
+  factory fromJson(Map<String, Object?> json) => AdminMailSettings(
+    team: json['recipients'] == 'equipe',
+    events: {
+      if (json['events'] case final List<Object?> list)
+        for (final e in list)
+          if (e is String && mailEvents.contains(e)) e,
+    },
+    moderators: _int(json['moderators']),
+    lastSent: _date(json['last_sent']),
+    lastError: json['last_error'] as String?,
+  );
+
+  /// Vrai : administrateurs et modérateurs ; faux : administrateurs seuls.
+  final bool team;
+  final Set<String> events;
+  final int moderators;
+  final DateTime? lastSent;
+  final String? lastError;
+
+  AdminMailSettings copyWith({bool? team, Set<String>? events}) =>
+      AdminMailSettings(
+        team: team ?? this.team,
+        events: events ?? this.events,
+        moderators: moderators,
+        lastSent: lastSent,
+        lastError: lastError,
+      );
+
+  /// Corps de l'action `courriels_regler`.
+  Map<String, Object?> toAction() => {
+    'action': 'courriels_regler',
+    'recipients': team ? 'equipe' : 'admin',
+    'events': [
+      for (final e in mailEvents)
+        if (events.contains(e)) e,
+    ],
+  };
+}

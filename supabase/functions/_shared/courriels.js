@@ -297,9 +297,12 @@ export function brevoBody(mail, to, sender) {
   };
 }
 
+/** Expéditeur validé dans Brevo par le porteur (10/12/2026). */
+export const DEFAULT_SENDER = 'SafeLink <kouratoussaint0@gmail.com>';
+
 /** Expéditeur lu dans `SAFELINK_MAIL_FROM` (« Nom <adresse> » ou
  * l'adresse seule). */
-export function parseSender(value, fallback = 'contact@fasosoft.com') {
+export function parseSender(value, fallback = DEFAULT_SENDER) {
   const raw = (value ?? '').trim() || fallback;
   const m = raw.match(/^(.*)<([^>]+)>$/);
   if (m) return { name: m[1].trim().replace(/^"|"$/g, '') || 'SafeLink', email: m[2].trim() };

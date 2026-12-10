@@ -3,7 +3,7 @@
 // l'API de Brevo. Accès : seulement avec le jeton gardé dans le coffre de la
 // base (en-tête `x-safelink-jeton`). Secrets : `BREVO_API_KEY` (clé d'API
 // Brevo, déposée par le porteur) et, au besoin, `SAFELINK_MAIL_FROM`
-// (expéditeur validé dans Brevo).
+// (autre expéditeur validé dans Brevo ; par défaut DEFAULT_SENDER).
 import { json } from '../_shared/signalements.js';
 import {
   brevoBody,

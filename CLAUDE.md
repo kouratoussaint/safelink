@@ -44,7 +44,8 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - La clé Google API reste uniquement dans le secret `SAFELINK_GOOGLE_API_KEY` ; le porteur ne doit jamais la coller dans la conversation.
 - Les clés privées (distribution, signature des données `SAFELINK_DATA_SIGNING_KEY`) sont gardées par le porteur. Seule une clé publique peut passer par la conversation.
 
-## 5. État au 09/12/2026
+## 5. État au 10/12/2026
+- **Courriels de l'équipe** (PR n° 187) : e-mails instantanés à l'administrateur (ou à l'équipe, au choix dans la console › Courriels) sur 7 évènements du serveur ; déclencheurs → `mail_outbox` → fonction `courriels` → API Brevo (secret Supabase `BREVO_API_KEY`, expéditeur kouratoussaint0@gmail.com). Serveur déployé le 10/12/2026.
 - **Notifications appli fermée** (PR n° 186) : Firebase démarré par Android (`res/values/firebase.xml`, gardé par `res/raw/keep_firebase.xml`) : sans cela, les alertes n'arrivaient pas dans la barre appli fermée.
 - **Pages web** (PR n° 184) : `docs/site/` (page de présentation avec captures — `accueil/build.py`, dossiers `img/` et `fonts/` à copier avec —, conditions d'utilisation, confidentialité, suppression du compte) à publier sur fasosoft.com/projets/safelink/. E-mails par Brevo (SMTP réparé le 09/12/2026). Connexion Google de la version Play : SHA-1 de la clé Google Play à ajouter dans Firebase et appli OAuth à passer « En production » (côté porteur).
 - **Retour et chargement dans la console** (PR n° 182) : transitions Android sans « Retour prédictif » (`FadeForwardsPageTransitionsBuilder`) — le geste fermait aussi l'écran caché dessous ; client HTTP partagé (connexions réutilisées) ; listes gardées affichées pendant un rechargement.

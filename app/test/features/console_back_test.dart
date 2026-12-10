@@ -107,6 +107,9 @@ void main() {
 
     await systemBack(tester);
     expect(onConsoleHome(), isTrue);
+    // La liste est restée là où était la carte : on remonte en haut.
+    await tester.fling(find.text('Gérer'), const Offset(0, 800), 2000);
+    await tester.pumpAndSettle();
     expect(find.text('Bonjour, admin'), findsOneWidget);
 
     await systemBack(tester);

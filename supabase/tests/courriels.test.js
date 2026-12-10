@@ -84,7 +84,7 @@ test('actions de la console : administrateurs seulement', () => {
 
 test('envoi par Brevo', () => {
   assert.deepEqual(parseSender('SafeLink <alertes@fasosoft.com>'), { name: 'SafeLink', email: 'alertes@fasosoft.com' });
-  assert.deepEqual(parseSender(''), { name: 'SafeLink', email: 'contact@fasosoft.com' });
+  assert.deepEqual(parseSender(''), { name: 'SafeLink', email: 'kouratoussaint0@gmail.com' });
   const mail = renderMail('essai', { email: 'a@b.c' });
   const body = brevoBody(mail, ['x@y.z', 'w@y.z'], parseSender(''));
   assert.deepEqual(body.to, [{ email: 'x@y.z' }, { email: 'w@y.z' }]);
