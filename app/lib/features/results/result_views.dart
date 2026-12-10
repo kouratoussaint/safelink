@@ -127,11 +127,6 @@ class LinkResultView extends ConsumerWidget {
               : IdentityText.of(l10n, identity).spoken,
         ),
       ),
-      if (ActionStrip.shown(actions, l10n).isNotEmpty)
-        SectionBlock(
-          title: l10n.sectionDoNow,
-          children: [ActionStrip(actions: actions)],
-        ),
       ...afterVerdict,
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
       if (details != null)
@@ -146,6 +141,11 @@ class LinkResultView extends ConsumerWidget {
       if (identity != null) LinkIdentityCard(identity: identity),
       if (shortened && (destination != null || looked))
         DestinationCard(destination: destination),
+      if (ActionStrip.shown(actions, l10n).isNotEmpty)
+        SectionBlock(
+          title: l10n.sectionDoNow,
+          children: [ActionStrip(actions: actions)],
+        ),
       if (PagePreviewCard.applies(result, ref, target: destination?.url))
         PagePreviewCard(
           result: result,
@@ -422,13 +422,13 @@ class MessageResultView extends ConsumerWidget {
           about: contents.isEmpty ? null : contentsSpeech(l10n, contents),
         ),
       ),
+      if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
+      ...afterVerdict,
       if (ActionStrip.shown(messageActions, l10n).isNotEmpty)
         SectionBlock(
           title: l10n.sectionDoNow,
           children: [ActionStrip(actions: messageActions)],
         ),
-      if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
-      ...afterVerdict,
       if (showSentences && sentences.isNotEmpty)
         SentenceReadingsSection(readings: sentences),
       if (extraction != null &&
