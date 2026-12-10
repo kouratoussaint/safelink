@@ -135,6 +135,12 @@ abstract final class SafeIcons {
   /// Phosphor « downloadSimple ».
   static const download = IconData(0xe20d, fontFamily: fontFamily);
 
+  /// Phosphor « dotsSixVertical ».
+  static const dragHandle = IconData(0xeae3, fontFamily: fontFamily);
+
+  /// Phosphor « pencilSimple ».
+  static const edit = IconData(0xe3b5, fontFamily: fontFamily);
+
   /// Phosphor « at ».
   static const email = IconData(0xe0ad, fontFamily: fontFamily);
 
@@ -539,6 +545,8 @@ abstract final class SafeIcons {
     0xe32d: IconData(0xe32c, fontFamily: fontFamily),
     0xe57f: IconData(0xe57e, fontFamily: fontFamily),
     0xe20d: IconData(0xe20c, fontFamily: fontFamily),
+    0xeae3: IconData(0xeae2, fontFamily: fontFamily),
+    0xe3b5: IconData(0xe3b4, fontFamily: fontFamily),
     0xe0ad: IconData(0xe0ac, fontFamily: fontFamily),
     0xe56f: IconData(0xe56e, fontFamily: fontFamily),
     0xe4e3: IconData(0xe4e2, fontFamily: fontFamily),

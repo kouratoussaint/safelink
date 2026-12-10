@@ -3646,6 +3646,10 @@ String _logLabel(AdminLogEntry entry, AppLocalizations l10n) =>
       'conseil_retirer' ||
       'quiz_enregistrer' ||
       'quiz_retirer' => l10n.consoleLogContent,
+      'numero_enregistrer' ||
+      'numero_retirer' ||
+      'numeros_ordre' => l10n.consoleLogNumbers,
+      'courriels_regler' => l10n.consoleLogMail,
       final other => l10n.consoleLogOther(other),
     };
 

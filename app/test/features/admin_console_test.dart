@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/admin/admin_console.dart';
+import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_mail.dart';
 import 'package:safelink/features/admin/admin_models.dart';
+import 'package:safelink/features/admin/admin_numbers.dart';
 
 import '../helpers/fake_community.dart';
 import '../helpers/fake_outgoing.dart';
@@ -525,6 +527,88 @@ void main() {
     await tester.pumpAndSettle();
     expect(tile('Signalement renvoyé').value, isFalse);
     expect(find.textContaining('Réglage non enregistré'), findsOneWidget);
+  });
+
+  testWidgets('numéros officiels : liste, modification, ajout', (tester) async {
+    final row = {
+      'id': 'wave',
+      'name': 'Wave',
+      'purpose': 'Service client, appel gratuit',
+      'display': '80 00 12 57',
+      'dial': '80001257',
+      'source': 'https://apps.apple.com/app/id1523884528',
+      'sort': 10,
+      'published': true,
+    };
+    final server = adminServer({
+      'GET /rest/v1/official_numbers': (200, [row]),
+      'POST /rest/v1/rpc/admin_number_save': (200, {'id': 'wave'}),
+    });
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await openConsole(tester);
+    await openTab(tester, 'Contenus');
+    await scrollIn<AdminContentsTab>(tester, find.text('Numéros officiels'));
+    expect(find.text('1 numéro'), findsOneWidget);
+    await tester.tap(find.text('Gérer'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdminNumbersScreen), findsOneWidget);
+    await tester.tap(find.text('Wave'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdminNumberEditScreen), findsOneWidget);
+    // Un code USSD est refusé.
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Numéro composé'),
+      '*144#',
+    );
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Chiffres seulement, avec'), findsOneWidget);
+    expect(server.bodies('/rest/v1/rpc/admin_number_save'), isEmpty);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Numéro composé'),
+      '80001258',
+    );
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(server.bodies('/rest/v1/rpc/admin_number_save').last, {
+      'p_id': 'wave',
+      'p_name': 'Wave',
+      'p_purpose': 'Service client, appel gratuit',
+      'p_display': '80 00 12 57',
+      'p_dial': '80001258',
+      'p_source': 'https://apps.apple.com/app/id1523884528',
+      'p_published': true,
+    });
+    expect(find.byType(AdminNumberEditScreen), findsNothing);
+    // Nouveau numéro : identifiant tiré de la marque.
+    await tester.tap(find.text('Ajouter un numéro'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Marque'),
+      'Orange Money',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'À quoi il sert'),
+      'Bloquer le compte',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Numéro affiché'),
+      '127',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Numéro composé'),
+      '127',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Source officielle'),
+      'https://www.orange.bf/fr/codes-utiles-new.html',
+    );
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(
+      server.bodies('/rest/v1/rpc/admin_number_save').last['p_id'],
+      'orange-money',
+    );
   });
 
   testWidgets('export CSV : signalements et statistiques', (tester) async {

@@ -87,6 +87,23 @@ internal object OutgoingShare {
         activity.startActivity(chooser)
     }
 
+    /**
+     * Numéro composable : chiffres seulement, « + » permis au début (ni
+     * « * » ni « # » : jamais de code USSD). La liste des numéros officiels
+     * vient de la console (fiche « Déjà piégé ? »), côté Dart.
+     */
+    private val DIAL = Regex("^\\+?[0-9]{3,15}$")
+
+    /**
+     * Ouvre le clavier d'appel avec [number] déjà composé : la personne
+     * appelle elle-même. `false` si ce n'est pas un numéro.
+     */
+    fun dial(activity: Activity, number: String): Boolean {
+        if (!DIAL.matches(number)) return false
+        activity.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+        return true
+    }
+
     /** Pages autorisées : nom du site → chemin. */
     private val OFFICIAL_PAGES = mapOf(
         "www.google.com" to "/safebrowsing/report_phish/",

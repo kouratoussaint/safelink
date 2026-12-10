@@ -7,7 +7,9 @@ import 'package:safelink/features/account/rewards.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/remote_catalog.dart';
 import 'package:safelink/features/community/remote_content.dart';
+import 'package:safelink/features/tips/official_numbers.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 // État de la console d'administration (ADR 0033) : période du tableau de
@@ -184,6 +186,31 @@ final FutureProvider<AdminMailSettings> adminMailProvider =
       final session = await _session(ref);
       return await ref.watch(communityApiProvider).adminMailSettings(session);
     }, retry: (_, _) => null);
+
+/// Numéros officiels, masqués compris (administrateurs).
+final FutureProvider<List<OfficialNumber>> adminNumbersProvider =
+    FutureProvider.autoDispose((ref) async {
+      final session = await _session(ref);
+      final rows = await ref
+          .watch(communityApiProvider)
+          .contentRows(TeamTables.numbers, token: session.accessToken);
+      return [for (final row in rows) ?OfficialNumber.fromRow(row)]
+        ..sort((a, b) => a.sort.compareTo(b.sort));
+    }, retry: (_, _) => null);
+
+/// Fonction SQL de la console [name] ; puis relit les numéros (console et
+/// fiche d'urgence). Lève une erreur si l'appel échoue.
+Future<void> runNumbersRpc(
+  WidgetRef ref,
+  String name,
+  Map<String, Object?> body,
+) async {
+  final session = await ref.read(accountProvider.notifier).fresh();
+  if (session == null || !session.isAdmin) throw const CommunityException(401);
+  await ref.read(communityApiProvider).adminRpc(session, name, body);
+  ref.invalidate(adminNumbersProvider);
+  await ref.read(teamNumberRowsProvider.notifier).refresh();
+}
 
 /// Enregistre le réglage des courriels, sans recharger la console.
 Future<void> saveMailSettings(WidgetRef ref, AdminMailSettings settings) async {

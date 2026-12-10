@@ -6,6 +6,7 @@ import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/admin/admin_catalog.dart';
+import 'package:safelink/features/admin/admin_numbers.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
 import 'package:safelink/features/admin/content_image.dart';
 import 'package:safelink/features/community/account_session.dart';
@@ -62,6 +63,8 @@ class AdminContentsTab extends ConsumerWidget {
           _AnnouncementList(onEdit: (a) => _editAnnouncement(context, ref, a)),
           const AdminCatalogSections(),
           if (admin) ...[
+            const SizedBox(height: 24),
+            const AdminNumbersSection(),
             const SizedBox(height: 24),
             ContentHeader(
               icon: SafeIcons.tune,

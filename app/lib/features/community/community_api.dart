@@ -1427,6 +1427,22 @@ final class CommunityApi {
     if (status != 200) throw CommunityException(status);
   }
 
+  /// Appelle une fonction SQL de la console (administrateurs) :
+  /// `admin_number_save`, `admin_number_remove`, `admin_numbers_order`.
+  Future<void> adminRpc(
+    AccountSession session,
+    String name,
+    Map<String, Object?> body,
+  ) async {
+    final (status, _) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/$name'),
+      headers: _headers(session.accessToken),
+      body: body,
+    );
+    if (status != 200 && status != 204) throw CommunityException(status);
+  }
+
   /// Statistiques du tableau de bord sur les [days] derniers jours.
   Future<AdminStats> adminStats(AccountSession session, {int days = 30}) async {
     final (status, body) = await transport.send(
