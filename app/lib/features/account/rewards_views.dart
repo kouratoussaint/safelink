@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/platform/platform_features.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/avatar.dart';
@@ -516,8 +517,6 @@ class BadgesGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
     final earned = stats.badges;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -533,9 +532,6 @@ class BadgesGrid extends StatelessWidget {
                   badge: badge,
                   stats: stats,
                   earned: earned.contains(badge),
-                  color: earned.contains(badge)
-                      ? theme.colorScheme.primary
-                      : colors.textSecondary,
                   label: badge.label(l10n),
                   hint: badge.hint(l10n),
                 ),
@@ -552,7 +548,6 @@ class _BadgeTile extends StatelessWidget {
     required this.badge,
     required this.stats,
     required this.earned,
-    required this.color,
     required this.label,
     required this.hint,
   });
@@ -560,77 +555,87 @@ class _BadgeTile extends StatelessWidget {
   final RewardBadge badge;
   final RewardStats stats;
   final bool earned;
-  final Color color;
   final String label;
   final String hint;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
+    final t = LumiereTokens.of(context);
+    final (now, goal) = badge.progress(stats);
+    // Sous le nom : « Obtenu », « Bientôt » ou la progression « 2/5 ».
+    final status = earned
+        ? l10n.badgeEarned
+        : badge.upcoming
+        ? l10n.badgeSoon
+        : l10n.badgeProgressShort(now > goal ? goal : now, goal);
+    // Tuile blanche comme sur la maquette « Badges » (09/12/2026) : rond
+    // vert pâle quand le badge est obtenu, gris sinon.
     return Semantics(
       button: true,
       label: earned
           ? l10n.badgeEarnedLabel(label)
           : l10n.badgeLockedLabel(label, hint),
       excludeSemantics: true,
-      child: Material(
-        color: earned ? color.withValues(alpha: 0.10) : colors.canvas,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: t.tile,
           borderRadius: BorderRadius.circular(12),
-          // La fiche du badge : ce qu'il faut faire, et la progression.
-          onTap: () => showBadgeSheet(context, badge, stats),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-            child: Column(
+          boxShadow: t.tileShadow,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            // La fiche du badge : ce qu'il faut faire, et la progression.
+            onTap: () => showBadgeSheet(context, badge, stats),
+            child: Stack(
               children: [
-                Align(
-                  alignment: AlignmentDirectional.topEnd,
-                  child: Icon(
-                    SafeIcons.info,
-                    size: 18,
-                    color: colors.textSecondary,
-                  ),
+                PositionedDirectional(
+                  top: 8,
+                  end: 8,
+                  child: Icon(SafeIcons.info, size: 18, color: t.ink3),
                 ),
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: earned
-                            ? color
-                            : colors.textSecondary.withValues(alpha: 0.15),
-                      ),
-                      child: Icon(
-                        badgeIcon(badge),
-                        color: earned ? Colors.white : colors.textSecondary,
-                      ),
-                    ),
-                    if (!earned)
-                      Positioned(
-                        right: -4,
-                        bottom: -4,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 14, 6, 10),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: earned ? t.mint : t.track,
+                        ),
                         child: Icon(
-                          SafeIcons.lock,
-                          size: 16,
-                          color: colors.textSecondary,
+                          badgeIcon(badge),
+                          size: 26,
+                          color: earned ? t.accent : t.muted,
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: earned ? FontWeight.w700 : FontWeight.w500,
-                    color: earned ? null : colors.textSecondary,
+                      const SizedBox(height: 6),
+                      Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                          color: t.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        status,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: t.muted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

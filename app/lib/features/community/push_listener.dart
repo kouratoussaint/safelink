@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
+import 'package:safelink/features/account/account_screen.dart';
 import 'package:safelink/features/account/rewards_views.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
@@ -68,6 +69,10 @@ class _PushListenerState extends ConsumerState<PushListener> {
       _onPoints(event);
       return;
     }
+    if (event.type == 'examen') {
+      _onReviewed(event);
+      return;
+    }
     ref.invalidate(communityAlertsProvider);
     if (event.opened) {
       GoRouter.of(context).go(AppRoutes.communityAlerts);
@@ -85,6 +90,29 @@ class _PushListenerState extends ConsumerState<PushListener> {
           action: SnackBarAction(
             label: l10n.alertsSee,
             onPressed: () => GoRouter.of(context).go(AppRoutes.communityAlerts),
+          ),
+        ),
+      );
+  }
+
+  /// Un signalement du compte a été examiné sans alerte : la réponse de
+  /// l'équipe est dans « Mes signalements ».
+  void _onReviewed(PushEvent event) {
+    ref.invalidate(myReportsProvider);
+    if (event.opened) {
+      GoRouter.of(context).go(AppRoutes.myReports);
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    Toaster.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text(event.title ?? l10n.pushReviewedTitle),
+          action: SnackBarAction(
+            label: l10n.pushPointsSee,
+            onPressed: () => GoRouter.of(context).go(AppRoutes.myReports),
           ),
         ),
       );

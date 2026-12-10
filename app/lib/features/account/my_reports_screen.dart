@@ -7,6 +7,7 @@ import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/account_screen.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/reject_reason.dart';
 import 'package:safelink/features/community/report_sheet.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -391,10 +392,42 @@ class _ReportCard extends ConsumerWidget {
               ],
               if (report.rejected) ...[
                 const SizedBox(height: 8),
-                Text(
-                  l10n.myReportsRejectedHint,
-                  style: LumiereType.small(context),
-                ),
+                // Réponse de l'équipe : le motif du refus, en mots
+                // bienveillants (console du 10/12/2026).
+                if (RejectReason.of(report.rejectReason) case final reason?)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: t.neutralSoft,
+                      borderRadius: BorderRadius.circular(
+                        LumiereSpace.radiusControl,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.reportReplyTitle,
+                            style: LumiereType.small(
+                              context,
+                              color: t.ink,
+                            ).copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            reason.reply(l10n),
+                            style: LumiereType.small(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    l10n.myReportsRejectedHint,
+                    style: LumiereType.small(context),
+                  ),
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,

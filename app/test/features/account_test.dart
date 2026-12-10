@@ -223,6 +223,7 @@ void main() {
             'motive': 'fake_site',
             'comment': 'Reçu par SMS',
             'status': 'rejected',
+            'reject_reason': 'not_scam',
           },
         ],
       ),
@@ -250,6 +251,13 @@ void main() {
     );
     expect(find.text('faux[.]top/x'), findsOneWidget);
     expect(find.text('Refusé'), findsOneWidget);
+    // Réponse de l'équipe : le motif du refus, en mots bienveillants.
+    expect(uri.queryParameters['select'], contains('reject_reason'));
+    expect(find.text('Réponse de l’équipe'), findsOneWidget);
+    expect(
+      find.textContaining('ce n’est pas une arnaque connue'),
+      findsOneWidget,
+    );
 
     // Refusé : modifier et renvoyer en examen.
     await tester.tap(

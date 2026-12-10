@@ -207,11 +207,24 @@ void main() {
     expect(find.text('Commentaire : Reçu ce matin'), findsOneWidget);
     // Texte proposé, prudent, modifiable.
     expect(find.textContaining('signalé comme suspect'), findsOneWidget);
-    final publish = find.widgetWithText(FilledButton, 'Publier l’alerte');
-    await scrollIn<ReportReviewScreen>(tester, publish);
-    await tester.tap(publish);
+    // Indices en mots simples, panneau « Enquête ».
+    expect(find.text('Ce que SafeLink a vu'), findsOneWidget);
+    expect(find.text('Enquête'), findsOneWidget);
+    // « Voir et publier » reste en bas ; l'aperçu montre la notification.
+    await tester.tap(find.text('Voir et publier'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertPreviewScreen), findsOneWidget);
+    expect(
+      find.text('SafeLink · Alertes urgentes · maintenant'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Publier et prévenir'));
     await tester.pumpAndSettle();
     expect(find.byType(ReportReviewScreen), findsNothing);
+    // Rien n'est envoyé pendant 5 secondes (« Annuler »).
+    expect(server.bodies('/functions/v1/admin'), isEmpty);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
     expect(find.text('Alerte publiée et envoyée à tous.'), findsOneWidget);
     final body = server.bodies('/functions/v1/admin').single;
     expect(body['action'], 'valider');
@@ -266,9 +279,11 @@ void main() {
     expect(tester.widget<SwitchListTile>(publish).value, isTrue);
     await tester.tap(publish);
     await tester.pumpAndSettle();
-    final send = find.widgetWithText(FilledButton, 'Publier l’alerte');
-    await scrollIn<ReportReviewScreen>(tester, send);
-    await tester.tap(send);
+    await tester.tap(find.text('Voir et publier'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publier et prévenir'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     final body = server.bodies('/functions/v1/admin').single;
     expect(body['action'], 'valider');
@@ -283,16 +298,30 @@ void main() {
     await openTab(tester, 'Signalements');
     await tester.tap(find.text('+226 70 12 34 56'));
     await tester.pumpAndSettle();
-    final reject = find.widgetWithText(OutlinedButton, 'Refuser');
-    await scrollIn<ReportReviewScreen>(tester, reject);
-    await tester.tap(reject);
+    await tester.tap(find.text('Refuser'));
     await tester.pumpAndSettle();
+    // Motif en un geste ; la phrase vue par la personne suit le motif.
+    expect(find.text('Pourquoi refuser\u00a0?'), findsOneWidget);
+    await tester.tap(find.text('Déjà dans les alertes'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('déjà dans les alertes de SafeLink'),
+      findsOneWidget,
+    );
     await tester.enterText(find.byType(TextField).last, 'Doublon');
-    await tester.tap(find.widgetWithText(FilledButton, 'Refuser'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Refuser'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     expect(server.bodies('/functions/v1/admin').single, {
       'action': 'refuser',
-      'id': reportJson()['id'],
+      'ids': [reportJson()['id']],
+      'motif': 'duplicate',
       'note': 'Doublon',
     });
     // Filtre « Tous » et recherche.
@@ -323,11 +352,16 @@ void main() {
     expect(find.text('1 sélectionné'), findsOneWidget);
     await tester.tap(find.text('Refuser (1)'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Refuser'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Refuser'),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(server.bodies('/functions/v1/admin').single['ids'], [
-      reportJson()['id'],
-    ]);
+    final body = server.bodies('/functions/v1/admin').single;
+    expect(body['ids'], [reportJson()['id']]);
+    expect(body['motif'], 'not_scam');
   });
 
   testWidgets('alertes : nouvelle alerte écrite à la main', (tester) async {
