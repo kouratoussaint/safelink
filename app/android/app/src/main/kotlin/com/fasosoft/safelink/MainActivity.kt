@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
+import android.media.AudioAttributes
 import android.os.Build
 import android.net.Uri
 import android.os.Bundle
@@ -81,6 +82,28 @@ class MainActivity : FlutterActivity() {
                 getString(R.string.community_channel),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply { description = getString(R.string.community_channel_description) },
+        )
+        // Alertes « Danger » : canal à part, avec le son du jeu B
+        // (10/12/2026) et une vibration marquée. Réglable par l'utilisateur
+        // dans les réglages d'Android.
+        val sound = Uri.parse("android.resource://$packageName/${R.raw.alerte_urgente}")
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(
+                URGENT_CHANNEL_ID,
+                getString(R.string.urgent_channel),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = getString(R.string.urgent_channel_description)
+                setSound(
+                    sound,
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 300, 150, 300, 150, 500)
+            },
         )
     }
 
@@ -358,7 +381,7 @@ class MainActivity : FlutterActivity() {
                 result.success(false)
             }
         }
-        closeVoice = VoicePlayer.register(messenger)
+        closeVoice = VoicePlayer.register(messenger, this)
         shortcuts = MethodChannel(messenger, SHORTCUTS_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -767,6 +790,7 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_PICK_DOCUMENT = 45
         private const val DOCUMENT_CHANNEL = "com.fasosoft.safelink/document"
         const val COMMUNITY_CHANNEL_ID = "safelink_alertes"
+        const val URGENT_CHANNEL_ID = "safelink_urgentes"
         private val DOCUMENT_NAME = Regex(
             "\\.(pdf|docx?|docm|xlsx?|xlsm|pptx?|pptm|odt|ods|odp|rtf|html?|zip)$",
         )

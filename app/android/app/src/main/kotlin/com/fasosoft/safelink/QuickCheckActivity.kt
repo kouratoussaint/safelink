@@ -54,7 +54,7 @@ class QuickCheckActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        closeVoice = VoicePlayer.register(flutterEngine.dartExecutor.binaryMessenger)
+        closeVoice = VoicePlayer.register(flutterEngine.dartExecutor.binaryMessenger, this)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {

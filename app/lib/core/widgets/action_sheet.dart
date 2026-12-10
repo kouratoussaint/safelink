@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 
 // Appui long (maquette « Retours du 09/12 », validée le 09/12/2026) : la
@@ -30,6 +31,8 @@ Future<void> showActionSheet(
   required List<SheetAction> actions,
   String? subtitle,
 }) async {
+  // Appui long : petite vibration à l'ouverture de la feuille.
+  confirmTap();
   final chosen = await showModalBottomSheet<SheetAction>(
     context: context,
     showDragHandle: true,

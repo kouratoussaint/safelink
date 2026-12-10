@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/duo_icon.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
 import 'package:safelink/core/speech/speaker.dart';
+import 'package:safelink/core/speech/verdict_sound.dart';
 import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -21,7 +22,7 @@ import 'package:safelink_engine/safelink_engine.dart';
 /// illustration du niveau, mot d'alerte dans une pastille, phrase simple,
 /// barre de niveau en quatre couleurs et bouton « Écouter ». Le téléphone
 /// vibre en cas de danger ou d'alerte.
-class VerdictHero extends StatefulWidget {
+class VerdictHero extends ConsumerStatefulWidget {
   const new({
     required this.presentation,
     required this.speech,
@@ -65,10 +66,10 @@ class VerdictHero extends StatefulWidget {
   };
 
   @override
-  State<VerdictHero> createState() => _VerdictHeroState();
+  ConsumerState<VerdictHero> createState() => _VerdictHeroState();
 }
 
-class _VerdictHeroState extends State<VerdictHero>
+class _VerdictHeroState extends ConsumerState<VerdictHero>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -80,15 +81,9 @@ class _VerdictHeroState extends State<VerdictHero>
   @override
   void initState() {
     super.initState();
+    // Son et vibration du verdict (jeu B, 10/12/2026).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      switch (widget.presentation.level) {
-        case RiskLevel.danger:
-          HapticFeedback.heavyImpact().ignore();
-        case RiskLevel.attention:
-          HapticFeedback.mediumImpact().ignore();
-        case _:
-          break;
-      }
+      if (mounted) announceVerdict(ref, widget.presentation.level).ignore();
     });
   }
 

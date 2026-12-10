@@ -1,6 +1,8 @@
 package com.fasosoft.safelink
 
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.os.Handler
@@ -17,7 +19,7 @@ import java.io.IOException
  * mémoire, sans fichier écrit ni permission. `play` répond à la fin de la
  * lecture : vrai si tout a été lu, faux en cas d'erreur ou d'arrêt.
  */
-class VoicePlayer private constructor() {
+class VoicePlayer private constructor(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
     private var pending: MethodChannel.Result? = null
@@ -76,6 +78,52 @@ class VoicePlayer private constructor() {
         }
     }
 
+    /**
+     * Son court du verdict (choix du porteur du 10/12/2026). Muet quand le
+     * téléphone est en silencieux ou en vibreur ; joué comme un son
+     * d'interface, sans interrompre la voix. Répond à la fin du son.
+     */
+    private fun earcon(bytes: ByteArray?, result: MethodChannel.Result) {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (bytes == null || audio == null || audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) {
+            result.success(false)
+            return
+        }
+        val media = MediaPlayer()
+        var answered = false
+        fun answer(played: Boolean) {
+            if (answered) return
+            answered = true
+            result.success(played)
+        }
+        try {
+            media.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            media.setDataSource(BytesSource(bytes))
+            media.setOnCompletionListener {
+                it.release()
+                answer(true)
+            }
+            media.setOnErrorListener { mp, _, _ ->
+                mp.release()
+                answer(false)
+                true
+            }
+            media.setOnPreparedListener { it.start() }
+            media.prepareAsync()
+        } catch (e: IOException) {
+            media.release()
+            answer(false)
+        } catch (e: RuntimeException) {
+            media.release()
+            answer(false)
+        }
+    }
+
     private fun stop() {
         main.removeCallbacksAndMessages(null)
         player?.let {
@@ -115,12 +163,13 @@ class VoicePlayer private constructor() {
         private const val PAUSE_MS = 250L
 
         /** Ouvre le canal sur [messenger] ; renvoie de quoi le fermer. */
-        fun register(messenger: BinaryMessenger): () -> Unit {
-            val voice = VoicePlayer()
+        fun register(messenger: BinaryMessenger, context: Context): () -> Unit {
+            val voice = VoicePlayer(context.applicationContext)
             val channel = MethodChannel(messenger, CHANNEL)
             channel.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "play" -> voice.play(call.argument<List<ByteArray>>("clips") ?: emptyList(), result)
+                    "earcon" -> voice.earcon(call.argument<ByteArray>("sound"), result)
                     "stop" -> {
                         voice.stop()
                         result.success(true)

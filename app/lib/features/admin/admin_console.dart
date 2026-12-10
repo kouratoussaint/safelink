@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
@@ -2335,13 +2336,15 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
                         title: Text(l10n.consolePublishPhoto),
                         subtitle: Text(l10n.consolePublishPhotoHelp),
                         value: _withImage,
-                        onChanged: (v) => setState(() => _withImage = v),
+                        onChanged: withTap(
+                          (v) => setState(() => _withImage = v),
+                        ),
                       ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(l10n.adminNotifyAll),
                       value: _notify,
-                      onChanged: (v) => setState(() => _notify = v),
+                      onChanged: withTap((v) => setState(() => _notify = v)),
                     ),
                     if (_recent)
                       Text(
@@ -2542,7 +2545,7 @@ class _AlertDialogState extends State<_AlertDialog> {
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.adminNotifyAll),
               value: _notify,
-              onChanged: (v) => setState(() => _notify = v),
+              onChanged: withTap((v) => setState(() => _notify = v)),
             ),
           ],
           if (_image case final image?)

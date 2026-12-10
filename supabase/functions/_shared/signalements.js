@@ -270,7 +270,10 @@ export function fcmMessage(alert, topic = 'alertes') {
       android: {
         priority: 'high',
         notification: {
-          channel_id: 'safelink_alertes',
+          // Alertes « Danger » : canal des alertes urgentes (son du jeu B).
+          // Une ancienne version sans ce canal les montre dans le canal par
+          // défaut (« Alertes de la communauté »).
+          channel_id: alert.level === 'danger' ? 'safelink_urgentes' : 'safelink_alertes',
           tag: 'safelink_alerte',
           icon: 'ic_tile',
         },

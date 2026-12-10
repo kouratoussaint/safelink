@@ -1,6 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
@@ -260,7 +260,7 @@ class ReportSection extends ConsumerWidget {
     );
     if (confirmed != true) return;
     if (address != null) {
-      await Clipboard.setData(ClipboardData(text: address));
+      await copyWithTap(address);
     }
     if (!await platform.openOfficial(page)) {
       messenger

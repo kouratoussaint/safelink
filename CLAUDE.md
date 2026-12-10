@@ -19,7 +19,8 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
    - `python3 tools/generate_brands.py --check` ;
    - `cd services/ia && node --test` (relais « Avis de l'IA ») ;
    - `cd supabase && node --test` (signalements) ;
-   - `python3 tools/voix_fr/generer.py --check` (phrases françaises enregistrées à jour ; sinon relancer le générateur).
+   - `python3 tools/voix_fr/generer.py --check` (phrases françaises enregistrées à jour ; sinon relancer le générateur) ;
+   - `python3 tools/sons/generer.py --check` (sons des verdicts et de « Alertes urgentes »).
 4. Le code utilise la syntaxe Dart récente : constructeurs `const new(...)`, éléments null-aware `?x`, raccourcis par point. Riverpod 3.5, go_router 18, material_ui.
 
 ## 3. Façon de travailler (consignes du porteur, toujours valables)
@@ -46,7 +47,8 @@ Aucun secret ici : les clés restent dans les secrets GitHub du porteur.
 - Les clés privées (distribution, signature des données `SAFELINK_DATA_SIGNING_KEY`) sont gardées par le porteur. Seule une clé publique peut passer par la conversation.
 
 ## 5. État au 10/12/2026
-- **Déjà piégé ? et numéros officiels** (PR n° 190, lot A des recommandations du 10/12) : numéros officiels dans la fiche d'urgence (« Appeler »), lien sous les résultats Danger ; gérés dans Console › Contenus › Numéros officiels (administrateurs, table `official_numbers`, fonctions `admin_number_*`). Lots suivants validés (maquettes du 10/12, sons jeu B) : B sons et vibrations, C premier essai guidé et lien copié, D design Lumière, E animations, F rapport d'erreur.
+- **Sons et vibrations des résultats** (PR n° 191, lot B, jeu B) : sons `assets/sons/verdict_*.ogg` (générés par `tools/sons/generer.py`), joués par `VoicePlayer.kt` (`earcon`, muet en silencieux), réglage « Sons des résultats » ; vibrations par verdict, petites vibrations (copier, appui long, interrupteurs : `core/feedback/taps.dart`) ; canal « Alertes urgentes » (`safelink_urgentes`) pour les alertes Danger. Tests : `FakeVerdictFeedback` dans `pumpSafeLinkApp`.
+- **Déjà piégé ? et numéros officiels** (PR n° 190, lot A des recommandations du 10/12) : numéros officiels dans la fiche d'urgence (« Appeler »), lien sous les résultats Danger ; gérés dans Console › Contenus › Numéros officiels (administrateurs, table `official_numbers`, fonctions `admin_number_*`). Lots suivants validés (maquettes du 10/12, sons jeu B) : B sons et vibrations (fait, PR n° 191), C premier essai guidé et lien copié, D design Lumière, E animations, F rapport d'erreur.
 - **Appli d'essai « SafeLink Dév »** (PR n° 189) : les APK de développement s'appellent « SafeLink Dév » (`com.fasosoft.safelink.dev`, icône ambre, `SAFELINK_APP_VARIANT=dev` dans `dev-apk.yml`, `src/dev/res`) et s'installent à côté de la version du Play Store ; appli Firebase à part (ID dans `dev.xml`). Reconnue par Mes applis avec la clé `safelink-dev` seulement.
 - **Courriels de l'équipe** (PR n° 187) : e-mails instantanés à l'administrateur (ou à l'équipe, au choix dans la console › Courriels) sur 7 évènements du serveur, un réglage « Pour moi » et un « Pour les modérateurs » (PR n° 188, `admin_mail_save`) ; déclencheurs → `mail_outbox` → fonction `courriels` → API Brevo (secret Supabase `BREVO_API_KEY`, expéditeur kouratoussaint0@gmail.com). Serveur déployé le 10/12/2026.
 - **Notifications appli fermée** (PR n° 186) : Firebase démarré par Android (`res/values/firebase.xml`, gardé par `res/raw/keep_firebase.xml`) : sans cela, les alertes n'arrivaient pas dans la barre appli fermée.

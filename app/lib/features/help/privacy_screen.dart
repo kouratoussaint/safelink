@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
@@ -144,9 +145,11 @@ class PrivacyScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.settingsOnlineSwitch),
                   value: online,
-                  onChanged: (value) => ref
-                      .read(onlineChoiceProvider.notifier)
-                      .select(enabled: value),
+                  onChanged: withTap(
+                    (value) => ref
+                        .read(onlineChoiceProvider.notifier)
+                        .select(enabled: value),
+                  ),
                 ),
               ],
             ),

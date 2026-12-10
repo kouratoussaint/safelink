@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/speech/verdict_sound.dart';
 import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
 
@@ -21,6 +22,7 @@ Future<FakeSpeaker> pumpSimple(
   FakeSpeaker? speaker,
   OnlineChoice online = OnlineChoice.disabled,
   OnlineChecker? checker,
+  VerdictFeedback? verdictFeedback,
 }) async {
   final fake = speaker ?? FakeSpeaker();
   await pumpSafeLinkApp(
@@ -29,8 +31,15 @@ Future<FakeSpeaker> pumpSimple(
     speaker: fake,
     online: online,
     onlineChecker: checker,
+    verdictFeedback: verdictFeedback,
   );
   return fake;
+}
+
+/// Lecteur des sons qui ne joue rien.
+final class _SilentPlayer implements EarconPlayer {
+  @override
+  Future<bool> play(String asset) async => false;
 }
 
 void main() {
@@ -153,6 +162,7 @@ void main() {
         checker: fakeChecker(
           dns: FakeDohTransport(blockedByQuad9: {'lefaso.net'}),
         ),
+        verdictFeedback: PlatformVerdictFeedback(_SilentPlayer()),
       );
       await history.analyzeLink(tester, 'https://lefaso.net/');
       expect(find.text('Danger !'), findsOneWidget);

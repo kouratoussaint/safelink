@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
 import 'package:safelink/core/motion/appear.dart';
@@ -637,11 +638,7 @@ class _AppRow extends ConsumerWidget {
             label: l10n.appsFileCopy,
             onSelected: () {
               unawaited(
-                Clipboard.setData(
-                  ClipboardData(
-                    text: appFileText(app, l10n, brand: result.brand),
-                  ),
-                ),
+                copyWithTap(appFileText(app, l10n, brand: result.brand)),
               );
               Toaster.of(context)
                   .showSnackBar(SnackBar(content: Text(l10n.appsFileCopied)));
@@ -866,9 +863,7 @@ class _AppDetail extends ConsumerWidget {
           label: Text(l10n.appsFileCopy),
           onPressed: () async {
             final messenger = Toaster.of(context);
-            await Clipboard.setData(
-              ClipboardData(text: appFileText(app, l10n, brand: result.brand)),
-            );
+            await copyWithTap(appFileText(app, l10n, brand: result.brand));
             messenger
               ..hideCurrentSnackBar()
               ..showSnackBar(SnackBar(content: Text(l10n.appsFileCopied)));
