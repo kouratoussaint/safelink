@@ -89,8 +89,8 @@ Future<void> visitHelpScreens(WidgetTester tester) async {
 Future<void> visitSimpleScreens(WidgetTester tester) async {
   Future<void> openAll() async {
     for (final label in [
-      'Lettres trompeuses',
       'Ne touchez pas le lien',
+      'Lettres trompeuses',
       'Voir les explications',
     ]) {
       final finder = find.text(label);
@@ -102,6 +102,11 @@ Future<void> visitSimpleScreens(WidgetTester tester) async {
       await tester.tap(finder.first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: label);
+      // Un geste de « Ce qu'il faut faire » s'ouvre dans une feuille.
+      if (find.text('Compris').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Compris'));
+        await tester.pumpAndSettle();
+      }
     }
   }
 

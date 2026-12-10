@@ -92,6 +92,7 @@ void main() {
     await pumpSafeLinkApp(tester, communityTransport: server);
     await flow.enterText(tester, 'https://orange-bonus.top/retrait?x=1');
     await flow.analyze(tester, 'Vérifier');
+    await flow.scrollTo(tester, find.text('Signalé par la communauté'));
     expect(find.text('Signalé par la communauté'), findsOneWidget);
     expect(find.text('Faux bonus Orange'), findsOneWidget);
     await tester.tap(find.text('Signalé par la communauté'));

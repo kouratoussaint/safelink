@@ -117,11 +117,21 @@ Future<void> pressBack(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Fait défiler la liste jusqu'à ce que [finder] trouve au moins un
+/// élément (texte présent plusieurs fois).
+Future<void> scrollToAny(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 60 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+  }
+}
+
 /// Fait défiler jusqu'à [finder], entièrement visible.
 Future<void> scrollTo(WidgetTester tester, Finder finder) async {
   await tester.scrollUntilVisible(
     finder,
     200,
+    maxScrolls: 120,
     scrollable: find
         .descendant(
           // Listes simples, ou à en-tête épinglé (« Mes applis »).
@@ -159,6 +169,7 @@ void main() {
       await pumpSafeLinkApp(tester);
       await enterText(tester, '  https://orange-verif.top/login.  ');
       await analyze(tester, 'Vérifier');
+      await scrollTo(tester, find.text('Le vrai site'));
       expect(find.text('Le vrai site'), findsOneWidget);
       expect(find.text('Message reçu'), findsNothing);
     });
@@ -387,6 +398,7 @@ void main() {
         'Salut, on se retrouve demain à 18h devant la pharmacie ?',
       );
       await analyze(tester, 'Vérifier');
+      await scrollTo(tester, find.text('Aucun indice évident relevé'));
       expect(find.text('Aucun indice évident relevé'), findsOneWidget);
       expect(
         find.text(

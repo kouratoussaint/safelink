@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
+import 'package:safelink/core/widgets/skeleton.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/account/account_screen.dart';
 import 'package:safelink/features/community/account_session.dart';
@@ -82,8 +83,8 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
               ],
               _ => const [
                 Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator()),
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: SkeletonList(rows: 3),
                 ),
               ],
             },

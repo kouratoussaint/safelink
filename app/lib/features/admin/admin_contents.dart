@@ -5,6 +5,7 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
+import 'package:safelink/core/widgets/skeleton.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/admin/admin_catalog.dart';
 import 'package:safelink/features/admin/admin_numbers.dart';
@@ -366,10 +367,7 @@ Widget adminLoading<T>(
   AsyncError() => LumiereTile(
     child: Text(AppLocalizations.of(context).consoleLoadError),
   ),
-  _ => const Padding(
-    padding: EdgeInsets.all(16),
-    child: Center(child: CircularProgressIndicator()),
-  ),
+  _ => const Padding(padding: EdgeInsets.all(16), child: SkeletonList(rows: 3)),
 };
 
 class _ScamList extends ConsumerWidget {

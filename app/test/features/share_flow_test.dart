@@ -155,6 +155,7 @@ void main() {
       await tester.tap(second);
       await tester.pumpAndSettle();
       expect(appBarTitle('Résultat de l’analyse'), findsOneWidget);
+      await flow.scrollToAny(tester, find.textContaining('suivi.exemple.org'));
       expect(find.textContaining('suivi.exemple.org'), findsWidgets);
       expect(find.textContaining('colis-bf.top'), findsNothing);
     });

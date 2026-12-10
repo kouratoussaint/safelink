@@ -356,7 +356,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Tout effacer'));
       await tester.pumpAndSettle();
       expect(await backend.entries(), isEmpty);
-      expect(find.text('Aucune vérification enregistrée'), findsOneWidget);
+      expect(find.text('Rien de vérifié pour l’instant'), findsOneWidget);
     });
 
     testWidgets('contenu conservé : lisible et réanalysable', (tester) async {

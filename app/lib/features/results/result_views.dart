@@ -127,6 +127,11 @@ class LinkResultView extends ConsumerWidget {
               : IdentityText.of(l10n, identity).spoken,
         ),
       ),
+      if (ActionStrip.shown(actions, l10n).isNotEmpty)
+        SectionBlock(
+          title: l10n.sectionDoNow,
+          children: [ActionStrip(actions: actions)],
+        ),
       ...afterVerdict,
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
       if (details != null)
@@ -158,10 +163,16 @@ class LinkResultView extends ConsumerWidget {
           ),
         ],
       ),
-      SectionBlock(
-        title: l10n.sectionWhatToDo,
-        children: [ActionGrid(actions: actions, expert: expert)],
-      ),
+      if (expert || moreActions(actions, l10n).isNotEmpty)
+        SectionBlock(
+          title: l10n.sectionWhatToDo,
+          children: [
+            ActionGrid(
+              actions: expert ? actions : moreActions(actions, l10n),
+              expert: expert,
+            ),
+          ],
+        ),
       if (worthReporting(presentation.level, signals))
         ReportSection(
           link: mostSevereLink([?destination, result]),
@@ -176,6 +187,19 @@ class LinkResultView extends ConsumerWidget {
     ];
     return ResultList(children: children);
   }
+}
+
+/// Gestes qui ne tiennent pas dans « Ce qu'il faut faire » : montrés dans
+/// « Que faire ? » hors du mode expert.
+List<RecommendedAction> moreActions(
+  List<RecommendedAction> actions,
+  AppLocalizations l10n,
+) {
+  final strip = ActionStrip.shown(actions, l10n).toSet();
+  return [
+    for (final a in actions)
+      if (!strip.contains(a)) a,
+  ];
 }
 
 /// Liste d'un résultat : les blocs apparaissent l'un après l'autre.
@@ -366,6 +390,12 @@ class MessageResultView extends ConsumerWidget {
         ],
       ),
     ];
+    final messageActions = [
+      ...?document?.recommendedActions.where(
+        (a) => a.code != 'VERIFY_OFFICIAL_CHANNEL',
+      ),
+      ...result.recommendedActions,
+    ];
     final sentences = visibleReadings(message);
     final extraction = message.extraction;
     final contents = extraction == null
@@ -392,6 +422,11 @@ class MessageResultView extends ConsumerWidget {
           about: contents.isEmpty ? null : contentsSpeech(l10n, contents),
         ),
       ),
+      if (ActionStrip.shown(messageActions, l10n).isNotEmpty)
+        SectionBlock(
+          title: l10n.sectionDoNow,
+          children: [ActionStrip(actions: messageActions)],
+        ),
       if (online == OnlineStatus.unreachable) OfflineBanner(onRetry: onRetry),
       ...afterVerdict,
       if (showSentences && sentences.isNotEmpty)
@@ -462,20 +497,18 @@ class MessageResultView extends ConsumerWidget {
             l10n,
           ).level,
         ),
-      SectionBlock(
-        title: l10n.sectionWhatToDo,
-        children: [
-          ActionGrid(
-            actions: [
-              ...?document?.recommendedActions.where(
-                (a) => a.code != 'VERIFY_OFFICIAL_CHANNEL',
-              ),
-              ...result.recommendedActions,
-            ],
-            expert: expert,
-          ),
-        ],
-      ),
+      if (expert || moreActions(messageActions, l10n).isNotEmpty)
+        SectionBlock(
+          title: l10n.sectionWhatToDo,
+          children: [
+            ActionGrid(
+              actions: expert
+                  ? messageActions
+                  : moreActions(messageActions, l10n),
+              expert: expert,
+            ),
+          ],
+        ),
       if (worthReporting(presentation.level, [
         ...message.signals,
         for (final link in result.links) ...link.result.signals,

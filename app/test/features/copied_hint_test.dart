@@ -5,6 +5,7 @@ import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/features/home/copied_hint.dart';
 
 import '../helpers/pump_app.dart';
+import 'analysis_flow_test.dart' show scrollTo;
 
 const linkTitle = 'Vous venez de copier un lien';
 
@@ -71,6 +72,7 @@ void main() {
     await tester.tap(verifyButton('Vérifier le lien copié'));
     await tester.pumpAndSettle();
     expect(reads, hasLength(1));
+    await scrollTo(tester, find.text('Le vrai site'));
     expect(find.text('Le vrai site'), findsOneWidget);
     expect(prefs.getInt(CopiedHintController.storageKey), 1765400000000);
 
