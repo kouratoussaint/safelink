@@ -12,6 +12,8 @@
     <string name="bubble_channel">Bulle SafeLink</string>
     <string name="scam_channel">Arnaques du moment</string>
     <string name="community_channel">Alertes de la communauté</string>
+    <string name="team_channel">Équipe SafeLink</string>
+    <string name="team_channel_description">Pour l’équipe : signalements à examiner, retours, comptes</string>
     <string name="urgent_channel">Alertes urgentes</string>
     <string name="urgent_channel_description">Arnaques dangereuses signalées : son et vibration marqués</string>
     <string name="community_channel_description">Arnaques signalées par des utilisateurs et vérifiées par l’équipe SafeLink</string>

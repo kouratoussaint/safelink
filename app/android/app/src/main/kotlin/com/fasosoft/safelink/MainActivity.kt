@@ -83,6 +83,15 @@ class MainActivity : FlutterActivity() {
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply { description = getString(R.string.community_channel_description) },
         )
+        // Équipe SafeLink (console, 10/12/2026) : signalements à examiner,
+        // retours… seulement pour les membres qui l'ont choisi.
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(
+                TEAM_CHANNEL_ID,
+                getString(R.string.team_channel),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply { description = getString(R.string.team_channel_description) },
+        )
         // Alertes « Danger » : canal à part, avec le son du jeu B
         // (10/12/2026) et une vibration marquée. Réglable par l'utilisateur
         // dans les réglages d'Android.
@@ -791,6 +800,7 @@ class MainActivity : FlutterActivity() {
         private const val DOCUMENT_CHANNEL = "com.fasosoft.safelink/document"
         const val COMMUNITY_CHANNEL_ID = "safelink_alertes"
         const val URGENT_CHANNEL_ID = "safelink_urgentes"
+        const val TEAM_CHANNEL_ID = "safelink_equipe"
         private val DOCUMENT_NAME = Regex(
             "\\.(pdf|docx?|docm|xlsx?|xlsm|pptx?|pptm|odt|ods|odp|rtf|html?|zip)$",
         )

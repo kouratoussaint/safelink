@@ -87,12 +87,29 @@ Future<void> openConsole(
 Future<void> openTab(WidgetTester tester, String tab) async {
   // Console à cartes (09/12/2026) : on revient à l'accueil de la console,
   // puis on touche la carte de la partie, qui s'ouvre en plein écran.
-  while (find.byType(ConsoleSectionScreen).evaluate().isNotEmpty) {
+  while (find.byType(ConsoleSectionScreen).evaluate().isNotEmpty ||
+      find.byType(ContentSectionScreen).evaluate().isNotEmpty ||
+      find.byType(AdminNumbersScreen).evaluate().isNotEmpty) {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
   }
   final card = find
       .descendant(of: find.byType(LumiereTile), matching: find.text(tab))
+      .first;
+  await tester.ensureVisible(card);
+  await tester.pumpAndSettle();
+  await tester.tap(card);
+  await tester.pumpAndSettle();
+}
+
+/// Ouvre une rubrique des contenus (cartes, console du 10/12/2026).
+Future<void> openContent(WidgetTester tester, String rubric) async {
+  await openTab(tester, 'Contenus');
+  final card = find
+      .descendant(
+        of: find.byType(AdminContentsTab),
+        matching: find.text(rubric),
+      )
       .first;
   await tester.ensureVisible(card);
   await tester.pumpAndSettle();
@@ -128,7 +145,8 @@ void main() {
     expect(find.text('Console d’administration'), findsOneWidget);
     // Accueil à cartes : salutation, ce qui attend, résumé, parties.
     expect(find.text('Bonjour, admin'), findsOneWidget);
-    expect(find.textContaining('1 signalement attend'), findsOneWidget);
+    expect(find.text('À faire'), findsOneWidget);
+    expect(find.text('1 signalement à examiner'), findsOneWidget);
     expect(
       find.textContaining('Le plus ancien attend depuis le 06/12/2026'),
       findsOneWidget,
@@ -463,7 +481,9 @@ void main() {
     expect(card('Signalements'), findsOneWidget);
     expect(card('Comptes'), findsNothing);
     expect(card('Journal'), findsNothing);
-    expect(card('Courriels'), findsNothing);
+    expect(card('Réglages de l’appli'), findsNothing);
+    // Notifications : chacun règle son téléphone (pas les e-mails).
+    expect(card('Notifications'), findsOneWidget);
     // Pas de chiffres sur les comptes.
     await openTab(tester, 'Résumé');
     expect(find.text('Comptes actifs (période)'), findsNothing);
@@ -477,7 +497,7 @@ void main() {
       final server = adminServer();
       await pumpSafeLinkApp(tester, communityTransport: server);
       await openConsole(tester);
-      await openTab(tester, 'Courriels');
+      await openTab(tester, 'Notifications');
       expect(find.byType(AdminMailTab), findsOneWidget);
       expect(find.text('Pour moi'), findsOneWidget);
       expect(find.textContaining('Dernier e-mail envoyé'), findsOneWidget);
@@ -550,7 +570,7 @@ void main() {
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
-    await openTab(tester, 'Courriels');
+    await openTab(tester, 'Notifications');
     SwitchListTile tile(String title) => tester.widget<SwitchListTile>(
       find.ancestor(
         of: find.text(title),
@@ -580,11 +600,7 @@ void main() {
     });
     await pumpSafeLinkApp(tester, communityTransport: server);
     await openConsole(tester);
-    await openTab(tester, 'Contenus');
-    await scrollIn<AdminContentsTab>(tester, find.text('Numéros officiels'));
-    expect(find.text('1 numéro'), findsOneWidget);
-    await tester.tap(find.text('Gérer'));
-    await tester.pumpAndSettle();
+    await openContent(tester, 'Numéros officiels');
     expect(find.byType(AdminNumbersScreen), findsOneWidget);
     await tester.tap(find.text('Wave'));
     await tester.pumpAndSettle();

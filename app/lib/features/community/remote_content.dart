@@ -24,9 +24,11 @@ final FutureProvider<List<RemoteScam>> remoteScamRowsProvider = FutureProvider((
   if (!ref.watch(communityEnabledProvider)) return const [];
   try {
     final scams = await ref.watch(communityApiProvider).scamAlerts();
+    final now = DateTime.now();
+    // Brouillons et publications programmées : pas encore visibles.
     return [
       for (final s in scams)
-        if (s.published) s,
+        if (s.visibleAt(now)) s,
     ];
   } on Object {
     return const [];
@@ -55,7 +57,11 @@ final FutureProvider<List<Announcement>> announcementsProvider = FutureProvider(
   (ref) async {
     if (!ref.watch(communityEnabledProvider)) return const [];
     try {
-      return await ref.watch(communityApiProvider).announcements();
+      final now = DateTime.now();
+      return [
+        for (final a in await ref.watch(communityApiProvider).announcements())
+          if (a.visibleAt(now)) a,
+      ];
     } on Object {
       return const [];
     }

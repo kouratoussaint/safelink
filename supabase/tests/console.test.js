@@ -110,3 +110,42 @@ test('changer de rôle : administrateur, modérateur ou aucun', () => {
   assert.equal(parseAdminAction({ action: 'role', id: ID2, admin: false }).value.role, 'aucun');
   assert.equal(parseAdminAction({ action: 'role', id: ID2 }).error, 'ROLE');
 });
+
+test('connexion récente exigée pour les actions sensibles', async () => {
+  const { needsReauth, lastSignIn } = await import('../functions/_shared/signalements.js');
+  const token = (amr) => `x.${Buffer.from(JSON.stringify({ amr })).toString('base64url')}.y`;
+  const now = 1_800_000_000;
+  const recent = token([{ method: 'password', timestamp: now - 60 }]);
+  const old = token([{ method: 'password', timestamp: now - 3600 }]);
+  assert.equal(lastSignIn(recent), now - 60);
+  assert.equal(needsReauth('role', recent, now), false);
+  assert.equal(needsReauth('role', old, now), true);
+  assert.equal(needsReauth('supprimer_compte', 'abc', now), true);
+  // Les autres actions ne demandent rien.
+  assert.equal(needsReauth('valider', old, now), false);
+});
+
+test('arnaque programmée, annonce en brouillon', () => {
+  const later = new Date(Date.now() + 86_400_000).toISOString();
+  const scam = parseAdminAction({
+    action: 'arnaque_enregistrer',
+    title: 'Faux recrutement',
+    summary: 'On vous demande de payer une formation.',
+    publish_at: later,
+  });
+  assert.equal(scam.ok, true);
+  assert.equal(scam.value.scam.publish_at, later);
+  assert.equal(parseAdminAction({
+    action: 'arnaque_enregistrer', title: 'Faux recrutement',
+    summary: 'On vous demande de payer une formation.', publish_at: '2020-01-01T00:00:00Z',
+  }).error, 'DATE');
+  const draft = parseAdminAction({
+    action: 'annonce_enregistrer',
+    title: 'Mise à jour',
+    body: 'Une nouvelle version arrive bientôt.',
+    published: false,
+    starts_at: later,
+  });
+  assert.equal(draft.value.announcement.published, false);
+  assert.equal(draft.value.announcement.starts_at, later);
+});

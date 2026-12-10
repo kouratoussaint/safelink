@@ -312,3 +312,26 @@ export function parseSender(value, fallback = DEFAULT_SENDER) {
 /** Un évènement plus vieux que cela n'est plus envoyé (par exemple
  * accumulé avant que la clé de Brevo soit déposée). */
 export const MAX_MAIL_AGE_MS = 24 * 3600 * 1000;
+
+/** Notification sur le téléphone d'un membre de l'équipe [userId] pour
+ * l'évènement [kind] (console › Notifications, 10/12/2026) : titre et
+ * phrase de l'e-mail, sans les détails. `null` si l'évènement est inconnu. */
+export function teamPushMessage(userId, kind, payload = {}) {
+  const c = mailContent(kind, payload);
+  if (!c) return null;
+  return {
+    message: {
+      topic: `compte-${userId}`,
+      notification: { title: c.title, body: c.intro },
+      data: { type: 'equipe', kind },
+      android: {
+        priority: 'high',
+        notification: {
+          channel_id: 'safelink_equipe',
+          tag: `safelink_equipe_${kind}`,
+          icon: 'ic_tile',
+        },
+      },
+    },
+  };
+}

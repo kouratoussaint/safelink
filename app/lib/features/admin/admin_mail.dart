@@ -18,7 +18,10 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Partie « Courriels ».
 class AdminMailTab extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({this.header, super.key});
+
+  /// En tête de la liste (« Sur mon téléphone », console du 10/12/2026).
+  final Widget? header;
 
   @override
   ConsumerState<AdminMailTab> createState() => _AdminMailTabState();
@@ -73,6 +76,15 @@ class _AdminMailTabState extends ConsumerState<AdminMailTab> {
           32,
         ),
         children: [
+          if (widget.header case final header?) ...[
+            header,
+            const SizedBox(height: LumiereSpace.section),
+            ContentHeader(
+              icon: SafeIcons.mail,
+              title: l10n.teamMailTitle,
+              hint: l10n.teamMailHint,
+            ),
+          ],
           adminLoading(context, ref.watch(adminMailProvider), (loaded) {
             final s = _settings ??= loaded;
             final chosen = s.eventsFor(team: _team);

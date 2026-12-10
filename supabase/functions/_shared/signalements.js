@@ -334,6 +334,37 @@ export function accountTopic(userId) {
 /** Points gagnés par un signalement validé (choix C du porteur). */
 export const POINTS = { validated: 10, scout: 5, confirmation: 2 };
 
+/** Actions sensibles : elles demandent une connexion récente (mot de
+ * passe ou Google redemandé dans la console, 10/12/2026). */
+export const SENSITIVE_ACTIONS = ['role', 'supprimer_compte', 'reglage', 'bloquer'];
+
+/** Délai pendant lequel une connexion reste « récente » (10 minutes). */
+export const REAUTH_SECONDS = 600;
+
+/** Heure (secondes) de la dernière connexion d'après le jeton [token]
+ * (champ `amr` de Supabase) ; `null` si elle est inconnue. Le jeton a déjà
+ * été vérifié par le serveur d'authentification. */
+export function lastSignIn(token) {
+  try {
+    const part = token.split('.')[1];
+    const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+    const times = (Array.isArray(json.amr) ? json.amr : [])
+      .map((m) => Number(m?.timestamp))
+      .filter((t) => Number.isFinite(t));
+    return times.length ? Math.max(...times) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Vrai si [action] demande une nouvelle connexion avec le jeton
+ * [token] à l'heure [nowSeconds]. */
+export function needsReauth(action, token, nowSeconds) {
+  if (!SENSITIVE_ACTIONS.includes(action)) return false;
+  const at = lastSignIn(token);
+  return at === null || nowSeconds - at > REAUTH_SECONDS;
+}
+
 /** Motifs d'un refus ; la personne qui a signalé voit une phrase
  * bienveillante pour chacun (« Mes signalements »). */
 export const REJECT_REASONS = ['not_scam', 'duplicate', 'not_enough', 'personal_info', 'other'];
@@ -625,6 +656,10 @@ function scamFields(body) {
   if (source === undefined) return { error: 'SOURCE' };
   const image = imageFields(body);
   if (image.error) return { error: image.error };
+  // Publication programmée (console du 10/12/2026) ; brouillon : published
+  // à false.
+  const publishAt = futureDate(body.publish_at, Date.now());
+  if (publishAt === undefined) return { error: 'DATE' };
   return {
     scam: {
       id,
@@ -634,6 +669,7 @@ function scamFields(body) {
       since,
       source,
       published: body.published !== false,
+      publish_at: publishAt,
       ...image,
     },
   };
@@ -791,6 +827,9 @@ function announcementFields(body, now) {
   const level = body.level ?? 'info';
   if (!['info', 'important'].includes(level)) return { error: 'LEVEL' };
   const endsAt = futureDate(body.ends_at, now);
+  // Début programmé ; sans date, l'annonce commence tout de suite.
+  const startsAt = futureDate(body.starts_at, now);
+  if (startsAt === undefined) return { error: 'DATE' };
   if (endsAt === undefined) return { error: 'DATE' };
   if (body.id != null && (typeof body.id !== 'string' || !UUID.test(body.id))) {
     return { error: 'ID' };
@@ -798,7 +837,16 @@ function announcementFields(body, now) {
   const image = imageFields(body);
   if (image.error) return { error: image.error };
   return {
-    announcement: { id: body.id ?? null, title, body: text, level, ends_at: endsAt, ...image },
+    announcement: {
+      id: body.id ?? null,
+      title,
+      body: text,
+      level,
+      ends_at: endsAt,
+      starts_at: startsAt ?? new Date(now).toISOString(),
+      published: body.published !== false,
+      ...image,
+    },
   };
 }
 

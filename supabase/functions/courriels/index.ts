@@ -4,12 +4,13 @@
 // base (en-tête `x-safelink-jeton`). Secrets : `BREVO_API_KEY` (clé d'API
 // Brevo, déposée par le porteur) et, au besoin, `SAFELINK_MAIL_FROM`
 // (autre expéditeur validé dans Brevo ; par défaut DEFAULT_SENDER).
-import { json } from '../_shared/signalements.js';
+import { json, sendMessage } from '../_shared/signalements.js';
 import {
   brevoBody,
   MAX_MAIL_AGE_MS,
   parseSender,
   renderMail,
+  teamPushMessage,
 } from '../_shared/courriels.js';
 
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -38,6 +39,24 @@ async function mark(id: number, fields: Record<string, unknown>) {
   });
 }
 
+async function pushTeam(row: { kind: string; payload: Record<string, unknown>; actor: string | null }) {
+  const secret = Deno.env.get('SAFELINK_FCM_SERVICE_ACCOUNT');
+  if (!secret) return;
+  try {
+    const list = await rpc('equipe_push_destinataires', { p_kind: row.kind, p_exclure: row.actor });
+    if (!list.ok) return;
+    const ids = ((await list.json()) as { user_id: string }[]).map((r) => r.user_id);
+    const account = JSON.parse(secret);
+    const now = Math.floor(Date.now() / 1000);
+    for (const id of ids) {
+      const message = teamPushMessage(id, row.kind, row.payload);
+      if (message) await sendMessage(message, account, fetch, now);
+    }
+  } catch {
+    // L'e-mail part quand même.
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'METHOD' });
   const jeton = request.headers.get('x-safelink-jeton') ?? '';
@@ -62,6 +81,9 @@ Deno.serve(async (request) => {
       await mark(row.id, { attempts: 3, error: 'EXPIRED' });
       continue;
     }
+    // Notifications sur le téléphone de l'équipe : une seule fois, au
+    // premier passage, quel que soit le sort de l'e-mail.
+    if (row.attempts <= 1 && row.kind !== 'essai') await pushTeam(row);
     if (!brevoKey) {
       await mark(row.id, { claimed_at: null, error: 'NO_KEY' });
       continue;
