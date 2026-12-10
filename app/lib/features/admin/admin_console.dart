@@ -21,15 +21,21 @@ import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_moderation.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
 import 'package:safelink/features/admin/content_image.dart';
+import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/photo_views.dart';
+import 'package:safelink/features/community/reject_reason.dart';
 import 'package:safelink/features/community/report_sheet.dart';
+import 'package:safelink/features/results/pictograms.dart';
 import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
+import 'package:safelink_engine/safelink_engine.dart' show RiskLevel;
+
+part 'admin_review.dart';
 
 // Console d'administration de SafeLink (ADR 0033, demande du porteur du
 // 08/12/2026 : « vraie console complète en statistiques et
@@ -158,7 +164,10 @@ class _Centered extends StatelessWidget {
   final Widget? action;
 
   @override
+  // Taille de son contenu : il s'affiche aussi à l'intérieur d'une liste
+  // (file des signalements vidée).
   Widget build(BuildContext context) => ListView(
+    shrinkWrap: true,
     padding: const EdgeInsets.all(24),
     children: [
       Icon(icon, size: 48, color: Theme.of(context).colorScheme.primary),
@@ -1618,12 +1627,17 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
 
   Future<void> _rejectSelected() async {
     final l10n = AppLocalizations.of(context);
-    final note = await _askNote(context, l10n.consoleRejectTitle);
-    if (note == null || !mounted) return;
+    final choice = await showRejectSheet(context);
+    if (choice == null || !mounted) return;
     await runAdminAction(
       context,
       ref,
-      {'action': 'refuser', 'ids': _selected.toList(), 'note': note},
+      {
+        'action': 'refuser',
+        'ids': _selected.toList(),
+        'motif': choice.reason.code,
+        'note': choice.note,
+      },
       message: (r) =>
           l10n.consoleRejectedCount((r['count'] as num?)?.toInt() ?? 0),
     );
@@ -1638,11 +1652,16 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
     final pending = ref.watch(adminStatsProvider).value?.reports['pending'];
     final oldest = ref.watch(adminStatsProvider).value?.oldestPending;
     final now = DateTime.now();
+    // Décisions en attente (« Annuler ») : leurs signalements quittent la
+    // file tout de suite.
+    final hidden = ref.watch(consoleDecisionsProvider);
+    final urgentFirst = ref.watch(adminUrgentFirstProvider);
     // Signalements affichés qui peuvent être refusés en lot.
     final pendingIds = <String>{
       for (final report
           in ref.watch(adminReportsProvider).value ?? const <PendingReport>[])
-        if (report.status == 'pending') report.id,
+        if (report.status == 'pending' && !hidden.contains(report.id))
+          report.id,
     };
     return RefreshIndicator(
       onRefresh: () => ref.refresh(adminReportsProvider.future),
@@ -1786,6 +1805,72 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
                 return _Centered(
                   icon: SafeIcons.inbox,
                   text: l10n.consoleReportsEmpty,
+                );
+              }
+              // À examiner : un élément signalé plusieurs fois forme une
+              // seule carte, et la file commence par le plus urgent.
+              if (filter.status == 'pending') {
+                final queue = pendingQueue(
+                  reports,
+                  urgentFirst: urgentFirst,
+                  hidden: hidden,
+                );
+                if (queue.isEmpty) {
+                  return _Centered(
+                    icon: SafeIcons.inbox,
+                    text: l10n.consoleReportsEmpty,
+                  );
+                }
+                final total = queue.fold(0, (n, g) => n + g.reports.length);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.consoleQueueSummary(queue.length, total),
+                            style: LumiereType.meta(context),
+                          ),
+                        ),
+                        TextButton.icon(
+                          icon: const Icon(SafeIcons.list, size: 18),
+                          label: Text(
+                            urgentFirst
+                                ? l10n.consoleSortUrgent
+                                : l10n.consoleSortRecent,
+                          ),
+                          onPressed: () => ref
+                              .read(adminUrgentFirstProvider.notifier)
+                              .set(!urgentFirst),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    GroupedBlock(
+                      children: [
+                        for (final (i, group) in queue.indexed)
+                          _ReportRow(
+                            report: group.primary,
+                            group: group,
+                            queue: queue,
+                            // Le plus urgent est encadré.
+                            highlight: urgentFirst && i == 0,
+                            selecting: _selecting,
+                            selected: _selected.containsAll(group.ids),
+                            onSelect: (v) => setState(
+                              () => v
+                                  ? _selected.addAll(group.ids)
+                                  : _selected.removeAll(group.ids),
+                            ),
+                            onLongPress: () {
+                              if (!_selecting) _setSelecting(true);
+                              setState(() => _selected.addAll(group.ids));
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
                 );
               }
               final groups = <String, List<PendingReport>>{};
@@ -1934,9 +2019,19 @@ class _ReportRow extends ConsumerWidget {
     required this.selected,
     required this.onSelect,
     this.onLongPress,
+    this.group,
+    this.queue = const [],
+    this.highlight = false,
   });
 
   final PendingReport report;
+
+  /// Signalements du même élément, et la file à examiner.
+  final ReportGroup? group;
+  final List<ReportGroup> queue;
+
+  /// Le plus urgent de la file, encadré de rouge.
+  final bool highlight;
   final bool selecting;
   final bool selected;
   final ValueChanged<bool> onSelect;
@@ -1966,10 +2061,12 @@ class _ReportRow extends ConsumerWidget {
       title: consoleElement(report.kind.code, report.element),
       tags: [
         reportMotiveLabel(report.motive, l10n),
-        if (report.duplicates > 1)
-          l10n.consoleDuplicates('${report.duplicates}'),
+        if ((group?.count ?? report.duplicates) > 1)
+          l10n.consoleDuplicates('${group?.count ?? report.duplicates}'),
         if (report.withAccount) l10n.consoleWithAccount,
         if (report.status != 'pending') _statusLabel(report.status, l10n),
+        if (RejectReason.of(report.rejectReason) case final reason?)
+          reason.label(l10n),
       ],
       meta: [_time(report.createdAt), ?report.appVersion].join(' · '),
       onLongPress: selecting ? null : onLongPress,
@@ -1978,10 +2075,24 @@ class _ReportRow extends ConsumerWidget {
           ? () => onSelect(!selected)
           : () => Navigator.of(context, rootNavigator: true).push(
               MaterialPageRoute<void>(
-                builder: (_) => ReportReviewScreen(report: report),
+                builder: (_) => ReportReviewScreen(
+                  report: report,
+                  group: group,
+                  queue: queue,
+                ),
               ),
             ),
     );
+    if (highlight && !selecting) {
+      return DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border.all(color: LumiereTokens.of(context).danger, width: 2),
+          borderRadius: BorderRadius.circular(LumiereSpace.radiusControl),
+        ),
+        child: row,
+      );
+    }
     if (!selecting) return row;
     return Row(
       children: [
@@ -2024,375 +2135,6 @@ String _time(DateTime at) {
   final d = at.toLocal();
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(d.hour)}:${two(d.minute)}';
-}
-
-/// Examen d'un signalement en plein écran (remplace la carte et la boîte
-/// de dialogue) : capture en grand, avis, élément, indices ; formulaire
-/// « Publier l'alerte » ; Refuser ; Note dans l'en-tête.
-class ReportReviewScreen extends ConsumerStatefulWidget {
-  const new({required this.report, super.key});
-
-  final PendingReport report;
-
-  @override
-  ConsumerState<ReportReviewScreen> createState() => _ReportReviewState();
-}
-
-class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
-  late final AppLocalizations _l10n = AppLocalizations.of(context);
-  late final _title = TextEditingController(
-    text: defaultAlertTitle(widget.report.motive, _l10n),
-  );
-  late final _body = TextEditingController(
-    text: defaultAlertBody(widget.report, _l10n),
-  );
-  late final _initialLevel = widget.report.level == 'danger'
-      ? 'danger'
-      : 'attention';
-  late String _level = _initialLevel;
-  late bool _notify = !_recent;
-  bool _withImage = true;
-
-  /// Alerte en cours de rédaction : Retour demande avant de la perdre.
-  bool get _dirty =>
-      widget.report.status == 'pending' &&
-      (_title.text != defaultAlertTitle(widget.report.motive, _l10n) ||
-          _body.text != defaultAlertBody(widget.report, _l10n) ||
-          _level != _initialLevel);
-
-  Future<void> _leave() async {
-    final navigator = Navigator.of(context);
-    final l10n = _l10n;
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.consoleDiscardTitle),
-        content: Text(l10n.consoleDiscardBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.consoleDiscardKeep),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.consoleDiscardConfirm),
-          ),
-        ],
-      ),
-    );
-    if ((leave ?? false) && mounted) navigator.pop();
-  }
-
-  bool get _recent {
-    final alerts = ref.read(adminAlertsProvider).value ?? const [];
-    return alerts.any(
-      (a) =>
-          a.notifiedAt != null &&
-          DateTime.now().difference(a.notifiedAt!) < const Duration(days: 1),
-    );
-  }
-
-  @override
-  void dispose() {
-    _title.dispose();
-    _body.dispose();
-    super.dispose();
-  }
-
-  bool get _valid =>
-      _title.text.trim().length >= 3 && _body.text.trim().length >= 10;
-
-  Future<void> _publish() async {
-    final l10n = _l10n;
-    final report = widget.report;
-    final notify = _notify;
-    final reply = await runAdminAction(
-      context,
-      ref,
-      {
-        'action': 'valider',
-        'id': report.id,
-        'title': _title.text.trim(),
-        'body': _body.text.trim(),
-        'level': _level,
-        'notifier': notify,
-        if (report.imagePath != null && !_withImage) 'sans_image': true,
-      },
-      message: (reply) => switch (reply['notified']) {
-        true => l10n.consolePublishedNotified,
-        _ when notify => l10n.adminValidatedNotSent,
-        _ => l10n.adminValidated,
-      },
-    );
-    if (reply != null && mounted) Navigator.of(context).pop();
-  }
-
-  Future<void> _reject() async {
-    final note = await _askNote(context, _l10n.consoleRejectTitle);
-    if (note == null || !mounted) return;
-    final reply = await runAdminAction(context, ref, {
-      'action': 'refuser',
-      'id': widget.report.id,
-      'note': note,
-    }, message: (_) => _l10n.adminRejected);
-    if (reply != null && mounted) Navigator.of(context).pop();
-  }
-
-  Future<void> _note() async {
-    final note = await _askNote(
-      context,
-      _l10n.consoleAddNote,
-      initial: widget.report.adminNote ?? '',
-      confirm: _l10n.consoleSave,
-    );
-    if (note == null || !mounted) return;
-    await runAdminAction(context, ref, {
-      'action': 'note',
-      'id': widget.report.id,
-      'note': note,
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_title, _body]),
-    builder: (context, child) => PopScope(
-      canPop: !_dirty,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_leave());
-      },
-      child: child!,
-    ),
-    child: _page(context),
-  );
-
-  Widget _page(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = LumiereTokens.of(context);
-    final report = widget.report;
-    final pending = report.status == 'pending';
-    final severity = _severityOf(report.level);
-    return Scaffold(
-      backgroundColor: t.background,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            LumiereSpace.screen,
-            8,
-            LumiereSpace.screen,
-            32,
-          ),
-          children: [
-            Row(
-              children: [
-                RoundIconButton(
-                  icon: SafeIcons.arrowBack,
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-                const Spacer(),
-                TextButton.icon(
-                  icon: const Icon(SafeIcons.notePencil),
-                  label: Text(l10n.consoleAddNote),
-                  onPressed: _note,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.consoleReviewTitle,
-              style: LumiereType.body(context, color: t.muted),
-            ),
-            Semantics(
-              header: true,
-              child: Text(
-                consoleElement(report.kind.code, report.element),
-                style: LumiereType.consoleScreen(context)
-                    .copyWith(fontSize: 24),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                SeverityBadge(
-                  severity,
-                  _levelLabel(report.level, l10n),
-                  filled: true,
-                ),
-                TagChip(
-                  _kindLabel(report.kind.code, l10n),
-                  icon: _kindIcon(report.kind.code),
-                ),
-                TagChip(_statusLabel(report.status, l10n)),
-                TagChip(reportMotiveLabel(report.motive, l10n)),
-                if (report.duplicates > 1)
-                  TagChip(l10n.consoleDuplicates('${report.duplicates}')),
-                if (report.withAccount) TagChip(l10n.consoleWithAccount),
-              ],
-            ),
-            if (report.imagePath case final path?) ...[
-              const SizedBox(height: 16),
-              ReportPhoto(path: path),
-            ],
-            const SizedBox(height: 16),
-            LumiereTile(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (report.excerpt case final excerpt?) ...[
-                    Text('« $excerpt »', style: LumiereType.body(context)),
-                    const SizedBox(height: 10),
-                  ],
-                  if (report.comment case final comment?) ...[
-                    Text(
-                      l10n.adminComment(comment),
-                      style: LumiereType.body(context, color: t.ink2),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  if (report.signals.isNotEmpty) ...[
-                    Text(
-                      l10n.consoleSignals(report.signals.join(', ')),
-                      style: LumiereType.small(context),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  if (report.adminNote case final note?) ...[
-                    Text(
-                      l10n.consoleNote(note),
-                      style: LumiereType.small(context)
-                          .copyWith(fontStyle: FontStyle.italic),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  Text(
-                    [
-                      _dayTime(report.createdAt),
-                      if (report.reviewedAt case final at?)
-                        l10n.consoleReviewedOn(_day(at)),
-                      ?report.appVersion,
-                    ].join(' · '),
-                    style: LumiereType.meta(context),
-                  ),
-                ],
-              ),
-            ),
-            if (pending) ...[
-              const SizedBox(height: LumiereSpace.section),
-              Text(
-                l10n.consolePublishForm,
-                style: LumiereType.section(context),
-              ),
-              const SizedBox(height: 12),
-              LumiereTile(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: _title,
-                      maxLength: 80,
-                      decoration: InputDecoration(
-                        labelText: l10n.adminAlertTitle,
-                      ),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      controller: _body,
-                      maxLength: 400,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        labelText: l10n.adminAlertBody,
-                      ),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.consoleAlertLevel,
-                      style: LumiereType.meta(context),
-                    ),
-                    const SizedBox(height: 6),
-                    SegmentedFilter<String>(
-                      choices: [
-                        (
-                          value: 'danger',
-                          label: l10n.consoleLevelDanger,
-                          count: null,
-                        ),
-                        (
-                          value: 'attention',
-                          label: l10n.consoleLevelAttention,
-                          count: null,
-                        ),
-                      ],
-                      selected: _level,
-                      onChanged: (v) => setState(() => _level = v),
-                    ),
-                    if (report.imagePath != null)
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(l10n.consolePublishPhoto),
-                        subtitle: Text(l10n.consolePublishPhotoHelp),
-                        value: _withImage,
-                        onChanged: withTap(
-                          (v) => setState(() => _withImage = v),
-                        ),
-                      ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l10n.adminNotifyAll),
-                      value: _notify,
-                      onChanged: withTap((v) => setState(() => _notify = v)),
-                    ),
-                    if (_recent)
-                      Text(
-                        l10n.adminNotifiedToday,
-                        style: LumiereType.small(context, color: t.attention),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _reject,
-                      child: Text(l10n.adminReject),
-                    ),
-                  ),
-                  const SizedBox(width: LumiereSpace.gap),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton(
-                      onPressed: _valid ? _publish : null,
-                      child: Text(l10n.consolePublishAlert),
-                    ),
-                  ),
-                ],
-              ),
-            ] else ...[
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: () async {
-                  final reply = await runAdminAction(context, ref, {
-                    'action': 'rouvrir',
-                    'id': report.id,
-                  });
-                  if (reply != null && context.mounted) {
-                    Navigator.of(context).pop();
-                  }
-                },
-                child: Text(l10n.consoleReopen),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Capture d'un signalement « photo », lue dans le dossier privé ;
@@ -3589,7 +3331,7 @@ class _AccountRewards extends ConsumerWidget {
         if (stats != null) ...[
           const SizedBox(height: 20),
           Overline(l10n.consoleBadges),
-          LumiereTile(child: BadgesGrid(stats: stats)),
+          BadgesGrid(stats: stats),
         ],
       ],
     );

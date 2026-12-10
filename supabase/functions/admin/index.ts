@@ -10,6 +10,7 @@ import {
   logEntry,
   parseAdminAction,
   pointsMessage,
+  reviewedMessage,
   sendMessage,
   sendToAll,
 } from '../_shared/signalements.js';
@@ -83,6 +84,20 @@ async function congratulate(userIds: string[], scoutId: string | null) {
 }
 
 // Captures des signalements « photo » (étape 1b, choix A2 du porteur).
+async function reviewed(userIds: string[]) {
+  const secret = Deno.env.get('SAFELINK_FCM_SERVICE_ACCOUNT');
+  if (!secret || userIds.length === 0) return;
+  try {
+    const account = JSON.parse(secret);
+    const now = Math.floor(Date.now() / 1000);
+    for (const id of new Set(userIds)) {
+      await sendMessage(reviewedMessage(id), account, fetch, now);
+    }
+  } catch {
+    // Le refus est fait ; la notification n'est qu'un plus.
+  }
+}
+
 async function copyImage(path: string): Promise<string | null> {
   const r = await fetch(`${url}/storage/v1/object/copy`, {
     method: 'POST',
@@ -151,6 +166,7 @@ Deno.serve(async (request) => {
           status: 'rejected',
           reviewed_at: now,
           reviewed_by: admin.id,
+          reject_reason: action.reason,
           ...(action.note ? { admin_note: action.note } : {}),
         }),
       });
@@ -161,14 +177,22 @@ Deno.serve(async (request) => {
         'signalements',
         rows.map((row: { image_path?: string }) => row.image_path).filter(Boolean),
       );
+      // Avec un motif, les personnes qui ont signalé sont prévenues : la
+      // réponse est dans « Mes signalements ».
+      if (action.reason) {
+        await reviewed(
+          rows.map((row: { user_id?: string | null }) => row.user_id)
+            .filter((id: unknown): id is string => typeof id === 'string'),
+        );
+      }
       result = { status: 'rejected', count: rows.length };
-      detail = { count: rows.length, note: action.note ?? undefined };
+      detail = { count: rows.length, note: action.note ?? undefined, reason: action.reason ?? undefined };
       break;
     }
     case 'rouvrir': {
       const r = await rest(`reports?id=${inList(ids)}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status: 'pending', reviewed_at: null, reviewed_by: null }),
+        body: JSON.stringify({ status: 'pending', reviewed_at: null, reviewed_by: null, reject_reason: null }),
       });
       if (!r.ok) return json(503, { error: 'DATABASE' });
       result = { status: 'pending' };

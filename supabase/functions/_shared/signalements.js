@@ -334,6 +334,33 @@ export function accountTopic(userId) {
 /** Points gagnés par un signalement validé (choix C du porteur). */
 export const POINTS = { validated: 10, scout: 5, confirmation: 2 };
 
+/** Motifs d'un refus ; la personne qui a signalé voit une phrase
+ * bienveillante pour chacun (« Mes signalements »). */
+export const REJECT_REASONS = ['not_scam', 'duplicate', 'not_enough', 'personal_info', 'other'];
+
+/** Message au compte [userId] : son signalement a été examiné sans alerte
+ * publiée ; la réponse de l'équipe est dans « Mes signalements ». */
+export function reviewedMessage(userId) {
+  return {
+    message: {
+      topic: accountTopic(userId),
+      notification: {
+        title: 'Votre signalement a été examiné',
+        body: 'Merci ! Ouvrez « Mes signalements » pour voir la réponse de l’équipe.',
+      },
+      data: { type: 'examen' },
+      android: {
+        priority: 'high',
+        notification: {
+          channel_id: 'safelink_alertes',
+          tag: 'safelink_examen',
+          icon: 'ic_tile',
+        },
+      },
+    },
+  };
+}
+
 /** Message « Bravo » au compte [userId] : son signalement est validé,
  * [scout] s'il était le premier à le signaler. */
 export function pointsMessage(userId, { scout = false } = {}) {
@@ -933,6 +960,15 @@ export function parseAdminAction(body, now = Date.now()) {
     const note = cleanText(body.note, 500);
     if (note === undefined) return { ok: false, error: 'NOTE' };
     value.note = note;
+  }
+  if (action === 'refuser') {
+    // Motif choisi en un geste (console du 10/12/2026) ; facultatif pour
+    // les anciennes versions de la console.
+    const reason = body.motif ?? null;
+    if (reason !== null && !REJECT_REASONS.includes(reason)) {
+      return { ok: false, error: 'REASON' };
+    }
+    value.reason = reason;
   }
   if (action === 'valider' || action === 'modifier' || action === 'creer') {
     const fields = alertFields(body, { required: action === 'creer' });

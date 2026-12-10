@@ -15,6 +15,16 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Console, lot A « Mieux décider » et badges sur tuiles blanches (PR n° 192, 10/12/2026)
+- Analyse de la console (10/12) : 15 recommandations, **toutes retenues par le porteur** ; maquettes validées (canevas, page « Console — 10/12 »). Intégration en trois lots : A mieux décider (ici), B piloter, C équipe et sécurité.
+- File des signalements : un élément signalé plusieurs fois forme une seule carte (`ReportGroup`, `groupReports`), triée « Plus urgent d'abord » (Danger, nombre de signalements, argent mobile, ancienneté : `compareUrgency`), le plus urgent encadré ; « Plus récent d'abord » au choix.
+- Examen (`admin_review.dart`, partie de `admin_console.dart`) : barre du haut fixe (Retour, « 1 sur 3 », note), indices en mots simples avec pictogrammes (« Ce que SafeLink a vu », plus de codes `MSG_…`), panneau « Enquête » (analyse SafeLink refaite sur le téléphone, alertes proches déjà publiées, décisions passées, personnes qui signalent : nouvelles / fiables / à vérifier, en nombres seulement), boutons « Refuser » et « Voir et publier » fixés en bas.
+- « Voir et publier » ouvre l'aperçu (`AlertPreviewScreen`) : notification telle qu'elle arrivera (canal « Alertes urgentes » pour Danger, avec un avertissement) et ligne de l'alerte dans l'appli.
+- Refus en un geste (`showRejectSheet`, motifs `RejectReason` : pas une arnaque, déjà dans les alertes, pas assez d'éléments, infos personnelles, autre à préciser) ; la personne voit une réponse bienveillante dans « Mes signalements » et reçoit une notification « Votre signalement a été examiné » (type `examen`, ouvre Mes signalements).
+- Après une décision : rien n'est envoyé pendant 5 secondes (« Annuler », `ConsoleDecisions`), puis le signalement suivant s'ouvre.
+- Serveur : migration `console_decider` (colonne `reports.reject_reason`, `admin_reports` renvoie le motif, `admin_report_context`), action `refuser` avec `motif` et notification `reviewedMessage` (fonction `admin`).
+- Badges de « Mon compte » : tuiles blanches comme sur la maquette « Badges » (rond vert pâle si obtenu, gris sinon ; « Obtenu », « Bientôt » ou « 2/5 »).
+
 ## Sons et vibrations des résultats (PR n° 191, 10/12/2026)
 - Lot B des recommandations du 10/12 ; jeu de sons **B « plus marqué »** choisi par le porteur (maquette « Sons » du canevas). Sons de synthèse faits par `tools/sons/generer.py` (notes de cloche, aucun échantillon extérieur) : `app/assets/sons/verdict_{rien,attention,danger}.ogg` (7 Ko chacun) ; montant et léger quand rien n'est trouvé, double pour Attention, descendant pour Danger ; pas de son pour Incertain ou Impossible.
 - Joué quand le verdict s'affiche (`VerdictHero` → `announceVerdict`, `lib/core/speech/verdict_sound.dart`) par le canal de la voix (`VoicePlayer.kt`, méthode `earcon`, son d'interface `USAGE_ASSISTANCE_SONIFICATION`) ; **muet si le téléphone est en silencieux ou en vibreur**. Réglage « Sons des résultats » (Voix et affichage, activé par défaut, `ResultSoundsController`).

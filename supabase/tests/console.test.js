@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { logEntry, normalizeElement, parseAdminAction } from '../functions/_shared/signalements.js';
+import { logEntry, normalizeElement, parseAdminAction, reviewedMessage } from '../functions/_shared/signalements.js';
 
 const ID = '11111111-1111-1111-1111-111111111111';
 
@@ -8,6 +8,20 @@ test('actions inconnues ou sans identifiant refusées', () => {
   assert.deepEqual(parseAdminAction({ action: 'effacer_tout' }), { ok: false, error: 'ACTION' });
   assert.deepEqual(parseAdminAction({ action: 'retirer', id: 'abc' }), { ok: false, error: 'ID' });
   assert.deepEqual(parseAdminAction(null), { ok: false, error: 'BODY' });
+});
+
+test('refuser avec un motif : motifs connus seulement', () => {
+  const parsed = parseAdminAction({ action: 'refuser', id: ID, motif: 'duplicate' });
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.value.reason, 'duplicate');
+  assert.equal(parseAdminAction({ action: 'refuser', id: ID }).value.reason, null);
+  assert.equal(parseAdminAction({ action: 'refuser', id: ID, motif: 'nimporte' }).error, 'REASON');
+  const message = reviewedMessage(ID);
+  assert.equal(message.message.topic, `compte-${ID}`);
+  assert.equal(message.message.data.type, 'examen');
+  for (const word of ['sûr', 'garanti', '100']) {
+    assert.doesNotMatch(message.message.notification.body, new RegExp(word));
+  }
 });
 
 test('refuser en lot : identifiants dédoublonnés, note gardée', () => {

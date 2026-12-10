@@ -345,6 +345,7 @@ final class PendingReport {
     this.duplicates = 1,
     this.reviewedAt,
     this.imagePath,
+    this.rejectReason,
   });
 
   /// Lit une ligne de la table `reports` (ou de `admin_reports`).
@@ -368,6 +369,7 @@ final class PendingReport {
     duplicates: (json['duplicates'] as num?)?.toInt() ?? 1,
     reviewedAt: _date(json['reviewed_at']),
     imagePath: json['image_path'] as String?,
+    rejectReason: json['reject_reason'] as String?,
   );
 
   final String id;
@@ -396,6 +398,50 @@ final class PendingReport {
 
   /// Capture d'un signalement « photo », dans le dossier privé.
   final String? imagePath;
+
+  /// Motif du refus (`not_scam`, `duplicate`…), s'il a été choisi.
+  final String? rejectReason;
+}
+
+/// Contexte d'un élément signalé (panneau « Enquête ») : décisions passées
+/// et fiabilité des personnes qui l'ont signalé, en nombres seulement.
+final class ReportContext {
+  const new({
+    this.validated = 0,
+    this.rejected = 0,
+    this.lastDecision,
+    this.anonymous = 0,
+    this.people = 0,
+    this.peopleReports = 0,
+    this.peopleValidated = 0,
+  });
+
+  factory fromJson(Map<String, Object?> json) {
+    int n(String key) => (json[key] as num?)?.toInt() ?? 0;
+    return ReportContext(
+      validated: n('validated'),
+      rejected: n('rejected'),
+      lastDecision: _date(json['last_decision']),
+      anonymous: n('anonymous'),
+      people: n('people'),
+      peopleReports: n('people_reports'),
+      peopleValidated: n('people_validated'),
+    );
+  }
+
+  /// Signalements du même élément déjà publiés, ou refusés.
+  final int validated;
+  final int rejected;
+  final DateTime? lastDecision;
+
+  /// Signalements du même élément envoyés sans compte.
+  final int anonymous;
+
+  /// Personnes (avec un compte) qui ont signalé cet élément, et l'ensemble
+  /// de leurs signalements, publiés ou non.
+  final int people;
+  final int peopleReports;
+  final int peopleValidated;
 }
 
 /// Session d'un compte (administrateur pour l'instant).
@@ -547,6 +593,7 @@ final class MyReport {
     this.hasImage = false,
     this.alertReports,
     this.alertConfirmations = 0,
+    this.rejectReason,
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -578,8 +625,12 @@ final class MyReport {
       hasImage: json['image_path'] is String,
       alertReports: (alert?['reports_count'] as num?)?.toInt(),
       alertConfirmations: (alert?['confirmations'] as num?)?.toInt() ?? 0,
+      rejectReason: json['reject_reason'] as String?,
     );
   }
+
+  /// Motif du refus choisi par l'équipe ; la phrase montrée en dépend.
+  final String? rejectReason;
 
   final String id;
   final DateTime createdAt;
@@ -1317,7 +1368,7 @@ final class CommunityApi {
       _uri('/rest/v1/reports', {
         'select':
             'id,created_at,kind,element,excerpt,motive,comment,status,'
-            'archived_at,edited_at,image_path,'
+            'archived_at,edited_at,image_path,reject_reason,'
             'alerts(reports_count,confirmations,retracted_at)',
         'user_id': 'eq.${session.userId}',
         'order': 'created_at.desc',
@@ -1441,6 +1492,24 @@ final class CommunityApi {
       body: body,
     );
     if (status != 200 && status != 204) throw CommunityException(status);
+  }
+
+  /// Contexte d'un élément signalé, pour l'équipe (panneau « Enquête »).
+  Future<ReportContext> adminReportContext(
+    AccountSession session,
+    ReportKind kind,
+    String element,
+  ) async {
+    final (status, body) = await transport.send(
+      'POST',
+      _uri('/rest/v1/rpc/admin_report_context'),
+      headers: _headers(session.accessToken),
+      body: {'p_kind': kind.code, 'p_element': element},
+    );
+    if (status != 200 || body is! Map<String, Object?>) {
+      throw CommunityException(status);
+    }
+    return ReportContext.fromJson(body);
   }
 
   /// Statistiques du tableau de bord sur les [days] derniers jours.
