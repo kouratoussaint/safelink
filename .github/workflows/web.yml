@@ -104,8 +104,10 @@ jobs:
           stage="$RUNNER_TEMP/site"
           mkdir -p "$stage"
           cp -r app/build/web "$stage/app"
-          # Cartes du code source : inutiles en ligne.
+          # Cartes du code source et trace de compilation : inutiles en ligne.
           find "$stage/app" -name '*.map' -delete
+          rm -f "$stage/app/.last_build_id"
+          test -f "$stage/app/.htaccess"
           (cd "$stage" && zip -q -r -X "$GITHUB_WORKSPACE/dist/$name" app)
           (cd dist && sha256sum "$name" | tee "$name.sha256")
           ls -l dist

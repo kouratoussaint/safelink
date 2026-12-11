@@ -25,6 +25,9 @@ Atouts du dépôt :
 - **Liens raccourcis vérifiés par FasoSoft** : le relais demande la
   destination au raccourcisseur à la place du navigateur (règles
   ci-dessous) ; la page de confidentialité le dira.
+- **Publication** : par FTP (compte limité au dossier du site, secrets
+  `SAFELINK_FTP_*`), workflow « Publier le site » lancé à la main,
+  **jamais sans l'accord du porteur, demandé à chaque fois**.
 - **Clé Google API web** : accordée, le porteur la crée (secret
   `SAFELINK_GOOGLE_API_KEY_WEB`, restreinte au site et aux deux API).
 

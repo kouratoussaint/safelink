@@ -72,8 +72,22 @@ cd ../.. && python3 -m http.server 8080
 puis ouvrir `http://localhost:8080/projets/safelink/app/` dans Safari.
 Pour l'iPhone, il faudra l'adresse en HTTPS (lot W5).
 
-## Mettre en ligne (lot W5)
-Copier le dossier `app` du zip dans `projets/safelink/` du site de
-FasoSoft (il remplace l'ancien). L'hébergement doit servir les fichiers
-compressés (gzip ou brotli) et ne pas garder en cache `index.html`,
-`flutter_bootstrap.js` et `flutter_service_worker.js`.
+## Mettre en ligne
+**Toujours avec l'accord du porteur, demandé à chaque fois** (consigne du
+11/12/2026) : quand une version est prête, Claude demande « Voulez-vous
+que je publie la révision … ? » et n'agit qu'après un « oui ».
+
+- Workflow **« Publier le site »** (`web-publish.yml`), lancé à la main
+  (GitHub › Actions › Publier le site › Run workflow, ou par Claude après
+  accord). Il prend le zip déjà compilé et essayé de la révision choisie
+  (par défaut la dernière de `main`), vérifie son empreinte, l'envoie par
+  FTP (`tools/web/publier.py` : chiffré si le serveur le propose, fichiers
+  d'entrée remplacés en dernier, anciens fichiers supprimés ensuite), puis
+  vérifie que la page en ligne est bien la nouvelle.
+- Compte FTP du porteur limité au dossier `public_html/projets/safelink/app`
+  (secrets `SAFELINK_FTP_HOST`, `SAFELINK_FTP_USER`,
+  `SAFELINK_FTP_PASSWORD`, en place depuis le 11/12/2026).
+- Le `.htaccess` (compression, type `wasm`, cache) fait partie du site
+  (`app/web/.htaccess`) et part avec chaque version.
+- À la main, sans GitHub : copier le dossier `app` du zip dans
+  `projets/safelink/` (voir la conversation du 11/12/2026).
