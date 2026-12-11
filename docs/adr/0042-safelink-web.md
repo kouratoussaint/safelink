@@ -214,7 +214,7 @@ Atouts du dépôt :
   `recu.pdf` (APK déguisé) → « Danger ! ». Aucune requête vers un autre
   site pour la lecture.
 
-## Lot W4a préparé (11/12/2026)
+## Lot W4a déployé (PR n° 210, 11/12/2026)
 - **CORS des fonctions Supabase** (`supabase/functions/_shared/cors.js`,
   `withCors`) : `signaler`, `confirmer`, `retour`, `compte`, `admin`
   répondent aux demandes préalables du navigateur et ajoutent l'origine aux
