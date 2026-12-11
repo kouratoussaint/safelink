@@ -93,7 +93,7 @@ ou un widget, se connecter avec Google.
   photo des pages (avec la clé web).
 - Historique (gardé dans le navigateur, chiffré), conseils, quiz, Alertes,
   connexion par e-mail.
-- **Lot W4a préparé, à déployer après votre accord** : signaler une
+- **Lot W4a déployé sur le serveur le 11/12/2026** (visible sur le site à sa prochaine publication) : signaler une
   arnaque, « Je l'ai reçu aussi », « Ce résultat est faux ? », Mon compte,
   la console, l'Audit approfondi, la destination des liens raccourcis
   (demandée par le relais de FasoSoft, qui ne l'ouvre pas et ne garde
