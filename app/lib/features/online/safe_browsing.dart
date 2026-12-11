@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:safelink/features/online/portable_transports.dart';
 import 'package:safelink/features/online/transports.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
@@ -300,7 +302,10 @@ final class _Proto {
 /// Client de Google Safe Browsing v5 (`hashes:search`).
 final class SafeBrowsingClient {
   /// Crée le client avec la clé d'API du projet.
-  new({required this.apiKey, this.http = const IoHttpTransport()});
+  new({
+    required this.apiKey,
+    this.http = kIsWeb ? const FetchHttpTransport() : const IoHttpTransport(),
+  });
 
   /// Identifiant de la source dans les résultats.
   static const providerId = 'GOOGLE_SAFE_BROWSING';

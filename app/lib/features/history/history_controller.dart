@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
@@ -7,6 +8,7 @@ import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/history/history_entry.dart';
 import 'package:safelink/features/history/history_store.dart';
 import 'package:safelink/features/history/monthly_stats.dart';
+import 'package:safelink/features/history/prefs_history_store.dart';
 
 /// Choix de l'utilisateur pour l'historique.
 enum HistoryChoice {
@@ -134,8 +136,13 @@ final Provider<DateTime Function()> historyClockProvider = Provider(
 );
 
 /// Accès au stockage ; remplacé dans les tests.
+///
+/// Dans un navigateur (SafeLink Web), stockage du navigateur au lieu de
+/// SQLite.
 final Provider<HistoryBackend> historyBackendProvider = Provider(
-  (ref) => SqfliteHistoryBackend(),
+  (ref) => kIsWeb
+      ? PrefsHistoryBackend(ref.watch(sharedPreferencesProvider))
+      : SqfliteHistoryBackend(),
 );
 
 /// Vérifications enregistrées, de la plus récente à la plus ancienne.

@@ -4,11 +4,12 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart' show immutable, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/account/rewards.dart';
 import 'package:safelink/features/admin/admin_models.dart';
+import 'package:safelink/features/community/http_community_transport.dart';
 import 'package:safelink_engine/safelink_engine.dart' show ScamAlert;
 
 // Signalements et alertes de la communauté (08/12/2026, ADR 0031) : un
@@ -862,7 +863,7 @@ final class IoCommunityTransport implements CommunityTransport {
 
 /// Transport des signalements ; remplacé dans les tests.
 final Provider<CommunityTransport> communityTransportProvider = Provider(
-  (ref) => const IoCommunityTransport(),
+  (ref) => kIsWeb ? HttpCommunityTransport() : const IoCommunityTransport(),
 );
 
 /// Appels au serveur des signalements.

@@ -1,0 +1,138 @@
+name: Appli web
+
+# SafeLink Web (ADR 0042, docs/WEB.md) : l'appli compilée pour le
+# navigateur, installable sur l'iPhone depuis Safari (« Sur l'écran
+# d'accueil »), servie à https://fasosoft.com/projets/safelink/app/.
+# - Sur une PR : compile, ouvre le site dans Chrome sans écran (aucune
+#   erreur tolérée) et garde une capture.
+# - À chaque mise à jour de main ou d'une branche de lot : ajoute aussi
+#   « SafeLink-<version>-dev-<révision>-web.zip » à la pré-version
+#   « dev-<révision> » créée par le workflow « APK de développement ».
+#   Le zip contient le dossier « app » à copier dans « projets/safelink/ »
+#   du site de FasoSoft.
+on:
+  push:
+    branches:
+      - main
+      - 'lot-*/**'
+    paths:
+      - 'app/**'
+      - 'packages/safelink_engine/**'
+      - 'tools/web/**'
+      - '.github/workflows/web.yml'
+      - '.flutter-version'
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'packages/safelink_engine/**'
+      - 'tools/web/**'
+      - '.github/workflows/web.yml'
+      - '.flutter-version'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Adresse du site (doit commencer et finir par « / »).
+  SAFELINK_WEB_BASE: /projets/safelink/app/
+
+jobs:
+  build:
+    name: Appli web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      # Pour ajouter le site à la pré-version de développement.
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # La version des données embarquées est la date du dernier commit
+          # qui les a modifiées (ADR 0019).
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-flutter
+
+      - name: Compiler le site (release)
+        working-directory: app
+        env:
+          # Clé Google API réservée au site (référent fasosoft.com), créée
+          # par le porteur ; sans elle, Safe Browsing et la photo des pages
+          # sont absents. Jamais dans une PR venue d'une copie du dépôt.
+          SAFELINK_GOOGLE_API_KEY: ${{ github.event_name != 'pull_request' && secrets.SAFELINK_GOOGLE_API_KEY_WEB || '' }}
+          SAFELINK_AI_URL: ${{ vars.SAFELINK_AI_URL || secrets.SAFELINK_AI_URL || 'https://safelink-ia.fasosoft.workers.dev/v1/avis' }}
+        run: |
+          flutter config --enable-web
+          flutter pub get --enforce-lockfile
+          # Tout est servi par le site (aucun appel au CDN de Google pour
+          # CanvasKit) ; noms de fichiers à empreinte pour que chaque
+          # nouvelle version soit bien chargée.
+          flutter build web --release \
+            --base-href "$SAFELINK_WEB_BASE" \
+            --no-web-resources-cdn \
+            --web-content-hash \
+            --no-wasm-dry-run \
+            --dart-define=SAFELINK_GOOGLE_API_KEY="$SAFELINK_GOOGLE_API_KEY" \
+            --dart-define=SAFELINK_AI_URL="$SAFELINK_AI_URL" \
+            --dart-define=SAFELINK_GIT_SHA="${GITHUB_SHA::7}" \
+            --dart-define=SAFELINK_COMMIT_TIME="$(git log -1 --format=%ct)" \
+            --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
+          du -sh build/web
+          # Moteur d'affichage servi par le site, jamais par le CDN de Google.
+          if ! grep -q '"useLocalCanvasKit":true' build/web/flutter_bootstrap.js; then
+            echo "::error::Le site chargerait CanvasKit depuis le CDN de Google."
+            exit 1
+          fi
+
+      - name: Essai dans Chrome
+        run: |
+          pip install --quiet --break-system-packages playwright==1.63.0
+          mkdir -p dist
+          python3 tools/web/essai.py app/build/web dist/capture-web.png \
+            --base "$SAFELINK_WEB_BASE"
+
+      - name: Archive zip
+        run: |
+          version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' app/pubspec.yaml)"
+          name="SafeLink-${version}-dev-${GITHUB_SHA::7}-web.zip"
+          stage="$RUNNER_TEMP/site"
+          mkdir -p "$stage"
+          cp -r app/build/web "$stage/app"
+          # Cartes du code source : inutiles en ligne.
+          find "$stage/app" -name '*.map' -delete
+          (cd "$stage" && zip -q -r -X "$GITHUB_WORKSPACE/dist/$name" app)
+          (cd dist && sha256sum "$name" | tee "$name.sha256")
+          ls -l dist
+          echo "ZIP_NAME=$name" >> "$GITHUB_ENV"
+
+      - name: Garder le site (artefact)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safelink-web
+          path: dist/
+          retention-days: 7
+
+      - name: Ajouter à la pré-version de développement
+        if: github.event_name == 'push' && github.repository == 'kouratoussaint/safelink'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="dev-${GITHUB_SHA::7}"
+          # La pré-version est créée par « APK de développement » ; on
+          # l'attend au plus 40 minutes.
+          for _ in $(seq 1 80); do
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" "dist/$ZIP_NAME" "dist/$ZIP_NAME.sha256" \
+                --repo "$GITHUB_REPOSITORY" --clobber
+              echo "Ajouté à $tag : $ZIP_NAME"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::warning::Pré-version $tag introuvable : le site reste dans l'artefact « safelink-web »."

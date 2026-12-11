@@ -4,11 +4,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/community/remote_catalog.dart';
 import 'package:safelink/features/data/isrg_root_x1.dart';
 import 'package:safelink/features/online/online_controller.dart';
+import 'package:safelink/features/online/portable_transports.dart';
 import 'package:safelink/features/online/transports.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
@@ -138,12 +140,20 @@ SecurityContext dataSecurityContext() =>
       ..setTrustedCertificatesBytes(utf8.encode(isrgRootX1Pem));
 
 /// Transport du téléchargement ; remplacé dans les tests.
+///
+/// Dans un navigateur, sans `dart:io` (aucun téléchargement n'y est fait,
+/// voir [ReferenceDataController.refreshIfDue]).
 final Provider<HttpTransport> dataTransportProvider = Provider(
-  (ref) => IoHttpTransport(
-    timeout: const Duration(seconds: 20),
-    maxBytes: 2 * 1024 * 1024,
-    securityContext: dataSecurityContext(),
-  ),
+  (ref) => kIsWeb
+      ? const FetchHttpTransport(
+          timeout: Duration(seconds: 20),
+          maxBytes: 2 * 1024 * 1024,
+        )
+      : IoHttpTransport(
+          timeout: const Duration(seconds: 20),
+          maxBytes: 2 * 1024 * 1024,
+          securityContext: dataSecurityContext(),
+        ),
 );
 
 /// Clé publique utilisée ; remplacée dans les tests.
@@ -192,7 +202,13 @@ class ReferenceDataController extends AsyncNotifier<DataBundle?> {
 
   /// Cherche une mise à jour si la vérification en ligne est acceptée et
   /// si la dernière recherche date de plus d'un jour ; ne lève jamais.
+  ///
+  /// Pas dans un navigateur : GitHub n'y autorise pas le téléchargement
+  /// (en-têtes CORS absents) ; SafeLink Web garde les données embarquées,
+  /// complétées par celles de l'équipe (lot W5 : fichier servi avec le
+  /// site).
   Future<void> refreshIfDue({DateTime? now}) async {
+    if (kIsWeb) return;
     final key = ref.read(dataPublicKeyProvider);
     if (key.isEmpty) return;
     if (ref.read(onlineChoiceProvider) != OnlineChoice.enabled) return;

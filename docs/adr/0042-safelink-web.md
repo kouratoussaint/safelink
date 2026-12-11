@@ -1,6 +1,6 @@
 # ADR 0042 — SafeLink Web, installable sur iPhone (plan)
 
-Date : 11/12/2026. Statut : **proposée** (plan écrit ; aucun code).
+Date : 11/12/2026. Statut : **acceptée** (lot W1 livré le 11/12/2026).
 Remplace, pour l'iPhone, l'appli native de l'ADR 0041, mise en attente.
 
 ## Contexte
@@ -108,6 +108,48 @@ Atouts du dépôt :
   fonction Supabase).
 - **W5 — Mise en ligne** : hébergement, pages de confidentialité et de
   présentation (« Installer sur iPhone »), essai sur l'iPhone du porteur.
+
+## Lot W1 livré (11/12/2026)
+- `PlatformFeatures(…, web: true)` : aucune fonction native dans un
+  navigateur, quel que soit l'appareil ; colonne de 560 points centrée sur
+  un grand écran (`webMaxWidth`), textes inchangés.
+- Réseau sans `dart:io` sur le web : `portable_transports.dart`
+  (`FetchDohTransport` en GET `?dns=`, `FetchJsonTransport`,
+  `FetchHttpTransport`, redirections jamais suivies),
+  `HttpCommunityTransport`, `HttpAiTransport`. L'appli Android garde ses
+  transports `dart:io`.
+- Analyse sans isolat dans le navigateur (`Future(computation)`).
+- Historique : `PrefsHistoryBackend` (stockage du navigateur, mêmes champs
+  chiffrés AES-256-GCM, rien créé avant l'activation).
+- Données de référence : pas de téléchargement sur le web (GitHub refuse
+  le navigateur) ; données embarquées + celles de l'équipe.
+- `google_sign_in_web` remplacé par un paquet vide
+  (`packages/google_sign_in_web_vide`) : le paquet d'origine chargeait le
+  script de Google à chaque ouverture.
+- Workflow « Appli web » : compilation (`--no-web-resources-cdn`,
+  `--web-content-hash`), essai dans Chrome sans écran
+  (`tools/web/essai.py`, aucune erreur tolérée), zip
+  `SafeLink-<version>-dev-<révision>-web.zip` ajouté à la pré-version.
+- Icônes du site produites par `tools/generate_brand_assets.py`.
+
+### Mesures (11/12/2026, depuis un navigateur)
+- Acceptent le navigateur : Quad9, Cloudflare et Cloudflare Familles (DoH
+  GET), RDAP de Verisign (`.com`), de `.top` et de `.ly`, Safe Browsing et
+  PageSpeed, Supabase (REST, Auth, Storage).
+- **Refusent** (pas de réponse à la demande préalable, HTTP 405) : les
+  fonctions Supabase (`signaler`, `confirmer`, `retour`, `compte`, `admin`)
+  et le relais IA. Sur le web, signaler, confirmer « Je l'ai reçu aussi »,
+  « Ce résultat est faux ? », la console et l'Audit approfondi ne marchent
+  donc qu'après le lot W4 (en-têtes CORS côté serveur).
+- Liens raccourcis : le raccourcisseur reçoit la demande, mais le
+  navigateur n'en lit pas la réponse : destination inconnue jusqu'au relais
+  (W4). La destination n'est jamais contactée.
+- Reste à servir par le site (W2) : la police des émojis, que Flutter va
+  chercher chez Google (`fonts.gstatic.com`) quand un texte en contient.
+- Poids : site de 50 Mo sur le disque (CanvasKit en trois variantes, voix),
+  mais environ 15 Mo chargés au premier lancement avant compression
+  (`main.dart.js` 6,3 Mo, CanvasKit 6 à 7 Mo) : l'hébergement doit
+  compresser (gzip ou brotli).
 
 ## Conséquences
 - Gratuit, sans Apple, mises à jour immédiates ; utilisable aussi par ceux

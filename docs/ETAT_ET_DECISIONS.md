@@ -15,6 +15,13 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## SafeLink Web, lot W1 « Socle » (PR n° 203, 11/12/2026, ADR 0042 acceptée)
+- Demande du porteur : « Commence ». SafeLink compile et tourne dans un navigateur (`flutter build web`), essayé dans Chrome : accueil, lien et message vérifiés en ligne (Quad9, Cloudflare, RDAP, Supabase), verdicts identiques au moteur.
+- `PlatformFeatures(…, web: true)` (aucune fonction native, colonne de 560 points sur grand écran) ; transports sans `dart:io` (`portable_transports.dart`, `HttpCommunityTransport`, `HttpAiTransport`) choisis par `kIsWeb` ; analyse sans isolat ; historique `PrefsHistoryBackend` (chiffré, stockage du navigateur) ; pas de téléchargement des données de référence sur le web ; `google_sign_in_web` remplacé par `packages/google_sign_in_web_vide` (plus de script Google au chargement).
+- Workflow « Appli web » (`web.yml`, non requis) : compile avec `--base-href /projets/safelink/app/ --no-web-resources-cdn --web-content-hash`, essai Chrome (`tools/web/essai.py`), zip `SafeLink-<version>-dev-<sha7>-web.zip` ajouté à la pré-version `dev-<sha7>`. Icônes web par `tools/generate_brand_assets.py`.
+- Mesures : les fonctions Supabase et le relais IA refusent la demande préalable du navigateur (HTTP 405) → signaler, confirmer, « Ce résultat est faux ? », console et Audit approfondi attendent W4 ; police des émojis chargée depuis `fonts.gstatic.com` → à servir par le site (W2).
+- Tests : appli 915 (dont `test/platform/web_test.dart`).
+
 ## SafeLink Web pour l'iPhone : plan écrit (11/12/2026, ADR 0042 proposée, `docs/WEB.md`)
 - Le porteur ne compte pas prendre l'adhésion Apple, seule voie pour installer une appli iPhone au public. Choix (« D'accord on fait ainsi ») : **version web installable** (Safari › « Sur l'écran d'accueil »), l'appli native de l'ADR 0041 passe **en attente**.
 - Constat : le moteur n'importe ni `dart:io` ni `dart:ffi` ni `dart:isolate` ; 7 fichiers de l'appli importent `dart:io` ; le relais IA n'envoie pas d'en-têtes CORS ; Firebase Web ne s'abonne pas lui-même aux sujets (fonction serveur à prévoir).

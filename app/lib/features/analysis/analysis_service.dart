@@ -1,6 +1,6 @@
 import 'dart:isolate';
 
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart' show immutable, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/features/capture/capture_layout.dart';
 import 'package:safelink/features/data/reference_data.dart';
@@ -332,8 +332,15 @@ final class DeviceAnalysisService implements AnalysisService {
   /// ([_localTask], [_onlineTask]) : une fermeture écrite dans [analyze]
   /// emporterait aussi le suivi des étapes, qui tient l'écran et ne peut
   /// pas être copié (l'analyse échouerait à chaque fois).
+  ///
+  /// Dans un navigateur, il n'y a pas d'isolat : le calcul est lancé au
+  /// tour suivant de la boucle, après l'affichage de l'écran d'attente.
   Future<AnalysisOutcome> _run(AnalysisOutcome Function() computation) =>
-      useIsolates ? Isolate.run(computation) : Future.value(computation());
+      switch ((useIsolates, kIsWeb)) {
+        (_, true) => Future(computation),
+        (true, false) => Isolate.run(computation),
+        (false, false) => Future.value(computation()),
+      };
 
   /// Analyse sur le téléphone seulement.
   static AnalysisOutcome Function() _localTask(

@@ -27,6 +27,7 @@ dependencies:
   flutter_zxing: ^4.0.0
   go_router: ^18.1.4
   google_sign_in: ^7.2.0
+  http: ^1.6.0
   http2: ^3.2.0
   intl: any
   material_ui: ^1.11.1
@@ -83,3 +84,9 @@ flutter:
     - family: PhosphorDuotone
       fonts:
         - asset: assets/fonts/Phosphor-Duotone.ttf
+
+# SafeLink Web (ADR 0042) : pas de connexion Google dans le navigateur, et
+# pas de script de Google chargé à chaque ouverture du site.
+dependency_overrides:
+  google_sign_in_web:
+    path: ../packages/google_sign_in_web_vide

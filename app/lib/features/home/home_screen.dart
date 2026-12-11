@@ -72,7 +72,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   void _refreshCopied() {
-    if (!PlatformFeatures.current().systemShortcuts) return;
+    if (!ref.read(platformFeaturesProvider).systemShortcuts) return;
     unawaited(ref.read(copiedHintProvider.notifier).refresh());
   }
 
@@ -210,7 +210,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       label: Text(l10n.homeAnalyze),
       onPressed: _canAnalyze ? _analyze : null,
     );
-    final features = PlatformFeatures.current();
+    final features = ref.watch(platformFeaturesProvider);
     Widget quick(
       IconData icon,
       Color tint,

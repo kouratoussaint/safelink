@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:safelink/features/online/portable_transports.dart';
 import 'package:safelink/features/online/transports.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
@@ -10,10 +12,17 @@ import 'package:safelink_engine/safelink_engine.dart';
 final class ShortLinkResolver {
   /// Crée le résolveur.
   new({
-    this.http = const IoHttpTransport(
-      timeout: Duration(seconds: 6),
-      maxBytes: 64 * 1024,
-    ),
+    // Dans un navigateur, la redirection n'est jamais lue (ni suivie) :
+    // la destination reste inconnue jusqu'au relais de FasoSoft (lot W4).
+    this.http = kIsWeb
+        ? const FetchHttpTransport(
+            timeout: Duration(seconds: 6),
+            maxBytes: 64 * 1024,
+          )
+        : const IoHttpTransport(
+            timeout: Duration(seconds: 6),
+            maxBytes: 64 * 1024,
+          ),
   });
 
   /// Transport HTTP.

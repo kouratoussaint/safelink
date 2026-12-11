@@ -10,6 +10,7 @@ analyzer:
     - build/**
     - android/**
     - macos/**
+    - web/**
 
 linter:
   rules:
