@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:safelink/app/app.dart';
+import 'package:safelink/core/platform/platform_features.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/speech/speaker.dart';
@@ -144,6 +145,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   InstalledBuild? installedBuild,
   UpdatePlatform? updatePlatform,
   UpdateDownloader? updateDownloader,
+  PlatformFeatures? platformFeatures,
   Future<String> Function(String path)? updateHasher,
 }) async {
   resetCrashPrompt();
@@ -292,6 +294,9 @@ Future<SharedPreferences> pumpSafeLinkApp(
         updateHasherProvider.overrideWithValue(
           updateHasher ?? (_) async => testArm64Sha256,
         ),
+        // Système simulé (SafeLink Web, par exemple).
+        if (platformFeatures != null)
+          platformFeaturesProvider.overrideWithValue(platformFeatures),
       ],
       child: const SafeLinkApp(),
     ),

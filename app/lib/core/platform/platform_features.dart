@@ -7,23 +7,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// en ligne, l'historique, les conseils et les arnaques du moment marchent
 /// partout. Ce qui passe par Android (`MainActivity` et ses canaux) n'existe
 /// que sur Android ; sur Mac, la lecture des captures passe par Vision
-/// (`MainFlutterWindow.swift`).
+/// (`MainFlutterWindow.swift`). Dans un navigateur (SafeLink Web, ADR 0042),
+/// aucun canal natif n'existe, quel que soit le système de l'appareil.
 @immutable
 final class PlatformFeatures {
-  /// Crée la description pour [platform].
-  const new(this.platform);
+  /// Crée la description pour [platform] ; [web] : dans un navigateur.
+  const new(this.platform, {this.web = false});
 
   /// Description du système en cours (remplaçable dans les tests par
   /// `debugDefaultTargetPlatformOverride`).
-  factory current() => PlatformFeatures(defaultTargetPlatform);
+  factory current() => PlatformFeatures(defaultTargetPlatform, web: kIsWeb);
 
-  /// Système décrit.
+  /// Système décrit (dans un navigateur : celui de l'appareil).
   final TargetPlatform platform;
 
-  bool get _android => platform == TargetPlatform.android;
+  /// Vrai dans un navigateur (SafeLink Web) : aucun canal natif.
+  final bool web;
 
-  /// Vrai sur ordinateur (Mac pour l'instant).
-  bool get desktop => platform == TargetPlatform.macOS;
+  bool get _android => !web && platform == TargetPlatform.android;
+
+  /// Vrai sur ordinateur (appli Mac ; pas le navigateur d'un ordinateur).
+  bool get desktop => !web && platform == TargetPlatform.macOS;
 
   /// Scanner de QR code avec la caméra.
   bool get cameraScanner => _android;

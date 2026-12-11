@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:safelink/features/online/portable_transports.dart';
 import 'package:safelink/features/online/transports.dart';
 
 /// Photo d'une page, prise par les serveurs de Google : le téléphone ne
@@ -34,11 +36,16 @@ final class PagePreviewClient {
   /// Crée le client avec la clé d'API du projet.
   new({
     required this.apiKey,
-    this.http = const IoHttpTransport(
-      // Google met jusqu'à une minute pour certaines pages.
-      timeout: Duration(seconds: 120),
-      maxBytes: 8 * 1024 * 1024,
-    ),
+    // Google met jusqu'à une minute pour certaines pages.
+    this.http = kIsWeb
+        ? const FetchHttpTransport(
+            timeout: Duration(seconds: 120),
+            maxBytes: 8 * 1024 * 1024,
+          )
+        : const IoHttpTransport(
+            timeout: Duration(seconds: 120),
+            maxBytes: 8 * 1024 * 1024,
+          ),
   });
 
   /// Clé d'API Google.

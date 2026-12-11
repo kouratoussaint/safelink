@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:safelink/features/online/dns_message.dart';
+import 'package:safelink/features/online/portable_transports.dart';
 import 'package:safelink/features/online/rdap_bootstrap.g.dart';
 import 'package:safelink/features/online/safe_browsing.dart';
 import 'package:safelink/features/online/transports.dart';
@@ -65,8 +67,8 @@ enum OnlineCheckPart {
 final class OnlineChecker {
   /// Crée le vérificateur ; transports et horloge remplaçables en test.
   new({
-    this.dns = const Http2DohTransport(),
-    this.json = const IoJsonTransport(),
+    this.dns = kIsWeb ? const FetchDohTransport() : const Http2DohTransport(),
+    this.json = kIsWeb ? const FetchJsonTransport() : const IoJsonTransport(),
     this.safeBrowsing,
     DateTime Function()? clock,
     this.budget = const Duration(seconds: 10),

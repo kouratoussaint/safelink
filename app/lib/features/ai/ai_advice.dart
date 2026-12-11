@@ -2,10 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show immutable, listEquals;
+import 'package:flutter/foundation.dart' show immutable, kIsWeb, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/ai/ai_masking.dart';
+import 'package:safelink/features/ai/http_ai_transport.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/features/online/online_controller.dart';
@@ -237,7 +238,7 @@ final class IoAiTransport implements AiTransport {
 
 /// Transport de l'avis de l'IA ; remplacé dans les tests.
 final Provider<AiTransport> aiTransportProvider = Provider(
-  (ref) => const IoAiTransport(),
+  (ref) => kIsWeb ? const HttpAiTransport() : const IoAiTransport(),
 );
 
 /// Niveau du moteur tel que le relais l'attend.

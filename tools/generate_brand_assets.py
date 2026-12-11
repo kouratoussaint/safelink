@@ -9,7 +9,10 @@ Produit, à partir de la géométrie définie ci-dessous :
 - les icônes adaptatives Android (premier plan, monochrome) en VectorDrawable ;
 - les icônes PNG héritées (Android 7.x) de 48 à 192 px ;
 - les icônes de l'appli macOS (16 à 1024 px) : carré arrondi de 824 px
-  sur une toile de 1 024 px, comme les icônes de macOS.
+  sur une toile de 1 024 px, comme les icônes de macOS ;
+- les icônes de SafeLink Web (app/web) : icône du navigateur, icônes de
+  l'écran d'accueil (192 et 512 px, normales et « maskable » à fond plein)
+  et icône de l'iPhone (180 px, à fond plein : iOS arrondit lui-même).
 
 Prérequis : Python 3 et `rsvg-convert` (paquet librsvg2-bin).
 Usage, depuis la racine du dépôt : python3 tools/generate_brand_assets.py
@@ -22,6 +25,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "app/android/app/src/main/res"
 MACOS_ICONS = ROOT / "app/macos/Runner/Assets.xcassets/AppIcon.appiconset"
+WEB = ROOT / "app/web"
 
 NAVY, TURQUOISE, LIGHT = "#081E33", "#00C2A8", "#D9FBF6"
 # Turquoise assombrie du thème clair (contraste 5,3:1 sur blanc).
@@ -198,6 +202,33 @@ def main() -> int:
         subprocess.run(
             ["rsvg-convert", "-w", str(size), "-h", str(size),
              str(mac_icon_path), "-o", str(out)],
+            check=True,
+        )
+        print(f"écrit : {out.relative_to(ROOT)}")
+
+    # Web : icône arrondie (navigateur, écran d'accueil d'Android) et
+    # icônes à fond plein, symbole dans la zone sûre (cercle de 80 %).
+    full_icon = (
+        f"{SVG_HEADER}\n{GENERATED}\n<title>SafeLink</title>\n"
+        f'<rect width="108" height="108" fill="{NAVY}"/>\n'
+        '<g transform="translate(54 54) scale(1.08) translate(-54 -54.5)">'
+        f"{mark}</g>\n</svg>\n"
+    )
+    full_icon_path = ROOT / "docs/brand/safelink_icon_full.svg"
+    write(full_icon_path, full_icon)
+    for source, name, size in (
+        (icon_path, "favicon.png", 48),
+        (icon_path, "icons/Icon-192.png", 192),
+        (icon_path, "icons/Icon-512.png", 512),
+        (full_icon_path, "icons/Icon-maskable-192.png", 192),
+        (full_icon_path, "icons/Icon-maskable-512.png", 512),
+        (full_icon_path, "icons/apple-touch-icon.png", 180),
+    ):
+        out = WEB / name
+        out.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            ["rsvg-convert", "-w", str(size), "-h", str(size),
+             str(source), "-o", str(out)],
             check=True,
         )
         print(f"écrit : {out.relative_to(ROOT)}")

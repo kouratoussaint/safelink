@@ -14,6 +14,10 @@ const double desktopMaxWidth = 860;
 /// Agrandissement des textes sur ordinateur.
 const double desktopTextScale = 1.12;
 
+/// Largeur maximale de SafeLink Web sur un grand écran : une colonne de
+/// téléphone, centrée.
+const double webMaxWidth = 560;
+
 /// Racine de l'application SafeLink.
 class SafeLinkApp extends ConsumerWidget {
   const new({super.key});
@@ -29,33 +33,46 @@ class SafeLinkApp extends ConsumerWidget {
       routerConfig: ref.watch(routerProvider),
       // Sur ordinateur : textes un peu plus grands (on lit plus loin de
       // l'écran) et, dans une fenêtre très large, une colonne centrée sur
-      // le fond de page.
+      // le fond de page. Dans un navigateur : une colonne de téléphone,
+      // centrée sur les grands écrans.
       // Messages brefs en haut de l'écran, dans toute l'appli.
-      builder: ref.watch(platformFeaturesProvider).desktop
-          ? (context, child) {
-              final media = MediaQuery.of(context);
-              return TopToastHost(
-                child: MediaQuery(
-                  data: media.copyWith(
-                    textScaler: TextScaler.linear(
-                      media.textScaler.scale(desktopTextScale),
+      builder: switch (ref.watch(platformFeaturesProvider)) {
+        PlatformFeatures(web: true) => (context, child) => TopToastHost(
+          child: ColoredBox(
+            color: SafeLinkColors.of(context).canvas,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: webMaxWidth),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+        PlatformFeatures(desktop: true) => (context, child) {
+          final media = MediaQuery.of(context);
+          return TopToastHost(
+            child: MediaQuery(
+              data: media.copyWith(
+                textScaler: TextScaler.linear(
+                  media.textScaler.scale(desktopTextScale),
+                ),
+              ),
+              child: ColoredBox(
+                color: SafeLinkColors.of(context).canvas,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: desktopMaxWidth,
                     ),
-                  ),
-                  child: ColoredBox(
-                    color: SafeLinkColors.of(context).canvas,
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: desktopMaxWidth,
-                        ),
-                        child: child,
-                      ),
-                    ),
+                    child: child,
                   ),
                 ),
-              );
-            }
-          : (context, child) => TopToastHost(child: child!),
+              ),
+            ),
+          );
+        },
+        _ => (context, child) => TopToastHost(child: child!),
+      },
       locale: const Locale('fr'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [

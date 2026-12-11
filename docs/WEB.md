@@ -1,6 +1,7 @@
 # SafeLink Web (installable sur iPhone)
 
-**État au 11/12/2026 : plan écrit, aucun code.** Décisions et raisons :
+**État au 11/12/2026 : lot W1 (socle) livré.** SafeLink tourne dans un
+navigateur ; pas encore installable proprement (W2) ni en ligne (W5). Décisions et raisons :
 ADR 0042 (`docs/adr/0042-safelink-web.md`). L'appli iPhone native
 (ADR 0041, `docs/IOS.md`) attend une éventuelle adhésion à Apple.
 
@@ -50,8 +51,29 @@ ou un widget, se connecter avec Google.
      secret `SAFELINK_GOOGLE_API_KEY_WEB` avec la clé. Ne la collez jamais
      dans une conversation.
 
-## Essayer (dès le lot W1)
-Le site sera dans l'artefact du workflow « Appli web ». Sur votre Mac :
-décompresser, puis dans le Terminal `python3 -m http.server 8080` dans le
-dossier, et ouvrir `http://localhost:8080` dans Safari. Pour l'iPhone, il
-faudra l'adresse en HTTPS (lot W5).
+## Ce qui marche déjà dans le navigateur (lot W1)
+- Coller un lien ou un message, verdict, « Écouter » (voix du navigateur).
+- Vérification en ligne : Quad9, Cloudflare, âge du site, Safe Browsing et
+  photo des pages (avec la clé web).
+- Historique (gardé dans le navigateur, chiffré), conseils, quiz, Alertes,
+  connexion par e-mail.
+- **Pas encore** (lot W4, réglages du serveur) : signaler une arnaque,
+  « Je l'ai reçu aussi », « Ce résultat est faux ? », la console, l'Audit
+  approfondi, la destination des liens raccourcis.
+
+## Essayer sur votre Mac
+À chaque version, la pré-version GitHub `dev-<révision>` contient
+`SafeLink-<version>-dev-<révision>-web.zip`. Dans le Terminal du Mac :
+```
+mkdir -p essai/projets/safelink && cd essai/projets/safelink
+unzip ~/Downloads/SafeLink-*-web.zip
+cd ../.. && python3 -m http.server 8080
+```
+puis ouvrir `http://localhost:8080/projets/safelink/app/` dans Safari.
+Pour l'iPhone, il faudra l'adresse en HTTPS (lot W5).
+
+## Mettre en ligne (lot W5)
+Copier le dossier `app` du zip dans `projets/safelink/` du site de
+FasoSoft (il remplace l'ancien). L'hébergement doit servir les fichiers
+compressés (gzip ou brotli) et ne pas garder en cache `index.html`,
+`flutter_bootstrap.js` et `flutter_service_worker.js`.
