@@ -72,7 +72,10 @@ def connecter(adresse: str, utilisateur: str, mot_de_passe: str) -> ftplib.FTP:
             raise SystemExit("::error::Identifiant ou mot de passe FTP refusé.")
         print("FTPS refusé par le serveur : connexion FTP simple.")
     ftp = ftplib.FTP(timeout=60)
-    ftp.connect(hote, port_ftp)
+    try:
+        ftp.connect(hote, port_ftp)
+    except OSError as erreur:
+        raise SystemExit(f"::error::Serveur FTP injoignable ({type(erreur).__name__}).")
     try:
         ftp.login(utilisateur, mot_de_passe)
     except ftplib.error_perm as erreur:
@@ -80,9 +83,14 @@ def connecter(adresse: str, utilisateur: str, mot_de_passe: str) -> ftplib.FTP:
     return ftp
 
 
-def lister(ftp: ftplib.FTP, dossier: str) -> dict[str, int]:
-    """Fichiers distants (chemin relatif → taille), dossiers compris."""
+def lister(ftp: ftplib.FTP, dossier: str) -> dict[str, int] | None:
+    """Fichiers distants (chemin relatif → taille), ou `None` si le serveur
+    ne sait pas les décrire (pas de commande MLSD)."""
     fichiers: dict[str, int] = {}
+    try:
+        list(ftp.mlsd(dossier, facts=["type"]))
+    except ftplib.error_perm:
+        return None
 
     def parcourir(relatif: str) -> None:
         chemin = posixpath.join(dossier, relatif) if relatif else dossier
@@ -160,6 +168,27 @@ def main() -> int:
     ftp = connecter(hote, utilisateur, mot_de_passe)
     dossier = args.dossier_distant.rstrip("/") or "."
     distants = lister(ftp, dossier)
+    supprimer = distants is not None
+    if distants is None:
+        # Sans MLSD : noms seulement ; tout est envoyé, rien n'est supprimé.
+        noms = {posixpath.basename(n) for n in ftp.nlst(dossier)} - {".", ".."}
+        distants = {nom: -1 for nom in noms}
+        print("Le serveur ne décrit pas ses fichiers : tout est envoyé, rien n'est supprimé.")
+
+    # Garde-fou : le compte FTP doit ouvrir sur le dossier du site. Un
+    # dossier qui contient autre chose qu'un site SafeLink (par exemple la
+    # racine du site de FasoSoft) n'est jamais touché. Aucun nom de fichier
+    # distant n'est affiché : le journal est public.
+    racine = {c.split("/")[0] for c in distants}
+    if distants and "flutter_bootstrap.js" not in racine:
+        print(
+            f"::error::Le dossier FTP contient déjà {len(racine)} élément(s) "
+            "qui ne forment pas un site SafeLink : rien n'est envoyé. Le "
+            "compte FTP doit ouvrir sur public_html/projets/safelink/app "
+            "(vide ou avec une version précédente de SafeLink)."
+        )
+        ftp.quit()
+        return 1
 
     a_envoyer = [
         chemin
@@ -167,7 +196,7 @@ def main() -> int:
         if chemin not in ENTREES and distants.get(chemin) != fichier.stat().st_size
     ]
     entrees = [e for e in ENTREES if e in locaux]
-    a_supprimer = sorted(set(distants) - set(locaux))
+    a_supprimer = sorted(set(distants) - set(locaux)) if supprimer else []
 
     print(
         f"Site : {len(locaux)} fichiers ; en ligne : {len(distants)}. "
@@ -175,10 +204,7 @@ def main() -> int:
         f"à supprimer : {len(a_supprimer)}."
     )
     if args.essai:
-        for chemin in a_envoyer + entrees:
-            print(f"  + {chemin}")
-        for chemin in a_supprimer:
-            print(f"  - {chemin}")
+        print("Essai : rien n'a été envoyé ni supprimé.")
         ftp.quit()
         return 0
 
