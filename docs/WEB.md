@@ -2,9 +2,9 @@
 
 **État au 11/12/2026 : lots W1 (socle), W2 (installable) et W3 (photo, QR
 code, documents) livrés.** En ligne à
-https://fasosoft.com/projets/safelink/app/ : révision `da3e2a0` (W1, avec
-la clé Google web) ; W2 et W3 attendent l'accord du porteur pour être
-publiés. Pas encore de fonctions du serveur (W4). Décisions et raisons :
+https://fasosoft.com/projets/safelink/app/ : révision `d02d250` (W1 à W3,
+avec la clé Google web), publiée le 11/12/2026 avec l'accord du porteur ;
+photo et QR code lus depuis le site en ligne (vérifié). Pas encore de fonctions du serveur (W4). Décisions et raisons :
 ADR 0042 (`docs/adr/0042-safelink-web.md`). L'appli iPhone native
 (ADR 0041, `docs/IOS.md`) attend une éventuelle adhésion à Apple.
 
