@@ -70,7 +70,7 @@ class VerdictHero extends ConsumerStatefulWidget {
 }
 
 class _VerdictHeroState extends ConsumerState<VerdictHero>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: Duration(
@@ -78,37 +78,55 @@ class _VerdictHeroState extends ConsumerState<VerdictHero>
     ),
   );
 
+  /// Révélation du verdict (lot E, maquette « Révélation du verdict ») : le
+  /// bouclier balaie d'abord le contenu, puis la couleur du verdict remplit
+  /// la carte, avec le son et la vibration.
+  late final AnimationController _scan = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: widget.compact ? 550 : 800),
+  );
+
+  bool _started = false;
+
+  // Gardé en vie dans la liste du résultat : revenir en haut ne rejoue ni
+  // l'animation, ni le son, ni la vibration.
   @override
-  void initState() {
-    super.initState();
-    // Son et vibration du verdict (jeu B, 10/12/2026).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) announceVerdict(ref, widget.presentation.level).ignore();
-    });
-  }
+  bool get wantKeepAlive => true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_controller.isAnimating || _controller.isCompleted) return;
+    if (_started) return;
+    _started = true;
     if (reduceMotion(context)) {
+      _scan.value = 1;
       _controller.value = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _announce());
     } else {
-      _controller.forward().ignore();
+      _scan.forward().then((_) {
+        if (!mounted) return;
+        _announce();
+        _controller.forward().ignore();
+      }).ignore();
     }
+  }
+
+  /// Son et vibration du verdict (jeu B, 10/12/2026).
+  void _announce() {
+    if (mounted) announceVerdict(ref, widget.presentation.level).ignore();
   }
 
   @override
   void dispose() {
+    _scan.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    super.build(context);
     final l10n = AppLocalizations.of(context);
-    final colors = SafeLinkColors.of(context);
     final p = widget.presentation;
     final color = VerdictPresentation.colorOf(context, p.level);
     final word = VerdictPresentation.heroWord(l10n, p.level);
@@ -130,11 +148,49 @@ class _VerdictHeroState extends ConsumerState<VerdictHero>
     final index = VerdictHero.gaugeIndex(p.level);
     final compact = widget.compact;
     final onColor = PictoBadge.onColor(color);
-    return Container(
-      decoration: BoxDecoration(
-        color: VerdictPresentation.softColorOf(context, p.level),
-        borderRadius: BorderRadius.circular(compact ? 24 : 28),
+    final radius = BorderRadius.circular(compact ? 24 : 28);
+    return _Reveal(
+      scan: _scan,
+      fill: CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0, 0.45, curve: Curves.easeOut),
       ),
+      radius: radius,
+      soft: VerdictPresentation.softColorOf(context, p.level),
+      neutral: Theme.of(context).colorScheme.surface,
+      child: _heroContent(
+        context,
+        p: p,
+        color: color,
+        word: word,
+        sentence: sentence,
+        caption: caption,
+        detail: detail,
+        confidence: confidence,
+        index: index,
+        compact: compact,
+        onColor: onColor,
+      ),
+    );
+  }
+
+  Widget _heroContent(
+    BuildContext context, {
+    required VerdictPresentation p,
+    required Color color,
+    required String word,
+    required String sentence,
+    required String? caption,
+    required String? detail,
+    required String? confidence,
+    required int? index,
+    required bool compact,
+    required Color onColor,
+  }) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final colors = SafeLinkColors.of(context);
+    return Container(
       padding: compact
           ? const EdgeInsets.fromLTRB(16, 8, 16, 14)
           : const EdgeInsets.fromLTRB(18, 6, 18, 20),
@@ -164,47 +220,83 @@ class _VerdictHeroState extends ConsumerState<VerdictHero>
                       parent: _controller,
                       curve: const Interval(0.25, 0.6),
                     ),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(999),
+                    // Le mot grandit légèrement puis se pose.
+                    child: ScaleTransition(
+                      scale: _controller.drive(
+                        TweenSequence([
+                          TweenSequenceItem(
+                            tween: ConstantTween(0.6),
+                            weight: 25,
+                          ),
+                          TweenSequenceItem(
+                            tween: Tween(
+                              begin: 0.6,
+                              end: 1.06,
+                            ).chain(CurveTween(curve: Curves.easeOut)),
+                            weight: 25,
+                          ),
+                          TweenSequenceItem(
+                            tween: Tween<double>(
+                              begin: 1.06,
+                              end: 1,
+                            ).chain(CurveTween(curve: Curves.easeInOut)),
+                            weight: 15,
+                          ),
+                          TweenSequenceItem(
+                            tween: ConstantTween<double>(1),
+                            weight: 35,
+                          ),
+                        ]),
                       ),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: compact ? 14 : 18,
-                          vertical: compact ? 5 : 7,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(999),
                         ),
-                        child: Text(
-                          word,
-                          textAlign: TextAlign.center,
-                          style:
-                              (compact
-                                      ? theme.textTheme.titleMedium
-                                      : theme.textTheme.titleLarge)
-                                  ?.copyWith(
-                                    color: onColor,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.2,
-                                  ),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: compact ? 14 : 18,
+                            vertical: compact ? 5 : 7,
+                          ),
+                          child: Text(
+                            word,
+                            textAlign: TextAlign.center,
+                            style:
+                                (compact
+                                        ? theme.textTheme.titleMedium
+                                        : theme.textTheme.titleLarge)
+                                    ?.copyWith(
+                                      color: onColor,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.2,
+                                    ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                   if (sentence.isNotEmpty) ...[
                     SizedBox(height: compact ? 6 : 10),
-                    Text(
-                      sentence,
-                      textAlign: TextAlign.center,
-                      style:
-                          (compact
-                                  ? theme.textTheme.titleMedium
-                                  : theme.textTheme.titleLarge)
-                              ?.copyWith(
-                                fontFamily: AppTheme.headingFont,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.2,
-                                height: 1.3,
-                              ),
+                    // La phrase arrive après le mot.
+                    FadeTransition(
+                      opacity: CurvedAnimation(
+                        parent: _controller,
+                        curve: const Interval(0.45, 0.8),
+                      ),
+                      child: Text(
+                        sentence,
+                        textAlign: TextAlign.center,
+                        style:
+                            (compact
+                                    ? theme.textTheme.titleMedium
+                                    : theme.textTheme.titleLarge)
+                                ?.copyWith(
+                                  fontFamily: AppTheme.headingFont,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.2,
+                                  height: 1.3,
+                                ),
+                      ),
                     ),
                   ],
                   if (caption != null) ...[
@@ -467,4 +559,133 @@ Speech verdictSpeech(
     clips: clips,
     parts: spokenParts,
   );
+}
+
+/// Révélation du verdict : fond neutre, bouclier qui balaie le contenu
+/// ([scan]), puis la couleur du verdict qui remplit la carte depuis le
+/// bouclier ([fill]).
+class _Reveal extends StatelessWidget {
+  const new({
+    required this.scan,
+    required this.fill,
+    required this.radius,
+    required this.soft,
+    required this.neutral,
+    required this.child,
+  });
+
+  final Animation<double> scan;
+  final Animation<double> fill;
+  final BorderRadius radius;
+  final Color soft;
+  final Color neutral;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: Listenable.merge([scan, fill]),
+    child: child,
+    builder: (context, child) {
+      final scanning = scan.value < 1;
+      return ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: neutral)),
+            Positioned.fill(
+              child: ClipPath(
+                clipper: _CircleReveal(fill.value),
+                child: ColoredBox(color: soft),
+              ),
+            ),
+            // Le contenu arrive avec la couleur du verdict.
+            Opacity(opacity: scanning ? 0 : fill.value, child: child),
+            if (scanning)
+              Positioned.fill(
+                child: ExcludeSemantics(child: _ScanBeam(progress: scan.value)),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// Cercle qui grandit depuis le haut de la carte, où se tient le bouclier.
+class _CircleReveal extends CustomClipper<Path> {
+  const new(this.progress);
+
+  final double progress;
+
+  @override
+  Path getClip(Size size) {
+    final center = Offset(size.width / 2, size.height * 0.22);
+    final reach = math.sqrt(
+      math.pow(size.width / 2, 2) + math.pow(size.height * 0.78, 2),
+    );
+    return Path()
+      ..addOval(Rect.fromCircle(center: center, radius: reach * progress));
+  }
+
+  @override
+  bool shouldReclip(_CircleReveal old) => old.progress != progress;
+}
+
+/// Bouclier au centre et trait lumineux qui descend puis remonte.
+class _ScanBeam extends StatelessWidget {
+  const new({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final sweep = math.sin(progress * math.pi);
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Là où l'illustration va apparaître : le haut de la carte.
+        final top =
+            c.maxHeight * (0.06 + 0.42 * Curves.easeInOut.transform(progress));
+        return Stack(
+          children: [
+            Align(
+              alignment: const Alignment(0, -0.5),
+              child: Opacity(
+                opacity: 0.55 + 0.45 * sweep,
+                child: Icon(
+                  SafeIcons.shield,
+                  size: math.min(96, c.maxHeight * 0.3),
+                  color: primary,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 24,
+              right: 24,
+              top: top,
+              height: 4,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(4),
+                  gradient: LinearGradient(
+                    colors: [
+                      primary.withValues(alpha: 0),
+                      primary,
+                      primary.withValues(alpha: 0),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: primary.withValues(alpha: 0.5),
+                      blurRadius: 14,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }

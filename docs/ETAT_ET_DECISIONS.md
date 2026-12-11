@@ -15,6 +15,13 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Animations (PR n° 198, 11/12/2026, lot E des recommandations du 10/12)
+- Révélation du verdict (`VerdictHero`, `_Reveal`) : carte blanche où un bouclier et un trait lumineux balaient le haut (0,8 s ; 0,55 s dans le panneau rapide), puis la couleur du verdict remplit la carte en cercle depuis le bouclier, avec le son et la vibration ; le mot grandit légèrement puis se pose, la phrase arrive ensuite. Le verdict reste en vie dans la liste (`AutomaticKeepAliveClientMixin`) : revenir en haut ne rejoue ni l'animation, ni le son.
+- Chiffres qui montent (`CountUpText`) : bilan du mois, tuiles de la console, points du profil.
+- Petit éclat (`Sparkle`) autour du pictogramme de « Bravo » (points, niveau, badge).
+- Fiches qui s'agrandissent depuis la carte touchée (`growPage`) : alerte de la communauté et élément de l'Historique.
+- Tout respecte « Réduire les animations » (affichage direct, son et vibration aussitôt).
+
 ## « Ce résultat est faux ? » refusé : version des règles trop longue (PR n° 197, 11/12/2026)
 - Signalé par le porteur (capture du 10/12, « Le retour n'est pas parti ») : la fonction `retour` répondait 400 (`RULES`) à tout retour sur un lien ou un message, car la version des règles des liens (`url-1.2.0+psl.…+unicode.18.0.0+marques.48`, 50 caractères) dépassait la limite de 40 du serveur.
 - `validateFeedback` accepte désormais jusqu'à 120 caractères par version ; fonction `retour` v3 déployée le 11/12/2026 (aucune mise à jour de l'appli nécessaire). Tests : serveur (versions réelles) et appli (`false_result_test` : le corps envoyé respecte les limites du serveur).

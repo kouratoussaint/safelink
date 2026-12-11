@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/motion/count_up.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 
 // Composants de la DA « SafeLink Lumière — Console » (charte validée le
@@ -209,7 +210,7 @@ class StatTile extends StatelessWidget {
                 ],
               ),
             if (icon != null || trend != null) const SizedBox(height: 12),
-            Text(
+            CountUpText(
               value,
               style: hero
                   ? LumiereType.heroNumber(context)

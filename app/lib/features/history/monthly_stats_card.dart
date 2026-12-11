@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/motion/count_up.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/history/monthly_stats.dart';
@@ -127,7 +128,7 @@ class _Figure extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 28),
           const SizedBox(height: 4),
-          Text(
+          CountUpText(
             '$value',
             style: theme.textTheme.headlineSmall?.copyWith(
               color: color,
