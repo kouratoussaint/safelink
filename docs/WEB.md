@@ -25,23 +25,30 @@ ou un widget, se connecter avec Google.
 2. **W2 — Installable** : icône, plein écran, ouverture sans connexion,
    écran « Installer sur l'iPhone », voix.
 3. **W3 — Photo, QR, documents.**
-4. **W4 — Relais et notifications** (liens raccourcis : votre accord
-   d'abord).
+4. **W4 — Relais et notifications** (liens raccourcis vérifiés par
+   FasoSoft).
 5. **W5 — Mise en ligne** et essai sur votre iPhone.
 
-## Décisions à prendre par le porteur
-- **Adresse et hébergement** (avant W5), au choix :
-  - sur votre hébergement actuel : `fasosoft.com/projets/safelink/app/`
-    (vous copiez le dossier du site à chaque version, ou une mise en ligne
-    automatique si l'hébergeur le permet) ;
-  - **Cloudflare Pages** (gratuit, même compte que le relais IA), adresse
-    du type `safelink.fasosoft.com`, mise en ligne automatique depuis
-    GitHub (un jeton Cloudflare en secret GitHub) ;
-  - GitHub Pages avec l'adresse `safelink.fasosoft.com` (gratuit).
-- **Liens raccourcis** (avant W4) : accepter qu'ils passent par le relais
-  de FasoSoft, ou ne pas les suivre sur le web.
-- **Clé Google API web** (avant W4) : créer une clé restreinte au domaine
-  choisi, en secret `SAFELINK_GOOGLE_API_KEY_WEB`.
+## Décisions du porteur (11/12/2026)
+- **Adresse** : `https://fasosoft.com/projets/safelink/app/`, sur
+  l'hébergement de FasoSoft. À chaque version, le site arrive en zip
+  (workflow « Appli web ») : le copier dans le dossier
+  `projets/safelink/app/` du site. Si l'hébergeur accepte FTP ou SFTP, la
+  copie pourra devenir automatique (identifiants en secrets GitHub, à
+  créer par vous).
+- **Liens raccourcis** : vérifiés par le relais de FasoSoft. Le relais
+  demande au raccourcisseur où mène le lien, sans jamais ouvrir la
+  destination, et ne garde rien. La page de confidentialité le dira.
+- **Clé Google API web** : à créer par vous (avant le lot W4) :
+  1. Google Cloud › API et services › Identifiants › Créer des
+     identifiants › Clé API.
+  2. Restrictions d'application : **Sites web (référents HTTP)**, ajouter
+     `https://fasosoft.com/projets/safelink/app/*`.
+  3. Restrictions d'API : **Safe Browsing API** et **PageSpeed Insights
+     API** seulement.
+  4. Dans GitHub › Settings › Secrets and variables › Actions : nouveau
+     secret `SAFELINK_GOOGLE_API_KEY_WEB` avec la clé. Ne la collez jamais
+     dans une conversation.
 
 ## Essayer (dès le lot W1)
 Le site sera dans l'artefact du workflow « Appli web ». Sur votre Mac :
