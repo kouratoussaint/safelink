@@ -1,0 +1,110 @@
+# ADR 0042 — SafeLink Web, installable sur iPhone (plan)
+
+Date : 11/12/2026. Statut : **proposée** (plan écrit ; aucun code).
+Remplace, pour l'iPhone, l'appli native de l'ADR 0041, mise en attente.
+
+## Contexte
+
+Une appli iPhone ne peut être installée par le public que par l'App Store
+(ou TestFlight), ce qui exige l'adhésion payante au programme développeur
+d'Apple. Le porteur ne compte pas la prendre (11/12/2026). Il a choisi :
+« D'accord on fait ainsi » pour une **version web installable** (appli web
+progressive), en gardant l'appli native pour le jour d'une adhésion.
+
+Atouts du dépôt :
+- le moteur `packages/safelink_engine` n'importe ni `dart:io`, ni
+  `dart:ffi`, ni `dart:isolate` : il se compile pour le navigateur tel quel ;
+- côté appli, **7 fichiers** importent `dart:io` (`community_api.dart`,
+  `ai_advice.dart`, `transports.dart`, `reference_data.dart`,
+  `capture_reader.dart`, `update_controller.dart`, `update_platform.dart`) ;
+- `PlatformFeatures` sait déjà cacher ce qui manque (version Mac).
+
+## Décision proposée
+
+### Ce que c'est
+- L'appli Flutter compilée pour le web (`flutter build web`), servie en
+  HTTPS sur une adresse de FasoSoft, par exemple
+  `https://fasosoft.com/projets/safelink/app/`.
+- Sur iPhone : Safari › Partager › « Sur l'écran d'accueil » → icône
+  SafeLink, ouverture en plein écran, mise à jour à chaque ouverture.
+  Un écran illustré « Installer SafeLink sur l'iPhone » montre ces gestes
+  (public peu alphabétisé).
+- La même adresse marche sur Android (Chrome propose « Installer ») et sur
+  ordinateur. **L'appli Android reste la version complète** ; le site ne la
+  remplace pas.
+- Nom affiché : « SafeLink » ; développeur FasoSoft ; pas d'adresse du dépôt
+  GitHub dans l'appli (même règle).
+
+### Fonctions sur le web
+
+| Fonction | Web | Comment |
+| --- | --- | --- |
+| Lien ou message collé, verdict, « Écouter » | Oui | Même moteur ; voix du navigateur et phrases enregistrées |
+| Vérification en ligne | Oui, à éprouver | DNS sur HTTPS en JSON (Cloudflare), Safe Browsing, PageSpeed, RDAP par `fetch` ; ce qui refuse le navigateur (CORS) passe par le relais |
+| Liens raccourcis | Par le relais | Un navigateur ne peut pas lire une redirection sans la suivre |
+| Audit approfondi (IA SafeLink) | Oui | Le relais doit accepter l'origine du site (en-têtes CORS) |
+| Scanner un QR code | Oui | Caméra du navigateur ; zxing-cpp compilé en WebAssembly (même lecteur que sur Android) |
+| Vérifier une photo | Oui, plus lent | Tesseract en WebAssembly (tesseract.js, même modèle français), chargé seulement à la demande |
+| Vérifier un document | Oui | Sélecteur de fichiers ; lecture par le moteur (Dart pur) |
+| Historique chiffré | Oui | Clé dans le navigateur (WebCrypto), base dans IndexedDB ; effacée si l'utilisateur efface les données du site |
+| Conseils, quiz, Alertes, console, comptes par e-mail | Oui | Supabase par `fetch` |
+| Partager un résultat (image, texte) | Oui | Feuille de partage du système |
+| Notifications des alertes | iPhone : iOS 16.4 et plus, appli ajoutée à l'écran d'accueil | Firebase Web Push ; abonnement aux sujets fait par le serveur |
+| Partager **vers** SafeLink | Android seulement | Safari sur iOS ne permet pas à une appli web d'apparaître dans le menu Partager |
+| Connexion Google | Non (comme sur iPhone) | E-mail et mot de passe |
+| APK, Mes applis, bulle, tuile, widget, panneau rapide, bandeau « lien copié », mise à jour intégrée | Non | Cachés par `PlatformFeatures` |
+
+### Choix techniques
+- `PlatformFeatures` : nouveau cas `web` (`kIsWeb`).
+- Réseau : `dart:io` remplacé par `package:http` (ou imports conditionnels)
+  dans les 7 fichiers ; `http2` (DNS sur HTTPS en binaire) remplacé sur le
+  web par l'API JSON `application/dns-json`.
+- Calculs : pas d'`Isolate.run` sur le web ; l'analyse tourne sur le fil
+  principal (`compute`), avec le même budget de temps.
+- Voix et sons : Safari ne lit pas l'Ogg Vorbis, et le WebM Opus n'est pas
+  sûr sur les anciens iPhone : les générateurs produiront aussi des
+  `.m4a` pour le web, et le lecteur choisira selon `canPlayType`.
+- Poids : environ 3 à 5 Mo au premier chargement (moteur d'affichage
+  CanvasKit compris), puis gardés par le *service worker* ; l'appli
+  s'ouvre ensuite sans connexion (vérification sur l'appareil seulement).
+- Clé Google API : une clé web à part, restreinte au domaine du site
+  (référents HTTP) et aux deux API, en secret GitHub
+  `SAFELINK_GOOGLE_API_KEY_WEB` (créée par le porteur). Comme dans l'APK,
+  elle est lisible par qui la cherche : la restriction par domaine la
+  protège.
+
+### Relais (Cloudflare, `services/ia`)
+- **CORS** : n'accepter que l'origine du site de SafeLink.
+- **Liens raccourcis** : nouvelle route qui demande au raccourcisseur sa
+  destination sans la suivre (mêmes règles que `ShortLinkResolver` :
+  raccourcisseurs connus seulement, 5 sauts, la destination n'est jamais
+  contactée) et ne garde rien. **Décision du porteur requise** : le lien
+  raccourci passe alors par un serveur de FasoSoft (à écrire dans la
+  Confidentialité).
+- Services en ligne qui refuseraient le navigateur (à mesurer au lot W1) :
+  même relais, nom du site seulement.
+
+### Lots
+- **W1 — Socle** : compilation web, `PlatformFeatures.web`, remplacement de
+  `dart:io`, historique web, vérification en ligne mesurée service par
+  service, test `test/platform/web_test.dart`, workflow « Appli web »
+  (compile, essai dans Chrome sans écran, capture d'écran, site en
+  artefact zip).
+- **W2 — Installable** : manifeste, icônes (dont `apple-touch-icon`),
+  *service worker*, écran « Installer sur l'iPhone », voix et sons `.m4a`.
+- **W3 — Photo, QR, documents** : tesseract.js, zxing-cpp en WebAssembly,
+  sélecteur de fichiers.
+- **W4 — Relais et notifications** : CORS, liens raccourcis par le relais
+  (après accord), Web Push (clé VAPID, abonnement aux sujets par une
+  fonction Supabase).
+- **W5 — Mise en ligne** : hébergement, pages de confidentialité et de
+  présentation (« Installer sur iPhone »), essai sur l'iPhone du porteur.
+
+## Conséquences
+- Gratuit, sans Apple, mises à jour immédiates ; utilisable aussi par ceux
+  qui ne veulent pas installer d'APK.
+- Moins complet que l'appli Android (pas de partage vers SafeLink sur
+  iPhone, pas de raccourcis) : l'écran d'accueil web le dit simplement.
+- Tout nouvel écran ou canal propre à Android doit aussi être caché sur le
+  web via `PlatformFeatures`.
+- Hébergement à choisir par le porteur (voir `docs/WEB.md`).

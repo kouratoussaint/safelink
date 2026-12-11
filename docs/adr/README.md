@@ -46,4 +46,5 @@ charges, §14). Format : contexte, décision, conséquences.
 | [0038](0038-retours-moderation.md) | Retours dans la console, modération des photos, alertes dans l'analyse | Accepté |
 | [0039](0039-marques-conseils-quiz.md) | Marques, conseils et quiz gérés depuis la console | Accepté |
 | [0040](0040-da-lumiere-console.md) | DA « SafeLink Lumière — Console » | Accepté |
-| [0041](0041-version-iphone.md) | Version iPhone de SafeLink (plan) | Proposé |
+| [0041](0041-version-iphone.md) | Version iPhone native (plan) | En attente |
+| [0042](0042-safelink-web.md) | SafeLink Web, installable sur iPhone (plan) | Proposé |

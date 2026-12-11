@@ -1,6 +1,11 @@
 # SafeLink sur iPhone
 
-**État au 11/12/2026 : plan écrit, aucun code.** Les décisions et leurs
+**En attente.** Le porteur ne prend pas l'adhésion Apple (11/12/2026) :
+l'iPhone passe par **SafeLink Web**, installable depuis Safari
+(`docs/WEB.md`, ADR 0042). Ce plan d'appli native reste valable si
+l'adhésion est prise un jour.
+
+État au 11/12/2026 : plan écrit, aucun code. Les décisions et leurs
 raisons sont dans l'ADR 0041 (`docs/adr/0041-version-iphone.md`). Ce
 document dit ce que fera la version iPhone, dans quel ordre, et ce que le
 porteur aura à faire.
