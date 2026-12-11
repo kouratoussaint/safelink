@@ -15,6 +15,9 @@ abstract final class SafeIcons {
   /// Phosphor « userCircle ».
   static const account = IconData(0xe4c5, fontFamily: fontFamily);
 
+  /// Phosphor « plusSquare ».
+  static const addToHome = IconData(0xed56, fontFamily: fontFamily);
+
   /// Phosphor « userGear ».
   static const adminPanel = IconData(0xe4cd, fontFamily: fontFamily);
 
@@ -231,6 +234,9 @@ abstract final class SafeIcons {
   /// Phosphor « deviceMobile ».
   static const installMobile = IconData(0xe1e1, fontFamily: fontFamily);
 
+  /// Phosphor « export ».
+  static const iosShare = IconData(0xeaf1, fontFamily: fontFamily);
+
   /// Phosphor « key ».
   static const key = IconData(0xe2d7, fontFamily: fontFamily);
 
@@ -390,6 +396,9 @@ abstract final class SafeIcons {
   /// Phosphor « ruler ».
   static const ruler = IconData(0xe6b9, fontFamily: fontFamily);
 
+  /// Phosphor « compass ».
+  static const safari = IconData(0xe1c9, fontFamily: fontFamily);
+
   /// Phosphor « floppyDisk ».
   static const save = IconData(0xe249, fontFamily: fontFamily);
 
@@ -505,6 +514,7 @@ abstract final class SafeIcons {
   static const Map<int, IconData> secondaryOf = {
     0xe3a9: IconData(0xe3a8, fontFamily: fontFamily),
     0xe4c5: IconData(0xe4c4, fontFamily: fontFamily),
+    0xed56: IconData(0xed4a, fontFamily: fontFamily),
     0xe4cd: IconData(0xe4cc, fontFamily: fontFamily),
     0xe009: IconData(0xe008, fontFamily: fontFamily),
     0xe465: IconData(0xe464, fontFamily: fontFamily),
@@ -577,6 +587,7 @@ abstract final class SafeIcons {
     0xe4ab: IconData(0xe4aa, fontFamily: fontFamily),
     0xe2cf: IconData(0xe2ce, fontFamily: fontFamily),
     0xe1e1: IconData(0xe1e0, fontFamily: fontFamily),
+    0xeaf1: IconData(0xeaf0, fontFamily: fontFamily),
     0xe2d7: IconData(0xe2d6, fontFamily: fontFamily),
     0xe289: IconData(0xe288, fontFamily: fontFamily),
     0xe467: IconData(0xe466, fontFamily: fontFamily),

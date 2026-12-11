@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/core/web/web_media.dart';
 import 'package:safelink/core/widgets/brand.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
@@ -609,7 +611,7 @@ final class PlatformOutgoingShare implements OutgoingSharePlatform {
 
 /// Partage vers une autre appli.
 final outgoingShareProvider = Provider<OutgoingSharePlatform>(
-  (ref) => PlatformOutgoingShare(),
+  (ref) => kIsWeb ? const WebOutgoingShare() : PlatformOutgoingShare(),
 );
 
 /// Montre l'image qui sera partagée, puis la partage si l'utilisateur le

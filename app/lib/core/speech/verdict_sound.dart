@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/core/web/web_media.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 // Sons et vibrations du verdict (jeu B choisi par le porteur le
@@ -119,7 +120,9 @@ final class PlatformVerdictFeedback implements VerdictFeedback {
 
 /// Annonce des verdicts (remplacée dans les tests).
 final Provider<VerdictFeedback> verdictFeedbackProvider = Provider(
-  (ref) => PlatformVerdictFeedback(PlatformEarconPlayer()),
+  (ref) => PlatformVerdictFeedback(
+    kIsWeb ? const WebEarconPlayer() : PlatformEarconPlayer(),
+  ),
 );
 
 /// Annonce le verdict [level] selon le réglage « Sons des résultats ».

@@ -31,6 +31,8 @@ import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_store.dart';
 import 'package:safelink/features/home/copied_hint.dart';
+import 'package:safelink/features/install/install_offer.dart';
+import 'package:safelink/features/install/install_sheet.dart';
 import 'package:safelink/features/onboarding/onboarding_controller.dart';
 import 'package:safelink/features/online/online_checker.dart';
 import 'package:safelink/features/online/online_controller.dart';
@@ -146,9 +148,12 @@ Future<SharedPreferences> pumpSafeLinkApp(
   UpdatePlatform? updatePlatform,
   UpdateDownloader? updateDownloader,
   PlatformFeatures? platformFeatures,
+  BrowserInfo? browser,
+  bool Function(Uri)? installOpener,
   Future<String> Function(String path)? updateHasher,
 }) async {
   resetCrashPrompt();
+  resetInstallPrompt();
   SharedPreferences.setMockInitialValues({
     if (onboarded) OnboardingController.storageKey: true,
     if (online != null) OnlineChoiceController.storageKey: online.name,
@@ -297,6 +302,12 @@ Future<SharedPreferences> pumpSafeLinkApp(
         // Système simulé (SafeLink Web, par exemple).
         if (platformFeatures != null)
           platformFeaturesProvider.overrideWithValue(platformFeatures),
+        // Navigateur simulé (guide d'installation de SafeLink Web).
+        if (browser != null) browserInfoProvider.overrideWithValue(browser),
+        installOpenerProvider.overrideWithValue(installOpener ?? (_) => true),
+        siteAddressProvider.overrideWithValue(
+          'https://fasosoft.com/projets/safelink/app/',
+        ),
       ],
       child: const SafeLinkApp(),
     ),

@@ -59,6 +59,19 @@ ou un widget, se connecter avec Google.
      secret `SAFELINK_GOOGLE_API_KEY_WEB` avec la clé. Ne la collez jamais
      dans une conversation.
 
+## Lot W2 (11/12/2026)
+- À chaque ouverture, tant que SafeLink n'est pas installé :
+  - **iPhone, Safari** : guide « Mettez SafeLink sur votre écran
+    d'accueil » (Partager › « Sur l'écran d'accueil » › « Ajouter ») ;
+  - **iPhone, autre navigateur** (Chrome, Facebook…) : « Ouvrez SafeLink
+    dans Safari » et « Copier l'adresse » ;
+  - **Android** : « SafeLink existe en appli Android » › Play Store.
+  Le guide se rouvre depuis les Paramètres.
+- Voix enregistrées et sons des résultats lus dans le navigateur (copies
+  `.m4a` : après tout changement des voix ou des sons, relancer
+  `python3 tools/web/sons_web.py`).
+- Partage du résultat en image (menu de partage du téléphone).
+
 ## Ce qui marche déjà dans le navigateur (lot W1)
 - Coller un lien ou un message, verdict, « Écouter » (voix du navigateur).
 - Vérification en ligne : Quad9, Cloudflare, âge du site, Safe Browsing et

@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/app/app.dart';
 import 'package:safelink/core/licenses.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/core/web/browser.dart';
 import 'package:safelink/features/feedback/crash_report.dart';
 import 'package:safelink/features/quick/quick_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +20,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_e2e) SemanticsBinding.instance.ensureSemantics();
   registerAssetLicenses();
+  // SafeLink Web : sons et voix débloqués au premier toucher (iPhone).
+  if (kIsWeb) browserPrimeAudio();
   final preferences = await SharedPreferences.getInstance();
   CrashRecorder.install(preferences);
   runApp(
