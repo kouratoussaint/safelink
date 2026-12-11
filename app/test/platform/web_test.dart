@@ -25,15 +25,18 @@ void main() {
   const androidChrome = PlatformFeatures(TargetPlatform.android, web: true);
   const macSafari = PlatformFeatures(TargetPlatform.macOS, web: true);
 
-  test('aucune fonction native dans un navigateur', () {
+  test('dans un navigateur : photo, QR code et documents, rien de natif', () {
     for (final web in [iphone, androidChrome, macSafari]) {
       expect(web.desktop, isFalse);
+      // Lus dans la page (lot W3).
       expect([
         web.cameraScanner,
-        web.profilePhoto,
         web.captureReading,
-        web.apkCheck,
         web.documentCheck,
+      ], everyElement(isTrue));
+      expect([
+        web.profilePhoto,
+        web.apkCheck,
         web.installedApps,
         web.systemShortcuts,
         web.scamNotifications,
@@ -51,13 +54,7 @@ void main() {
   ) async {
     await pumpSafeLinkApp(tester, platformFeatures: iphone);
     expect(find.text('Vérifier'), findsWidgets);
-    for (final hidden in [
-      'Scanner un QR code',
-      'Vérifier une photo',
-      'Vérifier un fichier APK',
-      'Vérifier un document',
-      'Vérifier mes applis',
-    ]) {
+    for (final hidden in ['Vérifier un fichier APK', 'Vérifier mes applis']) {
       expect(find.text(hidden), findsNothing, reason: hidden);
     }
     await flow.enterText(tester, 'https://orange-verif.top/login');

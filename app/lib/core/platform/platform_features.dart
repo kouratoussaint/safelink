@@ -29,21 +29,22 @@ final class PlatformFeatures {
   /// Vrai sur ordinateur (appli Mac ; pas le navigateur d'un ordinateur).
   bool get desktop => !web && platform == TargetPlatform.macOS;
 
-  /// Scanner de QR code avec la caméra.
-  bool get cameraScanner => _android;
+  /// Scanner de QR code avec la caméra (sur le web : QR code pris en
+  /// photo, lu dans la page).
+  bool get cameraScanner => _android || web;
 
   /// Photo de profil choisie dans la galerie (étape 2 ; pas sur Mac).
   bool get profilePhoto => _android;
 
   /// Lecture du texte d'une capture d'écran (Tesseract sur Android,
-  /// Vision sur Mac).
-  bool get captureReading => _android || desktop;
+  /// Vision sur Mac, tesseract.js sur le web).
+  bool get captureReading => _android || desktop || web;
 
   /// Vérification d'un fichier APK.
   bool get apkCheck => _android;
 
   /// Vérification d'un document (PDF, Word, Excel, page web…).
-  bool get documentCheck => _android || desktop;
+  bool get documentCheck => _android || desktop || web;
 
   /// « Mes applis » et son rappel mensuel.
   bool get installedApps => _android;

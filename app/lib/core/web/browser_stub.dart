@@ -36,3 +36,21 @@ Future<bool> browserShare({
 
 /// Télécharge [bytes] sous le nom [name] ; faux hors du web.
 bool browserDownload(Uint8List bytes, String name, String type) => false;
+
+/// Fichier choisi dans le navigateur.
+typedef PickedFile = ({String name, String type, Uint8List bytes});
+
+/// Sélecteur de fichiers du navigateur ([camera] : appareil photo d'un
+/// téléphone) ; `null` si rien n'est choisi ou hors du web.
+Future<PickedFile?> browserPickFile(
+  String accept, {
+  bool camera = false,
+}) async => null;
+
+/// Texte d'une image lu par tesseract.js (même format que le canal Android
+/// des captures) ; `null` hors du web ou en cas d'échec.
+Future<Map<Object?, Object?>?> browserReadImage(Uint8List bytes) async => null;
+
+/// Contenu du QR code d'une image, lu par zxing-wasm ; `null` s'il n'y en a
+/// pas ou hors du web.
+Future<String?> browserReadQr(Uint8List bytes) async => null;
