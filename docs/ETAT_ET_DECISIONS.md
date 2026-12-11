@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Rapport d'erreur (PR n° 199, 11/12/2026, lot F des recommandations du 10/12)
+- Arrêt d'Android : `CrashRecorder.kt` (gardien des exceptions non attrapées, installé par `MainActivity` et `QuickCheckActivity`) garde type, cause, message court, 30 lignes de pile et modèle du téléphone dans un fichier privé ; lu puis effacé par la méthode `takeCrash` du canal des raccourcis.
+- Erreur de l'interface : `CrashRecorder.install` (Dart, `main` et panneau rapide) garde la première erreur du lancement (`FlutterError.onError`, `PlatformDispatcher.onError`), sauf les erreurs d'affichage sans gravité ; message masqué (`maskCrashText` : guillemets, liens, sites, e-mails, numéros), écran sans identifiants (`maskScreen`).
+- Au lancement suivant (Android, après la présentation) : feuille « SafeLink s'est arrêté la dernière fois » / « SafeLink a rencontré une erreur la dernière fois » (`CrashPrompt`, `CrashReportSheet`), contenu expliqué, « Voir le rapport complet », « Envoyer le rapport » (e-mail prêt vers contact@fasosoft.com : versions, modèle, écran, date, erreur, pile), « Non merci ». Proposé une seule fois ; gardé 7 jours pour « Signaler un problème » (Paramètres), qui l'ajoute à l'e-mail.
+- Nouvelle méthode `deviceModel` (canal `outgoing`). Confidentialité (`docs/CONFIDENTIALITE.md`) complétée. **Les six lots des recommandations du 10/12 (A à F) sont intégrés.**
+
 ## Animations (PR n° 198, 11/12/2026, lot E des recommandations du 10/12)
 - Révélation du verdict (`VerdictHero`, `_Reveal`) : carte blanche où un bouclier et un trait lumineux balaient le haut (0,8 s ; 0,55 s dans le panneau rapide), puis la couleur du verdict remplit la carte en cercle depuis le bouclier, avec le son et la vibration ; le mot grandit légèrement puis se pose, la phrase arrive ensuite. Le verdict reste en vie dans la liste (`AutomaticKeepAliveClientMixin`) : revenir en haut ne rejoue ni l'animation, ni le son.
 - Chiffres qui montent (`CountUpText`) : bilan du mois, tuiles de la console, points du profil.

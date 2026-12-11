@@ -60,6 +60,7 @@ class MainActivity : FlutterActivity() {
         // Une activité recréée (par exemple après l'arrêt de l'application
         // par le système) a déjà traité son intention : ne pas relancer
         // l'analyse.
+        CrashRecorder.install(this)
         if (savedInstanceState == null) receive(intent)
         super.onCreate(savedInstanceState)
         fileWorker.execute {
@@ -318,6 +319,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "systemVersion" ->
                     result.success("${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                "deviceModel" -> result.success("${Build.MANUFACTURER} ${Build.MODEL}")
                 "openMail" -> {
                     val url = call.argument<String>("url") ?: ""
                     try {
@@ -409,6 +411,7 @@ class MainActivity : FlutterActivity() {
                     "requestNotifications" -> requestNotifications(result)
                     "openAppSettings" -> result.success(openAppSettings())
                     "clipHint" -> result.success(clipHint())
+                    "takeCrash" -> result.success(CrashRecorder.take(this@MainActivity))
                     "setBubble" -> {
                         val enabled = call.argument<Boolean>("enabled") == true
                         if (enabled && BubbleService.canDraw(this@MainActivity)) {

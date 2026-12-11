@@ -25,6 +25,7 @@ import 'package:safelink/features/community/photo_redaction.dart';
 import 'package:safelink/features/community/push_alerts.dart';
 import 'package:safelink/features/data/reference_data.dart';
 import 'package:safelink/features/document/document_check.dart';
+import 'package:safelink/features/feedback/crash_report.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_store.dart';
@@ -116,6 +117,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   ShareSource? shareSource,
   ShortcutsPlatform? shortcuts,
   CopiedClipSource? copiedClips,
+  String? nativeCrash,
   FakeQrScanner? qrScanner,
   ApkPlatform? apkPlatform,
   DocumentPlatform? documentPlatform,
@@ -144,6 +146,7 @@ Future<SharedPreferences> pumpSafeLinkApp(
   UpdateDownloader? updateDownloader,
   Future<String> Function(String path)? updateHasher,
 }) async {
+  resetCrashPrompt();
   SharedPreferences.setMockInitialValues({
     if (onboarded) OnboardingController.storageKey: true,
     if (online != null) OnlineChoiceController.storageKey: online.name,
@@ -202,6 +205,10 @@ Future<SharedPreferences> pumpSafeLinkApp(
         // Rien de copié sauf demande : pas de bandeau « lien copié ».
         copiedClipSourceProvider.overrideWithValue(
           copiedClips ?? FakeCopiedClips(),
+        ),
+        // Pas d'arrêt d'Android sauf demande.
+        nativeCrashSourceProvider.overrideWithValue(
+          FakeNativeCrash(nativeCrash),
         ),
         // Jamais la vraie caméra dans les tests.
         qrScannerViewProvider.overrideWithValue(
@@ -389,5 +396,19 @@ class FakeCopiedClips implements CopiedClipSource {
   Future<CopiedClip?> peek() async {
     peeks++;
     return clip;
+  }
+}
+
+/// Rapport laissé par un arrêt d'Android, rendu une seule fois.
+class FakeNativeCrash implements NativeCrashSource {
+  new(this.text);
+
+  String? text;
+
+  @override
+  Future<String?> take() async {
+    final out = text;
+    text = null;
+    return out;
   }
 }

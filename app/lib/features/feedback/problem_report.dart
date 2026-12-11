@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:safelink/core/build_info.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/feedback/crash_report.dart';
 import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/share_card.dart';
@@ -29,10 +31,19 @@ String problemReportBody(
   required String appVersion,
   required String? android,
   required ProblemPlace place,
-}) => l10n.problemBody(appVersion, android ?? '?', switch (place) {
-  ProblemPlace.settings => l10n.problemPlaceSettings,
-  ProblemPlace.analysisError => l10n.problemPlaceAnalysisError,
-});
+  String? lastError,
+}) {
+  final body = l10n.problemBody(appVersion, android ?? '?', switch (place) {
+    ProblemPlace.settings => l10n.problemPlaceSettings,
+    ProblemPlace.analysisError => l10n.problemPlaceAnalysisError,
+  });
+  if (lastError == null) return body;
+  // La dernière erreur vient avant « Ce qui s'est passé : ».
+  final cut = body.lastIndexOf('\n\n');
+  return cut < 0
+      ? '$body$lastError'
+      : '${body.substring(0, cut)}\n$lastError${body.substring(cut + 1)}';
+}
 
 /// Version de l'appli ; `null` si Android ne l'a pas donnée.
 Future<PackageInfo?> _packageInfo(WidgetRef ref) async {
@@ -52,6 +63,11 @@ Future<void> _write(
   final l10n = AppLocalizations.of(context);
   final info = await _packageInfo(ref);
   final android = await ref.read(outgoingShareProvider).systemVersion();
+  // Erreur de ces 7 derniers jours : ajoutée pour aider l'équipe.
+  final crash = recentCrash(
+    ref.read(sharedPreferencesProvider),
+    DateTime.now(),
+  );
   if (!context.mounted) return;
   await writeFeedbackMail(
     context,
@@ -65,6 +81,9 @@ Future<void> _write(
       appVersion: info == null ? '?' : '${info.version} (${info.buildNumber})',
       android: android,
       place: place,
+      lastError: crash == null
+          ? null
+          : l10n.problemLastError(crashDate(crash.at), crash.summary),
     ),
   );
 }

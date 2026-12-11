@@ -158,7 +158,14 @@ contact@fasosoft.com, depuis l'adresse du compte
   indices relevés, que vous complétez (message reçu, expéditeur) et
   envoyez vous-même depuis votre appli d'e-mail. « Signaler un
   problème » prépare un e-mail avec seulement les versions de SafeLink et
-  d'Android ([ADR 0018](adr/0018-signalement.md)).
+  d'Android ([ADR 0018](adr/0018-signalement.md)), et la dernière erreur de
+  SafeLink si elle date de moins de 7 jours.
+- Rapport d'erreur : si SafeLink s'arrête ou rencontre une erreur, le
+  détail technique (type de l'erreur, message masqué, noms du code, écran
+  ouvert sans identifiant) reste sur le téléphone. Au lancement suivant,
+  SafeLink propose de l'envoyer par e-mail : vous voyez le rapport complet,
+  et rien ne part si vous touchez « Non merci ». Aucun outil de suivi des
+  pannes, jamais vos messages, liens, photos ni votre historique.
 
 ## Autorisations Android
 
