@@ -19,7 +19,7 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - Sur le web, « Scanner un QR code », « Vérifier une photo » et « Vérifier un document » sont proposés ; tout est lu dans la page, rien n'est envoyé.
 - Photo : tesseract.js 7 avec le modèle français de l'appli Android (`fra.traineddata`, compressé) ; QR code : zxing-wasm (zxing-cpp, comme Android), pris en photo (`WebScannerView`) ; documents : même moteur que sur Android (`WebDocuments`).
 - `tools/web/bibliotheques.py` (versions et empreintes SHA-512 épinglées, `app/web/ocr/` et `app/web/qr/` ignorés par git, lancé par « Appli web ») ; colle `app/web/safelink_web.js` ; `essai.py --photo --qr` dans le workflow.
-- Tests : appli 928 (`test/platform/web_files_test.dart`). Publication : **attend l'accord du porteur**.
+- Tests : appli 928 (`test/platform/web_files_test.dart`). PR n° 208. **Publiée le 11/12/2026 (révision `d02d250`, accord du porteur)** : 216 fichiers envoyés, 5 retirés ; photo (confiance 93) et QR code lus depuis le site en ligne.
 
 ## SafeLink Web, lot W2 « Installable » (PR n° 207, 11/12/2026)
 - Demande du porteur : détecter un iPhone et proposer d'installer l'icône ; choix : **reproposer à chaque ouverture tant que ce n'est pas installé**, **Android → Play Store**, **intégrer directement** (sans maquette).
