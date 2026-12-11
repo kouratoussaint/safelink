@@ -1,7 +1,9 @@
 # SafeLink Web (installable sur iPhone)
 
-**État au 11/12/2026 : lot W1 (socle) livré.** SafeLink tourne dans un
-navigateur ; pas encore installable proprement (W2) ni en ligne (W5). Décisions et raisons :
+**État au 11/12/2026 : lot W1 (socle) livré et EN LIGNE** à
+https://fasosoft.com/projets/safelink/app/ (révision `da3e2a0`, avec la clé
+Google web). Pas encore d'écran d'installation pour l'iPhone (W2) ni de
+fonctions du serveur (W4). Décisions et raisons :
 ADR 0042 (`docs/adr/0042-safelink-web.md`). L'appli iPhone native
 (ADR 0041, `docs/IOS.md`) attend une éventuelle adhésion à Apple.
 
@@ -40,11 +42,17 @@ ou un widget, se connecter avec Google.
 - **Liens raccourcis** : vérifiés par le relais de FasoSoft. Le relais
   demande au raccourcisseur où mène le lien, sans jamais ouvrir la
   destination, et ne garde rien. La page de confidentialité le dira.
-- **Clé Google API web** : à créer par vous (avant le lot W4) :
-  1. Google Cloud › API et services › Identifiants › Créer des
-     identifiants › Clé API.
-  2. Restrictions d'application : **Sites web (référents HTTP)**, ajouter
-     `https://fasosoft.com/projets/safelink/app/*`.
+- **Clé Google API web** : **créée par le porteur le 11/12/2026** (secret
+  `SAFELINK_GOOGLE_API_KEY_WEB`), Safe Browsing et photo des pages vérifiés
+  sur le site en ligne. Pour la refaire :
+  1. Google Cloud (même projet que la clé Android) › API et services ›
+     Identifiants › Créer des identifiants › Clé API, nommée « SafeLink
+     Web ».
+  2. Restrictions d'application : **Sites web**, ajouter
+     `https://fasosoft.com/*` et `https://www.fasosoft.com/*`. Pas le
+     chemin du site : le navigateur n'envoie à Google que l'origine
+     (`https://fasosoft.com/`), une restriction sur le chemin ferait tout
+     refuser.
   3. Restrictions d'API : **Safe Browsing API** et **PageSpeed Insights
      API** seulement.
   4. Dans GitHub › Settings › Secrets and variables › Actions : nouveau
