@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/app/app.dart';
 import 'package:safelink/core/licenses.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/features/feedback/crash_report.dart';
 import 'package:safelink/features/quick/quick_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,6 +19,7 @@ Future<void> main() async {
   if (_e2e) SemanticsBinding.instance.ensureSemantics();
   registerAssetLicenses();
   final preferences = await SharedPreferences.getInstance();
+  CrashRecorder.install(preferences);
   runApp(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
@@ -34,6 +36,7 @@ Future<void> quickCheckMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_e2e) SemanticsBinding.instance.ensureSemantics();
   final preferences = await SharedPreferences.getInstance();
+  CrashRecorder.install(preferences);
   runApp(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],

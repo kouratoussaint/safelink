@@ -471,6 +471,10 @@ abstract interface class OutgoingSharePlatform {
 
   /// Version d'Android, par exemple « 16 (API 36) » ; `null` si inconnue.
   Future<String?> systemVersion();
+
+  /// Fabricant et modèle du téléphone, par exemple « TECNO KI5 » ; `null`
+  /// si inconnus (rapport d'erreur).
+  Future<String?> deviceModel();
 }
 
 /// Partage par le canal `com.fasosoft.safelink/outgoing` de `MainActivity`.
@@ -569,6 +573,17 @@ final class PlatformOutgoingShare implements OutgoingSharePlatform {
   Future<String?> systemVersion() async {
     try {
       return await _channel.invokeMethod<String>('systemVersion');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  @override
+  Future<String?> deviceModel() async {
+    try {
+      return await _channel.invokeMethod<String>('deviceModel');
     } on PlatformException {
       return null;
     } on MissingPluginException {

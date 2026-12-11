@@ -20,6 +20,7 @@ import 'package:safelink/features/community/push_listener.dart';
 import 'package:safelink/features/data/data_updater.dart';
 import 'package:safelink/features/document/document_check.dart';
 import 'package:safelink/features/document/document_screen.dart';
+import 'package:safelink/features/feedback/crash_report.dart';
 import 'package:safelink/features/help/help_screen.dart';
 import 'package:safelink/features/help/not_found_screen.dart';
 import 'package:safelink/features/help/privacy_screen.dart';
@@ -116,7 +117,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => ShareHandler(
           child: DataUpdater(
-            child: PushListener(child: AppShell(shell: shell)),
+            child: PushListener(
+              child: CrashPrompt(child: AppShell(shell: shell)),
+            ),
           ),
         ),
         branches: [
@@ -321,6 +324,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
-  ref.onDispose(router.dispose);
+  // Écran ouvert, pour le rapport d'erreur (identifiants masqués).
+  void track() => CrashRecorder.screen = maskScreen(
+    router.routeInformationProvider.value.uri.path,
+  );
+  router.routerDelegate.addListener(track);
+  ref
+    ..onDispose(() => router.routerDelegate.removeListener(track))
+    ..onDispose(router.dispose);
   return router;
 });

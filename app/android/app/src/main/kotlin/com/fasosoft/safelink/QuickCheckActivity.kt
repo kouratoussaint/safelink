@@ -41,6 +41,7 @@ class QuickCheckActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         readRequested = true
+        CrashRecorder.install(this)
         super.onCreate(savedInstanceState)
         // Assombrit l'application du dessous dès l'ouverture, avant même le
         // premier rendu de Flutter.
