@@ -19,6 +19,15 @@ Atouts du dépôt :
   `capture_reader.dart`, `update_controller.dart`, `update_platform.dart`) ;
 - `PlatformFeatures` sait déjà cacher ce qui manque (version Mac).
 
+## Décisions du porteur (11/12/2026)
+- **Hébergement chez FasoSoft** : `https://fasosoft.com/projets/safelink/app/`
+  (site compilé avec `--base-href /projets/safelink/app/`).
+- **Liens raccourcis vérifiés par FasoSoft** : le relais demande la
+  destination au raccourcisseur à la place du navigateur (règles
+  ci-dessous) ; la page de confidentialité le dira.
+- **Clé Google API web** : accordée, le porteur la crée (secret
+  `SAFELINK_GOOGLE_API_KEY_WEB`, restreinte au site et aux deux API).
+
 ## Décision proposée
 
 ### Ce que c'est
@@ -78,8 +87,8 @@ Atouts du dépôt :
 - **Liens raccourcis** : nouvelle route qui demande au raccourcisseur sa
   destination sans la suivre (mêmes règles que `ShortLinkResolver` :
   raccourcisseurs connus seulement, 5 sauts, la destination n'est jamais
-  contactée) et ne garde rien. **Décision du porteur requise** : le lien
-  raccourci passe alors par un serveur de FasoSoft (à écrire dans la
+  contactée) et ne garde rien. **Accordé par le porteur le 11/12/2026** :
+  le lien raccourci passe par le relais de FasoSoft (à écrire dans la
   Confidentialité).
 - Services en ligne qui refuseraient le navigateur (à mesurer au lot W1) :
   même relais, nom du site seulement.
@@ -107,4 +116,7 @@ Atouts du dépôt :
   iPhone, pas de raccourcis) : l'écran d'accueil web le dit simplement.
 - Tout nouvel écran ou canal propre à Android doit aussi être caché sur le
   web via `PlatformFeatures`.
-- Hébergement à choisir par le porteur (voir `docs/WEB.md`).
+- Mise en ligne sur l'hébergement de FasoSoft : le workflow « Appli web »
+  fournit le site en zip ; le porteur le copie dans
+  `projets/safelink/app/` (ou mise en ligne automatique si l'hébergeur
+  accepte un envoi par FTP/SFTP, avec des secrets du porteur).
