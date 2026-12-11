@@ -15,6 +15,10 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## « Ce résultat est faux ? » refusé : version des règles trop longue (PR n° 197, 11/12/2026)
+- Signalé par le porteur (capture du 10/12, « Le retour n'est pas parti ») : la fonction `retour` répondait 400 (`RULES`) à tout retour sur un lien ou un message, car la version des règles des liens (`url-1.2.0+psl.…+unicode.18.0.0+marques.48`, 50 caractères) dépassait la limite de 40 du serveur.
+- `validateFeedback` accepte désormais jusqu'à 120 caractères par version ; fonction `retour` v3 déployée le 11/12/2026 (aucune mise à jour de l'appli nécessaire). Tests : serveur (versions réelles) et appli (`false_result_test` : le corps envoyé respecte les limites du serveur).
+
 ## Design Lumière : gestes en pictogrammes, écrans vides, squelettes (PR n° 195, 10/12/2026, lot D des recommandations du 10/12)
 - Résultats d'un lien et d'un message : « Ce qu'il faut faire » sous le verdict et son contexte (lien : après « Le vrai site » et la vraie destination ; message : après la capture ou le document, PR n° 196, signalé par les essais sur émulateur), en grands pictogrammes (`ActionStrip`, au plus 4 gestes, rouge pour un interdit, ambre pour bloquer ou supprimer, vert pour le reste ; 2 par ligne quand la place manque). Un appui ouvre la phrase complète dans une feuille (« Compris »). « Que faire ? » plus bas ne garde, en mode simple, que les gestes qui n'y tiennent pas (`moreActions`) ; en mode expert, la liste complète reste dépliée.
 - Écrans vides illustrés (`EmptyState`, illustrations `empty_history` et `empty_alerts`) : Historique « Rien de vérifié pour l'instant » + « Faire une vérification » ; Alertes « Aucune alerte en ce moment » (l'invitation « Signaler une arnaque » reste dessous).

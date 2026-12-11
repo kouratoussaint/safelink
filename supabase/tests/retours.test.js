@@ -27,6 +27,20 @@ test('retour « résultat faux » : seulement des noms de sites et des codes', (
   assert.equal(validateFeedback({ ...base, kind: 'apk', sites: ['com.wave.personal'] }).ok, true);
 });
 
+test('retour : versions des règles complètes, comme les envoie l’appli', () => {
+  // Retours refusés (400) le 10/12/2026 : la version des règles des liens
+  // dépassait 40 caractères.
+  const rules = [
+    'message-1.4.0+dico.fr-1.2.0',
+    'url-1.2.0+psl.2026-11-27+unicode.18.0.0+marques.48',
+  ];
+  const r = validateFeedback({ ...base, kind: 'message', level: 'attention', rules });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.value.rules, rules);
+  assert.equal(validateFeedback({ ...base, rules: ['x'.repeat(121)] }).error, 'RULES');
+  assert.equal(validateFeedback({ ...base, rules: ['url 1.2'] }).error, 'RULES');
+});
+
 test('modération : retours et photos de profil, modérateurs compris', () => {
   const ID = '11111111-1111-1111-1111-111111111111';
   assert.equal(parseAdminAction({ action: 'retour_traiter', id: ID, note: 'Corrigé' }).value.note, 'Corrigé');

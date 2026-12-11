@@ -55,6 +55,37 @@ void main() {
       }
     });
 
+    test('corps dans les limites de la fonction « retour »', () {
+      // Retours refusés (400) le 10/12/2026 : la version des règles des
+      // liens dépassait la limite du serveur. Mêmes contrôles que
+      // `validateFeedback` (supabase/functions/_shared/signalements.js).
+      final report = FalseResultReport.ofOutcome(
+        DeviceAnalysisService.analyzeNow(AnalysisKind.message, _scam),
+      );
+      final json = report.toJson(
+        direction: FalseResultDirection.tooWorried,
+        appVersion: '0.2.0+999',
+      );
+      final site = RegExp(
+        r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)+$',
+        caseSensitive: false,
+      );
+      for (final rule in json['rules']! as List<String>) {
+        expect(rule.length, lessThanOrEqualTo(120), reason: rule);
+        expect(RegExp(r'^[\w.+-]+$').hasMatch(rule), isTrue, reason: rule);
+      }
+      for (final s in json['sites']! as List<String>) {
+        expect(s.length <= 100 && site.hasMatch(s), isTrue, reason: s);
+      }
+      for (final c in json['codes']! as List<String>) {
+        expect(RegExp(r'^[A-Z][A-Z0-9_]{1,59}$').hasMatch(c), isTrue);
+      }
+      expect(
+        RegExp(r'^[a-zA-Z]{2,20}$').hasMatch(json['level']! as String),
+        isTrue,
+      );
+    });
+
     test('APK : identifiant de l’appli', () {
       final report = FalseResultReport.ofApk(
         ApkAnalyzer().analyze(stealer.facts, const AnalysisContext()),
