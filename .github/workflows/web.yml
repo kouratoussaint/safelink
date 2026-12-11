@@ -63,6 +63,12 @@ jobs:
       - name: Voix et sons du site à jour
         run: python3 tools/web/sons_web.py --check
 
+      # Lecture des photos et des QR codes dans la page (lot W3) :
+      # tesseract.js et zxing-wasm, versions et empreintes épinglées, servis
+      # par le site.
+      - name: Bibliothèques photo et QR code
+        run: python3 tools/web/bibliotheques.py
+
       - name: Compiler le site (release)
         working-directory: app
         env:
@@ -99,7 +105,10 @@ jobs:
           pip install --quiet --break-system-packages playwright==1.63.0
           mkdir -p dist
           python3 tools/web/essai.py app/build/web dist/capture-web.png \
-            --base "$SAFELINK_WEB_BASE"
+            --base "$SAFELINK_WEB_BASE" \
+            --photo app/test/fixtures/capture/sms.png --texte "Orange Money" \
+            --qr app/test/fixtures/capture/qr.png \
+            --lien "https://orange-verif.top/login"
 
       - name: Archive zip
         run: |
@@ -112,6 +121,8 @@ jobs:
           find "$stage/app" -name '*.map' -delete
           rm -f "$stage/app/.last_build_id"
           test -f "$stage/app/.htaccess"
+          test -f "$stage/app/ocr/lang/fra.traineddata.gz"
+          test -f "$stage/app/qr/zxing_reader.wasm"
           (cd "$stage" && zip -q -r -X "$GITHUB_WORKSPACE/dist/$name" app)
           (cd dist && sha256sum "$name" | tee "$name.sha256")
           ls -l dist

@@ -1,9 +1,10 @@
 # SafeLink Web (installable sur iPhone)
 
-**État au 11/12/2026 : lot W1 (socle) livré et EN LIGNE** à
-https://fasosoft.com/projets/safelink/app/ (révision `da3e2a0`, avec la clé
-Google web). Pas encore d'écran d'installation pour l'iPhone (W2) ni de
-fonctions du serveur (W4). Décisions et raisons :
+**État au 11/12/2026 : lots W1 (socle), W2 (installable) et W3 (photo, QR
+code, documents) livrés.** En ligne à
+https://fasosoft.com/projets/safelink/app/ : révision `da3e2a0` (W1, avec
+la clé Google web) ; W2 et W3 attendent l'accord du porteur pour être
+publiés. Pas encore de fonctions du serveur (W4). Décisions et raisons :
 ADR 0042 (`docs/adr/0042-safelink-web.md`). L'appli iPhone native
 (ADR 0041, `docs/IOS.md`) attend une éventuelle adhésion à Apple.
 
@@ -71,6 +72,20 @@ ou un widget, se connecter avec Google.
   `.m4a` : après tout changement des voix ou des sons, relancer
   `python3 tools/web/sons_web.py`).
 - Partage du résultat en image (menu de partage du téléphone).
+
+## Lot W3 (11/12/2026)
+- **Vérifier une photo** : la photo choisie est lue dans la page par
+  tesseract.js, avec le même modèle français que l'appli Android ; même
+  résultat, passages suspects marqués sur l'image. Rien n'est envoyé.
+- **Scanner un QR code** : « Prendre une photo » (appareil photo du
+  téléphone) ou « Choisir une photo » ; le QR code est lu dans la page par
+  zxing-cpp, le même lecteur que l'appli Android. Le lien est vérifié,
+  jamais ouvert.
+- **Vérifier un document** : PDF, Word, Excel, PowerPoint, LibreOffice,
+  RTF, page web, texte, zip ; lu sans être ouvert, comme sur Android.
+- Poids : les bibliothèques ne sont chargées qu'à la première photo
+  (environ 2 Mo pour le texte, 0,4 Mo pour le QR code, compressés), puis
+  gardées par le navigateur.
 
 ## Ce qui marche déjà dans le navigateur (lot W1)
 - Coller un lien ou un message, verdict, « Écouter » (voix du navigateur).

@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart' show immutable, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
+import 'package:safelink/core/web/browser.dart';
 import 'package:safelink/features/capture/capture_layout.dart';
+import 'package:safelink/features/capture/web_files.dart';
 
 export 'package:safelink/features/capture/capture_layout.dart';
 
@@ -31,10 +33,12 @@ sealed class CaptureReading {
         if (path is! String || path.isEmpty) return const CaptureUnreadable();
         final text = raw['text'];
         final confidence = raw['confidence'];
+        final bytes = raw['bytes'];
         return CaptureRead(
           text: text is String ? text : '',
           confidence: confidence is int ? confidence.clamp(0, 100) : 0,
           path: path,
+          bytes: bytes is Uint8List ? bytes : null,
           layout: CaptureLayout.fromPlatform(
             raw['words'],
             width: raw['width'],
@@ -55,6 +59,7 @@ final class CaptureRead extends CaptureReading {
     required this.confidence,
     required this.path,
     this.layout,
+    this.bytes,
   });
 
   /// Texte brut reconnu, peut-être vide.
@@ -69,6 +74,10 @@ final class CaptureRead extends CaptureReading {
   /// Mots lus et leur place dans l'image ; `null` si Android ne les a pas
   /// donnés.
   final CaptureLayout? layout;
+
+  /// Octets de l'image quand ils sont déjà en mémoire (SafeLink Web : pas
+  /// de copie privée sur le disque).
+  final Uint8List? bytes;
 }
 
 /// Pas une image lisible.
@@ -159,7 +168,7 @@ final class PlatformCapture implements CapturePlatform {
 
 /// Accès à Android pour les captures.
 final capturePlatformProvider = Provider<CapturePlatform>(
-  (ref) => PlatformCapture(),
+  (ref) => kIsWeb ? WebCapture() : PlatformCapture(),
 );
 
 /// Lecteur de QR code dans une image ; remplacé dans les tests.
@@ -171,7 +180,9 @@ Future<String?> readQrInImage(Uint8List bytes) async =>
         ?.text;
 
 /// Lecteur de QR code des captures.
-final captureQrReaderProvider = Provider<QrImageReader>((ref) => readQrInImage);
+final captureQrReaderProvider = Provider<QrImageReader>(
+  (ref) => kIsWeb ? browserReadQr : readQrInImage,
+);
 
 /// Image à lire.
 @immutable
@@ -238,7 +249,7 @@ final captureCheckProvider = FutureProvider.autoDispose
       if (reading is! CaptureRead) return CaptureOutcome(reading: reading);
       try {
         // Une capture pèse quelques centaines de Ko : lecture directe.
-        final bytes = File(reading.path).readAsBytesSync();
+        final bytes = reading.bytes ?? File(reading.path).readAsBytesSync();
         String? qr;
         try {
           qr = await ref.read(captureQrReaderProvider)(bytes);

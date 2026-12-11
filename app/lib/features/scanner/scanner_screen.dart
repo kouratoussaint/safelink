@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/scanner/qr_payload.dart';
+import 'package:safelink/features/scanner/web_scanner_view.dart';
 import 'package:safelink/features/share/shared_content.dart';
 import 'package:safelink/features/share/shortcuts.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -26,8 +28,14 @@ typedef QrScannerViewBuilder = Widget Function({
 
 /// Vue caméra du scanner ; remplacée dans les tests (pas de caméra).
 final qrScannerViewProvider = Provider<QrScannerViewBuilder>(
-  (ref) => _zxingView,
+  (ref) => kIsWeb ? _webView : _zxingView,
 );
+
+Widget _webView({
+  required QrReadHandler onRead,
+  required VoidCallback onClose,
+  required VoidCallback onOpenSettings,
+}) => WebScannerView(onRead: onRead, onClose: onClose);
 
 Widget _zxingView({
   required QrReadHandler onRead,

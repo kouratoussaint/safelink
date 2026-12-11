@@ -1,8 +1,9 @@
 import 'dart:isolate';
 
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart' show immutable, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:safelink/features/capture/web_files.dart';
 import 'package:safelink/features/history/monthly_stats.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
@@ -110,12 +111,14 @@ final class PlatformDocument implements DocumentPlatform {
 
 /// Accès au système pour les documents.
 final documentPlatformProvider = Provider<DocumentPlatform>(
-  (ref) => PlatformDocument(),
+  (ref) => kIsWeb ? WebDocuments() : PlatformDocument(),
 );
 
 /// Vrai si l'examen part dans un autre isolat (faux dans les tests de
 /// l'interface).
-final documentIsolateProvider = Provider<bool>((ref) => true);
+/// Pas d'isolat dans le navigateur (SafeLink Web) : l'examen tourne dans
+/// la page.
+final documentIsolateProvider = Provider<bool>((ref) => !kIsWeb);
 
 /// Document à vérifier.
 @immutable

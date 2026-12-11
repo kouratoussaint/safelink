@@ -179,6 +179,41 @@ Atouts du dépôt :
   (`main.dart.js` 6,3 Mo, CanvasKit 6 à 7 Mo) : l'hébergement doit
   compresser (gzip ou brotli).
 
+## Lot W3 livré (11/12/2026)
+- **Bibliothèques** (`tools/web/bibliotheques.py`, lancé par « Appli web »
+  avant la compilation) : téléchargées depuis le registre npm à une version
+  épinglée, vérifiées par leur empreinte SHA-512, rangées dans `app/web/ocr/`
+  et `app/web/qr/` (ignorés par git) et servies par le site, jamais par un
+  CDN : tesseract.js 7.0.0 et tesseract.js-core 7.0.0 (Apache-2.0, moteurs
+  LSTM en trois variantes : le navigateur n'en charge qu'une) ; zxing-wasm
+  3.1.9 (MIT, lecteur seulement). Modèle français : le `fra.traineddata`
+  (tessdata_fast) de l'appli Android, compressé (592 Ko). Licences copiées
+  à côté.
+- **Colle JavaScript** `app/web/safelink_web.js` : `safelinkPickFile`
+  (sélecteur de fichiers, `capture=environment` pour l'appareil photo),
+  `safelinkReadImage` (mêmes champs que le canal Android : texte, confiance,
+  mots placés ; découpage automatique PSM 3 comme sur Android ; grandes
+  images réduites à 3 200 px, petites agrandies jusqu'à 1 600 px, ce qui
+  fait passer la capture d'essai de 72 à 93 de confiance),
+  `safelinkReadQr`. Bibliothèques chargées à la première photo seulement.
+- **Dart** : `lib/core/web/browser.dart` (`browserPickFile`,
+  `browserReadImage`, `browserReadQr`) ; `WebCapture` et `WebDocuments`
+  (`lib/features/capture/web_files.dart` : octets gardés en mémoire sous
+  une adresse `web:<n>`, jamais le nom, oubliés après la lecture, limite de
+  30 Mo comme sur Android) ; `CaptureRead.bytes` (pas de copie sur disque) ;
+  `documentIsolateProvider` faux sur le web ; `WebScannerView` (QR code pris
+  en photo : la caméra en continu n'est pas fiable dans tous les
+  navigateurs de l'iPhone). `PlatformFeatures` : `cameraScanner`,
+  `captureReading` et `documentCheck` vrais sur le web ; photo de profil,
+  APK, Mes applis restent propres à Android.
+- **Essai** : `tools/web/essai.py --photo … --qr …` lit dans Chrome la
+  capture d'essai (« Orange Money ») et un QR code
+  (`app/test/fixtures/capture/qr.png`) avec les fichiers du site ; contrôle
+  ajouté au workflow. Parcours complets vérifiés à la main dans Chrome :
+  photo → « Danger ! » avec capture annotée ; QR code → lien vérifié ;
+  `recu.pdf` (APK déguisé) → « Danger ! ». Aucune requête vers un autre
+  site pour la lecture.
+
 ## Conséquences
 - Gratuit, sans Apple, mises à jour immédiates ; utilisable aussi par ceux
   qui ne veulent pas installer d'APK.

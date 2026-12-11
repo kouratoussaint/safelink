@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Bibliothèques de SafeLink Web (tools/web/bibliotheques.py)
+/web/ocr/
+/web/qr/

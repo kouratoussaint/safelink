@@ -148,3 +148,77 @@ bool browserDownload(Uint8List bytes, String name, String type) {
   Timer(const Duration(seconds: 30), () => web.URL.revokeObjectURL(url));
   return true;
 }
+
+/// Fichier choisi dans le navigateur.
+typedef PickedFile = ({String name, String type, Uint8List bytes});
+
+@JS('safelinkPickFile')
+external JSPromise<JSAny?> _pickFile(JSString accept, JSBoolean camera);
+
+@JS('safelinkReadImage')
+external JSPromise<JSAny?> _readImage(JSUint8Array bytes);
+
+@JS('safelinkReadQr')
+external JSPromise<JSAny?> _readQr(JSUint8Array bytes);
+
+bool _ready(String name) => web.window.has(name);
+
+/// Sélecteur de fichiers du navigateur ([camera] : appareil photo d'un
+/// téléphone) ; `null` si rien n'est choisi.
+Future<PickedFile?> browserPickFile(
+  String accept, {
+  bool camera = false,
+}) async {
+  if (!_ready('safelinkPickFile')) return null;
+  try {
+    final raw = await _pickFile(accept.toJS, camera.toJS).toDart;
+    if (raw == null || !raw.isA<JSObject>()) return null;
+    final file = raw as JSObject;
+    final bytes = file.getProperty<JSUint8Array>('bytes'.toJS).toDart;
+    return (
+      name: file.getProperty<JSString?>('name'.toJS)?.toDart ?? '',
+      type: file.getProperty<JSString?>('type'.toJS)?.toDart ?? '',
+      bytes: bytes,
+    );
+  } on Object {
+    return null;
+  }
+}
+
+/// Texte d'une image lu par tesseract.js (même format que le canal Android
+/// des captures) ; `null` en cas d'échec.
+Future<Map<Object?, Object?>?> browserReadImage(Uint8List bytes) async {
+  if (!_ready('safelinkReadImage')) return null;
+  try {
+    final raw = await _readImage(bytes.toJS).toDart;
+    final value = raw.dartify();
+    return value is Map ? _integers(value) : null;
+  } on Object {
+    return null;
+  }
+}
+
+/// Contenu du QR code d'une image, lu par zxing-wasm ; `null` s'il n'y en a
+/// pas.
+Future<String?> browserReadQr(Uint8List bytes) async {
+  if (!_ready('safelinkReadQr')) return null;
+  try {
+    final raw = await _readQr(bytes.toJS).toDart;
+    return raw != null && raw.isA<JSString>() ? (raw as JSString).toDart : null;
+  } on Object {
+    return null;
+  }
+}
+
+/// Les nombres de JavaScript arrivent en `double` : ceux qui sont entiers
+/// redeviennent des `int`, comme les réponses du canal Android.
+Map<Object?, Object?> _integers(Map<Object?, Object?> map) => {
+  for (final entry in map.entries) entry.key: _integer(entry.value),
+};
+
+Object? _integer(Object? value) => switch (value) {
+  final double d when d == d.roundToDouble() => d.toInt(),
+  final Map<Object?, Object?> m => _integers(m),
+  final List<Object?> l => [for (final v in l) _integer(v)],
+  _ => value,
+};
