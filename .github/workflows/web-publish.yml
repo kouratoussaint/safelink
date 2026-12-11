@@ -1,0 +1,89 @@
+name: Publier le site
+
+# Met SafeLink Web en ligne à https://fasosoft.com/projets/safelink/app/
+# (ADR 0042, docs/WEB.md), par le compte FTP de FasoSoft limité au dossier
+# du site (secrets SAFELINK_FTP_HOST, SAFELINK_FTP_USER,
+# SAFELINK_FTP_PASSWORD, créés par le porteur).
+#
+# Jamais automatique : lancé à la main (« Run workflow »), et seulement
+# avec l'accord du porteur, demandé à chaque fois (consigne du
+# 11/12/2026). Publie exactement le zip déjà compilé et essayé par le
+# workflow « Appli web » pour la révision choisie.
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: "Révision à publier (7 caractères, ex. 6fa9733) ; vide : la dernière de main"
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publier-site
+  cancel-in-progress: false
+
+env:
+  SAFELINK_WEB_URL: https://fasosoft.com/projets/safelink/app/
+
+jobs:
+  publish:
+    name: Publier le site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+
+      - name: Choisir la révision
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: |
+          revision="${REVISION:-$(git rev-parse --short=7 HEAD)}"
+          if [[ ! "$revision" =~ ^[0-9a-f]{7}$ ]]; then
+            echo "::error::Révision invalide : $revision"
+            exit 1
+          fi
+          echo "REVISION=$revision" >> "$GITHUB_ENV"
+          echo "Révision publiée : $revision"
+
+      - name: Télécharger le site compilé
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/zip" "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/zip"
+          gh release download "dev-$REVISION" --repo "$GITHUB_REPOSITORY" \
+            --pattern '*-web.zip' --pattern '*-web.zip.sha256'
+          sha256sum -c ./*-web.zip.sha256
+          unzip -q ./*-web.zip -d "$RUNNER_TEMP/site"
+          test -f "$RUNNER_TEMP/site/app/index.html"
+          test -f "$RUNNER_TEMP/site/app/.htaccess" || echo "::warning::Zip sans .htaccess (version antérieure) : celui du serveur est gardé."
+
+      - name: Envoyer par FTP
+        env:
+          SAFELINK_FTP_HOST: ${{ secrets.SAFELINK_FTP_HOST }}
+          SAFELINK_FTP_USER: ${{ secrets.SAFELINK_FTP_USER }}
+          SAFELINK_FTP_PASSWORD: ${{ secrets.SAFELINK_FTP_PASSWORD }}
+        run: python3 tools/web/publier.py "$RUNNER_TEMP/site/app"
+
+      - name: Vérifier le site en ligne
+        run: |
+          # La page d'entrée en ligne doit être celle qui vient d'être envoyée.
+          sleep 5
+          local="$(sha256sum "$RUNNER_TEMP/site/app/flutter_bootstrap.js" | cut -d' ' -f1)"
+          remote="$(curl -fsSL --retry 3 -H 'Cache-Control: no-cache' \
+            "${SAFELINK_WEB_URL}flutter_bootstrap.js?v=$REVISION" | sha256sum | cut -d' ' -f1)"
+          if [[ "$local" != "$remote" ]]; then
+            echo "::error::Le site en ligne n'est pas la version envoyée (cache du serveur ou dossier FTP différent)."
+            exit 1
+          fi
+          main="$(grep -o 'main\.dart\.[0-9a-f]*\.js' "$RUNNER_TEMP/site/app/flutter_bootstrap.js" | head -n 1)"
+          if [[ -n "$main" ]]; then
+            curl -fsSI --retry 3 "${SAFELINK_WEB_URL}${main}" | head -n 1
+          fi
+          echo "En ligne : ${SAFELINK_WEB_URL} (révision $REVISION)"
+          echo "### Site publié : ${SAFELINK_WEB_URL} (révision \`$REVISION\`)" >> "$GITHUB_STEP_SUMMARY"
