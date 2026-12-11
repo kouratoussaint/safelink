@@ -195,7 +195,9 @@ export function validateFeedback(body) {
   if (!sites) return { ok: false, error: 'SITES' };
   const codes = list(body.codes, 40, (v) => CODE.test(v));
   if (!codes) return { ok: false, error: 'SIGNALS' };
-  const rules = list(body.rules, 5, (v) => v.length <= 40 && /^[\w.+-]+$/.test(v));
+  // Versions des règles : « url-1.2.0+psl.2026-11-27+unicode.18.0.0+marques.48 »
+  // dépasse 40 caractères depuis l'ajout des marques (11/12/2026).
+  const rules = list(body.rules, 5, (v) => v.length <= 120 && /^[\w.+-]+$/.test(v));
   if (!rules) return { ok: false, error: 'RULES' };
   const comment = cleanText(body.comment, 500);
   if (comment === undefined) return { ok: false, error: 'COMMENT' };
