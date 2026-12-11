@@ -1,7 +1,9 @@
 # ADR 0041 — Version iPhone de SafeLink (plan)
 
-Date : 11/12/2026. Statut : **proposée** (plan écrit à la demande du porteur,
-« Cette session préparera la version iOS » ; aucun code pour l'instant).
+Date : 11/12/2026. Statut : **en attente** (plan écrit à la demande du porteur,
+« Cette session préparera la version iOS » ; aucun code). Le porteur ne
+compte pas prendre l'adhésion Apple : l'iPhone passe par **SafeLink Web**
+(ADR 0042). Ce plan servira si l'adhésion est prise un jour.
 
 ## Contexte
 
