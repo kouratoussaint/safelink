@@ -22,6 +22,8 @@ import 'package:safelink/features/feedback/problem_report.dart';
 import 'package:safelink/features/help/help_widgets.dart';
 import 'package:safelink/features/history/history_controller.dart';
 import 'package:safelink/features/history/history_dialogs.dart';
+import 'package:safelink/features/install/install_offer.dart';
+import 'package:safelink/features/install/install_sheet.dart';
 import 'package:safelink/features/online/online_controller.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/settings/tts_voice_settings.dart';
@@ -124,6 +126,10 @@ class SettingsScreen extends ConsumerWidget {
                   l10n.settingsAboutSummary,
                   SettingsSegments.info,
                 ),
+                // SafeLink Web : installer sur l'écran d'accueil (iPhone)
+                // ou l'appli du Play Store (Android).
+                if (ref.watch(installOfferProvider) != InstallOffer.none)
+                  const InstallRow(),
                 const InviteRow(),
               ],
             ),

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/core/web/web_media.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 /// Langue de la voix de « Écouter » (issue #81, ADR 0022).
@@ -356,7 +357,7 @@ final class PlatformVoicePlayer implements VoicePlayer {
 
 /// Lecteur des enregistrements de l'application.
 final voicePlayerProvider = Provider<VoicePlayer>((ref) {
-  final player = PlatformVoicePlayer();
+  final player = kIsWeb ? const WebVoicePlayer() : PlatformVoicePlayer();
   ref.onDispose(player.stop);
   return player;
 });

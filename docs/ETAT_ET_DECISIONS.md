@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## SafeLink Web, lot W2 « Installable » (PR n° 207, 11/12/2026)
+- Demande du porteur : détecter un iPhone et proposer d'installer l'icône ; choix : **reproposer à chaque ouverture tant que ce n'est pas installé**, **Android → Play Store**, **intégrer directement** (sans maquette).
+- `lib/features/install/` : `BrowserInfo` (agent utilisateur, points de contact, mode installé), `InstallOffer` (iphoneSafari, iphoneOtherBrowser, androidApp, none), `InstallPrompt` (une proposition par ouverture, après la présentation), `InstallSheet` (étapes illustrées, « Écouter », « Copier l'adresse », « Installer depuis le Play Store »), `InstallRow` dans les Paramètres. Accès au navigateur : `lib/core/web/browser.dart` (version web par `package:web`, version vide ailleurs).
+- Voix et sons dans le navigateur : copies `.m4a` dans `app/web/voix/` et `app/web/sons/` (`tools/web/sons_web.py`, `--check` dans « Appli web »), `WebVoicePlayer` / `WebEarconPlayer` (lecteur débloqué au premier toucher). Partage : `WebOutgoingShare` (Web Share, téléchargement sinon). Icônes `iosShare`, `addToHome`, `safari`.
+- Vérifié dans Chrome en vue iPhone 15 et Pixel 7 (feuilles affichées, aucune erreur) ; son « Danger » et voix enregistrée joués. Tests : appli 922 (`test/platform/install_test.dart`).
+
 ## SafeLink Web en ligne (11/12/2026)
 - **Première publication** : révision `ca9460b` (accord du porteur : « publie »), après un essai à blanc (FTPS, dossier vide). Vérifié : page servie sans erreur, `.wasm` en `application/wasm`, compression brotli/gzip, fichiers à empreinte en cache un an, `index.html` revérifié.
 - Clé Google API web créée par le porteur (secret `SAFELINK_GOOGLE_API_KEY_WEB`, restriction **`https://fasosoft.com/*`** et `https://www.fasosoft.com/*` : le navigateur n'envoie que l'origine). Site recompilé (relance de « Appli web » sur `da3e2a0`) puis **publié : révision `da3e2a0`** (le porteur : « vérifie et publie sans demander », pour cette publication). Vérifié sur le site en ligne : Safe Browsing (page de test Google → « Danger ! ») et photo des pages (lefaso.net) répondent 200.

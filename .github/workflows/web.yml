@@ -59,6 +59,10 @@ jobs:
 
       - uses: ./.github/actions/setup-flutter
 
+      # Copies .m4a des voix et des sons (Safari ne lit ni WebM ni Ogg).
+      - name: Voix et sons du site à jour
+        run: python3 tools/web/sons_web.py --check
+
       - name: Compiler le site (release)
         working-directory: app
         env:

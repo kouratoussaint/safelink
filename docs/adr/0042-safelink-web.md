@@ -135,6 +135,31 @@ Atouts du dépôt :
   `SafeLink-<version>-dev-<révision>-web.zip` ajouté à la pré-version.
 - Icônes du site produites par `tools/generate_brand_assets.py`.
 
+## Lot W2 livré (11/12/2026)
+- **Guide d'installation** (`lib/features/install/`) : `BrowserInfo` lit
+  l'agent utilisateur, le nombre de points de contact (iPad présenté comme
+  un Mac) et le mode « installé » (`navigator.standalone`, `display-mode:
+  standalone`). Offres : iPhone dans Safari → guide en trois étapes
+  (Partager, « Sur l'écran d'accueil », « Ajouter ») ; iPhone dans un autre
+  navigateur ou une appli (Chrome, Facebook…) → « Ouvrez SafeLink dans
+  Safari » avec « Copier l'adresse » ; Android → « SafeLink existe en appli
+  Android » et « Installer depuis le Play Store » ; ordinateur ou site déjà
+  installé → rien. **Proposé à chaque ouverture tant que le site n'est pas
+  installé** (choix du porteur), « Plus tard » pour fermer ; ligne dans les
+  Paramètres pour le rouvrir. « Écouter » dans la feuille.
+- **Voix et sons** : copies AAC (`.m4a`) des phrases enregistrées et des
+  sons des résultats dans `app/web/voix/` et `app/web/sons/`
+  (`tools/web/sons_web.py`, contrôle `--check` dans « Appli web ») : servies
+  avec le site, absentes de l'APK. Lecture par un lecteur unique du
+  navigateur, débloqué au premier toucher (exigence de Safari).
+- **Partage** (`WebOutgoingShare`) : image du résultat, texte et export CSV
+  par le menu de partage du système (Web Share), téléchargement sinon ;
+  pages officielles dans un nouvel onglet ; e-mail et numéros officiels par
+  `mailto:` et `tel:`.
+- Icônes `iosShare`, `addToHome`, `safari` (Phosphor) ajoutées.
+- Reste pour plus tard : police des émojis servie par le site (une annonce
+  de la console en contient), ouverture sans connexion.
+
 ### Mesures (11/12/2026, depuis un navigateur)
 - Acceptent le navigateur : Quad9, Cloudflare et Cloudflare Familles (DoH
   GET), RDAP de Verisign (`.com`), de `.top` et de `.ly`, Safe Browsing et

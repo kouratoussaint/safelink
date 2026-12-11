@@ -27,6 +27,7 @@ import 'package:safelink/features/help/privacy_screen.dart';
 import 'package:safelink/features/history/history_entry_screen.dart';
 import 'package:safelink/features/history/history_screen.dart';
 import 'package:safelink/features/home/home_screen.dart';
+import 'package:safelink/features/install/install_sheet.dart';
 import 'package:safelink/features/onboarding/onboarding_controller.dart';
 import 'package:safelink/features/onboarding/onboarding_screen.dart';
 import 'package:safelink/features/scanner/scanner_screen.dart';
@@ -118,7 +119,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => ShareHandler(
           child: DataUpdater(
             child: PushListener(
-              child: CrashPrompt(child: AppShell(shell: shell)),
+              child: CrashPrompt(
+                child: InstallPrompt(child: AppShell(shell: shell)),
+              ),
             ),
           ),
         ),
