@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:safelink/features/online/portable_transports.dart';
+import 'package:safelink/features/ai/ai_advice.dart' show aiRelayUrl;
+import 'package:safelink/features/online/relay_redirect_transport.dart';
 import 'package:safelink/features/online/transports.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
@@ -12,13 +13,11 @@ import 'package:safelink_engine/safelink_engine.dart';
 final class ShortLinkResolver {
   /// Crée le résolveur.
   new({
-    // Dans un navigateur, la redirection n'est jamais lue (ni suivie) :
-    // la destination reste inconnue jusqu'au relais de FasoSoft (lot W4).
+    // Dans un navigateur, la page ne peut pas lire une redirection sans la
+    // suivre : le relais de FasoSoft pose la question au raccourcisseur
+    // (lot W4) et la destination n'est toujours jamais contactée.
     this.http = kIsWeb
-        ? const FetchHttpTransport(
-            timeout: Duration(seconds: 6),
-            maxBytes: 64 * 1024,
-          )
+        ? const RelayRedirectTransport(relayUrl: aiRelayUrl)
         : const IoHttpTransport(
             timeout: Duration(seconds: 6),
             maxBytes: 64 * 1024,

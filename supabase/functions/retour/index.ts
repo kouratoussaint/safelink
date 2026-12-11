@@ -3,6 +3,7 @@
 // « Retours »). Comme l'ancien e-mail : type, verdict, noms de sites, codes
 // des indices, versions et un commentaire facultatif masqué ; jamais un
 // lien entier ni un message. 10 retours par installation et par jour.
+import { withCors } from '../_shared/cors.js';
 import {
   clientHash,
   FEEDBACK_DAILY_LIMIT,
@@ -32,7 +33,7 @@ const admin = {
   'content-type': 'application/json',
 };
 
-Deno.serve(async (request) => {
+Deno.serve(withCors(async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'METHOD' });
   if (Number(request.headers.get('content-length') ?? '0') > 20_000) {
     return json(413, { error: 'SIZE' });
@@ -67,4 +68,4 @@ Deno.serve(async (request) => {
   });
   if (!insert.ok) return json(503, { error: 'DATABASE' });
   return json(201, { ok: true });
-});
+}));

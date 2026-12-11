@@ -15,6 +15,11 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## SafeLink Web, lot W4a « Serveur ouvert au site » (11/12/2026)
+- CORS des fonctions `signaler`, `confirmer`, `retour`, `compte`, `admin` (`_shared/cors.js`, origines `https://fasosoft.com` et `https://www.fasosoft.com` seulement) ; relais de FasoSoft : CORS et `POST /v1/redirection` pour les liens raccourcis du web (raccourcisseurs connus seulement, redirection lue sans être suivie, rien de gardé, limite `LIMITE_LIENS`).
+- Appli : `RelayRedirectTransport` sur le web ; ligne de confidentialité `privacySentShortWeb` ; photo de profil permise sur le web. Tests : appli 931, relais 20, Supabase 56.
+- **Déploiement des fonctions et fusion (qui déploie le relais) : en attente de l'accord du porteur.** Fonctions assemblées par `tools/supabase/assembler.sh`.
+
 ## SafeLink Web, lot W3 « Photo, QR code, documents » (11/12/2026)
 - Sur le web, « Scanner un QR code », « Vérifier une photo » et « Vérifier un document » sont proposés ; tout est lu dans la page, rien n'est envoyé.
 - Photo : tesseract.js 7 avec le modèle français de l'appli Android (`fra.traineddata`, compressé) ; QR code : zxing-wasm (zxing-cpp, comme Android), pris en photo (`WebScannerView`) ; documents : même moteur que sur Android (`WebDocuments`).

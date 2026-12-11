@@ -1415,6 +1415,8 @@
   "privacySentSafeBrowsing": "Google Safe Browsing : un morceau d’empreinte du lien, jamais le lien lui-même",
   "privacySentPhoto": "Google : le lien, pour photographier la page (sauf s’il contient un code personnel)",
   "privacySentShort": "Le service d’un lien raccourci (bit.ly…) : ce lien, pour connaître sa vraie destination",
+  "privacySentShortWeb": "Le relais de FasoSoft, puis le service d’un lien raccourci (bit.ly…) : ce lien, pour connaître sa vraie destination. Le relais ne l’ouvre pas et ne garde rien",
+  "@privacySentShortWeb": {"description": "SafeLink Web : le lien raccourci passe par le relais de FasoSoft (lot W4)."},
   "privacySentData": "GitHub : rien sur vous. SafeLink y télécharge ses listes de marques et d’arnaques (une fois par jour au plus) et, à chaque ouverture, l’annonce des mises à jour, signées par le projet ; une nouvelle version, seulement si vous la demandez",
   "privacySentDataStore": "GitHub : rien sur vous. SafeLink y télécharge ses listes de marques et d’arnaques, signées par le projet, une fois par jour au plus",
   "privacySentSecure": "Toujours de façon chiffrée (HTTPS). Seulement si la vérification en ligne est activée.",

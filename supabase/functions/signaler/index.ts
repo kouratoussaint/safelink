@@ -2,6 +2,7 @@
 // le vérifie, limite les abus (10 par installation et par jour) et
 // l'enregistre « en attente » pour l'administrateur. Rien sur la personne :
 // l'identifiant d'installation est remplacé par une empreinte salée.
+import { withCors } from '../_shared/cors.js';
 import {
   clientHash,
   DAILY_LIMIT,
@@ -33,7 +34,7 @@ const admin = {
   'content-type': 'application/json',
 };
 
-Deno.serve(async (request) => {
+Deno.serve(withCors(async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'METHOD' });
   // Une capture (« photo ») porte le corps jusqu'à environ 3,4 Mo.
   if (Number(request.headers.get('content-length') ?? '0') > 3_500_000) {
@@ -93,4 +94,4 @@ Deno.serve(async (request) => {
     return json(503, { error: 'DATABASE' });
   }
   return json(201, { status: 'pending' });
-});
+}));

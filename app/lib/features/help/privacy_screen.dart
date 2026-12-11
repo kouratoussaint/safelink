@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/platform_features.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/ai/ai_advice.dart';
@@ -119,7 +120,11 @@ class PrivacyScreen extends ConsumerWidget {
                 PictoRow(
                   icon: SafeIcons.route,
                   color: primary,
-                  text: l10n.privacySentShort,
+                  // SafeLink Web : le navigateur ne lit pas les
+                  // redirections, le relais de FasoSoft le fait (lot W4).
+                  text: ref.watch(platformFeaturesProvider).web
+                      ? l10n.privacySentShortWeb
+                      : l10n.privacySentShort,
                 ),
                 if (ai)
                   PictoRow(
