@@ -8,17 +8,21 @@ import 'package:safelink/core/widgets/lumiere.dart';
 
 // DA « SafeLink Lumière — Console » : jetons et composants.
 
-Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
-  MaterialApp(
-    theme: AppTheme.light,
-    home: Scaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: child,
+Future<void> _pump(WidgetTester tester, Widget child) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: child,
+        ),
       ),
     ),
-  ),
-);
+  );
+  // Les chiffres montent jusqu'à leur valeur (lot E).
+  await tester.pumpAndSettle();
+}
 
 void main() {
   group('jetons', () {

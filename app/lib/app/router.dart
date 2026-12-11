@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/app/shell.dart';
+import 'package:safelink/core/motion/grow_page.dart';
 import 'package:safelink/features/account/account_screen.dart';
 import 'package:safelink/features/account/my_reports_screen.dart';
 import 'package:safelink/features/admin/admin_console.dart';
@@ -216,11 +217,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                   _scamAlertRoute(),
                   GoRoute(
                     path: ':id',
-                    builder: (context, state) => AlertDetailScreen(
-                      alertId: state.pathParameters['id']!,
-                      alert: state.extra is CommunityAlert
-                          ? state.extra! as CommunityAlert
-                          : null,
+                    pageBuilder: (context, state) => growPage(
+                      state,
+                      AlertDetailScreen(
+                        alertId: state.pathParameters['id']!,
+                        alert: state.extra is CommunityAlert
+                            ? state.extra! as CommunityAlert
+                            : null,
+                      ),
                     ),
                   ),
                 ],
@@ -235,8 +239,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: ':id',
-                    builder: (context, state) =>
-                        HistoryEntryScreen(id: state.pathParameters['id']!),
+                    pageBuilder: (context, state) => growPage(
+                      state,
+                      HistoryEntryScreen(id: state.pathParameters['id']!),
+                    ),
                   ),
                 ],
               ),

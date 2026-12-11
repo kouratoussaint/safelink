@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/motion/count_up.dart';
+import 'package:safelink/core/motion/sparkle.dart';
 import 'package:safelink/core/platform/platform_features.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
@@ -420,7 +422,7 @@ class RewardsCard extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(
+                        CountUpText(
                           '${stats.points}',
                           style: theme.textTheme.headlineMedium?.copyWith(
                             color: Colors.white,
@@ -680,17 +682,20 @@ Future<void> showBravo(BuildContext context, RewardNews news) =>
             ? theme.colorScheme.primary
             : levelColor(level);
         return AlertDialog(
-          icon: Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color.withValues(alpha: 0.15),
-            ),
-            child: Icon(
-              level == null ? SafeIcons.trophy : levelIcon(level),
-              size: 40,
-              color: color,
+          icon: Sparkle(
+            color: color,
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color.withValues(alpha: 0.15),
+              ),
+              child: Icon(
+                level == null ? SafeIcons.trophy : levelIcon(level),
+                size: 40,
+                color: color,
+              ),
             ),
           ),
           title: Text(l10n.bravoTitle, textAlign: TextAlign.center),
