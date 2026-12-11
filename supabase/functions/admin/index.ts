@@ -3,6 +3,7 @@
 // « moderateur » et inscrites au journal (`admin_log`). Lectures
 // (statistiques, listes) : fonctions SQL `admin_stats`, `admin_reports`,
 // `admin_users`, appelées par l'appli.
+import { withCors } from '../_shared/cors.js';
 import {
   alertFromReport,
   allowedFor,
@@ -139,7 +140,7 @@ function inList(ids: string[]) {
   return `in.(${ids.join(',')})`;
 }
 
-Deno.serve(async (request) => {
+Deno.serve(withCors(async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'METHOD' });
   const admin = await caller(request);
   if (!admin) return json(403, { error: 'ADMIN' });
@@ -521,4 +522,4 @@ Deno.serve(async (request) => {
     body: JSON.stringify(logEntry(admin, action, detail)),
   });
   return json(200, result);
-});
+}));

@@ -10,6 +10,7 @@
 //   signalements. Modifier (en attente ou refusé) le renvoie en examen ;
 //   supprimer efface aussi la capture ; une alerte déjà publiée reste.
 // - « profil » (09/12/2026) : bio et ville, visibles de l'équipe seulement.
+import { withCors } from '../_shared/cors.js';
 import {
   EDITABLE_STATUSES,
   json,
@@ -44,7 +45,7 @@ async function removeAvatar(userId: string) {
   });
 }
 
-Deno.serve(async (request) => {
+Deno.serve(withCors(async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'METHOD' });
   if (Number(request.headers.get('content-length') ?? '0') > 1_500_000) {
     return json(413, { error: 'SIZE' });
@@ -174,4 +175,4 @@ Deno.serve(async (request) => {
     }
   }
   return json(400, { error: 'ACTION' });
-});
+}));

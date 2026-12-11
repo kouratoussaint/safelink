@@ -93,9 +93,11 @@ ou un widget, se connecter avec Google.
   photo des pages (avec la clé web).
 - Historique (gardé dans le navigateur, chiffré), conseils, quiz, Alertes,
   connexion par e-mail.
-- **Pas encore** (lot W4, réglages du serveur) : signaler une arnaque,
-  « Je l'ai reçu aussi », « Ce résultat est faux ? », la console, l'Audit
-  approfondi, la destination des liens raccourcis.
+- **Lot W4a préparé, à déployer après votre accord** : signaler une
+  arnaque, « Je l'ai reçu aussi », « Ce résultat est faux ? », Mon compte,
+  la console, l'Audit approfondi, la destination des liens raccourcis
+  (demandée par le relais de FasoSoft, qui ne l'ouvre pas et ne garde
+  rien), photo de profil. Ensuite W4b : notifications.
 
 ## Essayer sur votre Mac
 À chaque version, la pré-version GitHub `dev-<révision>` contient

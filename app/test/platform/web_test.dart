@@ -25,7 +25,7 @@ void main() {
   const androidChrome = PlatformFeatures(TargetPlatform.android, web: true);
   const macSafari = PlatformFeatures(TargetPlatform.macOS, web: true);
 
-  test('dans un navigateur : photo, QR code et documents, rien de natif', () {
+  test('dans un navigateur : photo, QR code, documents, photo de profil', () {
     for (final web in [iphone, androidChrome, macSafari]) {
       expect(web.desktop, isFalse);
       // Lus dans la page (lot W3).
@@ -33,9 +33,9 @@ void main() {
         web.cameraScanner,
         web.captureReading,
         web.documentCheck,
+        web.profilePhoto,
       ], everyElement(isTrue));
       expect([
-        web.profilePhoto,
         web.apkCheck,
         web.installedApps,
         web.systemShortcuts,

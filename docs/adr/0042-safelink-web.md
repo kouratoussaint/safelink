@@ -214,6 +214,32 @@ Atouts du dépôt :
   `recu.pdf` (APK déguisé) → « Danger ! ». Aucune requête vers un autre
   site pour la lecture.
 
+## Lot W4a préparé (11/12/2026)
+- **CORS des fonctions Supabase** (`supabase/functions/_shared/cors.js`,
+  `withCors`) : `signaler`, `confirmer`, `retour`, `compte`, `admin`
+  répondent aux demandes préalables du navigateur et ajoutent l'origine aux
+  réponses, **seulement pour `https://fasosoft.com` et
+  `https://www.fasosoft.com`** ; jamais de cookie
+  (`allow-credentials` absent). L'appli Android n'envoie pas d'origine :
+  rien ne change pour elle. Déploiement : un fichier par fonction assemblé
+  par `tools/supabase/assembler.sh` (esbuild épinglé), après accord du
+  porteur.
+- **Relais de FasoSoft** (`services/ia`) : CORS pour les mêmes origines
+  (`src/cors.js`) ; nouvelle adresse `POST /v1/redirection {v, url}` →
+  `{v, statut, location}` (`src/redirection.js`) : une seule demande au
+  raccourcisseur, `redirect: manual`, corps jamais lu, destination jamais
+  contactée ; seulement les raccourcisseurs de `UrlRules.shorteners` (test
+  de concordance), en HTTPS, sans identifiants ni port ; limite à part
+  `LIMITE_LIENS` (30 par minute et par adresse IP). Déployé par « Relais
+  IA » à la fusion.
+- **Appli** : `RelayRedirectTransport` (même relais que l'avis de l'IA,
+  `…/v1/redirection`) remplace, sur le web, le transport qui ne pouvait pas
+  lire les redirections ; `ShortLinkResolver` garde toute sa logique.
+  Confidentialité : ligne propre au web (`privacySentShortWeb`). Photo de
+  profil et images de la console permises sur le web (`profilePhoto`).
+- **W4b** (plus tard) : notifications Web Push (paire de clés VAPID,
+  abonnements, envoi).
+
 ## Conséquences
 - Gratuit, sans Apple, mises à jour immédiates ; utilisable aussi par ceux
   qui ne veulent pas installer d'APK.

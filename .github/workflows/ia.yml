@@ -12,10 +12,13 @@ on:
     paths:
       - services/ia/**
       - .github/workflows/ia.yml
+      # Liste des raccourcisseurs, copiée dans le relais (test).
+      - packages/safelink_engine/lib/src/url/url_rules.dart
   pull_request:
     paths:
       - services/ia/**
       - .github/workflows/ia.yml
+      - packages/safelink_engine/lib/src/url/url_rules.dart
   workflow_dispatch:
     inputs:
       sous_domaine:

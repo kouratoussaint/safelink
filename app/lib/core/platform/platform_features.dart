@@ -33,8 +33,9 @@ final class PlatformFeatures {
   /// photo, lu dans la page).
   bool get cameraScanner => _android || web;
 
-  /// Photo de profil choisie dans la galerie (étape 2 ; pas sur Mac).
-  bool get profilePhoto => _android;
+  /// Photo de profil choisie dans la galerie (étape 2 ; pas sur Mac) ;
+  /// aussi les images des contenus de la console.
+  bool get profilePhoto => _android || web;
 
   /// Lecture du texte d'une capture d'écran (Tesseract sur Android,
   /// Vision sur Mac, tesseract.js sur le web).

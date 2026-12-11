@@ -21,3 +21,10 @@ MODEL = "@cf/google/gemma-4-26b-a4b-it"
 name = "LIMITE"
 namespace_id = "2026120401"
 simple = { limit = 10, period = 60 }
+
+# Liens raccourcis de SafeLink Web : 30 demandes par minute et par adresse
+# IP au plus.
+[[ratelimits]]
+name = "LIMITE_LIENS"
+namespace_id = "2026121101"
+simple = { limit = 30, period = 60 }

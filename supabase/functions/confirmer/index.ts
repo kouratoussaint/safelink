@@ -1,6 +1,7 @@
 // Fonction « confirmer » : « Je l'ai reçu aussi » sur une alerte. Une fois
 // par installation (empreinte salée, comme `signaler`) ; le compte connecté
 // est noté pour les points (étape 2).
+import { withCors } from '../_shared/cors.js';
 import { clientHash, json } from '../_shared/signalements.js';
 
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -26,7 +27,7 @@ async function account(request: Request): Promise<string | null> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-Deno.serve(async (request) => {
+Deno.serve(withCors(async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'METHOD' });
   let body: Record<string, unknown>;
   try {
@@ -53,4 +54,4 @@ Deno.serve(async (request) => {
   const total = await response.json();
   if (total < 0) return json(404, { error: 'ALERT' });
   return json(200, { confirmations: total });
-});
+}));
