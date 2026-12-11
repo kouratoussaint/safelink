@@ -16,6 +16,11 @@ on:
         description: "Révision à publier (7 caractères, ex. 6fa9733) ; vide : la dernière de main"
         required: false
         default: ''
+      essai:
+        description: "Essai : se connecter et montrer ce qui serait envoyé, sans rien changer"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -68,9 +73,16 @@ jobs:
           SAFELINK_FTP_HOST: ${{ secrets.SAFELINK_FTP_HOST }}
           SAFELINK_FTP_USER: ${{ secrets.SAFELINK_FTP_USER }}
           SAFELINK_FTP_PASSWORD: ${{ secrets.SAFELINK_FTP_PASSWORD }}
-        run: python3 tools/web/publier.py "$RUNNER_TEMP/site/app"
+          ESSAI: ${{ inputs.essai }}
+        run: |
+          if [[ "$ESSAI" == "true" ]]; then
+            python3 tools/web/publier.py "$RUNNER_TEMP/site/app" --essai
+          else
+            python3 tools/web/publier.py "$RUNNER_TEMP/site/app"
+          fi
 
       - name: Vérifier le site en ligne
+        if: ${{ !inputs.essai }}
         run: |
           # La page d'entrée en ligne doit être celle qui vient d'être envoyée.
           sleep 5
