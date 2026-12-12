@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Appli iPhone native, lot i1 « Socle et TestFlight » (12/12/2026)
+- **Décisions du porteur (12/12/2026)** : accès à un compte développeur Apple **individuel** (au nom d'une autre personne, relevant de FasoSoft) ; **on arrête SafeLink Web**, site laissé tel quel (`d02d250`) ; **connexion Google remise** sur iPhone (avec « Se connecter avec Apple ») ; **TestFlight au plus vite**.
+- `app/ios` (`flutter create`, identifiant `com.fasosoft.safelink`, iOS 15, iPhone seulement, portrait, en français, `NSCameraUsageDescription`, `NSPhotoLibraryAddUsageDescription`) ; canaux Swift dans `AppDelegate.swift` (partage, fichier, pages officielles, e-mail, appel, modèle, photo par PHPicker + Vision, octets de la photo de profil, document par UIDocumentPicker en copie, réglages de l'appli) ; `PlatformFeatures.iphone` (caméra, photo, documents, photo de profil) ; icône iOS unique de 1 024 px sans transparence.
+- Workflows « Appli iOS » (`ios.yml` : simulateur, essai de 30 s, capture en artefact `safelink-ios`) et « iOS TestFlight » (`testflight.yml`, à la demande : signature gérée par Apple avec la clé API App Store Connect, envoi direct à App Store Connect).
+- Démarches du porteur : `docs/IOS.md` › « TestFlight ».
+
 ## SafeLink Web, lot W4a « Serveur ouvert au site » (PR n° 210, 11/12/2026)
 - CORS des fonctions `signaler`, `confirmer`, `retour`, `compte`, `admin` (`_shared/cors.js`, origines `https://fasosoft.com` et `https://www.fasosoft.com` seulement) ; relais de FasoSoft : CORS et `POST /v1/redirection` pour les liens raccourcis du web (raccourcisseurs connus seulement, redirection lue sans être suivie, rien de gardé, limite `LIMITE_LIENS`).
 - Appli : `RelayRedirectTransport` sur le web ; ligne de confidentialité `privacySentShortWeb` ; photo de profil permise sur le web. Tests : appli 931, relais 20, Supabase 56.

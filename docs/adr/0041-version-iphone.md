@@ -1,9 +1,23 @@
-# ADR 0041 — Version iPhone de SafeLink (plan)
+# ADR 0041 — Version iPhone de SafeLink
 
-Date : 11/12/2026. Statut : **en attente** (plan écrit à la demande du porteur,
-« Cette session préparera la version iOS » ; aucun code). Le porteur ne
-compte pas prendre l'adhésion Apple : l'iPhone passe par **SafeLink Web**
-(ADR 0042). Ce plan servira si l'adhésion est prise un jour.
+Date : 11/12/2026. Statut : **acceptée le 12/12/2026** (le porteur a accès à
+un compte développeur Apple). Remplace, pour l'iPhone, SafeLink Web
+(ADR 0042, arrêtée).
+
+## Décisions du 12/12/2026
+- **Compte développeur Apple individuel**, au nom d'une autre personne,
+  relevant de FasoSoft : c'est ce nom qui apparaîtra comme vendeur sur
+  l'App Store (un passage au compte d'organisation FasoSoft reste possible
+  plus tard par transfert de l'appli).
+- **On arrête le développement de SafeLink Web** ; le site en ligne
+  (`d02d250`) est **laissé tel quel**.
+- **Connexion Google sur iPhone, comme sur Android** : elle demande un
+  identifiant iOS dans Google Cloud et, par la règle 4.8 de l'App Store,
+  **« Se connecter avec Apple »** en plus (Supabase le permet).
+- **TestFlight au plus vite** : socle, puis tout de suite la chaîne de
+  signature et d'envoi à TestFlight ; voix, partage, widget et
+  notifications ensuite. Les lots ci-dessous sont réordonnés en
+  conséquence.
 
 ## Contexte
 
@@ -18,10 +32,9 @@ Réponses du porteur du 11/12/2026 :
 - **pas d'adhésion au programme développeur d'Apple pour l'instant**
   (99 $ par an) ;
 - matériel disponible pour les essais : **un iPhone et un Mac** ;
-- **pas de connexion Google sur iPhone** : seulement e-mail et mot de passe.
-  Il n'y a donc pas besoin de « Se connecter avec Apple » (règle 4.8 de
-  l'App Store, qui s'applique dès qu'un service de connexion tiers est
-  proposé) ;
+- **pas de connexion Google sur iPhone** : seulement e-mail et mot de passe
+  (choix revu le 12/12/2026 : Google remis, avec « Se connecter avec
+  Apple ») ;
 - cette session produit **seulement le plan écrit** (cet ADR et
   `docs/IOS.md`).
 
@@ -29,8 +42,8 @@ Réponses du porteur du 11/12/2026 :
 
 ### Identité
 - Dossier `app/ios` (Flutter), nom « SafeLink », identifiant
-  `com.fasosoft.safelink` ; appli d'essai « SafeLink Dév »
-  `com.fasosoft.safelink.dev`, comme sur Android (PR n° 189).
+  `com.fasosoft.safelink`. Pas d'appli d'essai à part : TestFlight joue ce
+  rôle sur iPhone.
 - **iOS 15 minimum** (Firebase 12 l'exige ; à confirmer au lot 1).
 - iPhone seulement au départ (pas d'iPad), portrait.
 
@@ -92,9 +105,21 @@ lister les applis installées), bulle, tuile, panneau rapide, sélection de
 texte au sens d'Android, mise à jour intégrée (seul l'App Store ou TestFlight
 met à jour), connexion Google.
 
-### Lots
+### Lots (ordre du 12/12/2026)
+1. **Socle et TestFlight** (lot i1) : socle ci-dessous, plus le workflow
+   **« iOS TestFlight »** (signature gérée par Apple avec une clé de l'API
+   App Store Connect de rôle Admin : ni certificat ni profil gardés
+   ailleurs que chez Apple ; numéro de build = numéro d'exécution).
+2. **Notifications** (clé APNs dans Firebase), **connexion Google et
+   « Se connecter avec Apple »**.
+3. **Voix, sons, vibrations, rapport d'erreur**, puis **raccourcis
+   d'iPhone** (extension de partage, widget, bandeau « lien copié »).
+4. **Dossier App Store** (fiche, captures, étiquettes de confidentialité,
+   déclaration de chiffrement).
+
+Plan d'origine, gardé pour le détail :
 1. **Socle** (sans compte Apple) : `app/ios`, `PlatformFeatures` pour iOS
-   (nouveau test `test/platform/ios_test.dart`), canaux Swift repris du Mac
+   (test `test/platform/iphone_test.dart`), canaux Swift repris du Mac
    (capture, partage sortant, pages officielles, e-mail, documents), caméra
    (`NSCameraUsageDescription`), connexion Google cachée, icônes iOS par
    `tools/generate_brand_assets.py`. Workflow **« Appli iOS »**

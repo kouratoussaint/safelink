@@ -12,11 +12,15 @@ Produit, à partir de la géométrie définie ci-dessous :
   sur une toile de 1 024 px, comme les icônes de macOS ;
 - les icônes de SafeLink Web (app/web) : icône du navigateur, icônes de
   l'écran d'accueil (192 et 512 px, normales et « maskable » à fond plein)
-  et icône de l'iPhone (180 px, à fond plein : iOS arrondit lui-même).
+  et icône de l'iPhone (180 px, à fond plein : iOS arrondit lui-même) ;
+- l'icône de l'appli iPhone (app/ios) : une seule image de 1 024 px à fond
+  plein et sans transparence (exigée par l'App Store), iOS l'arrondit et en
+  tire toutes les tailles.
 
 Prérequis : Python 3 et `rsvg-convert` (paquet librsvg2-bin).
 Usage, depuis la racine du dépôt : python3 tools/generate_brand_assets.py
 """
+import json
 import pathlib
 import shutil
 import subprocess
@@ -25,6 +29,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "app/android/app/src/main/res"
 MACOS_ICONS = ROOT / "app/macos/Runner/Assets.xcassets/AppIcon.appiconset"
+IOS_ICONS = ROOT / "app/ios/Runner/Assets.xcassets/AppIcon.appiconset"
 WEB = ROOT / "app/web"
 
 NAVY, TURQUOISE, LIGHT = "#081E33", "#00C2A8", "#D9FBF6"
@@ -230,6 +235,40 @@ def main() -> int:
             ["rsvg-convert", "-w", str(size), "-h", str(size),
              str(source), "-o", str(out)],
             check=True,
+        )
+        print(f"écrit : {out.relative_to(ROOT)}")
+
+    # iPhone : une seule icône de 1 024 px, fond plein, sans canal alpha
+    # (l'App Store refuse une icône avec transparence).
+    if IOS_ICONS.parent.exists():
+        for old in IOS_ICONS.glob("*.png"):
+            old.unlink()
+        out = IOS_ICONS / "Icon-App-1024.png"
+        subprocess.run(
+            ["rsvg-convert", "-w", "1024", "-h", "1024", "-b", NAVY,
+             str(full_icon_path), "-o", str(out)],
+            check=True,
+        )
+        from PIL import Image  # noqa: PLC0415 (seulement pour l'iPhone)
+
+        Image.open(out).convert("RGB").save(out, optimize=False)
+        write(
+            IOS_ICONS / "Contents.json",
+            json.dumps(
+                {
+                    "images": [
+                        {
+                            "filename": out.name,
+                            "idiom": "universal",
+                            "platform": "ios",
+                            "size": "1024x1024",
+                        }
+                    ],
+                    "info": {"author": "xcode", "version": 1},
+                },
+                indent=2,
+            )
+            + "\n",
         )
         print(f"écrit : {out.relative_to(ROOT)}")
     return 0

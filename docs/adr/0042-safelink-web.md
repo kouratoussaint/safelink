@@ -1,7 +1,12 @@
 # ADR 0042 — SafeLink Web, installable sur iPhone (plan)
 
-Date : 11/12/2026. Statut : **acceptée** (lot W1 livré le 11/12/2026).
-Remplace, pour l'iPhone, l'appli native de l'ADR 0041, mise en attente.
+Date : 11/12/2026. Statut : **arrêtée le 12/12/2026** : le porteur a accès
+à un compte développeur Apple, l'iPhone passe par l'appli native
+(ADR 0041). Lots W1 à W3 livrés, W4a déployé côté serveur ; le site en
+ligne (révision `d02d250`) est **laissé tel quel**, sans nouvelles
+publications. La révision `f1c831e` (W4a côté site) n'a pas été publiée
+(serveur FTP injoignable le 12/12/2026). Le CORS des fonctions et du relais
+reste en place (sans effet sur Android ni sur iPhone).
 
 ## Contexte
 

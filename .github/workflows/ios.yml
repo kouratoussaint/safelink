@@ -1,0 +1,103 @@
+name: Appli iOS
+
+# Compile SafeLink pour iPhone sur un Mac de GitHub (ADR 0041) et la lance
+# dans le simulateur d'iPhone : elle doit tenir 30 s sans s'arrêter ; la
+# capture de l'écran est gardée en artefact (« safelink-ios »).
+# Pas de signature ici : l'appli signée part vers TestFlight par le
+# workflow « iOS TestFlight » (docs/IOS.md).
+on:
+  push:
+    branches:
+      - main
+      - 'lot-*/**'
+    paths:
+      - 'app/**'
+      - 'packages/safelink_engine/**'
+      - '.github/workflows/ios.yml'
+      - '.flutter-version'
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'packages/safelink_engine/**'
+      - '.github/workflows/ios.yml'
+      - '.flutter-version'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Appli iOS (simulateur)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-flutter
+
+      # Firebase demande les outils Swift 6.2 : le Xcode stable le plus
+      # récent de la machine est choisi.
+      - name: Choisir le Xcode le plus récent
+        run: |
+          latest="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -n 1)"
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+          xcrun simctl list runtimes | grep -i ios || true
+
+      - name: Compiler pour le simulateur
+        working-directory: app
+        env:
+          SAFELINK_AI_URL: ${{ vars.SAFELINK_AI_URL || secrets.SAFELINK_AI_URL || 'https://safelink-ia.fasosoft.workers.dev/v1/avis' }}
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build ios --simulator --debug \
+            --dart-define=SAFELINK_AI_URL="$SAFELINK_AI_URL" \
+            --dart-define=SAFELINK_GIT_SHA="${GITHUB_SHA::7}" \
+            --dart-define=SAFELINK_COMMIT_TIME="$(git log -1 --format=%ct)" \
+            --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
+          app="build/ios/iphonesimulator/Runner.app"
+          test -d "$app"
+          plutil -extract CFBundleIdentifier raw "$app/Info.plist"
+          plutil -extract CFBundleDisplayName raw "$app/Info.plist"
+          du -sh "$app"
+
+      # Démarre un iPhone simulé, installe et lance l'appli : elle doit
+      # tenir 30 s ; la capture de l'écran est gardée.
+      - name: Lancer dans le simulateur (essai)
+        run: |
+          device="$(xcrun simctl list devices available -j |
+            python3 -c 'import json,sys
+          d = json.load(sys.stdin)["devices"]
+          phones = [x for r, l in d.items() if "iOS" in r for x in l if x["name"].startswith("iPhone")]
+          print(phones[-1]["udid"] if phones else "")')"
+          test -n "$device"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" app/build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$device" com.fasosoft.safelink
+          sleep 30
+          mkdir -p dist
+          xcrun simctl io "$device" screenshot dist/capture-iphone.png || true
+          if ! xcrun simctl spawn "$device" launchctl list | grep -q "com.fasosoft.safelink"; then
+            echo "::error::SafeLink s'est arrêtée dans le simulateur."
+            xcrun simctl spawn "$device" log show --last 2m --style compact \
+              --predicate 'process == "Runner"' | tail -n 80 || true
+            exit 1
+          fi
+
+      - name: Garder la capture (artefact)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safelink-ios
+          path: dist/
+          if-no-files-found: ignore
+          retention-days: 14
