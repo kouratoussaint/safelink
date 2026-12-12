@@ -5,18 +5,26 @@ name: iOS TestFlight
 #
 # Signature gérée par Apple (« cloud signing ») avec une clé de l'API App
 # Store Connect : aucun certificat ni profil n'est gardé dans le dépôt ni
-# dans les secrets. Secrets à créer par le porteur (Settings › Secrets and
-# variables › Actions) :
-#   APPLE_TEAM_ID       identifiant de l'équipe (10 caractères)
+# dans les secrets. Compte individuel : pas besoin de developer.apple.com,
+# la clé enregistre l'identifiant de l'appli et donne celui de l'équipe
+# (tools/ios/app_store_connect.py). Secrets à créer par le porteur
+# (Settings › Secrets and variables › Actions) :
 #   ASC_KEY_ID          identifiant de la clé (10 caractères)
 #   ASC_ISSUER_ID       « Issuer ID » de la page des clés
 #   ASC_KEY_P8          contenu complet du fichier AuthKey_XXXX.p8
+#   APPLE_TEAM_ID       (facultatif) identifiant de l'équipe ; sinon lu
+#                       par la clé
 #   SAFELINK_GOOGLE_API_KEY_IOS  (facultatif) clé Google restreinte à
 #                                l'identifiant iOS com.fasosoft.safelink
 # La clé de l'API doit avoir le rôle « Admin » (création du certificat de
 # distribution par Apple).
 on:
   workflow_dispatch:
+    inputs:
+      preparer:
+        description: 'Seulement enregistrer l’identifiant com.fasosoft.safelink (avant de créer l’appli dans App Store Connect)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,26 +46,46 @@ jobs:
 
       - name: Vérifier les secrets
         env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           missing=0
-          for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
             if [ -z "${!name}" ]; then
               echo "::error::Secret $name absent (voir docs/IOS.md, « TestFlight »)."
               missing=1
             fi
           done
           [ "$missing" = 0 ]
-          [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APPLE_TEAM_ID : 10 lettres ou chiffres attendus."; exit 1; }
           [[ "$ASC_KEY_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::ASC_KEY_ID : 10 lettres ou chiffres attendus."; exit 1; }
           grep -q "BEGIN PRIVATE KEY" <<< "$ASC_KEY_P8" || { echo "::error::ASC_KEY_P8 : copier tout le fichier .p8, lignes BEGIN et END comprises."; exit 1; }
 
+      # Identifiant de l'appli enregistré si besoin, identifiant de
+      # l'équipe, présence de l'appli dans App Store Connect.
+      - name: Préparer App Store Connect
+        id: asc
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 -m pip install --quiet --break-system-packages "pyjwt[crypto]==2.10.1" \
+            || python3 -m pip install --quiet --user "pyjwt[crypto]==2.10.1"
+          python3 tools/ios/app_store_connect.py
+
+      - name: Appli à créer dans App Store Connect
+        if: steps.asc.outputs.app_exists != 'true' && !inputs.preparer
+        run: |
+          echo "::error::Créer l'appli dans App Store Connect (Apps › + › New App, Bundle ID com.fasosoft.safelink), puis relancer."
+          exit 1
+
       - uses: ./.github/actions/setup-flutter
+        if: ${{ !inputs.preparer }}
 
       - name: Choisir le Xcode le plus récent
+        if: ${{ !inputs.preparer }}
         run: |
           latest="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -n 1)"
           sudo xcode-select -s "$latest"
@@ -66,6 +94,7 @@ jobs:
       # Numéro de build : celui de l'exécution de ce workflow (toujours
       # croissant, exigé par TestFlight).
       - name: Compiler (release, sans signature)
+        if: ${{ !inputs.preparer }}
         working-directory: app
         env:
           SAFELINK_GOOGLE_API_KEY: ${{ secrets.SAFELINK_GOOGLE_API_KEY_IOS }}
@@ -81,9 +110,10 @@ jobs:
             --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
 
       - name: Archiver, signer et envoyer à App Store Connect
+        if: ${{ !inputs.preparer }}
         working-directory: app
         env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_TEAM_ID: ${{ steps.asc.outputs.team_id }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
