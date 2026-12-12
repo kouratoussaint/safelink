@@ -1,0 +1,128 @@
+name: iOS TestFlight
+
+# Envoie SafeLink pour iPhone à TestFlight (ADR 0041, docs/IOS.md), à la
+# demande seulement (onglet Actions › « iOS TestFlight » › Run workflow).
+#
+# Signature gérée par Apple (« cloud signing ») avec une clé de l'API App
+# Store Connect : aucun certificat ni profil n'est gardé dans le dépôt ni
+# dans les secrets. Secrets à créer par le porteur (Settings › Secrets and
+# variables › Actions) :
+#   APPLE_TEAM_ID       identifiant de l'équipe (10 caractères)
+#   ASC_KEY_ID          identifiant de la clé (10 caractères)
+#   ASC_ISSUER_ID       « Issuer ID » de la page des clés
+#   ASC_KEY_P8          contenu complet du fichier AuthKey_XXXX.p8
+#   SAFELINK_GOOGLE_API_KEY_IOS  (facultatif) clé Google restreinte à
+#                                l'identifiant iOS com.fasosoft.safelink
+# La clé de l'API doit avoir le rôle « Admin » (création du certificat de
+# distribution par Apple).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: Envoyer à TestFlight
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Vérifier les secrets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=0
+          for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name absent (voir docs/IOS.md, « TestFlight »)."
+              missing=1
+            fi
+          done
+          [ "$missing" = 0 ]
+          [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APPLE_TEAM_ID : 10 lettres ou chiffres attendus."; exit 1; }
+          [[ "$ASC_KEY_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::ASC_KEY_ID : 10 lettres ou chiffres attendus."; exit 1; }
+          grep -q "BEGIN PRIVATE KEY" <<< "$ASC_KEY_P8" || { echo "::error::ASC_KEY_P8 : copier tout le fichier .p8, lignes BEGIN et END comprises."; exit 1; }
+
+      - uses: ./.github/actions/setup-flutter
+
+      - name: Choisir le Xcode le plus récent
+        run: |
+          latest="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -n 1)"
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+
+      # Numéro de build : celui de l'exécution de ce workflow (toujours
+      # croissant, exigé par TestFlight).
+      - name: Compiler (release, sans signature)
+        working-directory: app
+        env:
+          SAFELINK_GOOGLE_API_KEY: ${{ secrets.SAFELINK_GOOGLE_API_KEY_IOS }}
+          SAFELINK_AI_URL: ${{ vars.SAFELINK_AI_URL || secrets.SAFELINK_AI_URL || 'https://safelink-ia.fasosoft.workers.dev/v1/avis' }}
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build ios --release --no-codesign \
+            --build-number="${GITHUB_RUN_NUMBER}" \
+            --dart-define=SAFELINK_GOOGLE_API_KEY="$SAFELINK_GOOGLE_API_KEY" \
+            --dart-define=SAFELINK_AI_URL="$SAFELINK_AI_URL" \
+            --dart-define=SAFELINK_GIT_SHA="${GITHUB_SHA::7}" \
+            --dart-define=SAFELINK_COMMIT_TIME="$(git log -1 --format=%ct)" \
+            --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
+
+      - name: Archiver, signer et envoyer à App Store Connect
+        working-directory: app
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          trap 'rm -f "$key"' EXIT
+          auth=(-allowProvisioningUpdates
+            -authenticationKeyPath "$key"
+            -authenticationKeyID "$ASC_KEY_ID"
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/SafeLink.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            "${auth[@]}" -quiet archive
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/SafeLink.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            "${auth[@]}"
+          version="$(plutil -extract CFBundleShortVersionString raw "$RUNNER_TEMP/SafeLink.xcarchive/Products/Applications/Runner.app/Info.plist")"
+          {
+            echo "### Envoyé à TestFlight"
+            echo "Version $version, build ${GITHUB_RUN_NUMBER} (révision ${GITHUB_SHA::7})."
+            echo "Apple traite le build (10 à 30 min) avant qu'il apparaisse dans TestFlight."
+          } >> "$GITHUB_STEP_SUMMARY"

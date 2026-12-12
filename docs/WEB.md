@@ -1,5 +1,9 @@
 # SafeLink Web (installable sur iPhone)
 
+> **Développement arrêté le 12/12/2026** : l'iPhone passe par l'appli
+> native (ADR 0041, `docs/IOS.md`). Le site en ligne (`d02d250`) reste tel
+> quel. Ce document décrit ce qui a été fait.
+
 **État au 11/12/2026 : lots W1 (socle), W2 (installable) et W3 (photo, QR
 code, documents) livrés.** En ligne à
 https://fasosoft.com/projets/safelink/app/ : révision `d02d250` (W1 à W3,
