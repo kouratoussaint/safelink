@@ -44,46 +44,46 @@ iOS 15 minimum, iPhone seulement (portrait).
 
 ## TestFlight : ce que le porteur fait une fois (lot i1)
 
-Le titulaire du compte (ou un membre de l'équipe avec le rôle **Admin**)
-fait ces étapes. Rien de secret ne passe par la conversation.
+Compte **individuel** : seul son titulaire voit « Certificates, Identifiers &
+Profiles » sur developer.apple.com ; un Admin ne voit qu'**App Store
+Connect**, et cela suffit. La clé de l'API enregistre elle-même l'identifiant
+de l'appli et donne l'identifiant de l'équipe
+(`tools/ios/app_store_connect.py`). Rien de secret ne passe par la
+conversation.
 
-1. **Identifiant de l'équipe** : https://developer.apple.com/account ›
-   **Membership details** › **Team ID** (10 caractères). Il n'est pas
-   secret : vous pouvez me le donner.
-2. **Identifiant de l'appli** : developer.apple.com › **Certificates,
-   Identifiers & Profiles** › **Identifiers** › **+** › **App IDs** ›
-   **App** › Description « SafeLink », **Bundle ID : Explicit**,
-   `com.fasosoft.safelink` › **Continue** › **Register**.
-3. **L'appli dans App Store Connect** : https://appstoreconnect.apple.com ›
-   **Apps** › **+** › **New App** : plateforme **iOS**, nom **SafeLink**
-   (s'il est déjà pris sur l'App Store : « SafeLink BF : liens, arnaques »),
-   langue principale **French**, Bundle ID `com.fasosoft.safelink`, SKU
-   `safelink-ios`, accès **Full Access**.
-4. **Clé de l'API App Store Connect** : App Store Connect › **Users and
-   Access** › **Integrations** › **App Store Connect API** › **Team Keys**
-   (la première fois : **Request Access**, accepter) › **+** : nom
-   « SafeLink CI », accès **Admin** › **Generate**. Notez le **Key ID** et
-   l'**Issuer ID** (en haut de la page), puis **Download API Key** : le
-   fichier `AuthKey_XXXXXXXXXX.p8` ne se télécharge **qu'une fois**.
-   Gardez-le en lieu sûr.
-5. **Secrets GitHub** : https://github.com/kouratoussaint/safelink ›
+1. **Clé de l'API App Store Connect** : https://appstoreconnect.apple.com ›
+   **Users and Access** (Utilisateurs et accès) › **Integrations** ›
+   **App Store Connect API** › **Team Keys**.
+   - Si un bouton **Request Access** apparaît : seul le **titulaire du
+     compte** peut le toucher (une fois), puis accepter les conditions.
+   - Ensuite **+** (Generate API Key) : nom « SafeLink CI », accès
+     **Admin** › **Generate**.
+   - Notez le **Key ID** et l'**Issuer ID** (en haut de la page), puis
+     **Download API Key** : le fichier `AuthKey_XXXXXXXXXX.p8` ne se
+     télécharge **qu'une fois**. Gardez-le en lieu sûr.
+2. **Secrets GitHub** : https://github.com/kouratoussaint/safelink ›
    **Settings** › **Secrets and variables** › **Actions** › **New repository
-   secret**, quatre fois :
-   - `APPLE_TEAM_ID` : le Team ID ;
+   secret**, trois fois :
    - `ASC_KEY_ID` : le Key ID ;
    - `ASC_ISSUER_ID` : l'Issuer ID ;
    - `ASC_KEY_P8` : ouvrir le fichier `.p8` avec TextEdit (ou le Bloc-notes)
      et coller **tout** son contenu, lignes `-----BEGIN PRIVATE KEY-----` et
      `-----END PRIVATE KEY-----` comprises.
-6. Me dire « c'est fait » : je lance **« iOS TestFlight »**. Apple traite le
-   build en 10 à 30 minutes.
-7. **Recevoir l'appli** : App Store Connect › l'appli › **TestFlight** ›
+3. Me dire « c'est fait » : je lance « iOS TestFlight » avec l'option
+   **préparer**, qui enregistre l'identifiant `com.fasosoft.safelink`.
+4. **L'appli dans App Store Connect** : **Apps** › **+** › **New App** :
+   plateforme **iOS**, nom **SafeLink** (s'il est déjà pris sur l'App Store :
+   « SafeLink BF : liens, arnaques »), langue principale **French**, Bundle
+   ID `com.fasosoft.safelink` (proposé dans la liste après l'étape 3), SKU
+   `safelink-ios`, accès **Full Access**.
+5. Me dire « appli créée » : je lance l'envoi. Apple traite le build en 10 à
+   30 minutes.
+6. **Recevoir l'appli** : App Store Connect › l'appli › **TestFlight** ›
    **Internal Testing** › **+** (groupe « FasoSoft ») › ajouter votre
-   identifiant Apple (il doit être membre de l'équipe dans **Users and
-   Access**). Sur l'iPhone : installer **TestFlight** depuis l'App Store,
-   ouvrir l'invitation, **Installer**. Les mises à jour arrivent dans
-   TestFlight.
-8. **Chiffrement** : au premier build, App Store Connect demande si l'appli
+   identifiant Apple (membre de l'équipe dans **Users and Access**). Sur
+   l'iPhone : installer **TestFlight** depuis l'App Store, ouvrir
+   l'invitation, **Installer**. Les mises à jour arrivent dans TestFlight.
+7. **Chiffrement** : au premier build, App Store Connect demande si l'appli
    utilise du chiffrement (« Missing Compliance »). SafeLink utilise HTTPS et
    chiffre son historique sur le téléphone ; je vous aiderai à répondre à ce
    moment-là.
@@ -96,9 +96,9 @@ fait ces étapes. Rien de secret ne passe par la conversation.
   PageSpeed seulement ; secret GitHub `SAFELINK_GOOGLE_API_KEY_IOS`. Sans
   elle, le reste de la vérification en ligne marche.
 - **Firebase** (`safelink-50267`) : ajouter une appli iOS
-  `com.fasosoft.safelink` ; clé APNs (`.p8`, Apple › Keys › **+** › Apple
-  Push Notifications service) à déposer dans Firebase › Paramètres du
-  projet › Cloud Messaging.
+  `com.fasosoft.safelink` ; clé APNs (`.p8`) à déposer dans Firebase ›
+  Paramètres du projet › Cloud Messaging. Compte individuel : la clé APNs se
+  crée sur developer.apple.com (Keys), donc **par le titulaire du compte**.
 - **Google** : identifiant client OAuth **iOS** pour `com.fasosoft.safelink`
   (Google Cloud › Identifiants), pour la connexion Google.
 
