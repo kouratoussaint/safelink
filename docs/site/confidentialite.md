@@ -5,7 +5,7 @@ lang: fr
 
 # Règles de confidentialité de SafeLink
 
-*Version de l'application : 0.2.0 (Google Play). Mise à jour : 9 décembre 2026.*
+*Version de l'application : 0.3.0 (Google Play). Mise à jour : 13 décembre 2026.*
 
 SafeLink est une application gratuite de FasoSoft (contact :
 [contact@fasosoft.com](mailto:contact@fasosoft.com)) qui aide à vérifier
@@ -112,12 +112,20 @@ signalements restent, sans lien avec vous.
 
 - Ni compte obligatoire, ni publicité, ni pistage.
 - SafeLink ne lit ni vos SMS ni ce que vous copiez : seulement ce que vous
-  lui donnez (coller, partager, sélectionner, ou toucher la tuile ou la
-  bulle pour vérifier le texte copié, lu à ce moment seulement).
+  lui donnez (coller, partager, sélectionner, ou toucher la tuile, la
+  bulle ou « Vérifier le lien copié » pour vérifier le texte copié, lu à
+  ce moment seulement). À l'ouverture, SafeLink regarde seulement si ce
+  qui est copié est un lien, sans le lire, pour proposer de le vérifier.
 - Aucune vente ni aucun partage de vos données.
 - Rien n'est signalé à votre place aux autorités : « Signaler l'arnaque »
   ouvre la page officielle dans votre navigateur, et « Écrire à la
   BCLCC » prépare un e-mail que vous envoyez vous-même.
+- **Rapport d'erreur** : si SafeLink s'arrête ou rencontre une erreur, le
+  détail technique (type de l'erreur, message masqué, écran ouvert) reste
+  sur le téléphone. Au lancement suivant, SafeLink propose de vous
+  l'envoyer par e-mail : vous voyez le rapport entier, et rien ne part si
+  vous touchez « Non merci ». Jamais vos messages, liens, photos ni votre
+  historique, et aucun outil de suivi des pannes.
 
 ## Autorisations Android
 
