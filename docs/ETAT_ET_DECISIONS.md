@@ -15,6 +15,12 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Version 0.3.0 pour Google Play (13/12/2026)
+- Demande du porteur : préparer le dossier de mise à jour ; **les nouveautés ne mentionnent jamais la console** (consigne du 13/12/2026, valable pour toutes les notes de version).
+- Version passée à **0.3.0** (la 0.2.0, build 44, a été envoyée le 09/12/2026). Changements visibles depuis la 0.2.0 : fiches des annonces et des numéros officiels, « Déjà piégé ? » avec numéros officiels, sons et vibrations des résultats et canal « Alertes urgentes », premier essai guidé, bandeau « lien copié », gestes en pictogrammes, animations, rapport d'erreur par e-mail, alertes dans la barre appli fermée. Aucune nouvelle autorisation.
+- Page `docs/site/confidentialite.md` (et `.html`) : version 0.3.0, rapport d'erreur, bandeau « lien copié » (seule la nature de ce qui est copié est regardée, sans le lire). À republier sur fasosoft.com avant l'envoi.
+- Dossier de mise à jour remis au porteur : doc Claude https://claude.ai/artifact/F496ZzUV7zNkz3pcxGFwvf.
+
 ## Fiches des contenus, dans l'appli et dans la console (13/12/2026)
 - Demande du porteur : « un utilisateur doit pouvoir cliquer sur une annonce et voir sa fiche, de même depuis la console ; c'est aussi valable pour tous les autres types de contenus ». Maquettes « Fiches — 13/12 » (canevas https://claude.ai/artifact/6Zs1Rq3K6AEDtEB1cJ3PWL) **validées** (« Intègre »).
 - **Appli** : bandeau d'annonce de l'Accueil cliquable (texte sur deux lignes, « Lire l'annonce ») → fiche `/annonce/:id` (`AnnouncementScreen` : image, Important / Information, date et « Par l'équipe SafeLink », texte entier, « Écouter », « Partager à un proche », « Ne plus l'afficher sur l'Accueil ») ; ligne d'un numéro officiel cliquable (« Appeler » reste) → fiche `/numero/:id` (`OfficialNumberScreen` : numéro en grand, rappel « jamais votre code secret ni de l'argent », « Relevé sur … », « Appeler le … », « Copier le numéro »). Routes en plein écran au-dessus des onglets.
