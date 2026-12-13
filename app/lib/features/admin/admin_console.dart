@@ -22,6 +22,7 @@ import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_moderation.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
 import 'package:safelink/features/admin/console_form.dart';
+import 'package:safelink/features/admin/content_fiche.dart';
 import 'package:safelink/features/admin/content_image.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/community/account_session.dart';
@@ -29,6 +30,7 @@ import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/content_image_view.dart';
 import 'package:safelink/features/community/photo_views.dart';
 import 'package:safelink/features/community/reject_reason.dart';
 import 'package:safelink/features/community/report_sheet.dart';
@@ -2425,7 +2427,7 @@ class _AlertActions extends ConsumerWidget {
 
   final CommunityAlert alert;
 
-  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+  Future<bool> _edit(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final draft = await openConsoleForm<_AlertDraft>(
       context,
@@ -2449,15 +2451,16 @@ class _AlertActions extends ConsumerWidget {
         ),
       ),
     );
-    if (draft == null || !context.mounted) return;
-    await runAdminAction(context, ref, {
-      'action': 'modifier',
-      'id': alert.id,
-      'title': draft.title,
-      'body': draft.body,
-      'level': draft.level,
-      ...?draft.image?.fields,
-    });
+    if (draft == null || !context.mounted) return false;
+    return await runAdminAction(context, ref, {
+          'action': 'modifier',
+          'id': alert.id,
+          'title': draft.title,
+          'body': draft.body,
+          'level': draft.level,
+          ...?draft.image?.fields,
+        }) !=
+        null;
   }
 
   Future<bool> _confirm(BuildContext context, String title, String body) async {
@@ -2482,7 +2485,7 @@ class _AlertActions extends ConsumerWidget {
         false;
   }
 
-  Future<void> _expiry(BuildContext context, WidgetRef ref) async {
+  Future<bool> _expiry(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final days = await showModalBottomSheet<int>(
       context: context,
@@ -2507,29 +2510,39 @@ class _AlertActions extends ConsumerWidget {
         ),
       ),
     );
-    if (days == null || !context.mounted) return;
-    await runAdminAction(context, ref, {
-      'action': 'expiration',
-      'id': alert.id,
-      'expires_at': days == 0
-          ? null
-          : DateTime.now().toUtc().add(Duration(days: days)).toIso8601String(),
-    });
+    if (days == null || !context.mounted) return false;
+    return await runAdminAction(context, ref, {
+          'action': 'expiration',
+          'id': alert.id,
+          'expires_at': days == 0
+              ? null
+              : DateTime.now()
+                    .toUtc()
+                    .add(Duration(days: days))
+                    .toIso8601String(),
+        }) !=
+        null;
   }
 
-  Future<void> _choose(BuildContext context, WidgetRef ref, String c) async {
+  /// Lance l'action [c] ; vrai si elle a abouti.
+  Future<bool> _choose(BuildContext context, WidgetRef ref, String c) async {
     final l10n = AppLocalizations.of(context);
+    Future<bool> run(
+      Map<String, Object?> action, {
+      String Function(Map<String, Object?>)? message,
+    }) async =>
+        await runAdminAction(context, ref, action, message: message) != null;
     switch (c) {
       case 'edit':
-        await _edit(context, ref);
+        return await _edit(context, ref);
       case 'pin':
-        await runAdminAction(context, ref, {
+        return await run({
           'action': 'epingler',
           'id': alert.id,
           'pinned': !alert.pinned,
         });
       case 'expiry':
-        await _expiry(context, ref);
+        return await _expiry(context, ref);
       case 'notify':
         if (!await _confirm(
               context,
@@ -2537,11 +2550,9 @@ class _AlertActions extends ConsumerWidget {
               l10n.consoleNotifyConfirm,
             ) ||
             !context.mounted) {
-          return;
+          return false;
         }
-        await runAdminAction(
-          context,
-          ref,
+        return await run(
           {'action': 'notifier', 'id': alert.id},
           message: (r) => r['notified'] == true
               ? l10n.consoleNotified
@@ -2554,18 +2565,16 @@ class _AlertActions extends ConsumerWidget {
               l10n.adminRetractBody(alert.title),
             ) ||
             !context.mounted) {
-          return;
+          return false;
         }
-        await runAdminAction(context, ref, {
+        return await run({
           'action': 'retirer',
           'id': alert.id,
         }, message: (_) => l10n.adminRetractedDone);
       case 'republish':
-        await runAdminAction(context, ref, {
-          'action': 'republier',
-          'id': alert.id,
-        });
+        return await run({'action': 'republier', 'id': alert.id});
     }
+    return false;
   }
 
   @override

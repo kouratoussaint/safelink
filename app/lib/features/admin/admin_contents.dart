@@ -11,12 +11,15 @@ import 'package:safelink/features/admin/admin_catalog.dart';
 import 'package:safelink/features/admin/admin_numbers.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
 import 'package:safelink/features/admin/console_form.dart';
+import 'package:safelink/features/admin/content_fiche.dart';
 import 'package:safelink/features/admin/content_image.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
+import 'package:safelink/features/community/announcement_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/remote_catalog.dart';
 import 'package:safelink/features/community/remote_content.dart';
+import 'package:safelink/features/tips/scam_alerts.dart' show ScamAlertView;
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 // Onglet « Contenus » de la console (étape 4a, choix E1 du porteur) :
@@ -282,7 +285,7 @@ class ContentSectionScreen extends ConsumerWidget {
 }
 
 /// Nouvelle arnaque du moment ([scam] nul) ou modification.
-Future<void> editScam(
+Future<bool> editScam(
   BuildContext context,
   WidgetRef ref,
   RemoteScam? scam,
@@ -291,15 +294,16 @@ Future<void> editScam(
     context,
     _ScamDialog(scam: scam),
   );
-  if (result == null || !context.mounted) return;
-  await runAdminAction(context, ref, {
+  if (result == null || !context.mounted) return false;
+  final reply = await runAdminAction(context, ref, {
     'action': 'arnaque_enregistrer',
     ...result,
   });
+  return reply != null;
 }
 
 /// Nouvelle annonce ([announcement] nulle) ou modification.
-Future<void> editAnnouncement(
+Future<bool> editAnnouncement(
   BuildContext context,
   WidgetRef ref,
   Announcement? announcement,
@@ -308,11 +312,163 @@ Future<void> editAnnouncement(
     context,
     _AnnouncementDialog(announcement: announcement),
   );
-  if (result == null || !context.mounted) return;
-  await runAdminAction(context, ref, {
+  if (result == null || !context.mounted) return false;
+  final reply = await runAdminAction(context, ref, {
     'action': 'annonce_enregistrer',
     ...result,
   });
+  return reply != null;
+}
+
+/// Arnaque du moment republiée (ou publiée tout de suite) telle quelle,
+/// image comprise.
+Map<String, Object?> scamRepublish(RemoteScam scam) => {
+  'action': 'arnaque_enregistrer',
+  'id': scam.alert.id,
+  'title': scam.alert.title,
+  'summary': scam.alert.summary,
+  'signs': scam.alert.signs,
+  'since': scam.alert.since.toIso8601String().substring(0, 10),
+  'source': scam.alert.source,
+  'published': true,
+  'image_path': scam.image?.path,
+  'image_alt': scam.image?.alt,
+};
+
+/// Annonce republiée (ou publiée tout de suite) telle quelle : elle
+/// commence maintenant et garde sa fin si elle est à venir.
+Map<String, Object?> announcementRepublish(Announcement a, DateTime now) => {
+  'action': 'annonce_enregistrer',
+  'id': a.id,
+  'title': a.title,
+  'body': a.body,
+  'level': a.important ? 'important' : 'info',
+  if (a.endsAt case final end? when end.isAfter(now))
+    'ends_at': end.toUtc().toIso8601String(),
+  'published': true,
+  'image_path': a.image?.path,
+  'image_alt': a.image?.alt,
+};
+
+/// Fiche d'une arnaque du moment dans la console.
+class ScamFicheScreen extends ConsumerWidget {
+  const new({required this.scam, super.key});
+
+  final RemoteScam scam;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final now = DateTime.now();
+    final scheduled = scam.published && (scam.publishAt?.isAfter(now) ?? false);
+    final (status, tone) = !scam.published
+        ? (l10n.ficheHidden, FicheTone.hidden)
+        : scheduled
+        ? (
+            l10n.ficheScheduled(publishDate(scam.publishAt!)),
+            FicheTone.scheduled,
+          )
+        : (l10n.ficheInAlerts, FicheTone.live);
+    Future<bool> run(Map<String, Object?> action) async =>
+        await runAdminAction(context, ref, action) != null;
+    return ContentFicheScreen(
+      title: l10n.contentsScams,
+      status: status,
+      tone: tone,
+      preview: ScamAlertView(
+        alert: scam.alert,
+        image: scam.image,
+        listen: false,
+      ),
+      infos: [
+        (l10n.ficheSince, alertDate(scam.alert.since)),
+        if (scam.alert.source case final source?) (l10n.contentsSource, source),
+        if (scam.updatedAt case final at?) (l10n.ficheUpdated, publishDate(at)),
+      ],
+      secondary: switch ((scam.published, scheduled)) {
+        (true, false) => FicheAction(
+          label: l10n.adminRetract,
+          icon: SafeIcons.visibilityOff,
+          destructive: true,
+          run: (_) => run({'action': 'arnaque_retirer', 'id': scam.alert.id}),
+        ),
+        (true, true) => FicheAction(
+          label: l10n.publishNow,
+          icon: SafeIcons.play,
+          run: (_) => run(scamRepublish(scam)),
+        ),
+        _ => FicheAction(
+          label: l10n.consoleRepublish,
+          icon: SafeIcons.visibility,
+          run: (_) => run(scamRepublish(scam)),
+        ),
+      },
+      primary: FicheAction(
+        label: l10n.consoleEdit,
+        icon: SafeIcons.edit,
+        run: (context) => editScam(context, ref, scam),
+      ),
+    );
+  }
+}
+
+/// Fiche d'une annonce dans la console.
+class AnnouncementFicheScreen extends ConsumerWidget {
+  const new({required this.announcement, super.key});
+
+  final Announcement announcement;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final a = announcement;
+    final now = DateTime.now();
+    final scheduled = a.published && (a.startsAt?.isAfter(now) ?? false);
+    final ended = a.endsAt?.isBefore(now) ?? false;
+    final live = a.visibleAt(now);
+    final (status, tone) = !a.published
+        ? (l10n.ficheHidden, FicheTone.hidden)
+        : scheduled
+        ? (l10n.ficheScheduled(publishDate(a.startsAt!)), FicheTone.scheduled)
+        : ended
+        ? (l10n.ficheEnded(alertDate(a.endsAt!)), FicheTone.hidden)
+        : a.endsAt != null
+        ? (
+            l10n.ficheUntil(l10n.ficheOnHome, alertDate(a.endsAt!)),
+            FicheTone.live,
+          )
+        : (l10n.ficheOnHome, FicheTone.live);
+    Future<bool> run(Map<String, Object?> action) async =>
+        await runAdminAction(context, ref, action) != null;
+    return ContentFicheScreen(
+      title: l10n.announcementTitle,
+      status: status,
+      tone: tone,
+      preview: AnnouncementView(announcement: a, listen: false),
+      infos: [
+        if (a.startsAt case final at?) (l10n.ficheStart, publishDate(at)),
+        if (a.endsAt case final at?) (l10n.ficheEnd, publishDate(at)),
+        if (a.updatedAt case final at?) (l10n.ficheUpdated, publishDate(at)),
+      ],
+      secondary: live
+          ? FicheAction(
+              label: l10n.adminRetract,
+              icon: SafeIcons.visibilityOff,
+              destructive: true,
+              run: (_) => run({'action': 'annonce_retirer', 'id': a.id}),
+            )
+          : FicheAction(
+              label: scheduled ? l10n.publishNow : l10n.consoleRepublish,
+              icon: scheduled ? SafeIcons.play : SafeIcons.visibility,
+              run: (_) => run(announcementRepublish(a, now)),
+            ),
+      primary: FicheAction(
+        label: l10n.consoleEdit,
+        icon: SafeIcons.edit,
+        run: (context) => editAnnouncement(context, ref, a),
+      ),
+    );
+  }
 }
 
 /// En-tête d'une section de la console : pastille, titre, aide, action.
@@ -390,6 +546,11 @@ class _ScamList extends ConsumerWidget {
                 color: scam.published ? colors.warning : colors.textSecondary,
               ),
               title: scam.alert.title,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ScamFicheScreen(scam: scam),
+                ),
+              ),
               subtitle: [
                 alertDate(scam.alert.since),
                 if (!scam.published)
@@ -408,17 +569,7 @@ class _ScamList extends ConsumerWidget {
                     ref,
                     choice == 'withdraw'
                         ? {'action': 'arnaque_retirer', 'id': scam.alert.id}
-                        : {
-                            'action': 'arnaque_enregistrer',
-                            'id': scam.alert.id,
-                            'title': scam.alert.title,
-                            'summary': scam.alert.summary,
-                            'signs': scam.alert.signs,
-                            'since': scam.alert.since
-                                .toIso8601String()
-                                .substring(0, 10),
-                            'source': scam.alert.source,
-                          },
+                        : scamRepublish(scam),
                   );
                 },
                 itemBuilder: (context) => [
@@ -465,6 +616,11 @@ class _AnnouncementList extends ConsumerWidget {
                 color: a.important ? colors.danger : colors.info,
               ),
               title: a.title,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AnnouncementFicheScreen(announcement: a),
+                ),
+              ),
               subtitle: [
                 if (!a.published)
                   l10n.contentsDraftOrWithdrawn

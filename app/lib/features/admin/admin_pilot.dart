@@ -197,180 +197,263 @@ class AdminAlertLifeScreen extends ConsumerWidget {
     final now = DateTime.now();
     final retracted = alert.retractedAt != null;
     final expires = alert.expiresAt;
+    final menu = _AlertActions(alert: alert);
+    FicheAction action(String code, String label, IconData icon) => FicheAction(
+      label: label,
+      icon: icon,
+      destructive: code == 'retract',
+      run: (context) => menu._choose(context, ref, code),
+    );
     return Scaffold(
       backgroundColor: t.background,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            LumiereSpace.screen,
-            8,
-            LumiereSpace.screen,
-            32,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                RoundIconButton(
-                  icon: SafeIcons.arrowBack,
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: () => Navigator.of(context).maybePop(),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  LumiereSpace.screen,
+                  8,
+                  LumiereSpace.screen,
+                  32,
                 ),
-                const Spacer(),
-                _AlertActions(alert: alert),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.consoleTabAlerts,
-              style: LumiereType.body(context, color: t.muted),
-            ),
-            Semantics(
-              header: true,
-              child: Text(
-                alert.title,
-                style: LumiereType.consoleScreen(context)
-                    .copyWith(fontSize: 26),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                SeverityBadge(
-                  _severityOf(alert.level),
-                  _levelLabel(alert.level, l10n),
-                  filled: true,
-                ),
-                TagChip(
-                  retracted ? l10n.adminRetracted : l10n.consoleAlertsActive,
-                ),
-                if (alert.pinned) TagChip(l10n.alertsGroupPinned),
-                if (expires != null)
-                  TagChip(
-                    l10n.alertUntil(_day(expires)),
-                    icon: SafeIcons.event,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ...switch (life) {
-              AsyncData(:final value) => [
-                // Plus personne ne la reçoit depuis 3 jours : la retirer.
-                if (!retracted &&
-                    now.difference(alert.publishedAt).inDays >= 3 &&
-                    (value.last == null ||
-                        now.difference(value.last!).inDays >= 3))
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: t.attentionSoft,
-                      borderRadius: BorderRadius.circular(
-                        LumiereSpace.radiusControl,
+                children: [
+                  Row(
+                    children: [
+                      RoundIconButton(
+                        icon: SafeIcons.arrowBack,
+                        tooltip: MaterialLocalizations.of(context)
+                            .backButtonTooltip,
+                        onPressed: () => Navigator.of(context).maybePop(),
                       ),
+                      const Spacer(),
+                      _AlertActions(alert: alert),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.consoleTabAlerts,
+                    style: LumiereType.body(context, color: t.muted),
+                  ),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      alert.title,
+                      style: LumiereType.consoleScreen(context)
+                          .copyWith(fontSize: 26),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(SafeIcons.lightbulb, color: t.attention),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      SeverityBadge(
+                        _severityOf(alert.level),
+                        _levelLabel(alert.level, l10n),
+                        filled: true,
+                      ),
+                      TagChip(
+                        retracted
+                            ? l10n.adminRetracted
+                            : l10n.consoleAlertsActive,
+                      ),
+                      if (alert.pinned) TagChip(l10n.alertsGroupPinned),
+                      if (expires != null)
+                        TagChip(
+                          l10n.alertUntil(_day(expires)),
+                          icon: SafeIcons.event,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  FichePreview(child: _AlertPreview(alert: alert)),
+                  const SizedBox(height: 16),
+                  ...switch (life) {
+                    AsyncData(:final value) => [
+                      // Plus personne ne la reçoit depuis 3 jours : la retirer.
+                      if (!retracted &&
+                          now.difference(alert.publishedAt).inDays >= 3 &&
+                          (value.last == null ||
+                              now.difference(value.last!).inDays >= 3))
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: t.attentionSoft,
+                            borderRadius: BorderRadius.circular(
+                              LumiereSpace.radiusControl,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  l10n.alertLifeQuiet,
-                                  style: LumiereType.body(context)
-                                      .copyWith(fontWeight: FontWeight.w800),
-                                ),
-                                Text(
-                                  l10n.alertLifeQuietHint,
-                                  style: LumiereType.small(context),
+                                Icon(SafeIcons.lightbulb, color: t.attention),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        l10n.alertLifeQuiet,
+                                        style: LumiereType.body(
+                                          context,
+                                        ).copyWith(fontWeight: FontWeight.w800),
+                                      ),
+                                      Text(
+                                        l10n.alertLifeQuietHint,
+                                        style: LumiereType.small(context),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                LumiereTile(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.alertLifeReceived,
-                              style: LumiereType.card(context),
+                        ),
+                      const SizedBox(height: 12),
+                      LumiereTile(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    l10n.alertLifeReceived,
+                                    style: LumiereType.card(context),
+                                  ),
+                                ),
+                                Text(
+                                  '${value.total}',
+                                  style: LumiereType.number(context),
+                                ),
+                              ],
                             ),
-                          ),
-                          Text(
-                            '${value.total}',
-                            style: LumiereType.number(context),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        l10n.alertLifeLastDays,
-                        style: LumiereType.meta(context),
+                            Text(
+                              l10n.alertLifeLastDays,
+                              style: LumiereType.meta(context),
+                            ),
+                            const SizedBox(height: 12),
+                            SeriesBars(
+                              values: [for (final d in value.perDay) d.count],
+                              labels: [
+                                for (final d in value.perDay) _dayMonth(d.day),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      SeriesBars(
-                        values: [for (final d in value.perDay) d.count],
-                        labels: [
-                          for (final d in value.perDay) _dayMonth(d.day),
+                      GroupedBlock(
+                        label: l10n.alertLifeHistory,
+                        children: [
+                          if (value.history.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text(
+                                l10n.alertLifeHistoryNone,
+                                style: LumiereType.small(context),
+                              ),
+                            ),
+                          for (final h in value.history)
+                            _RankRow(
+                              leading: _ConsoleAvatar(
+                                name: h.by ?? '?',
+                                email: h.by,
+                                size: 36,
+                              ),
+                              title: [
+                                h.by ?? '?',
+                                _historyLabel(h.action, l10n),
+                              ].join(' '),
+                              subtitle: _dayTime(h.at),
+                            ),
                         ],
                       ),
                     ],
+                    AsyncError() => [
+                      LumiereTile(child: Text(l10n.consoleLoadError)),
+                    ],
+                    _ => [const LinearProgressIndicator(minHeight: 2)],
+                  },
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    icon: const Icon(SafeIcons.visibility),
+                    label: Text(l10n.alertLifeSeeAsUser),
+                    onPressed: () =>
+                        Navigator.of(context, rootNavigator: true).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => AlertDetailScreen(
+                              alertId: alert.id,
+                              alert: alert,
+                            ),
+                          ),
+                        ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                GroupedBlock(
-                  label: l10n.alertLifeHistory,
-                  children: [
-                    if (value.history.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          l10n.alertLifeHistoryNone,
-                          style: LumiereType.small(context),
-                        ),
-                      ),
-                    for (final h in value.history)
-                      _RankRow(
-                        leading: _ConsoleAvatar(
-                          name: h.by ?? '?',
-                          email: h.by,
-                          size: 36,
-                        ),
-                        title:
-                            '${h.by ?? '?'} ${_historyLabel(h.action, l10n)}',
-                        subtitle: _dayTime(h.at),
-                      ),
-                  ],
-                ),
-              ],
-              AsyncError() => [LumiereTile(child: Text(l10n.consoleLoadError))],
-              _ => [const LinearProgressIndicator(minHeight: 2)],
-            },
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              icon: const Icon(SafeIcons.visibility),
-              label: Text(l10n.alertLifeSeeAsUser),
-              onPressed: () => Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      AlertDetailScreen(alertId: alert.id, alert: alert),
-                ),
+                ],
               ),
+            ),
+            FicheActionBar(
+              secondary: retracted
+                  ? action(
+                      'republish',
+                      l10n.consoleRepublish,
+                      SafeIcons.visibility,
+                    )
+                  : action(
+                      'retract',
+                      l10n.adminRetract,
+                      SafeIcons.visibilityOff,
+                    ),
+              primary: action('edit', l10n.consoleEdit, SafeIcons.edit),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Aperçu d'une alerte comme dans sa fiche de l'appli : niveau, titre,
+/// texte, élément signalé et image.
+class _AlertPreview extends StatelessWidget {
+  const new({required this.alert});
+
+  final CommunityAlert alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AlertLevelChip(level: alert.level),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          alert.title,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(alert.body, style: theme.textTheme.bodyLarge),
+        const SizedBox(height: 12),
+        AlertElementView(alert: alert, compact: false),
+        if (alert.kind != ReportKind.photo && alert.imagePath != null) ...[
+          const SizedBox(height: 10),
+          ContentImage(
+            path: alert.imagePath!,
+            alt: alert.imageAlt,
+            bucket: 'alertes',
+          ),
+        ],
+      ],
     );
   }
 }

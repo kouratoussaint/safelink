@@ -8,6 +8,12 @@ abstract final class AppRoutes {
 
   /// Scanner de QR code, en plein écran au-dessus des onglets.
   static const scanner = '/scanner';
+
+  /// Fiche d'une annonce, en plein écran au-dessus des onglets.
+  static String announcement(String id) => '/annonce/$id';
+
+  /// Fiche d'un numéro officiel, en plein écran au-dessus des onglets.
+  static String officialNumber(String id) => '/numero/$id';
   static const analysis = '/accueil/analyse';
   static const linkResult = '/accueil/analyse/lien';
 

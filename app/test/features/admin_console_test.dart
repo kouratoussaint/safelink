@@ -10,6 +10,7 @@ import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_mail.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_numbers.dart';
+import 'package:safelink/features/tips/official_number_screen.dart';
 
 import '../helpers/fake_community.dart';
 import '../helpers/fake_outgoing.dart';
@@ -602,7 +603,15 @@ void main() {
     await openConsole(tester);
     await openContent(tester, 'Numéros officiels');
     expect(find.byType(AdminNumbersScreen), findsOneWidget);
+    // Toucher la ligne ouvre la fiche : état, aperçu, puis « Modifier ».
     await tester.tap(find.text('Wave'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdminNumberFicheScreen), findsOneWidget);
+    expect(find.textContaining('Affiché dans'), findsOneWidget);
+    expect(find.text('Ce que voient les utilisateurs'), findsOneWidget);
+    expect(find.byType(OfficialNumberView), findsOneWidget);
+    expect(find.text('Relevé sur apps.apple.com'), findsOneWidget);
+    await tester.tap(find.text('Modifier'));
     await tester.pumpAndSettle();
     expect(find.byType(AdminNumberEditScreen), findsOneWidget);
     // Un code USSD est refusé.
@@ -630,6 +639,18 @@ void main() {
       'p_published': true,
     });
     expect(find.byType(AdminNumberEditScreen), findsNothing);
+    // La fiche se ferme aussi : retour à la liste.
+    expect(find.byType(AdminNumberFicheScreen), findsNothing);
+    // « Masquer » depuis la fiche.
+    await tester.tap(find.text('Wave'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Masquer'));
+    await tester.pumpAndSettle();
+    expect(
+      server.bodies('/rest/v1/rpc/admin_number_save').last['p_published'],
+      false,
+    );
+    expect(find.byType(AdminNumberFicheScreen), findsNothing);
     // Nouveau numéro : identifiant tiré de la marque.
     await tester.tap(find.text('Ajouter un numéro'));
     await tester.pumpAndSettle();

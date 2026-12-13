@@ -15,6 +15,7 @@ import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/capture/capture_screen.dart';
 import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
+import 'package:safelink/features/community/announcement_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/push_listener.dart';
 import 'package:safelink/features/data/data_updater.dart';
@@ -36,6 +37,7 @@ import 'package:safelink/features/settings/settings_screen.dart';
 import 'package:safelink/features/share/share_handler.dart';
 import 'package:safelink/features/share/share_screen.dart';
 import 'package:safelink/features/share/shared_content.dart';
+import 'package:safelink/features/tips/official_number_screen.dart';
 import 'package:safelink/features/tips/scam_alerts.dart';
 import 'package:safelink/features/tips/tips_screen.dart';
 import 'package:safelink/features/update/update_screen.dart';
@@ -114,6 +116,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.scanner,
         builder: (context, state) => const ScannerScreen(),
+      ),
+      GoRoute(
+        path: '/annonce/:id',
+        pageBuilder: (context, state) => growPage(
+          state,
+          AnnouncementScreen(id: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/numero/:id',
+        pageBuilder: (context, state) => growPage(
+          state,
+          OfficialNumberScreen(id: state.pathParameters['id']!),
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => ShareHandler(

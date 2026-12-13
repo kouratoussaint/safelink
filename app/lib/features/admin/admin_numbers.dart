@@ -7,6 +7,9 @@ import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
 import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_providers.dart';
+import 'package:safelink/features/admin/console_form.dart' show publishDate;
+import 'package:safelink/features/admin/content_fiche.dart';
+import 'package:safelink/features/tips/official_number_screen.dart';
 import 'package:safelink/features/tips/official_numbers.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -191,7 +194,12 @@ class _AdminNumbersScreenState extends ConsumerState<AdminNumbersScreen> {
                       ),
                       subtitle: Text('${n.display} · ${n.purpose}'),
                       trailing: const Icon(SafeIcons.chevronRight),
-                      onTap: () => _edit(n),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              AdminNumberFicheScreen(number: n, rank: i + 1),
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -213,6 +221,69 @@ class _AdminNumbersScreenState extends ConsumerState<AdminNumbersScreen> {
           ],
         );
       }),
+    );
+  }
+}
+
+/// Fiche d'un numéro officiel dans la console.
+class AdminNumberFicheScreen extends ConsumerWidget {
+  const new({required this.number, required this.rank, super.key});
+
+  final OfficialNumber number;
+
+  /// Place dans la liste (à partir de 1).
+  final int rank;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final n = number;
+    Future<bool> toggle(BuildContext context) async {
+      final messenger = Toaster.of(context);
+      try {
+        await runNumbersRpc(ref, 'admin_number_save', {
+          ...n.toSave(),
+          'p_published': !n.published,
+        });
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.numberSaved)));
+        return true;
+      } on Object {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.numbersError)));
+        return false;
+      }
+    }
+
+    return ContentFicheScreen(
+      title: l10n.numberTitle,
+      status: n.published ? l10n.ficheNumberShown : l10n.ficheHidden,
+      tone: n.published ? FicheTone.live : FicheTone.hidden,
+      preview: OfficialNumberView(number: n),
+      infos: [
+        (l10n.ficheOrder, '$rank'),
+        (l10n.numberSourceOn, n.sourceHost),
+        if (n.updatedAt case final at?) (l10n.ficheUpdated, publishDate(at)),
+      ],
+      secondary: FicheAction(
+        label: n.published ? l10n.ficheHide : l10n.ficheShow,
+        icon: n.published ? SafeIcons.visibilityOff : SafeIcons.visibility,
+        destructive: n.published,
+        run: toggle,
+      ),
+      primary: FicheAction(
+        label: l10n.consoleEdit,
+        icon: SafeIcons.edit,
+        run: (context) async =>
+            await Navigator.of(context).push<bool>(
+              MaterialPageRoute(
+                builder: (_) => AdminNumberEditScreen(number: n),
+              ),
+            ) ??
+            false,
+      ),
     );
   }
 }
@@ -287,7 +358,7 @@ class _AdminNumberEditScreenState extends ConsumerState<AdminNumberEditScreen> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(done)));
-      navigator.pop();
+      navigator.pop(true);
     } on Object {
       messenger
         ..hideCurrentSnackBar()

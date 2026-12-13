@@ -8,6 +8,8 @@ import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/community/community_api.dart'
+    show ContentImageRef;
 import 'package:safelink/features/community/content_image_view.dart';
 import 'package:safelink/features/community/remote_content.dart';
 import 'package:safelink/features/data/reference_data.dart';
@@ -254,6 +256,94 @@ class LatestScamAlert extends ConsumerWidget {
   }
 }
 
+/// Contenu de la fiche d'une arnaque du moment, tel que le voient les
+/// utilisateurs. Repris tel quel dans l'aperçu de la console.
+class ScamAlertView extends StatelessWidget {
+  const new({required this.alert, this.image, this.listen = true, super.key});
+
+  final ScamAlert alert;
+  final ContentImageRef? image;
+
+  /// Montre « Écouter » (pas dans l'aperçu de la console).
+  final bool listen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = SafeLinkColors.of(context);
+    final speech = [
+      alert.title,
+      alert.summary,
+      l10n.scamAlertSigns,
+      ...alert.signs,
+      l10n.scamAlertAdvice,
+    ].join('. ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (image case final image?)
+          ContentImage(path: image.path, alt: image.alt)
+        else
+          Center(
+            child: PictoBadge(
+              icon: SafeIcons.campaign,
+              color: colors.warning,
+              size: 84,
+            ),
+          ),
+        const SizedBox(height: 12),
+        Semantics(
+          header: true,
+          child: Text(
+            alert.title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          [l10n.scamAlertSince(alert.since), ?alert.source].join(' · '),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.textSecondary,
+          ),
+        ),
+        if (listen) ...[
+          const SizedBox(height: 12),
+          Center(child: ListenButton(text: speech)),
+        ],
+        const SizedBox(height: 16),
+        SoftCard(child: Text(alert.summary, style: theme.textTheme.bodyLarge)),
+        const SizedBox(height: 16),
+        GroupLabel(l10n.scamAlertSigns),
+        SoftCard(
+          child: Column(
+            children: [
+              for (final sign in alert.signs)
+                PictoRow(
+                  icon: SafeIcons.warning,
+                  color: colors.warning,
+                  text: sign,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SoftCard(
+          child: PictoRow(
+            icon: SafeIcons.shield,
+            color: theme.colorScheme.primary,
+            text: l10n.scamAlertAdvice,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Fiche d'une arnaque du moment.
 class ScamAlertScreen extends ConsumerWidget {
   const new({required this.id, super.key});
@@ -264,7 +354,6 @@ class ScamAlertScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final colors = SafeLinkColors.of(context);
     final alert = scamAlertById(ref.watch(scamAlertsProvider), id);
     if (alert == null) {
       return Scaffold(
@@ -281,75 +370,15 @@ class ScamAlertScreen extends ConsumerWidget {
         ),
       );
     }
-    final speech = [
-      alert.title,
-      alert.summary,
-      l10n.scamAlertSigns,
-      ...alert.signs,
-      l10n.scamAlertAdvice,
-    ].join('. ');
     return Scaffold(
       appBar: AppBar(title: Text(l10n.scamAlertsTitle)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            if (ref.watch(scamImagesProvider)[alert.id] case final image?)
-              ContentImage(path: image.path, alt: image.alt)
-            else
-              Center(
-                child: PictoBadge(
-                  icon: SafeIcons.campaign,
-                  color: colors.warning,
-                  size: 84,
-                ),
-              ),
-            const SizedBox(height: 12),
-            Semantics(
-              header: true,
-              child: Text(
-                alert.title,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              [l10n.scamAlertSince(alert.since), ?alert.source].join(' · '),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Center(child: ListenButton(text: speech)),
-            const SizedBox(height: 16),
-            SoftCard(
-              child: Text(alert.summary, style: theme.textTheme.bodyLarge),
-            ),
-            const SizedBox(height: 16),
-            GroupLabel(l10n.scamAlertSigns),
-            SoftCard(
-              child: Column(
-                children: [
-                  for (final sign in alert.signs)
-                    PictoRow(
-                      icon: SafeIcons.warning,
-                      color: colors.warning,
-                      text: sign,
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            SoftCard(
-              child: PictoRow(
-                icon: SafeIcons.shield,
-                color: theme.colorScheme.primary,
-                text: l10n.scamAlertAdvice,
-              ),
+            ScamAlertView(
+              alert: alert,
+              image: ref.watch(scamImagesProvider)[alert.id],
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
