@@ -193,6 +193,126 @@ class _UrgentTile extends StatelessWidget {
   }
 }
 
+/// Blocs d'une fiche de conseil (sans les boutons du bas), repris dans
+/// l'aperçu de la console.
+List<Widget> tipSheetBlocks(
+  BuildContext context,
+  TipSheet sheet, {
+  bool listen = true,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final theme = Theme.of(context);
+  final color = VerdictPresentation.colorOf(context, sheet.level);
+  final danger = SafeLinkColors.of(context).danger;
+  return <Widget>[
+    Column(
+      children: [
+        if (sheet.imagePath case final path?)
+          ContentImage(path: path, alt: sheet.imageAlt)
+        else
+          Illustration(sheet.illustration, width: 128),
+        const SizedBox(height: 12),
+        Semantics(
+          header: true,
+          child: Text(
+            sheet.title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        if (listen) const SizedBox(height: 12),
+        if (listen) ListenButton(text: sheet.speech(l10n)),
+      ],
+    ),
+    _Block(
+      title: l10n.tipTrap,
+      color: color,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PictoBadge(icon: SafeIcons.warning, color: color),
+            const SizedBox(width: 12),
+            Expanded(child: Text(sheet.trap, style: theme.textTheme.bodyLarge)),
+          ],
+        ),
+      ],
+    ),
+    if (sheet.steps.isNotEmpty)
+      _Block(
+        title: l10n.tipHowItGoes,
+        color: color,
+        children: [
+          for (final (i, step) in sheet.steps.indexed)
+            _Step(number: i + 1, text: step),
+        ],
+      ),
+    if (sheet.example case final example?)
+      _Block(
+        title: l10n.tipExample,
+        color: color,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: SafeLinkColors.of(context).neutralSoft,
+              borderRadius: const BorderRadius.only(
+                topRight: Radius.circular(12),
+                bottomLeft: Radius.circular(12),
+                bottomRight: Radius.circular(12),
+                topLeft: Radius.circular(4),
+              ),
+            ),
+            child: Text(example, style: theme.textTheme.bodyLarge),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.tipExampleNote,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: SafeLinkColors.of(context).textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    _Block(
+      title: sheet.signsTitle ?? l10n.tipSigns,
+      color: color,
+      children: [for (final line in sheet.signs) _Line(line, color: color)],
+    ),
+    // Fiche d'urgence : les numéros officiels, pour appeler soi-même,
+    // juste après les gestes à faire tout de suite.
+    if (sheet.id == 'victime') const OfficialNumbersBlock(),
+    _Block(
+      title: sheet.actionsTitle ?? l10n.tipActions,
+      color: theme.colorScheme.primary,
+      children: [
+        for (final line in sheet.actions)
+          _Line(line, color: line.forbid ? danger : theme.colorScheme.primary),
+      ],
+    ),
+  ];
+}
+
+/// Contenu d'une fiche de conseil tel que le voient les utilisateurs.
+class TipSheetView extends StatelessWidget {
+  const new({required this.sheet, this.listen = true, super.key});
+
+  final TipSheet sheet;
+
+  /// Montre « Écouter » (pas dans l'aperçu de la console).
+  final bool listen;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 16,
+    children: tipSheetBlocks(context, sheet, listen: listen),
+  );
+}
+
 /// Fiche de prévention : le piège, les signes, que faire, et « Écouter ».
 class TipDetailScreen extends ConsumerWidget {
   const new({required this.id, super.key});
@@ -226,102 +346,8 @@ class TipDetailScreen extends ConsumerWidget {
         ),
       );
     }
-    final color = VerdictPresentation.colorOf(context, sheet.level);
-    final danger = SafeLinkColors.of(context).danger;
     final children = <Widget>[
-      Column(
-        children: [
-          if (sheet.imagePath case final path?)
-            ContentImage(path: path, alt: sheet.imageAlt)
-          else
-            Illustration(sheet.illustration, width: 128),
-          const SizedBox(height: 12),
-          Semantics(
-            header: true,
-            child: Text(
-              sheet.title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          ListenButton(text: sheet.speech(l10n)),
-        ],
-      ),
-      _Block(
-        title: l10n.tipTrap,
-        color: color,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PictoBadge(icon: SafeIcons.warning, color: color),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(sheet.trap, style: theme.textTheme.bodyLarge),
-              ),
-            ],
-          ),
-        ],
-      ),
-      if (sheet.steps.isNotEmpty)
-        _Block(
-          title: l10n.tipHowItGoes,
-          color: color,
-          children: [
-            for (final (i, step) in sheet.steps.indexed)
-              _Step(number: i + 1, text: step),
-          ],
-        ),
-      if (sheet.example case final example?)
-        _Block(
-          title: l10n.tipExample,
-          color: color,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: SafeLinkColors.of(context).neutralSoft,
-                borderRadius: const BorderRadius.only(
-                  topRight: Radius.circular(12),
-                  bottomLeft: Radius.circular(12),
-                  bottomRight: Radius.circular(12),
-                  topLeft: Radius.circular(4),
-                ),
-              ),
-              child: Text(example, style: theme.textTheme.bodyLarge),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.tipExampleNote,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: SafeLinkColors.of(context).textSecondary,
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      _Block(
-        title: sheet.signsTitle ?? l10n.tipSigns,
-        color: color,
-        children: [for (final line in sheet.signs) _Line(line, color: color)],
-      ),
-      // Fiche d'urgence : les numéros officiels, pour appeler soi-même,
-      // juste après les gestes à faire tout de suite.
-      if (sheet.id == 'victime') const OfficialNumbersBlock(),
-      _Block(
-        title: sheet.actionsTitle ?? l10n.tipActions,
-        color: theme.colorScheme.primary,
-        children: [
-          for (final line in sheet.actions)
-            _Line(
-              line,
-              color: line.forbid ? danger : theme.colorScheme.primary,
-            ),
-        ],
-      ),
+      ...tipSheetBlocks(context, sheet),
       FilledButton.icon(
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
         icon: const Icon(SafeIcons.shield),

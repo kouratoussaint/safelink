@@ -18,6 +18,7 @@ final class OfficialNumber {
     required this.source,
     this.sort = 0,
     this.published = true,
+    this.updatedAt,
   });
 
   /// Numéro d'une ligne de `official_numbers` (console) ; `null` s'il est
@@ -51,7 +52,17 @@ final class OfficialNumber {
         _ => 0,
       },
       published: row['published'] != false,
+      updatedAt: DateTime.tryParse(row['updated_at'] as String? ?? ''),
     );
+  }
+
+  /// Dernière modification (console) ; nulle pour les numéros intégrés.
+  final DateTime? updatedAt;
+
+  /// Nom du site de [source] (« orange.bf »).
+  String get sourceHost {
+    final host = Uri.tryParse(source)?.host ?? '';
+    return host.startsWith('www.') ? host.substring(4) : host;
   }
 
   /// Identifiant stable.

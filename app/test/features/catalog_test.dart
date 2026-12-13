@@ -5,13 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/admin/admin_catalog.dart';
 import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/console_form.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/remote_catalog.dart';
 import 'package:safelink/features/data/reference_data.dart';
+import 'package:safelink/features/results/listen_button.dart';
 import 'package:safelink/features/tips/quiz.dart';
+import 'package:safelink/features/tips/tips_screen.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -179,11 +182,20 @@ void main() {
   });
 
   group('console', () {
-    Future<void> openContents(WidgetTester tester, {String? role}) async {
+    Future<void> openContents(
+      WidgetTester tester, {
+      String? role,
+      bool quiz = false,
+    }) async {
       final server = adminServer({
         if (role != null) 'POST /auth/v1/token': (200, sessionJson(role: role)),
         'GET /rest/v1/tip_sheets': (200, [tipRow()]),
-        'GET /rest/v1/quiz_questions': (200, <Object?>[]),
+        'GET /rest/v1/quiz_questions': (
+          200,
+          [
+            if (quiz) {...quizRow(), 'published': false},
+          ],
+        ),
         'GET /rest/v1/official_brands': (200, [brandRow()]),
       });
       await pumpSafeLinkApp(tester, communityTransport: server);
@@ -261,6 +273,70 @@ void main() {
       expect(lastServer.bodies('/functions/v1/admin').last, {
         'action': 'conseil_retirer',
         'id': 'faux-recrutement',
+      });
+    });
+
+    testWidgets('fiche d’un conseil : aperçu, puis retirer', (tester) async {
+      await openContents(tester);
+      await openRubric(tester, 'Fiches de conseils');
+      final tip = find.text('Faux recrutement');
+      await flow.scrollTo(tester, tip);
+      await tester.tap(tip);
+      await tester.pumpAndSettle();
+      expect(find.byType(CatalogFicheScreen), findsOneWidget);
+      expect(find.text('En ligne dans les Conseils'), findsOneWidget);
+      // L'aperçu reprend la fiche de l'appli, sans « Écouter ».
+      expect(find.byType(TipSheetView), findsOneWidget);
+      expect(find.text('Frais de dossier à payer'), findsOneWidget);
+      expect(find.byType(ListenButton), findsNothing);
+      await tester.tap(find.text('Retirer'));
+      await tester.pumpAndSettle();
+      expect(lastServer.bodies('/functions/v1/admin').last, {
+        'action': 'conseil_retirer',
+        'id': 'faux-recrutement',
+      });
+      expect(find.byType(CatalogFicheScreen), findsNothing);
+    });
+
+    testWidgets('fiche d’une marque : ce que l’analyse utilise', (
+      tester,
+    ) async {
+      await openContents(tester);
+      await openRubric(tester, 'Marques et applis officielles');
+      await tester.tap(find.text('Faso Énergie (faso-energie)'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BrandPreview), findsOneWidget);
+      expect(find.textContaining('ses vrais sites sont reconnus'), findsOne);
+      expect(find.text('fasoenergie.bf'), findsOneWidget);
+      expect(find.text('Aucune empreinte de signature relevée'), findsOne);
+      expect(find.text('09/12/2026'), findsOneWidget);
+    });
+
+    testWidgets('fiche d’une question retirée : republier', (tester) async {
+      await openContents(tester, quiz: true);
+      await openRubric(tester, 'Questions du quiz');
+      await tester.tap(find.textContaining('vous appelle et demande'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuizPreview), findsOneWidget);
+      expect(
+        find.text('Ce que voient les utilisateurs, après leur réponse'),
+        findsOneWidget,
+      );
+      expect(find.text('Réponse\u00a0: C’est une arnaque'), findsOneWidget);
+      expect(
+        find.text('Retiré\u00a0: pas visible dans l’appli'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Republier'));
+      await tester.pumpAndSettle();
+      expect(lastServer.bodies('/functions/v1/admin').last, {
+        'action': 'quiz_enregistrer',
+        'id': 'agent-code',
+        'text': 'Un « agent » vous appelle et demande votre code secret.',
+        'scam': true,
+        'explain': 'Arnaque : aucun agent ne demande votre code secret.',
+        'image_path': null,
+        'image_alt': null,
       });
     });
 

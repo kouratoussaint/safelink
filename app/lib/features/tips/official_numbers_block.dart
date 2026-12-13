@@ -57,21 +57,48 @@ class OfficialNumbersBlock extends ConsumerWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(number.name, style: theme.textTheme.titleSmall),
-                          Text(
-                            number.purpose,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                          Text(
-                            number.display,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
+                      child: Semantics(
+                        button: true,
+                        hint: l10n.numberOpen(number.name),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () =>
+                              context.push(AppRoutes.officialNumber(number.id)),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        number.name,
+                                        style: theme.textTheme.titleSmall,
+                                      ),
+                                      Text(
+                                        number.purpose,
+                                        style: theme.textTheme.bodyMedium,
+                                      ),
+                                      Text(
+                                        number.display,
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  SafeIcons.chevronRight,
+                                  color: colors.textSecondary,
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),

@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/build_info.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/settings/preferences.dart';
@@ -189,6 +191,7 @@ class RemoteBanners extends ConsumerWidget {
           image: a.image,
           onClose: () =>
               ref.read(dismissedAnnouncementsProvider.notifier).dismiss(a.id),
+          onOpen: () => context.push(AppRoutes.announcement(a.id)),
         ),
     ];
     if (banners.isEmpty) return const SizedBox.shrink();
@@ -212,6 +215,7 @@ class _Banner extends StatelessWidget {
     required this.body,
     this.image,
     this.onClose,
+    this.onOpen,
   });
 
   final IconData icon;
@@ -221,59 +225,100 @@ class _Banner extends StatelessWidget {
   final ContentImageRef? image;
   final VoidCallback? onClose;
 
+  /// Ouvre la fiche (annonces) : texte coupé à deux lignes et « Lire
+  /// l'annonce ».
+  final VoidCallback? onOpen;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    final open = onOpen;
     return Semantics(
       container: true,
       liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
+      child: Material(
+        color: color.withValues(alpha: 0.1),
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
+          side: BorderSide(color: color.withValues(alpha: 0.35)),
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                child: Icon(icon, size: 20, color: Colors.white),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(body, style: theme.textTheme.bodyMedium),
-                    if (image case final image?) ...[
-                      const SizedBox(height: 8),
-                      ContentImage(path: image.path, alt: image.alt, radius: 8),
-                    ],
-                  ],
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: open,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 20, color: Colors.white),
                 ),
-              ),
-              if (onClose case final close?)
-                IconButton(
-                  tooltip: l10n.remoteClose,
-                  icon: const Icon(SafeIcons.close, size: 18),
-                  onPressed: close,
-                )
-              else
-                const SizedBox(width: 8),
-            ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        body,
+                        style: theme.textTheme.bodyMedium,
+                        maxLines: open == null ? null : 2,
+                        overflow: open == null ? null : TextOverflow.ellipsis,
+                      ),
+                      if (image case final image? when open == null) ...[
+                        const SizedBox(height: 8),
+                        ContentImage(
+                          path: image.path,
+                          alt: image.alt,
+                          radius: 8,
+                        ),
+                      ],
+                      if (open != null) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Text(
+                              l10n.announcementRead,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              SafeIcons.chevronRight,
+                              size: 18,
+                              color: color,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (onClose case final close?)
+                  IconButton(
+                    tooltip: l10n.remoteClose,
+                    icon: const Icon(SafeIcons.close, size: 18),
+                    onPressed: close,
+                  )
+                else
+                  const SizedBox(width: 8),
+              ],
+            ),
           ),
         ),
       ),

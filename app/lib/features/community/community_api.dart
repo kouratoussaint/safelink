@@ -1765,6 +1765,7 @@ final class RemoteScam {
     this.published = true,
     this.image,
     this.publishAt,
+    this.updatedAt,
   });
 
   /// Lit une ligne de `scam_alerts` ; `null` si elle est invalide.
@@ -1790,10 +1791,14 @@ final class RemoteScam {
       published: json['published'] != false,
       image: contentImageOf(json),
       publishAt: _date(json['publish_at']),
+      updatedAt: _date(json['updated_at']) ?? _date(json['created_at']),
     );
   }
 
   final ScamAlert alert;
+
+  /// Dernière modification (fiche de la console).
+  final DateTime? updatedAt;
 
   /// Faux : brouillon (ou retirée).
   final bool published;
@@ -1821,6 +1826,8 @@ final class Announcement {
     this.published = true,
     this.image,
     this.startsAt,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory fromJson(Map<String, Object?> json) => Announcement(
@@ -1832,12 +1839,21 @@ final class Announcement {
     published: json['published'] != false,
     image: contentImageOf(json),
     startsAt: _date(json['starts_at']),
+    createdAt: _date(json['created_at']),
+    updatedAt: _date(json['updated_at']),
   );
 
   final String id;
   final String title;
   final String body;
   final bool important;
+
+  /// Création et dernière modification (fiches).
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  /// Date montrée aux utilisateurs : le début, sinon la création.
+  DateTime? get shownAt => startsAt ?? createdAt;
   final DateTime? endsAt;
   final bool published;
 

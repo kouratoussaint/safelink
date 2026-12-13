@@ -39,7 +39,9 @@ class ContentImage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bytes = ref.watch(contentImageProvider('$bucket/$path')).value;
     if (bytes == null) return const SizedBox.shrink();
+    // Nœud à part : l'image garde sa description, même dans une colonne.
     return Semantics(
+      container: true,
       image: true,
       label: alt,
       child: ClipRRect(
