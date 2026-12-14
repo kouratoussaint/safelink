@@ -83,6 +83,17 @@ function cleanText(value, max) {
 }
 
 /**
+ * Texte d'une alerte « photo » corrigé par la personne qui signale ou par
+ * l'équipe (14/12/2026) : 500 caractères au plus, numéros et e-mails
+ * masqués. `null` si vide, `undefined` si refusé.
+ */
+export function photoText(value) {
+  const text = cleanText(value, 500);
+  if (text == null) return text;
+  return maskEmails(maskDigits(text));
+}
+
+/**
  * Vérifie et normalise un signalement envoyé par l'appli. Rend
  * `{ ok: true, value }` ou `{ ok: false, error }` (code court).
  */
@@ -467,6 +478,9 @@ export function parseAccountAction(body) {
       if (!MOTIVES.includes(body.motive)) return { ok: false, error: 'MOTIVE' };
       const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
       if (comment.length > 500) return { ok: false, error: 'COMMENT' };
+      // Texte d'une capture, corrigé (facultatif ; vide : inchangé).
+      const text = photoText(body.texte);
+      if (text === undefined) return { ok: false, error: 'TEXT' };
       return {
         ok: true,
         value: {
@@ -474,6 +488,7 @@ export function parseAccountAction(body) {
           id: body.id,
           motive: body.motive,
           comment: comment || null,
+          text,
         },
       };
     }
@@ -1054,7 +1069,14 @@ export function parseAdminAction(body, now = Date.now()) {
   if (action === 'valider' || action === 'creer') value.notify = body.notifier === true;
   // Capture d'un signalement « photo » : publiée avec l'alerte, sauf si
   // l'administrateur la retire (chiffre mal flouté, visage…).
-  if (action === 'valider') value.withImage = body.sans_image !== true;
+  if (action === 'valider') {
+    value.withImage = body.sans_image !== true;
+    // Texte d'une alerte « photo », corrigé par l'équipe (vide : celui du
+    // signalement).
+    const text = photoText(body.texte);
+    if (text === undefined) return { ok: false, error: 'TEXT' };
+    value.text = text;
+  }
   if (action === 'role') {
     // « role » : admin, moderateur ou aucun ; « admin » (booléen) : ancienne
     // console.

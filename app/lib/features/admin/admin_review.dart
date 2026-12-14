@@ -1028,6 +1028,16 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
   late final _body = TextEditingController(
     text: defaultAlertBody(widget.report, _l10n),
   );
+
+  /// Capture : texte montré dans l'alerte, repris du signalement.
+  bool get _photo => widget.report.kind == ReportKind.photo;
+  late final String _sentText = _photo
+      ? (widget.report.excerpt ??
+            (widget.report.element == photoElement
+                ? ''
+                : widget.report.element))
+      : '';
+  late final _text = TextEditingController(text: _sentText);
   late final _initialLevel = _group.level == 'danger' ? 'danger' : 'attention';
   late String _level = _initialLevel;
   late bool _notify = !_recent;
@@ -1040,6 +1050,7 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
       _report.status == 'pending' &&
       (_title.text != defaultAlertTitle(_report.motive, _l10n) ||
           _body.text != defaultAlertBody(_report, _l10n) ||
+          _text.text != _sentText ||
           _level != _initialLevel);
 
   Future<void> _leave() async {
@@ -1079,6 +1090,7 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
   void dispose() {
     _title.dispose();
     _body.dispose();
+    _text.dispose();
     super.dispose();
   }
 
@@ -1174,7 +1186,9 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
       body: _body.text.trim(),
       level: _level,
       publishedAt: DateTime.now(),
-      excerpt: report.excerpt,
+      excerpt: _photo
+          ? (_text.text.trim().isEmpty ? null : _text.text.trim())
+          : report.excerpt,
       signals: report.signals,
       reportsCount: _group.count,
     );
@@ -1192,6 +1206,7 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
         'body': alert.body,
         'level': _level,
         'notifier': notify,
+        if (_photo) 'texte': _text.text.trim(),
         if (report.imagePath != null && !_withImage) 'sans_image': true,
       },
       pendingText: l10n.consoleDecidedPublished,
@@ -1408,6 +1423,22 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
                             ),
                             onChanged: (_) => setState(() {}),
                           ),
+                          if (_photo) ...[
+                            const SizedBox(height: 4),
+                            TextField(
+                              controller: _text,
+                              minLines: 3,
+                              maxLines: 8,
+                              maxLength: maxReportElement,
+                              decoration: InputDecoration(
+                                labelText: l10n.reportPhotoText,
+                                helperText: l10n.consolePhotoTextHelp,
+                                helperMaxLines: 3,
+                                alignLabelWithHint: true,
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ],
                           const SizedBox(height: 4),
                           TextField(
                             controller: _body,

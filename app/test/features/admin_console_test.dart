@@ -296,6 +296,13 @@ void main() {
     );
     await scrollIn<ReportReviewScreen>(tester, publish);
     expect(tester.widget<SwitchListTile>(publish).value, isTrue);
+    // Le texte de l'alerte, repris du signalement, se corrige.
+    final text = find.widgetWithText(TextField, 'Texte de l’alerte');
+    await scrollIn<ReportReviewScreen>(tester, text);
+    expect(find.text('Envoyez 5 000 F au •• •• •• 56'), findsOneWidget);
+    await tester.enterText(text, 'Faux message : 5 000 F demandés');
+    await tester.pumpAndSettle();
+    await scrollIn<ReportReviewScreen>(tester, publish);
     await tester.tap(publish);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Voir et publier'));
@@ -307,6 +314,7 @@ void main() {
     final body = server.bodies('/functions/v1/admin').single;
     expect(body['action'], 'valider');
     expect(body['sans_image'], isTrue);
+    expect(body['texte'], 'Faux message : 5 000 F demandés');
     semantics.dispose();
   });
 

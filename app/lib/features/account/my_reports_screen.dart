@@ -462,11 +462,22 @@ class _MyReportEditScreenState extends ConsumerState<MyReportEditScreen> {
   late final _comment = TextEditingController(
     text: widget.report.comment ?? '',
   );
+
+  /// Texte d'un signalement « photo », corrigé ici aussi.
+  bool get _photo => widget.report.kind == ReportKind.photo;
+  late final _text = TextEditingController(
+    text: switch (widget.report) {
+      MyReport(excerpt: final e?) => e,
+      MyReport(element: final e) when e != photoElement => e,
+      _ => '',
+    },
+  );
   bool _sending = false;
 
   @override
   void dispose() {
     _comment.dispose();
+    _text.dispose();
     super.dispose();
   }
 
@@ -485,6 +496,7 @@ class _MyReportEditScreenState extends ConsumerState<MyReportEditScreen> {
             widget.report.id,
             motive: _motive,
             comment: _comment.text.trim(),
+            text: _photo ? _text.text.trim() : null,
           );
       ref.invalidate(myReportsProvider);
       messenger.showSnackBar(SnackBar(content: Text(l10n.myReportsResent)));
@@ -540,21 +552,37 @@ class _MyReportEditScreenState extends ConsumerState<MyReportEditScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(l10n.myReportsWhat, style: LumiereType.small(context)),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: t.neutralSoft,
-                      borderRadius: BorderRadius.circular(
-                        LumiereSpace.radiusControl,
+                  if (_photo)
+                    TextField(
+                      controller: _text,
+                      minLines: 3,
+                      maxLines: 8,
+                      maxLength: maxReportElement,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: l10n.reportPhotoText,
+                        helperText: l10n.reportPhotoTextHelp,
+                        helperMaxLines: 4,
+                        alignLabelWithHint: true,
+                      ),
+                    )
+                  else ...[
+                    Text(l10n.myReportsWhat, style: LumiereType.small(context)),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: t.neutralSoft,
+                        borderRadius: BorderRadius.circular(
+                          LumiereSpace.radiusControl,
+                        ),
+                      ),
+                      child: Text(
+                        myReportTitle(report),
+                        style: LumiereType.body(context),
                       ),
                     ),
-                    child: Text(
-                      myReportTitle(report),
-                      style: LumiereType.body(context),
-                    ),
-                  ),
+                  ],
                   if (report.hasImage) ...[
                     const SizedBox(height: 6),
                     Text(

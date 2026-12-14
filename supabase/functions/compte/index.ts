@@ -127,7 +127,7 @@ Deno.serve(withCors(async (request) => {
     case 'supprimer_signalement': {
       const found = await fetch(
         `${url}/rest/v1/reports?id=eq.${action.id}&user_id=eq.${userId}` +
-          '&select=id,status,edit_count,image_path',
+          '&select=id,kind,status,edit_count,image_path',
         { headers: service },
       );
       const rows = found.ok ? await found.json() : [];
@@ -165,6 +165,11 @@ Deno.serve(withCors(async (request) => {
           edited_at: new Date().toISOString(),
           edit_count: (report.edit_count ?? 0) + 1,
         };
+        // Capture : le texte corrigé devient l'élément et l'extrait.
+        if (report.kind === 'photo' && action.text) {
+          patch.element = action.text;
+          patch.excerpt = action.text;
+        }
       }
       const saved = await fetch(target, {
         method: 'PATCH',

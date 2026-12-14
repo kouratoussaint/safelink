@@ -151,6 +151,23 @@ final class ReportDraft {
     image: image,
   );
 
+  /// Copie avec le texte [text] corrigé par la personne (signalement
+  /// « photo ») : il devient l'élément et l'extrait montrés dans l'alerte.
+  /// Vide : la capture seule, sans extrait.
+  ReportDraft withText(String text) {
+    final clean = text.trim();
+    return ReportDraft(
+      kind: kind,
+      element: clean.isEmpty ? element : clean,
+      level: level,
+      motive: motive,
+      excerpt: clean.isEmpty ? null : clean,
+      signals: signals,
+      comment: comment,
+      image: image,
+    );
+  }
+
   /// Copie avec la capture floutée [bytes].
   ReportDraft withImage(Uint8List bytes) => ReportDraft(
     kind: kind,
@@ -1365,18 +1382,20 @@ final class CommunityApi {
     };
   }
 
-  /// Modifie un de ses signalements (motif, commentaire) : il repasse en
-  /// examen.
+  /// Modifie un de ses signalements (motif, commentaire et, pour une
+  /// capture, le texte de l'alerte) : il repasse en examen.
   Future<void> editMyReport(
     AccountSession session,
     String id, {
     required ReportMotive motive,
     required String comment,
+    String? text,
   }) => _account(session, {
     'action': 'modifier_signalement',
     'id': id,
     'motive': motive.code,
     'comment': comment,
+    if (text case final t?) 'texte': clipReportText(t, maxReportElement),
   });
 
   /// Range un de ses signalements dans « Archivés », ou l'en ressort.
