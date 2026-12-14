@@ -66,3 +66,28 @@ test('valider une photo : capture publiée sauf « sans_image »', () => {
     'KIND',
   );
 });
+
+test('texte d’une capture corrigé : masqué, 500 caractères au plus (14/12/2026)', async () => {
+  const { parseAccountAction, photoText } = await import('../functions/_shared/signalements.js');
+  assert.equal(photoText('  Faux   compte : appelez le 70 12 34 56  '), 'Faux compte : appelez le •• •• •• 56');
+  assert.equal(photoText(''), null);
+  assert.equal(photoText(undefined), null);
+  assert.equal(photoText('x'.repeat(501)), undefined);
+  // À la publication, par l'équipe.
+  const ok = parseAdminAction({ action: 'valider', id: ID, texte: 'Faux compte qui promet un bonus' });
+  assert.equal(ok.value.text, 'Faux compte qui promet un bonus');
+  assert.equal(parseAdminAction({ action: 'valider', id: ID }).value.text, null);
+  assert.equal(parseAdminAction({ action: 'valider', id: ID, texte: 'x'.repeat(600) }).error, 'TEXT');
+  // Dans « Mes signalements › Modifier ».
+  const edit = parseAccountAction({
+    action: 'modifier_signalement',
+    id: ID,
+    motive: 'impersonation',
+    texte: 'Écrivez à faux@exemple.com',
+  });
+  assert.equal(edit.value.text, 'Écrivez à •••@•••');
+  assert.equal(
+    parseAccountAction({ action: 'modifier_signalement', id: ID, motive: 'other', texte: 5 }).error,
+    'TEXT',
+  );
+});

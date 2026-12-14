@@ -219,6 +219,7 @@ Deno.serve(withCors(async (request) => {
       if (!report) return json(404, { error: 'REPORT' });
       const alert = alertFromReport(report, { title: action.title, body: action.body });
       if (action.level) alert.level = action.level;
+      if (report.kind === 'photo' && action.text) alert.excerpt = action.text;
       // Nombre de personnes qui ont signalé le même élément.
       const same = await rest(
         `reports?kind=eq.${encodeURIComponent(report.kind)}&element=eq.${encodeURIComponent(report.element)}&select=id`,

@@ -192,6 +192,14 @@ void main() {
     // Préparée avec les mots lus et leur place, montrée avant l'envoi.
     expect(received?.layout, isNotNull);
     expect(find.textContaining('numéros, codes et adresses e-mail'), findsOne);
+    // Le texte lu sur l'image se corrige avant l'envoi (14/12/2026).
+    final text = find.widgetWithText(TextField, 'Texte de l’alerte');
+    await tester.ensureVisible(text);
+    expect(find.textContaining('Lu sur l’image'), findsOneWidget);
+    await tester.enterText(text, 'Faux message : on demande 5 000 F');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Corrigé par vous'), findsOneWidget);
+    expect(find.text('Remettre le texte lu sur l’image'), findsOneWidget);
     await tester.ensureVisible(find.text('Envoyer le signalement'));
     await tester.tap(find.text('Envoyer le signalement'));
     await tester.pumpAndSettle();
@@ -199,7 +207,8 @@ void main() {
     final body = server.bodies('/functions/v1/signaler').single;
     expect(body['kind'], 'photo');
     expect(body['image'], base64Encode(redacted));
-    expect(body['element'], isNot(contains('70 21 43 65')));
+    expect(body['element'], 'Faux message : on demande 5 000 F');
+    expect(body['excerpt'], 'Faux message : on demande 5 000 F');
   });
 
   testWidgets('capture sans mots placés : pas de capture proposée', (

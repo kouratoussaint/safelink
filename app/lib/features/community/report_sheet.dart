@@ -245,6 +245,11 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
   late ReportDraft _draft = widget.candidates.first;
   late ReportMotive _motive = _draft.motive;
   final _comment = TextEditingController();
+
+  /// Texte lu sur l'image d'un signalement « photo », tel qu'il a été lu,
+  /// et le texte que la personne corrige avant l'envoi.
+  late final String _read = _readText();
+  late final _text = TextEditingController(text: _read);
   bool _sending = false;
   ReportSendResult? _result;
 
@@ -265,9 +270,19 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
     }
   }
 
+  String _readText() {
+    for (final c in widget.candidates) {
+      if (c.kind == ReportKind.photo) {
+        return clipReportText(c.excerpt ?? '', maxReportElement);
+      }
+    }
+    return '';
+  }
+
   @override
   void dispose() {
     _comment.dispose();
+    _text.dispose();
     super.dispose();
   }
 
@@ -277,6 +292,7 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
     final session = await ref.read(accountProvider.notifier).fresh();
     var draft = _draft.copyWith(motive: _motive, comment: _comment.text);
     if (draft.kind == ReportKind.photo) {
+      draft = draft.withText(_text.text);
       final image = await _photo;
       if (!mounted) return;
       if (image == null) {
@@ -385,6 +401,10 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
             ),
             if (_draft.kind == ReportKind.photo && _photo != null)
               _PhotoPreview(photo: _photo!),
+            if (_draft.kind == ReportKind.photo) ...[
+              const SizedBox(height: 12),
+              _PhotoText(controller: _text, read: _read),
+            ],
             const SizedBox(height: 12),
             DropdownButtonFormField<ReportMotive>(
               initialValue: _motive,
@@ -470,6 +490,60 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
 }
 
 /// Aperçu de la capture telle qu'elle partira, chiffres floutés.
+/// Texte lu sur l'image, à corriger : fond jaune pâle tant qu'il n'est
+/// pas corrigé, « Remettre le texte lu sur l'image » ensuite.
+class _PhotoText extends StatelessWidget {
+  const new({required this.controller, required this.read});
+
+  final TextEditingController controller;
+  final String read;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = SafeLinkColors.of(context);
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final raw = read.isNotEmpty && value.text == read;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: controller,
+              maxLength: maxReportElement,
+              minLines: 3,
+              maxLines: 8,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: l10n.reportPhotoText,
+                helperText: l10n.reportPhotoTextHelp,
+                helperMaxLines: 4,
+                filled: raw,
+                fillColor: raw ? colors.warning.withValues(alpha: 0.08) : null,
+                counterText: [
+                  if (read.isNotEmpty && raw) l10n.reportPhotoTextRead,
+                  if (read.isNotEmpty && !raw) l10n.reportPhotoTextFixed,
+                  '${value.text.length}/$maxReportElement',
+                ].join(' · '),
+              ),
+            ),
+            if (read.isNotEmpty && !raw)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  icon: const Icon(SafeIcons.refresh),
+                  label: Text(l10n.reportPhotoTextReset),
+                  onPressed: () => controller.text = read,
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _PhotoPreview extends StatelessWidget {
   const new({required this.photo});
 
