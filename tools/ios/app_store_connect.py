@@ -12,14 +12,20 @@ Admin), créée par un Admin dans App Store Connect, suffit pourtant :
 Avec `--etat`, montre aussi les derniers builds envoyés et leur état de
 traitement chez Apple (`PROCESSING`, `VALID`, `INVALID`, `FAILED`).
 
+Avec `--externe`, ouvre le dernier build accepté aux tests externes : textes
+de test en français, contact pour l'examen d'Apple (téléphone lu dans les
+entrées du lancement, `contact_tel`, jamais affiché), groupe « Proches »
+avec lien public, envoi à l'examen bêta d'Apple.
+
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contenu du .p8).
 Aucun secret n'est affiché.
 
-    python3 tools/ios/app_store_connect.py [--etat]
+    python3 tools/ios/app_store_connect.py [--etat] [--externe]
 """
 
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -59,7 +65,8 @@ def appel(methode: str, chemin: str, corps: dict | None = None) -> dict:
     )
     try:
         with urllib.request.urlopen(requete, timeout=60) as reponse:
-            return json.load(reponse)
+            contenu = reponse.read()
+            return json.loads(contenu) if contenu else {}
     except urllib.error.HTTPError as erreur:
         detail = ""
         try:
@@ -127,6 +134,8 @@ def main() -> int:
         print(f"Appli dans App Store Connect : « {appli['attributes'].get('name')} ».")
         if "--etat" in sys.argv:
             etat_des_builds(appli["id"])
+        if "--externe" in sys.argv:
+            tests_externes(appli["id"])
     else:
         print(
             "Appli absente d'App Store Connect : la créer (Apps › + › New App, "
@@ -180,6 +189,124 @@ def etat_des_builds(appli: str) -> None:
     if resume:
         with open(resume, "a", encoding="utf-8") as fichier:
             fichier.write("\n".join(lignes) + "\n")
+
+
+# Textes montrés aux testeurs externes et à l'examen bêta d'Apple.
+CONTACT = {"prenom": "Toussaint", "nom": "KOURA", "email": "contact@fasosoft.com"}
+GROUPE_EXTERNE = "Proches"
+DESCRIPTION = (
+    "SafeLink vérifie les liens, les messages, les photos d'écran, les QR codes "
+    "et les documents pour repérer les signes d'arnaque, en français, pour le "
+    "Burkina Faso. Gratuite, sans publicité ni pistage. Un deuxième avis, pas "
+    "une garantie."
+)
+A_TESTER = (
+    "Version d'essai pour iPhone. À essayer : vérifier un lien, un message, une "
+    "photo d'écran, un QR code et un document ; Historique ; Alertes ; Conseils. "
+    "Pas encore actifs sur iPhone : notifications et connexion au compte."
+)
+NOTES_EXAMEN = (
+    "Aucun compte n'est nécessaire : le compte est facultatif et sa connexion "
+    "n'est pas encore active dans cette version. Pour essayer : Accueil › "
+    "Vérifier un lien, puis coller par exemple http://orange-money-bonus.xyz/gagner "
+    "ou un message comme « Votre compte Orange Money est bloqué, envoyez votre "
+    "code secret au 70000000 »."
+)
+CONFIDENTIALITE = "https://fasosoft.com/projets/safelink/confidentialite.html"
+
+
+def telephone_du_contact() -> str:
+    """Lu dans les entrées du lancement (fichier de l'évènement), jamais affiché."""
+    chemin = os.environ.get("GITHUB_EVENT_PATH")
+    valeur = ""
+    if chemin and os.path.exists(chemin):
+        with open(chemin, encoding="utf-8") as fichier:
+            valeur = (json.load(fichier).get("inputs") or {}).get("contact_tel", "")
+    valeur = (valeur or os.environ.get("ASC_CONTACT_TEL", "")).strip()
+    if not re.fullmatch(r"\+?[0-9 ]{8,20}", valeur):
+        raise SystemExit("::error::Téléphone du contact absent ou invalide (entrée contact_tel, ex. +226…).")
+    return valeur
+
+
+def tests_externes(appli: str) -> None:
+    telephone = telephone_du_contact()
+
+    filtre = urllib.parse.urlencode(
+        {"filter[app]": appli, "filter[processingState]": "VALID", "filter[expired]": "false",
+         "sort": "-uploadedDate", "limit": "1"}
+    )
+    builds = appel("GET", f"/builds?{filtre}").get("data", [])
+    if not builds:
+        raise SystemExit("::error::Aucun build accepté (VALID) à ouvrir aux tests externes.")
+    build = builds[0]
+    print(f"Build choisi : {build['attributes'].get('version')}.")
+
+    # Textes de l'appli pour les testeurs (français).
+    attributs = {"description": DESCRIPTION, "feedbackEmail": CONTACT["email"], "privacyPolicyUrl": CONFIDENTIALITE}
+    locales = appel("GET", f"/apps/{appli}/betaAppLocalizations").get("data", [])
+    francais = next((l for l in locales if l["attributes"].get("locale", "").startswith("fr")), None)
+    if francais:
+        appel("PATCH", f"/betaAppLocalizations/{francais['id']}",
+              {"data": {"type": "betaAppLocalizations", "id": francais["id"], "attributes": attributs}})
+    else:
+        appel("POST", "/betaAppLocalizations",
+              {"data": {"type": "betaAppLocalizations", "attributes": {"locale": "fr-FR", **attributs},
+                        "relationships": {"app": {"data": {"type": "apps", "id": appli}}}}})
+    print("Informations de test : à jour.")
+
+    # Contact et notes pour l'examen bêta.
+    detail = appel("GET", f"/apps/{appli}/betaAppReviewDetail")["data"]
+    appel("PATCH", f"/betaAppReviewDetails/{detail['id']}", {"data": {
+        "type": "betaAppReviewDetails", "id": detail["id"], "attributes": {
+            "contactFirstName": CONTACT["prenom"], "contactLastName": CONTACT["nom"],
+            "contactPhone": telephone, "contactEmail": CONTACT["email"],
+            "demoAccountRequired": False, "notes": NOTES_EXAMEN}}})
+    print("Contact pour l'examen : enregistré.")
+
+    # « À tester » pour ce build.
+    locales = appel("GET", f"/builds/{build['id']}/betaBuildLocalizations").get("data", [])
+    francais = next((l for l in locales if l["attributes"].get("locale", "").startswith("fr")), None)
+    if francais:
+        appel("PATCH", f"/betaBuildLocalizations/{francais['id']}",
+              {"data": {"type": "betaBuildLocalizations", "id": francais["id"], "attributes": {"whatsNew": A_TESTER}}})
+    else:
+        appel("POST", "/betaBuildLocalizations",
+              {"data": {"type": "betaBuildLocalizations", "attributes": {"locale": "fr-FR", "whatsNew": A_TESTER},
+                        "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}}}})
+    print("« À tester » : à jour.")
+
+    # Groupe externe avec lien public.
+    groupes = appel("GET", f"/apps/{appli}/betaGroups?limit=50").get("data", [])
+    groupe = next((g for g in groupes if g["attributes"].get("name") == GROUPE_EXTERNE), None)
+    if groupe is None:
+        groupe = appel("POST", "/betaGroups", {"data": {
+            "type": "betaGroups",
+            "attributes": {"name": GROUPE_EXTERNE, "publicLinkEnabled": True,
+                           "publicLinkLimitEnabled": False, "feedbackEnabled": True},
+            "relationships": {"app": {"data": {"type": "apps", "id": appli}}}}})["data"]
+        print(f"Groupe externe « {GROUPE_EXTERNE} » : créé.")
+    elif not groupe["attributes"].get("publicLinkEnabled"):
+        groupe = appel("PATCH", f"/betaGroups/{groupe['id']}", {"data": {
+            "type": "betaGroups", "id": groupe["id"], "attributes": {"publicLinkEnabled": True}}})["data"]
+    appel("POST", f"/betaGroups/{groupe['id']}/relationships/builds",
+          {"data": [{"type": "builds", "id": build["id"]}]})
+    print(f"Build ajouté au groupe « {GROUPE_EXTERNE} ».")
+
+    # Envoi à l'examen bêta (une seule fois par build).
+    soumission = appel("GET", f"/builds/{build['id']}/betaAppReviewSubmission").get("data")
+    if soumission is None:
+        soumission = appel("POST", "/betaAppReviewSubmissions", {"data": {
+            "type": "betaAppReviewSubmissions",
+            "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}}}})["data"]
+        print("Envoyé à l'examen bêta d'Apple.")
+    etat = soumission["attributes"].get("betaReviewState")
+    lien = appel("GET", f"/betaGroups/{groupe['id']}")["data"]["attributes"].get("publicLink")
+    print(f"État de l'examen : {etat}.")
+    print(f"Lien public : {lien or 'pas encore donné par Apple'}.")
+    resume = os.environ.get("GITHUB_STEP_SUMMARY")
+    if resume:
+        with open(resume, "a", encoding="utf-8") as fichier:
+            fichier.write(f"### Tests externes\n\n- Examen : {etat}\n- Lien public : {lien or '—'}\n")
 
 
 if __name__ == "__main__":

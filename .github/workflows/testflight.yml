@@ -29,6 +29,14 @@ on:
         description: 'Seulement montrer l’état des builds chez Apple (rien n’est compilé)'
         type: boolean
         default: false
+      externe:
+        description: 'Seulement ouvrir le dernier build accepté aux tests externes (groupe « Proches », lien public) et l’envoyer à l’examen d’Apple'
+        type: boolean
+        default: false
+      contact_tel:
+        description: 'Téléphone du contact pour l’examen d’Apple (avec externe ; jamais affiché dans les journaux)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -77,19 +85,19 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages "pyjwt[crypto]==2.10.1" \
             || python3 -m pip install --quiet --user "pyjwt[crypto]==2.10.1"
-          python3 tools/ios/app_store_connect.py ${{ inputs.etat && '--etat' || '' }}
+          python3 tools/ios/app_store_connect.py ${{ inputs.etat && '--etat' || '' }} ${{ inputs.externe && '--externe' || '' }}
 
       - name: Appli à créer dans App Store Connect
-        if: steps.asc.outputs.app_exists != 'true' && !inputs.preparer && !inputs.etat
+        if: steps.asc.outputs.app_exists != 'true' && !inputs.preparer && !inputs.etat && !inputs.externe
         run: |
           echo "::error::Créer l'appli dans App Store Connect (Apps › + › New App, Bundle ID com.fasosoft.safelink), puis relancer."
           exit 1
 
       - uses: ./.github/actions/setup-flutter
-        if: ${{ !inputs.preparer && !inputs.etat }}
+        if: ${{ !inputs.preparer && !inputs.etat && !inputs.externe }}
 
       - name: Choisir le Xcode le plus récent
-        if: ${{ !inputs.preparer && !inputs.etat }}
+        if: ${{ !inputs.preparer && !inputs.etat && !inputs.externe }}
         run: |
           latest="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -n 1)"
           sudo xcode-select -s "$latest"
@@ -98,7 +106,7 @@ jobs:
       # Numéro de build : celui de l'exécution de ce workflow (toujours
       # croissant, exigé par TestFlight).
       - name: Compiler (release, sans signature)
-        if: ${{ !inputs.preparer && !inputs.etat }}
+        if: ${{ !inputs.preparer && !inputs.etat && !inputs.externe }}
         working-directory: app
         env:
           SAFELINK_GOOGLE_API_KEY: ${{ secrets.SAFELINK_GOOGLE_API_KEY_IOS }}
@@ -114,7 +122,7 @@ jobs:
             --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
 
       - name: Archiver, signer et envoyer à App Store Connect
-        if: ${{ !inputs.preparer && !inputs.etat }}
+        if: ${{ !inputs.preparer && !inputs.etat && !inputs.externe }}
         working-directory: app
         env:
           APPLE_TEAM_ID: ${{ steps.asc.outputs.team_id }}
