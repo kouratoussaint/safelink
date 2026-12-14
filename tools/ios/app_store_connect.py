@@ -9,10 +9,13 @@ Admin), créée par un Admin dans App Store Connect, suffit pourtant :
   écrit dans `$GITHUB_OUTPUT` (`team_id`) ;
 - dit si l'appli existe déjà dans App Store Connect (`app_exists`).
 
+Avec `--etat`, montre aussi les derniers builds envoyés et leur état de
+traitement chez Apple (`PROCESSING`, `VALID`, `INVALID`, `FAILED`).
+
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contenu du .p8).
 Aucun secret n'est affiché.
 
-    python3 tools/ios/app_store_connect.py
+    python3 tools/ios/app_store_connect.py [--etat]
 """
 
 import json
@@ -120,14 +123,63 @@ def main() -> int:
     existe = any(a["attributes"].get("bundleId") == BUNDLE_ID for a in applis)
     sortie("app_exists", "true" if existe else "false")
     if existe:
-        nom = next(a["attributes"].get("name") for a in applis if a["attributes"].get("bundleId") == BUNDLE_ID)
-        print(f"Appli dans App Store Connect : « {nom} ».")
+        appli = next(a for a in applis if a["attributes"].get("bundleId") == BUNDLE_ID)
+        print(f"Appli dans App Store Connect : « {appli['attributes'].get('name')} ».")
+        if "--etat" in sys.argv:
+            etat_des_builds(appli["id"])
     else:
         print(
             "Appli absente d'App Store Connect : la créer (Apps › + › New App, "
             f"Bundle ID {BUNDLE_ID}), puis relancer."
         )
     return 0
+
+
+def etat_des_builds(appli: str) -> None:
+    """Derniers builds de l'appli, du plus récent au plus ancien."""
+    filtre = urllib.parse.urlencode(
+        {
+            "filter[app]": appli,
+            "sort": "-uploadedDate",
+            "limit": "10",
+            "include": "preReleaseVersion,buildBetaDetail",
+        }
+    )
+    reponse = appel("GET", f"/builds?{filtre}")
+    versions = {
+        i["id"]: i["attributes"].get("version")
+        for i in reponse.get("included", [])
+        if i["type"] == "preReleaseVersions"
+    }
+    details = {
+        i["id"]: i["attributes"]
+        for i in reponse.get("included", [])
+        if i["type"] == "buildBetaDetails"
+    }
+    builds = reponse.get("data", [])
+    if not builds:
+        print("Aucun build connu d'App Store Connect pour cette appli.")
+    lignes = ["### Builds chez Apple", "", "| Version | Build | Envoyé le | Traitement | TestFlight |", "| --- | --- | --- | --- | --- |"]
+    for build in builds:
+        a = build["attributes"]
+        rel = build.get("relationships", {})
+        version = versions.get((rel.get("preReleaseVersion", {}).get("data") or {}).get("id"), "?")
+        beta = details.get((rel.get("buildBetaDetail", {}).get("data") or {}).get("id"), {})
+        ligne = (
+            f"{version} ({a.get('version')}) : traitement {a.get('processingState')}, "
+            f"envoyé {a.get('uploadedDate')}, expiré {a.get('expired')}, "
+            f"chiffrement déclaré {a.get('usesNonExemptEncryption')}, "
+            f"test interne {beta.get('internalBuildState')}"
+        )
+        print(ligne)
+        lignes.append(
+            f"| {version} | {a.get('version')} | {a.get('uploadedDate')} | {a.get('processingState')} "
+            f"| {beta.get('internalBuildState')} |"
+        )
+    resume = os.environ.get("GITHUB_STEP_SUMMARY")
+    if resume:
+        with open(resume, "a", encoding="utf-8") as fichier:
+            fichier.write("\n".join(lignes) + "\n")
 
 
 if __name__ == "__main__":

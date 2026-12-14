@@ -32,6 +32,12 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>SafeLink utilise l’appareil photo pour lire un QR code. L’image reste sur votre iPhone.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>SafeLink garde la clé de son historique dans le trousseau de l’iPhone. Face ID n’est jamais demandé.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SafeLink n’utilise pas le micro. Cette autorisation n’est jamais demandée pour lire un QR code.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SafeLink lit la photo ou la capture que vous choisissez pour y chercher des signes d’arnaque. L’image reste sur votre iPhone.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Pour enregistrer dans vos photos l’image que vous partagez depuis SafeLink.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -25,6 +25,10 @@ on:
         description: 'Seulement enregistrer l’identifiant com.fasosoft.safelink (avant de créer l’appli dans App Store Connect)'
         type: boolean
         default: false
+      etat:
+        description: 'Seulement montrer l’état des builds chez Apple (rien n’est compilé)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,19 +77,19 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages "pyjwt[crypto]==2.10.1" \
             || python3 -m pip install --quiet --user "pyjwt[crypto]==2.10.1"
-          python3 tools/ios/app_store_connect.py
+          python3 tools/ios/app_store_connect.py ${{ inputs.etat && '--etat' || '' }}
 
       - name: Appli à créer dans App Store Connect
-        if: steps.asc.outputs.app_exists != 'true' && !inputs.preparer
+        if: steps.asc.outputs.app_exists != 'true' && !inputs.preparer && !inputs.etat
         run: |
           echo "::error::Créer l'appli dans App Store Connect (Apps › + › New App, Bundle ID com.fasosoft.safelink), puis relancer."
           exit 1
 
       - uses: ./.github/actions/setup-flutter
-        if: ${{ !inputs.preparer }}
+        if: ${{ !inputs.preparer && !inputs.etat }}
 
       - name: Choisir le Xcode le plus récent
-        if: ${{ !inputs.preparer }}
+        if: ${{ !inputs.preparer && !inputs.etat }}
         run: |
           latest="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -n 1)"
           sudo xcode-select -s "$latest"
@@ -94,7 +98,7 @@ jobs:
       # Numéro de build : celui de l'exécution de ce workflow (toujours
       # croissant, exigé par TestFlight).
       - name: Compiler (release, sans signature)
-        if: ${{ !inputs.preparer }}
+        if: ${{ !inputs.preparer && !inputs.etat }}
         working-directory: app
         env:
           SAFELINK_GOOGLE_API_KEY: ${{ secrets.SAFELINK_GOOGLE_API_KEY_IOS }}
@@ -110,7 +114,7 @@ jobs:
             --dart-define=SAFELINK_DATA_VERSION="$(python3 ../tools/build_data_bundle.py --print-version)"
 
       - name: Archiver, signer et envoyer à App Store Connect
-        if: ${{ !inputs.preparer }}
+        if: ${{ !inputs.preparer && !inputs.etat }}
         working-directory: app
         env:
           APPLE_TEAM_ID: ${{ steps.asc.outputs.team_id }}
