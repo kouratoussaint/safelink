@@ -100,6 +100,17 @@ ITMS). Cas du 14/12/2026 : build 2 refusé faute de textes d'autorisation
 pas) ; build 4 accepté (`VALID`). Tout nouveau module iOS : vérifier les
 textes d'autorisation qu'il exige.
 
+**Tests externes et lien public** : option **externe** du workflow (avec
+`contact_tel`, lu dans les entrées du lancement et jamais affiché) : textes de
+test en français, contact pour l'examen, groupe « Proches » avec lien public,
+dernier build accepté ajouté, envoi à l'examen bêta. Le 14/12/2026 : tout est
+en place, mais l'envoi à l'examen renvoie **422 « Please try again later »**
+et les invitations internes restent « Invité » sans e-mail. Panne connue
+d'Apple sur des comptes récents depuis fin octobre 2026 (forum Apple, fil
+857429) : réglée seulement par un ticket du **titulaire** au support
+développeur (Contact › Distribution › TestFlight), en 6 à 13 jours ; retirer
+puis rajouter un testeur a parfois suffi. Relancer ensuite l'option externe.
+
 ## Facultatif pour i1, demandé pour i2
 
 - **Clé Google API pour iPhone** (Safe Browsing, photo des pages) : Google
