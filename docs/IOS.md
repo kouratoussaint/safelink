@@ -85,8 +85,20 @@ conversation.
    l'invitation, **Installer**. Les mises à jour arrivent dans TestFlight.
 7. **Chiffrement** : au premier build, App Store Connect demande si l'appli
    utilise du chiffrement (« Missing Compliance »). SafeLink utilise HTTPS et
-   chiffre son historique sur le téléphone ; je vous aiderai à répondre à ce
-   moment-là.
+   chiffre son historique sur le téléphone avec le paquet `cryptography`
+   (AES-GCM, pas la bibliothèque d'Apple) : répondre **« Algorithmes de
+   chiffrement standard en plus de ceux du système d'Apple »**, puis
+   **« Non »** pour la distribution en France. Après le lot i2 (CryptoKit),
+   la réponse deviendra « aucun en dehors de ceux d'Apple ».
+
+**Build qui n'apparaît pas** : lancer « iOS TestFlight » avec l'option
+**etat**, qui liste les builds connus d'App Store Connect. Aucun build après
+un envoi réussi = refus au traitement (courriel d'Apple au titulaire, code
+ITMS). Cas du 14/12/2026 : build 2 refusé faute de textes d'autorisation
+(`NSMicrophoneUsageDescription`, `NSPhotoLibraryUsageDescription`,
+`NSFaceIDUsageDescription`, exigés par les modules même s'ils ne servent
+pas) ; build 4 accepté (`VALID`). Tout nouveau module iOS : vérifier les
+textes d'autorisation qu'il exige.
 
 ## Facultatif pour i1, demandé pour i2
 
