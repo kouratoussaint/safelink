@@ -71,7 +71,10 @@ def appel(methode: str, chemin: str, corps: dict | None = None) -> dict:
         detail = ""
         try:
             erreurs = json.load(erreur).get("errors", [])
-            detail = " ; ".join(e.get("detail", e.get("title", "")) for e in erreurs)
+            detail = " ; ".join(
+                f"{e.get('code', '')} {e.get('title', '')} {e.get('detail', '')} {json.dumps(e.get('source') or e.get('meta') or {}, ensure_ascii=False)}"
+                for e in erreurs
+            )
         except (ValueError, AttributeError):
             pass
         if erreur.code == 401:
@@ -244,7 +247,12 @@ def tests_externes(appli: str) -> None:
     # Textes de l'appli pour les testeurs (français).
     attributs = {"description": DESCRIPTION, "feedbackEmail": CONTACT["email"], "privacyPolicyUrl": CONFIDENTIALITE}
     locales = appel("GET", f"/apps/{appli}/betaAppLocalizations").get("data", [])
+    print("Langues des informations de test : " + ", ".join(l["attributes"].get("locale", "?") for l in locales))
     francais = next((l for l in locales if l["attributes"].get("locale", "").startswith("fr")), None)
+    for autre in locales:
+        if autre is not francais and not autre["attributes"].get("description"):
+            appel("PATCH", f"/betaAppLocalizations/{autre['id']}",
+                  {"data": {"type": "betaAppLocalizations", "id": autre["id"], "attributes": attributs}})
     if francais:
         appel("PATCH", f"/betaAppLocalizations/{francais['id']}",
               {"data": {"type": "betaAppLocalizations", "id": francais["id"], "attributes": attributs}})
