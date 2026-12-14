@@ -77,6 +77,43 @@ void main() {
       expect(groupDigits('70123456'), '70 12 34 56');
       expect(groupDigits('+22670123456'), '+226 70 12 34 56');
     });
+
+    test('photo d’écran : élément et extrait trop longs coupés à un mot', () {
+      // Une « phrase » lue sur une photo d'écran (page X) peut dépasser
+      // les 500 caractères acceptés par le serveur (refus 400, 14/12/2026).
+      final long = List.filled(120, 'Bookmarks  Creator\nStudio').join(' ');
+      final draft = ReportDraft(
+        kind: ReportKind.photo,
+        element: long,
+        excerpt: long,
+        level: 'danger',
+        motive: ReportMotive.impersonation,
+      );
+      final body = draft.toJson(installation: 'a' * 32, appVersion: 'abc');
+      final element = body['element']! as String;
+      final excerpt = body['excerpt']! as String;
+      expect(element.length, lessThanOrEqualTo(maxReportElement));
+      expect(excerpt.length, lessThanOrEqualTo(maxReportExcerpt));
+      expect(element, endsWith('…'));
+      expect(element, isNot(contains('  ')));
+      // Coupé à la fin d'un mot.
+      final flat = long.replaceAll(RegExp(r'\s+'), ' ');
+      final kept = element.substring(0, element.length - 1);
+      expect(flat.startsWith(kept), isTrue);
+      expect(flat[kept.length], ' ');
+      // Un texte court passe tel quel ; un lien n'est jamais coupé.
+      expect(clipReportText('Vous avez gagné', 500), 'Vous avez gagné');
+      const link = ReportDraft(
+        kind: ReportKind.link,
+        element: 'https://faux.top/a',
+        level: 'danger',
+        motive: ReportMotive.fakeSite,
+      );
+      expect(
+        link.toJson(installation: 'a' * 32, appVersion: 'abc')['element'],
+        'https://faux.top/a',
+      );
+    });
   });
 
   testWidgets('résultat dangereux : signalement envoyé, merci affiché', (
