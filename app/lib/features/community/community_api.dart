@@ -169,8 +169,17 @@ final class ReportDraft {
     required String appVersion,
   }) => {
     'kind': kind.code,
-    'element': element,
-    'excerpt': ?excerpt,
+    // Le serveur refuse un élément de plus de 500 caractères et un extrait
+    // de plus de 600 (espaces regroupés) : une « phrase » lue sur une
+    // photo d'écran peut être bien plus longue. Coupée à un mot, avec « … ».
+    'element': switch (kind) {
+      ReportKind.link || ReportKind.phone => element,
+      _ => clipReportText(element, maxReportElement),
+    },
+    'excerpt': ?switch (excerpt) {
+      final e? => clipReportText(e, maxReportExcerpt),
+      null => null,
+    },
     'level': level,
     'signals': signals,
     'motive': motive.code,
@@ -179,6 +188,21 @@ final class ReportDraft {
     'app_version': appVersion,
     if (image case final bytes?) 'image': base64Encode(bytes),
   };
+}
+
+/// Longueurs acceptées par la fonction `signaler` (espaces regroupés).
+const maxReportElement = 500;
+const maxReportExcerpt = 600;
+
+/// [text] aux espaces regroupés, coupé à [max] caractères au plus, à la fin
+/// d'un mot, avec « … ».
+String clipReportText(String text, int max) {
+  final flat = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (flat.length <= max) return flat;
+  var cut = flat.substring(0, max - 1);
+  final space = cut.lastIndexOf(' ');
+  if (space > max ~/ 2) cut = cut.substring(0, space);
+  return '${cut.trimRight()}…';
 }
 
 /// Issue d'un envoi de signalement.

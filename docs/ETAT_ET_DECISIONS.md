@@ -15,6 +15,10 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Signalement « photo » refusé : texte trop long (14/12/2026)
+- Le porteur a vu « Le signalement n'est pas parti » en signalant la photo d'une fausse page X (MrBeast). Journaux Supabase : deux `POST /functions/v1/signaler` en **400** (corps de 1,45 Mo, donc la capture était acceptée). Cause : la « phrase » lue sur une photo d'écran, sans ponctuation, dépassait les 500 caractères acceptés pour l'élément (600 pour l'extrait).
+- Correction dans l'appli : `clipReportText` coupe l'élément et l'extrait à la fin d'un mot, avec « … », avant l'envoi (jamais un lien ni un numéro). Rien à déployer côté serveur.
+
 ## Version 0.3.0 pour Google Play (13/12/2026)
 - Demande du porteur : préparer le dossier de mise à jour ; **les nouveautés ne mentionnent jamais la console** (consigne du 13/12/2026, valable pour toutes les notes de version).
 - Version passée à **0.3.0** (la 0.2.0, build 44, a été envoyée le 09/12/2026). Changements visibles depuis la 0.2.0 : fiches des annonces et des numéros officiels, « Déjà piégé ? » avec numéros officiels, sons et vibrations des résultats et canal « Alertes urgentes », premier essai guidé, bandeau « lien copié », gestes en pictogrammes, animations, rapport d'erreur par e-mail, alertes dans la barre appli fermée. Aucune nouvelle autorisation.
