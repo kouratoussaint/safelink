@@ -18,6 +18,11 @@ name: iOS TestFlight
 #                                l'identifiant iOS com.fasosoft.safelink
 # La clé de l'API doit avoir le rôle « Admin » (création du certificat de
 # distribution par Apple).
+#
+# Avec « appareil » (UDID d'un iPhone) : l'iPhone est enregistré chez Apple
+# et le workflow produit une version de test (« release-testing », ad hoc)
+# en artefact, à installer depuis un Mac en faisant glisser le .ipa sur
+# l'iPhone dans le Finder. Rien n'est envoyé à TestFlight.
 on:
   workflow_dispatch:
     inputs:
@@ -33,6 +38,10 @@ on:
         description: 'Seulement ouvrir le dernier build accepté aux tests externes (groupe « Proches », lien public) et l’envoyer à l’examen d’Apple'
         type: boolean
         default: false
+      appareil:
+        description: 'UDID d’un iPhone : version de test à installer depuis le Finder d’un Mac, au lieu de TestFlight'
+        type: string
+        default: ''
       contact_tel:
         description: 'Téléphone du contact pour l’examen d’Apple (avec externe ; jamais affiché dans les journaux)'
         type: string
@@ -86,7 +95,7 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages "pyjwt[crypto]==2.10.1" \
             || python3 -m pip install --quiet --user "pyjwt[crypto]==2.10.1"
-          python3 tools/ios/app_store_connect.py ${{ inputs.etat && '--etat' || '' }} ${{ inputs.externe && '--externe' || '' }}
+          python3 tools/ios/app_store_connect.py ${{ inputs.etat && '--etat' || '' }} ${{ inputs.externe && '--externe' || '' }} ${{ inputs.appareil != '' && '--appareil' || '' }}
 
       - name: Appli à créer dans App Store Connect
         if: steps.asc.outputs.app_exists != 'true' && !inputs.preparer && !inputs.etat && !inputs.externe
@@ -126,6 +135,7 @@ jobs:
         if: ${{ !inputs.preparer && !inputs.etat && !inputs.externe }}
         working-directory: app
         env:
+          ESSAI: ${{ inputs.appareil != '' && 'true' || 'false' }}
           APPLE_TEAM_ID: ${{ steps.asc.outputs.team_id }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -144,17 +154,25 @@ jobs:
             -archivePath "$RUNNER_TEMP/SafeLink.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
             "${auth[@]}" -quiet archive
+          if [ "$ESSAI" = true ]; then
+            # Version de test (ad hoc) pour les iPhone enregistrés.
+            options='<key>method</key><string>release-testing</string>
+            <key>destination</key><string>export</string>
+            <key>thinning</key><string>&lt;none&gt;</string>'
+          else
+            options='<key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>'
+          fi
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            ${options}
             <key>teamID</key><string>${APPLE_TEAM_ID}</string>
             <key>signingStyle</key><string>automatic</string>
-            <key>uploadSymbols</key><true/>
-            <key>manageAppVersionAndBuildNumber</key><false/>
           </dict>
           </plist>
           PLIST
@@ -164,8 +182,28 @@ jobs:
             -exportPath "$RUNNER_TEMP/export" \
             "${auth[@]}"
           version="$(plutil -extract CFBundleShortVersionString raw "$RUNNER_TEMP/SafeLink.xcarchive/Products/Applications/Runner.app/Info.plist")"
+          if [ "$ESSAI" = true ]; then
+            ipa="$(ls "$RUNNER_TEMP"/export/*.ipa | head -n 1)"
+            mkdir -p "$RUNNER_TEMP/essai"
+            mv "$ipa" "$RUNNER_TEMP/essai/SafeLink-${version}-essai-${GITHUB_SHA::7}.ipa"
+            {
+              echo "### Version de test pour iPhone"
+              echo "Version $version, build ${GITHUB_RUN_NUMBER} (révision ${GITHUB_SHA::7})."
+              echo "Télécharger l'artefact « SafeLink-iPhone-essai », puis faire glisser le .ipa sur l'iPhone dans le Finder."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           {
             echo "### Envoyé à TestFlight"
             echo "Version $version, build ${GITHUB_RUN_NUMBER} (révision ${GITHUB_SHA::7})."
             echo "Apple traite le build (10 à 30 min) avant qu'il apparaisse dans TestFlight."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Garder la version de test
+        if: ${{ inputs.appareil != '' && !inputs.preparer && !inputs.etat && !inputs.externe }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SafeLink-iPhone-essai
+          path: ${{ runner.temp }}/essai/*.ipa
+          if-no-files-found: error
+          retention-days: 30
