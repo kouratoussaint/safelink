@@ -5,7 +5,8 @@ Compte individuel : seul le titulaire voit « Certificates, Identifiers &
 Profiles » sur developer.apple.com. La clé de l'API App Store Connect (rôle
 Admin), créée par un Admin dans App Store Connect, suffit pourtant :
 - enregistre l'identifiant `com.fasosoft.safelink` s'il n'existe pas, et
-  active ses capacités (notifications, « Se connecter avec Apple ») ;
+  active ses capacités (notifications, « Se connecter avec Apple »), ainsi
+  que ceux des extensions (partage, widget) ;
 - donne l'identifiant de l'équipe (préfixe de l'identifiant d'appli),
   écrit dans `$GITHUB_OUTPUT` (`team_id`) ;
 - dit si l'appli existe déjà dans App Store Connect (`app_exists`).
@@ -127,32 +128,35 @@ def sortie(nom: str, valeur: str) -> None:
             fichier.write(f"{nom}={valeur}\n")
 
 
-def main() -> int:
-    filtre = urllib.parse.urlencode({"filter[identifier]": BUNDLE_ID, "limit": "20"})
+# Extensions de l'appli (lot i3) : identifiant → nom affiché chez Apple.
+EXTENSIONS = {
+    f"{BUNDLE_ID}.partage": "SafeLink Partage",
+    f"{BUNDLE_ID}.widget": "SafeLink Widget",
+}
+
+
+def identifiant(code: str, nom: str) -> dict:
+    """Identifiant d'appli chez Apple, enregistré s'il manque."""
+    filtre = urllib.parse.urlencode({"filter[identifier]": code, "limit": "20"})
     trouves = [
         b for b in appel("GET", f"/bundleIds?{filtre}").get("data", [])
-        if b["attributes"].get("identifier") == BUNDLE_ID
+        if b["attributes"].get("identifier") == code
     ]
     if trouves:
-        bundle = trouves[0]
-        print(f"Identifiant {BUNDLE_ID} : déjà enregistré.")
-    else:
-        bundle = appel(
-            "POST",
-            "/bundleIds",
-            {
-                "data": {
-                    "type": "bundleIds",
-                    "attributes": {
-                        "identifier": BUNDLE_ID,
-                        "name": "SafeLink",
-                        "platform": "IOS",
-                    },
-                }
-            },
-        )["data"]
-        print(f"Identifiant {BUNDLE_ID} : enregistré.")
+        print(f"Identifiant {code} : déjà enregistré.")
+        return trouves[0]
+    bundle = appel("POST", "/bundleIds", {"data": {
+        "type": "bundleIds",
+        "attributes": {"identifier": code, "name": nom, "platform": "IOS"}}})["data"]
+    print(f"Identifiant {code} : enregistré.")
+    return bundle
+
+
+def main() -> int:
+    bundle = identifiant(BUNDLE_ID, "SafeLink")
     capacites(bundle["id"])
+    for code, nom in EXTENSIONS.items():
+        identifiant(code, nom)
     equipe = os.environ.get("APPLE_TEAM_ID") or bundle["attributes"].get("seedId", "")
     if len(equipe) != 10 or not equipe.isalnum():
         raise SystemExit("::error::Identifiant de l'équipe introuvable : créer le secret APPLE_TEAM_ID.")

@@ -234,6 +234,34 @@ void main() {
     });
   });
 
+  group('partages de l’iPhone (extension, widget)', () {
+    test('« Vérifier avec SafeLink » : texte, coupé au besoin', () {
+      final content = SharedContent.fromPlatform({
+        'source': 'share',
+        'text': 'https://orange-bonus.xyz',
+        'truncated': true,
+      });
+      expect(content, isA<SharedText>());
+      final text = content! as SharedText;
+      expect(text.text, 'https://orange-bonus.xyz');
+      expect(text.truncated, isTrue);
+      expect(text.origin, ShareOrigin.share);
+    });
+
+    test('widget « Coller et vérifier » : texte copié, ou rien', () {
+      final copied = SharedContent.fromPlatform({
+        'source': 'clipboard',
+        'text': 'Votre compte est bloqué',
+      });
+      expect((copied! as SharedText).origin, ShareOrigin.clipboard);
+      final empty = SharedContent.fromPlatform({
+        'source': 'clipboard',
+        'unreadable': true,
+      });
+      expect(empty, isA<SharedNothing>());
+    });
+  });
+
   group('que faire du partage', () {
     test('un lien seul est analysé tout de suite comme un lien', () {
       for (final text in [

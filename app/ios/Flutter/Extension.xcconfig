@@ -1,0 +1,3 @@
+// Extensions de SafeLink (partage, widget, lot i3) : même version et même
+// numéro de build que l'appli, sans rien de Flutter ni des modules.
+#include? "Generated.xcconfig"
