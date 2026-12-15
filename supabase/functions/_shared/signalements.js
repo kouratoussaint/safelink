@@ -65,7 +65,9 @@ const CODE = /^[A-Z][A-Z0-9_]{1,59}$/;
 export function maskDigits(text) {
   return text.replace(/(?:\+?\d[\s.-]?){8,}/g, (run) => {
     const digits = run.replace(/\D/g, '');
-    return `•• •• •• ${digits.slice(-2)}`;
+    // Garde l'espace (ou le point) qui suivait le numéro.
+    const after = /[\s.-]$/.test(run) ? run.slice(-1) : '';
+    return `•• •• •• ${digits.slice(-2)}${after}`;
   });
 }
 
@@ -91,6 +93,67 @@ export function photoText(value) {
   const text = cleanText(value, 500);
   if (text == null) return text;
   return maskEmails(maskDigits(text));
+}
+
+const ANALYSIS_LEVELS = ['danger', 'attention', 'uncertain', 'nothing'];
+const SEVERITIES = ['high', 'medium', 'low', 'info'];
+/** Taille maximale de l'analyse jointe, une fois relue (caractères JSON). */
+export const MAX_ANALYSIS_CHARS = 16000;
+
+/**
+ * Analyse vue par la personne, jointe au signalement (15/12/2026) : le
+ * résultat, les raisons montrées, les phrases suspectes, les liens et l'avis
+ * de l'IA. Chaque texte est raccourci et masqué (numéros, e-mails) ; les
+ * entrées invalides sont ignorées. `null` si absente, `undefined` si refusée.
+ */
+export function parseAnalysis(value) {
+  if (value == null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) return undefined;
+  if (JSON.stringify(value).length > MAX_ANALYSIS_CHARS * 2) return undefined;
+  const text = (v, max) => {
+    if (typeof v !== 'string') return null;
+    const t = v.replace(/\s+/g, ' ').trim().slice(0, max);
+    return t ? maskEmails(maskDigits(t)) : null;
+  };
+  const level = (v) => (ANALYSIS_LEVELS.includes(v) ? v : null);
+  const severity = (v) => (SEVERITIES.includes(v) ? v : null);
+  const list = (v, max, each) =>
+    Array.isArray(v) ? v.slice(0, max).map(each).filter((x) => x != null) : [];
+  const date = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+  const out = {
+    v: 1,
+    at: date(value.at),
+    version: text(value.version, 60),
+    level: level(value.level),
+    summary: text(value.summary, 300),
+    reasons: list(value.reasons, 12, (r) => {
+      const title = text(r?.title, 160);
+      return title ? { title, detail: text(r.detail, 400), severity: severity(r.severity) } : null;
+    }),
+    phrases: list(value.phrases, 6, (p) => {
+      const quote = text(p?.text, 600);
+      return quote ? { text: quote, meaning: text(p.meaning, 160), severity: severity(p.severity) } : null;
+    }),
+    links: list(value.links, 5, (l) => {
+      const link = text(l?.url, 500);
+      return link ? { url: link, level: level(l.level), summary: text(l.summary, 300) } : null;
+    }),
+    ai: null,
+  };
+  const ai = value.ai;
+  if (ai && typeof ai === 'object' && !Array.isArray(ai)) {
+    const strings = (v) => list(v, 3, (x) => text(x, 300));
+    const advice = {
+      level: level(ai.level),
+      summary: text(ai.summary, 400),
+      points: strings(ai.points),
+      advice: strings(ai.advice),
+      at: date(ai.at),
+    };
+    if (advice.summary || advice.points.length || advice.advice.length) out.ai = advice;
+  }
+  if (JSON.stringify(out).length > MAX_ANALYSIS_CHARS) return undefined;
+  return out;
 }
 
 /**
@@ -139,6 +202,8 @@ export function validateReport(body) {
     return { ok: false, error: 'IMAGE' };
   }
   const version = cleanText(body.app_version, 40);
+  const analysis = parseAnalysis(body.analyse);
+  if (analysis === undefined) return { ok: false, error: 'ANALYSIS' };
   return {
     ok: true,
     image,
@@ -152,6 +217,7 @@ export function validateReport(body) {
       comment: note == null ? null : maskEmails(maskDigits(note)),
       app_version: version ?? null,
       installation,
+      analysis,
     },
   };
 }

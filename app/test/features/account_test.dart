@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/features/account/my_reports_screen.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/report_analysis_view.dart';
 
 import '../helpers/fake_community.dart';
 import '../helpers/pump_app.dart';
@@ -342,6 +343,7 @@ void main() {
     expect(find.text('Refusé'), findsOneWidget);
     // Réponse de l'équipe : le motif du refus, en mots bienveillants.
     expect(uri.queryParameters['select'], contains('reject_reason'));
+    expect(uri.queryParameters['select'], contains('analysis'));
     expect(find.text('Réponse de l’équipe'), findsOneWidget);
     expect(
       find.textContaining('ce n’est pas une arnaque connue'),
@@ -381,7 +383,7 @@ void main() {
     });
 
     // Supprimer, après confirmation.
-    await tester.tap(find.text('70 12 34 56'));
+    await tester.longPress(find.text('70 12 34 56'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer').last);
     await tester.pumpAndSettle();
@@ -392,6 +394,69 @@ void main() {
       'action': 'supprimer_signalement',
       'id': 'a',
     });
+  });
+
+  testWidgets('fiche d’un signalement : ce qui a été envoyé, puis modifier', (
+    tester,
+  ) async {
+    final server = FakeCommunityTransport({
+      'POST /auth/v1/token': (200, sessionJson(admin: false)),
+      'GET /rest/v1/reports': (
+        200,
+        [
+          {
+            ...reportJson(id: 'c'),
+            'kind': 'message',
+            'element': 'Envoyez 5 000 F au •• •• •• 56',
+            'status': 'pending',
+          },
+          {
+            'id': 'd',
+            'created_at': '2026-12-01T09:00:00Z',
+            'kind': 'phone',
+            'element': '70123456',
+            'motive': 'mobile_money',
+            'status': 'validated',
+          },
+        ],
+      ),
+      'POST /functions/v1/compte': (200, {'status': 'ok'}),
+    });
+    await pumpSafeLinkApp(tester, communityTransport: server);
+    await signInAccount(tester, email: 'a@b.bf');
+    final row = find.text('2 signalements envoyés');
+    await flow.scrollTo(tester, row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    // Toucher la carte ouvre sa fiche, telle qu'envoyée.
+    await tester.tap(find.text('« Envoyez 5 000 F au •• •• •• 56 »'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MyReportScreen), findsOneWidget);
+    expect(find.text('Mon signalement'), findsOneWidget);
+    expect(find.text('Ce que vous avez envoyé'), findsOneWidget);
+    expect(find.text('Reçu ce matin'), findsOneWidget);
+    expect(find.text('Ce que SafeLink vous a montré'), findsOneWidget);
+    expect(find.byType(ReportAnalysisView), findsOneWidget);
+    // En examen : « Modifier et renvoyer » en bas.
+    await tester.tap(find.widgetWithText(FilledButton, 'Modifier et renvoyer'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MyReportEditScreen), findsOneWidget);
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MyReportScreen), findsOneWidget);
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MyReportScreen), findsNothing);
+
+    // Ancien signalement publié : pas d'analyse jointe, pas de modification.
+    await tester.tap(find.text('70 12 34 56'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Envoyé avant que l’analyse soit jointe aux signalements.'),
+      findsOneWidget,
+    );
+    expect(find.text('Modifier et renvoyer'), findsNothing);
   });
 
   testWidgets('supprimer le compte : confirmé, puis déconnecté', (

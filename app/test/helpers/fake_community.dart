@@ -92,6 +92,37 @@ Map<String, Object?> reportJson({
   'motive': 'mobile_money',
   'signals': ['MSG_PAYMENT_REQUEST'],
   'comment': 'Reçu ce matin',
+  'analysis': analysisJson(),
+};
+
+/// Analyse jointe à un signalement (« Signalement complet », 15/12/2026).
+Map<String, Object?> analysisJson() => {
+  'v': 1,
+  'at': '2026-12-08T08:58:00Z',
+  'version': 'abc1234',
+  'level': 'danger',
+  'summary': 'Plusieurs signes d’arnaque dans ce message.',
+  'reasons': [
+    {
+      'title': 'On vous demande d’envoyer de l’argent',
+      'detail': 'Envoyez 5 000 F',
+      'severity': 'high',
+    },
+  ],
+  'phrases': [
+    {
+      'text': 'Envoyez 5 000 F au •• •• •• 56',
+      'meaning': 'Demande d’argent',
+      'severity': 'high',
+    },
+  ],
+  'links': <Object?>[],
+  'ai': {
+    'level': 'danger',
+    'summary': 'Arnaque au faux gain très probable.',
+    'points': ['Frais à payer avant de recevoir un gain'],
+    'advice': ['N’envoyez rien'],
+  },
 };
 
 /// Compte, en JSON (réponse de `auth/v1/user`).

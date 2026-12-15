@@ -10,6 +10,7 @@ import 'package:safelink/features/admin/admin_contents.dart';
 import 'package:safelink/features/admin/admin_mail.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/admin/admin_numbers.dart';
+import 'package:safelink/features/community/report_analysis_view.dart';
 import 'package:safelink/features/tips/official_number_screen.dart';
 
 import '../helpers/fake_community.dart';
@@ -224,11 +225,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ReportReviewScreen), findsOneWidget);
     expect(find.text('Commentaire : Reçu ce matin'), findsOneWidget);
-    // Texte proposé, prudent, modifiable.
-    expect(find.textContaining('signalé comme suspect'), findsOneWidget);
-    // Indices en mots simples, panneau « Enquête ».
     expect(find.text('Ce que SafeLink a vu'), findsOneWidget);
-    expect(find.text('Enquête'), findsOneWidget);
+    // L'analyse que la personne a vue, jointe au signalement.
+    expect(find.text('Ce que la personne a vu'), findsOneWidget);
+    expect(find.byType(ReportAnalysisView), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ReportAnalysisView),
+        matching: find.text('« Envoyez 5 000 F au •• •• •• 56 »'),
+      ),
+      findsOneWidget,
+    );
+    await scrollIn<ReportReviewScreen>(
+      tester,
+      find.text('Arnaque au faux gain très probable.'),
+    );
+    // Indices en mots simples, panneau « Enquête ».
+    await scrollIn<ReportReviewScreen>(tester, find.text('Enquête'));
+    // Texte proposé, prudent, modifiable.
+    await scrollIn<ReportReviewScreen>(
+      tester,
+      find.textContaining('signalé comme suspect'),
+    );
     // « Voir et publier » reste en bas ; l'aperçu montre la notification.
     await tester.tap(find.text('Voir et publier'));
     await tester.pumpAndSettle();
@@ -270,6 +288,8 @@ void main() {
             'element': 'Envoyez 5 000 F au •• •• •• 56',
             'status': 'pending',
             'image_path': path,
+            // Envoyé par une ancienne version : sans analyse jointe.
+            'analysis': null,
           },
         ],
       ),
@@ -288,6 +308,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.bySemanticsLabel(RegExp('Capture envoyée avec le signalement')),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Envoyé par une ancienne version de SafeLink'),
       findsOneWidget,
     );
     final publish = find.widgetWithText(

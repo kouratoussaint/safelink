@@ -10,6 +10,7 @@ import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/features/account/rewards.dart';
 import 'package:safelink/features/admin/admin_models.dart';
 import 'package:safelink/features/community/http_community_transport.dart';
+import 'package:safelink/features/community/report_analysis.dart';
 import 'package:safelink_engine/safelink_engine.dart' show ScamAlert;
 
 // Signalements et alertes de la communauté (08/12/2026, ADR 0031) : un
@@ -115,6 +116,7 @@ final class ReportDraft {
     this.signals = const [],
     this.comment,
     this.image,
+    this.analysis,
   });
 
   final ReportKind kind;
@@ -139,46 +141,52 @@ final class ReportDraft {
   /// Capture floutée (PNG), pour un signalement « photo ».
   final Uint8List? image;
 
-  /// Copie avec un autre motif ou commentaire.
-  ReportDraft copyWith({ReportMotive? motive, String? comment}) => ReportDraft(
+  /// Analyse montrée à la personne (résultat, raisons, phrases, liens, avis
+  /// de l'IA), jointe au signalement.
+  final ReportAnalysis? analysis;
+
+  ReportDraft _copy({
+    String? element,
+    ReportMotive? motive,
+    String? comment,
+    Uint8List? image,
+    ReportAnalysis? analysis,
+    bool clearExcerpt = false,
+    String? excerpt,
+  }) => ReportDraft(
     kind: kind,
-    element: element,
+    element: element ?? this.element,
     level: level,
     motive: motive ?? this.motive,
-    excerpt: excerpt,
+    excerpt: clearExcerpt ? excerpt : (excerpt ?? this.excerpt),
     signals: signals,
     comment: comment ?? this.comment,
-    image: image,
+    image: image ?? this.image,
+    analysis: analysis ?? this.analysis,
   );
+
+  /// Copie avec un autre motif ou commentaire.
+  ReportDraft copyWith({ReportMotive? motive, String? comment}) =>
+      _copy(motive: motive, comment: comment);
 
   /// Copie avec le texte [text] corrigé par la personne (signalement
   /// « photo ») : il devient l'élément et l'extrait montrés dans l'alerte.
   /// Vide : la capture seule, sans extrait.
   ReportDraft withText(String text) {
     final clean = text.trim();
-    return ReportDraft(
-      kind: kind,
-      element: clean.isEmpty ? element : clean,
-      level: level,
-      motive: motive,
+    return _copy(
+      element: clean.isEmpty ? null : clean,
+      clearExcerpt: true,
       excerpt: clean.isEmpty ? null : clean,
-      signals: signals,
-      comment: comment,
-      image: image,
     );
   }
 
   /// Copie avec la capture floutée [bytes].
-  ReportDraft withImage(Uint8List bytes) => ReportDraft(
-    kind: kind,
-    element: element,
-    level: level,
-    motive: motive,
-    excerpt: excerpt,
-    signals: signals,
-    comment: comment,
-    image: bytes,
-  );
+  ReportDraft withImage(Uint8List bytes) => _copy(image: bytes);
+
+  /// Copie avec l'analyse jointe [analysis].
+  ReportDraft withAnalysis(ReportAnalysis? analysis) =>
+      analysis == null ? this : _copy(analysis: analysis);
 
   /// Corps envoyé à la fonction `signaler`.
   Map<String, Object?> toJson({
@@ -204,6 +212,7 @@ final class ReportDraft {
     'installation': installation,
     'app_version': appVersion,
     if (image case final bytes?) 'image': base64Encode(bytes),
+    if (analysis case final a? when !a.isEmpty) 'analyse': a.toJson(),
   };
 }
 
@@ -388,6 +397,7 @@ final class PendingReport {
     this.reviewedAt,
     this.imagePath,
     this.rejectReason,
+    this.analysis,
   });
 
   /// Lit une ligne de la table `reports` (ou de `admin_reports`).
@@ -412,7 +422,12 @@ final class PendingReport {
     reviewedAt: _date(json['reviewed_at']),
     imagePath: json['image_path'] as String?,
     rejectReason: json['reject_reason'] as String?,
+    analysis: ReportAnalysis.fromJson(json['analysis']),
   );
+
+  /// Analyse vue par la personne, jointe au signalement (depuis le
+  /// 15/12/2026) ; `null` pour un ancien signalement.
+  final ReportAnalysis? analysis;
 
   final String id;
   final DateTime createdAt;
@@ -680,6 +695,8 @@ final class MyReport {
     this.alertReports,
     this.alertConfirmations = 0,
     this.rejectReason,
+    this.analysis,
+    this.level,
   });
 
   factory fromJson(Map<String, Object?> json) {
@@ -712,11 +729,19 @@ final class MyReport {
       alertReports: (alert?['reports_count'] as num?)?.toInt(),
       alertConfirmations: (alert?['confirmations'] as num?)?.toInt() ?? 0,
       rejectReason: json['reject_reason'] as String?,
+      analysis: ReportAnalysis.fromJson(json['analysis']),
+      level: json['level'] as String?,
     );
   }
 
   /// Motif du refus choisi par l'équipe ; la phrase montrée en dépend.
   final String? rejectReason;
+
+  /// Analyse que SafeLink a montrée, jointe au signalement.
+  final ReportAnalysis? analysis;
+
+  /// Niveau de l'avis de SafeLink (`danger`, `attention`, `incertain`).
+  final String? level;
 
   final String id;
   final DateTime createdAt;
@@ -1482,7 +1507,7 @@ final class CommunityApi {
       _uri('/rest/v1/reports', {
         'select':
             'id,created_at,kind,element,excerpt,motive,comment,status,'
-            'archived_at,edited_at,image_path,reject_reason,'
+            'archived_at,edited_at,image_path,reject_reason,level,analysis,'
             'alerts(reports_count,confirmations,retracted_at)',
         'user_id': 'eq.${session.userId}',
         'order': 'created_at.desc',

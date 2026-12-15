@@ -164,7 +164,11 @@ void main() {
       of: find.byType(ReportReviewScreen),
       matching: find.byType(TextField),
     );
-    await scrollIn<ReportReviewScreen>(tester, title.first);
+    // Le titre proposé, sous l'analyse jointe et l'enquête.
+    await scrollIn<ReportReviewScreen>(
+      tester,
+      find.text('Arnaque à l’argent mobile signalée'),
+    );
     await tester.enterText(title.first, 'Faux agent qui demande le code');
     await tester.pumpAndSettle();
 

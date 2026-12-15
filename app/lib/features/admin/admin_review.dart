@@ -1403,6 +1403,8 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  _SeenPanel(report: report),
+                  const SizedBox(height: 12),
                   _InquiryPanel(report: report),
                   if (pending) ...[
                     const SizedBox(height: LumiereSpace.section),
@@ -1544,6 +1546,59 @@ class _ReportReviewState extends ConsumerState<ReportReviewScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// « Ce que la personne a vu » : l'analyse jointe au signalement
+/// (maquettes « Signalement complet — 15/12 »), ou un avis pour un ancien
+/// signalement.
+class _SeenPanel extends StatelessWidget {
+  const new({required this.report});
+
+  final PendingReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final analysis = report.analysis;
+    return LumiereTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(SafeIcons.visibility, size: 20, color: t.ink),
+              const SizedBox(width: 8),
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.analysisSeen,
+                  style: LumiereType.card(context),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (analysis == null || analysis.isEmpty)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(SafeIcons.info, size: 20, color: t.ink2),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.analysisOld,
+                    style: LumiereType.small(context),
+                  ),
+                ),
+              ],
+            )
+          else
+            ReportAnalysisView(analysis: analysis),
+        ],
       ),
     );
   }

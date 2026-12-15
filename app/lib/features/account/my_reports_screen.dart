@@ -9,6 +9,7 @@ import 'package:safelink/features/account/account_screen.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/reject_reason.dart';
+import 'package:safelink/features/community/report_analysis_view.dart';
 import 'package:safelink/features/community/report_sheet.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -291,29 +292,16 @@ class _ReportCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final t = LumiereTokens.of(context);
-    final (statusLabel, statusFg, statusBg) = switch (report) {
-      MyReport(validated: true) => (
-        l10n.myReportsStatusPublished,
-        t.success,
-        t.successSoft,
-      ),
-      MyReport(rejected: true) => (
-        l10n.myReportsStatusRejected,
-        t.ink2,
-        t.neutralSoft,
-      ),
-      MyReport(editedAt: _?) => (
-        l10n.myReportsStatusEdited,
-        t.info,
-        t.infoSoft,
-      ),
-      _ => (l10n.myReportsStatusPending, t.attention, t.attentionSoft),
-    };
     final alertReports = report.alertReports;
     return Semantics(
+      onTapHint: l10n.myReportOpen,
       onLongPressHint: l10n.myReportsActions,
       child: LumiereTile(
-        onTap: () => _sheet(context, ref),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MyReportScreen(id: report.id, initial: report),
+          ),
+        ),
         child: GestureDetector(
           onLongPress: () => _sheet(context, ref),
           child: Column(
@@ -370,20 +358,7 @@ class _ReportCard extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: statusBg,
-                  borderRadius: BorderRadius.circular(LumiereSpace.radiusPill),
-                ),
-                child: Text(
-                  statusLabel,
-                  style: LumiereType.meta(
-                    context,
-                    color: statusFg,
-                  ).copyWith(fontWeight: FontWeight.w800),
-                ),
-              ),
+              _StatusPill(report: report),
               if (report.validated && alertReports != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -393,42 +368,7 @@ class _ReportCard extends ConsumerWidget {
               ],
               if (report.rejected) ...[
                 const SizedBox(height: 8),
-                // Réponse de l'équipe : le motif du refus, en mots
-                // bienveillants (console du 10/12/2026).
-                if (RejectReason.of(report.rejectReason) case final reason?)
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: t.neutralSoft,
-                      borderRadius: BorderRadius.circular(
-                        LumiereSpace.radiusControl,
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.reportReplyTitle,
-                            style: LumiereType.small(
-                              context,
-                              color: t.ink,
-                            ).copyWith(fontWeight: FontWeight.w800),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            reason.reply(l10n),
-                            style: LumiereType.small(context),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  Text(
-                    l10n.myReportsRejectedHint,
-                    style: LumiereType.small(context),
-                  ),
+                _TeamReply(report: report),
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
@@ -441,6 +381,266 @@ class _ReportCard extends ConsumerWidget {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// État d'un signalement, en pastille.
+class _StatusPill extends StatelessWidget {
+  const new({required this.report});
+
+  final MyReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final (label, fg, bg) = switch (report) {
+      MyReport(validated: true) => (
+        l10n.myReportsStatusPublished,
+        t.success,
+        t.successSoft,
+      ),
+      MyReport(rejected: true) => (
+        l10n.myReportsStatusRejected,
+        t.ink2,
+        t.neutralSoft,
+      ),
+      MyReport(editedAt: _?) => (
+        l10n.myReportsStatusEdited,
+        t.info,
+        t.infoSoft,
+      ),
+      _ => (l10n.myReportsStatusPending, t.attention, t.attentionSoft),
+    };
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(LumiereSpace.radiusPill),
+        ),
+        child: Text(
+          label,
+          style: LumiereType.meta(
+            context,
+            color: fg,
+          ).copyWith(fontWeight: FontWeight.w800),
+        ),
+      ),
+    );
+  }
+}
+
+/// Réponse de l'équipe à un signalement refusé : le motif du refus, en
+/// mots bienveillants (console du 10/12/2026).
+class _TeamReply extends StatelessWidget {
+  const new({required this.report});
+
+  final MyReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    final reason = RejectReason.of(report.rejectReason);
+    if (reason == null) {
+      return Text(
+        l10n.myReportsRejectedHint,
+        style: LumiereType.small(context),
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.neutralSoft,
+        borderRadius: BorderRadius.circular(LumiereSpace.radiusControl),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.reportReplyTitle,
+              style: LumiereType.small(
+                context,
+                color: t.ink,
+              ).copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 2),
+            Text(reason.reply(l10n), style: LumiereType.small(context)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fiche d'un signalement : ce qui a été envoyé, tel qu'au moment du
+/// signalement (élément, texte, motif, commentaire, analyse jointe), et
+/// « Modifier et renvoyer » tant qu'il peut l'être.
+class MyReportScreen extends ConsumerWidget {
+  const new({required this.id, required this.initial, super.key});
+
+  final String id;
+
+  /// Signalement tel qu'il était dans la liste, montré tout de suite.
+  final MyReport initial;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final t = LumiereTokens.of(context);
+    // Version à jour après « Modifier et renvoyer ».
+    final report =
+        ref
+            .watch(myReportsProvider)
+            .value
+            ?.where((r) => r.id == id)
+            .firstOrNull ??
+        initial;
+    Widget section(String title, List<Widget> children) => Padding(
+      padding: const EdgeInsets.only(top: LumiereSpace.section),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(title, style: LumiereType.section(context)),
+          ),
+          const SizedBox(height: 8),
+          LumiereTile(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ],
+      ),
+    );
+    Widget field(String label, String value) => Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: LumiereType.meta(context)),
+          const SizedBox(height: 2),
+          Text(value, style: LumiereType.body(context)),
+        ],
+      ),
+    );
+    final shown = switch (report.kind) {
+      ReportKind.message || ReportKind.photo => switch (report) {
+        MyReport(excerpt: final e?) => e,
+        MyReport(element: final e) when e != photoElement => e,
+        _ => '',
+      },
+      _ => myReportTitle(report),
+    };
+    final alertReports = report.alertReports;
+    final analysis = report.analysis;
+    return Scaffold(
+      backgroundColor: t.background,
+      appBar: AppBar(title: Text(l10n.myReportFicheTitle)),
+      bottomNavigationBar: report.editable
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  LumiereSpace.screen,
+                  8,
+                  LumiereSpace.screen,
+                  12,
+                ),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  icon: const Icon(SafeIcons.notePencil),
+                  label: Text(l10n.myReportsEdit),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MyReportEditScreen(report: report),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : null,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            LumiereSpace.screen,
+            8,
+            LumiereSpace.screen,
+            32,
+          ),
+          children: [
+            Row(
+              children: [
+                IconBadge(_kindIcon(report.kind), size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _StatusPill(report: report),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.myReportSent(_date(report.createdAt)),
+                        style: LumiereType.meta(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (report.validated && alertReports != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.myReportsReach(alertReports, report.alertConfirmations),
+                style: LumiereType.small(context),
+              ),
+            ],
+            if (report.rejected) ...[
+              const SizedBox(height: 12),
+              _TeamReply(report: report),
+            ],
+            section(l10n.myReportWhatSent, [
+              SelectableText(shown, style: LumiereType.card(context)),
+              if (report.hasImage)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      Icon(SafeIcons.photoLibrary, size: 18, color: t.ink2),
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.myReportCapture,
+                        style: LumiereType.small(context),
+                      ),
+                    ],
+                  ),
+                ),
+              field(
+                l10n.myReportMotive,
+                reportMotiveLabel(report.motive, l10n),
+              ),
+              if (report.comment case final c? when c.trim().isNotEmpty)
+                field(l10n.myReportComment, c),
+            ]),
+            section(l10n.myReportShown, [
+              if (analysis != null && !analysis.isEmpty)
+                ReportAnalysisView(analysis: analysis)
+              else
+                Text(
+                  l10n.myReportNoAnalysis,
+                  style: LumiereType.small(context),
+                ),
+            ]),
+          ],
         ),
       ),
     );
