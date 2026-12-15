@@ -50,3 +50,7 @@ app.*.map.json
 # Bibliothèques de SafeLink Web (tools/web/bibliotheques.py)
 /web/ocr/
 /web/qr/
+
+# Captures de la fiche App Store (tool/captures, tools/ios/captures_app_store.py)
+/tool/captures/sortie/
+/tool/captures/app-store/
