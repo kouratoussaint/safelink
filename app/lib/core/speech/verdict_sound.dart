@@ -2,13 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/core/speech/audio_copies.dart';
 import 'package:safelink/core/web/web_media.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 // Sons et vibrations du verdict (jeu B choisi par le porteur le
 // 10/12/2026) : un son court quand le verdict s'affiche, montant et léger
 // quand rien n'est trouvé, double pour Attention, descendant pour Danger ;
-// muet en silencieux ou en vibreur (Android). Chaque son va avec une
+// muet en silencieux ou en vibreur (Android), avec le bouton silencieux
+// (iPhone). Chaque son va avec une
 // vibration : légère, double ou forte. Sons faits par tools/sons/generer.py.
 
 /// Son du verdict [level] ; `null` : pas de son (verdict incertain ou
@@ -27,18 +29,29 @@ abstract interface class EarconPlayer {
   Future<bool> play(String asset);
 }
 
-/// Lecture par Android (`VoicePlayer.kt`, méthode `earcon`).
+/// Lecture par Android (`VoicePlayer.kt`, méthode `earcon`) ou par
+/// l'iPhone (`SafeLinkVoice`, méthode `earconFile`, copie `.m4a`).
 final class PlatformEarconPlayer implements EarconPlayer {
-  /// Crée le lecteur ; [bundle] fournit les fichiers.
-  new({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
+  /// Crée le lecteur ; [bundle] fournit les fichiers ; [iphone] : copie
+  /// `.m4a` rangée dans l'appli (par défaut : sur iPhone).
+  new({AssetBundle? bundle, MethodChannel? channel, bool? iphone})
+    : _bundle = bundle ?? rootBundle,
+      _channel = channel ?? const MethodChannel('com.fasosoft.safelink/voix'),
+      _iphone = iphone ?? readsM4aCopies;
 
   final AssetBundle _bundle;
-
-  static const _channel = MethodChannel('com.fasosoft.safelink/voix');
+  final MethodChannel _channel;
+  final bool _iphone;
 
   @override
   Future<bool> play(String asset) async {
     try {
+      if (_iphone) {
+        return await _channel.invokeMethod<bool>('earconFile', {
+              'file': m4aCopy(asset),
+            }) ??
+            false;
+      }
       final sound = (await _bundle.load(asset)).buffer.asUint8List();
       return await _channel.invokeMethod<bool>('earcon', {'sound': sound}) ??
           false;

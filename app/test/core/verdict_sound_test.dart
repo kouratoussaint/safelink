@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelink/core/feedback/taps.dart';
+import 'package:safelink/core/speech/audio_copies.dart';
 import 'package:safelink/core/speech/verdict_sound.dart';
+import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink_engine/safelink_engine.dart';
 
 import '../features/analysis_flow_test.dart'
@@ -67,6 +69,44 @@ void main() {
     expect(call!.method, 'earcon');
     final sound = (call!.arguments as Map)['sound'] as Uint8List;
     expect(String.fromCharCodes(sound.take(4)), 'OggS');
+  });
+
+  test('iPhone : sons et phrases lus depuis les copies .m4a', () async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel(PlatformVoicePlayer.name),
+          (c) async {
+            calls.add(c);
+            return true;
+          },
+        );
+    expect(
+      await PlatformEarconPlayer(iphone: true)
+          .play('assets/sons/verdict_danger.ogg'),
+      isTrue,
+    );
+    expect(
+      await PlatformVoicePlayer(iphone: true)
+          .play(['assets/voix/fr/a1.webm', 'assets/voix/fr/b2.webm']),
+      isTrue,
+    );
+    expect(calls.map((c) => c.method), ['earconFile', 'playFiles']);
+    expect(calls[0].arguments, {'file': 'sons/verdict_danger.m4a'});
+    expect(calls[1].arguments, {
+      'files': ['voix/fr/a1.m4a', 'voix/fr/b2.m4a'],
+    });
+    // Chaque copie existe bien dans app/web (reprise par l'appli iPhone).
+    expect(File('web/sons/verdict_danger.m4a').existsSync(), isTrue);
+    for (final source in Directory('assets/voix/fr').listSync()) {
+      final name = source.uri.pathSegments.last;
+      if (!name.endsWith('.webm')) continue;
+      expect(
+        File('web/${m4aCopy('assets/voix/fr/$name')}').existsSync(),
+        isTrue,
+        reason: name,
+      );
+    }
   });
 
   test('sans Android ni fichier : pas de son, pas d’erreur', () async {

@@ -35,6 +35,24 @@ String _androidRecord() => jsonEncode({
 });
 
 void main() {
+  test('arrêt de l’iPhone (MetricKit) : lu comme un arrêt du système', () {
+    final record = CrashRecord.fromJson(
+      jsonEncode({
+        'at': DateTime(2026, 12, 15, 8).millisecondsSinceEpoch,
+        'origin': 'ios',
+        'type': 'EXC 1',
+        'cause': 'signal 11',
+        'message': 'Namespace SIGNAL',
+        'stack': ['Runner +1234', 'Flutter +5678'],
+        'model': 'iPhone14,5',
+      }),
+    )!;
+    expect(record.origin, CrashOrigin.android);
+    expect(record.type, 'EXC 1 (signal 11)');
+    expect(record.stack, ['Runner +1234', 'Flutter +5678']);
+    expect(record.model, 'iPhone14,5');
+  });
+
   group('masquage', () {
     test('rien de ce que l’utilisateur a vérifié', () {
       final out = maskCrashText(
@@ -131,7 +149,7 @@ void main() {
     expect(mail.queryParameters['subject'], 'SafeLink$_nbsp: rapport d’erreur');
     final body = mail.queryParameters['body']!;
     expect(body, contains('Version de SafeLink$_nbsp: 0.0.1 (1)'));
-    expect(body, contains('Android$_nbsp: 16 (API 36)'));
+    expect(body, contains('Système$_nbsp: 16 (API 36)'));
     expect(body, contains('Téléphone$_nbsp: TECNO KI5'));
     expect(body, contains('StateError'));
     expect(body, contains('AlertDetailScreen.build'));

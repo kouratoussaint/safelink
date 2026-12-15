@@ -90,6 +90,10 @@ void main() {
             .length,
         3,
       );
+      // Voix et sons : copies .m4a d'app/web reprises telles quelles (i3).
+      expect(project, contains('path = ../web/voix;'));
+      expect(project, contains('path = ../web/sons;'));
+      expect(project, contains('SafeLinkMedia.swift in Sources'));
     },
   );
 }

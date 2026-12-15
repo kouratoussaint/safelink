@@ -31,7 +31,7 @@ void main() {
       place: ProblemPlace.analysisError,
     );
     expect(body, contains('Version de SafeLink$_nbsp: 0.0.1 (1)'));
-    expect(body, contains('Android$_nbsp: 16 (API 36)'));
+    expect(body, contains('Système$_nbsp: 16 (API 36)'));
     expect(body, contains('Depuis$_nbsp: analyse qui n’a pas abouti'));
     expect(
       problemReportBody(
@@ -40,7 +40,7 @@ void main() {
         android: null,
         place: ProblemPlace.settings,
       ),
-      contains('Android$_nbsp: ?'),
+      contains('Système$_nbsp: ?'),
     );
   });
 
@@ -78,7 +78,7 @@ void main() {
     await flow.scrollTo(tester, find.text('Signaler un problème'));
     await tester.tap(find.text('Signaler un problème'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Android$_nbsp: 16 (API 36)'), findsOne);
+    expect(find.textContaining('Système$_nbsp: 16 (API 36)'), findsOne);
     expect(
       find.textContaining('Version de SafeLink$_nbsp: 0.0.1 (1)'),
       findsOne,
