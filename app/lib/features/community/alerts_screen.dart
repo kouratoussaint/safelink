@@ -9,6 +9,7 @@ import 'package:safelink/core/widgets/empty_state.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/skeleton.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
+import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/alert_views.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/report_sheet.dart';
@@ -127,7 +128,16 @@ class _CommunityAlertsScreenState extends ConsumerState<CommunityAlertsScreen> {
         ),
       );
     }
-    final alerts = ref.watch(communityAlertsProvider);
+    // Les alertes masquées sur ce téléphone ne sont plus montrées.
+    final hidden = ref.watch(hiddenAlertsProvider);
+    final alerts = ref
+        .watch(communityAlertsProvider)
+        .whenData(
+          (list) => [
+            for (final a in list)
+              if (!hidden.contains(a.id)) a,
+          ],
+        );
     Future<void> refresh() => ref.refresh(communityAlertsProvider.future);
     final now = widget.now ?? DateTime.now();
     String groupLabel(AlertGroup g) => switch (g) {

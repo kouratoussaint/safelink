@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/results/verdict_presentation.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
@@ -91,7 +92,8 @@ final List<CheckFamily> urlCheckFamilies = [
     'DOWNLOAD',
     const {UrlSignalCodes.apkDownload},
     (l10n) => l10n.checkDownloadOk,
-    (l10n) => l10n.checkDownloadIssue,
+    (l10n) =>
+        iphoneApp ? l10n.checkDownloadIssueIphone : l10n.checkDownloadIssue,
   ),
   CheckFamily(
     'ENCRYPTION',

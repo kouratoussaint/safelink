@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/brand_palette.dart';
 import 'package:safelink/core/widgets/brand.dart';
@@ -102,7 +103,8 @@ class InviteVisual extends StatelessWidget {
       point(SafeIcons.sms, BrandPalette.amber, l10n.inviteVisualMessages),
       point(SafeIcons.link, BrandPalette.accentBlue, l10n.inviteVisualLinks),
       point(SafeIcons.description, BrandPalette.violet, l10n.inviteVisualFiles),
-      if (tall)
+      // « Mes applis » n'existe pas sur iPhone.
+      if (tall && !iphoneApp)
         point(SafeIcons.apps, BrandPalette.turquoise, l10n.inviteVisualApps),
     ];
     const illustration = Illustrations.hero;
@@ -196,7 +198,7 @@ class InviteVisual extends StatelessWidget {
                   child: Row(
                     children: [
                       Icon(
-                        SafeIcons.playStore,
+                        iphoneApp ? SafeIcons.apps : SafeIcons.playStore,
                         color: _navy,
                         size: tall ? 30 : 24,
                       ),
@@ -206,7 +208,9 @@ class InviteVisual extends StatelessWidget {
                           TextSpan(
                             children: [
                               TextSpan(
-                                text: l10n.inviteVisualStore,
+                                text: iphoneApp
+                                    ? l10n.inviteVisualStoreIphone
+                                    : l10n.inviteVisualStore,
                                 style: body(tall ? 17 : 14),
                               ),
                               TextSpan(

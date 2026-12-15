@@ -2,7 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/core/platform/platform_features.dart';
+import 'package:safelink/features/share/invite.dart';
+import 'package:safelink/features/tips/tip_sheets.dart';
+import 'package:safelink/l10n/generated/app_localizations.dart';
 
 import '../features/analysis_flow_test.dart' as flow;
 import '../helpers/pump_app.dart';
@@ -118,6 +124,40 @@ void main() {
         plist,
         contains('<key>FlutterDeepLinkingEnabled</key>\n\t<false/>'),
       );
+    },
+  );
+
+  test(
+    'iPhone : ni Google Play ni Android dans les conseils (règle 2.3.10)',
+    () {
+      final l10n = lookupAppLocalizations(const Locale('fr'));
+      String texts(List<TipSheet> sheets) => [
+        for (final sheet in sheets) ...[
+          sheet.title,
+          sheet.trap,
+          ?sheet.situation,
+          ?sheet.example,
+          ...sheet.steps,
+          for (final line in [...sheet.signs, ...sheet.actions]) line.text,
+        ],
+      ].join('\n');
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      expect(iphoneApp, isTrue);
+      final sheets = tipSheets(l10n);
+      expect(sheets.map((s) => s.id), isNot(contains('applis')));
+      expect(
+        texts(sheets),
+        isNot(matches(RegExp('Play Store|Google Play|Android'))),
+      );
+      expect([
+        for (final s in sheets)
+          for (final l in [...s.signs, ...s.actions]) l.icon,
+      ], isNot(contains(SafeIcons.playStore)));
+      expect(safeLinkStoreLink, appStoreUrl);
+      debugDefaultTargetPlatformOverride = null;
+      expect(tipSheets(l10n).map((s) => s.id), contains('applis'));
+      expect(safeLinkStoreLink, safeLinkStoreUrl);
     },
   );
 }
