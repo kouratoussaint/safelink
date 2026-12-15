@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:safelink/features/account/apple_auth.dart';
 import 'package:safelink/features/account/google_auth.dart';
 import 'package:safelink/features/community/community_api.dart';
 
@@ -125,6 +126,28 @@ class AccountController extends AsyncNotifier<AccountSession?> {
     final token = await ref.read(googleAuthProvider).idToken();
     if (token == null) return false;
     await _open(await _api.signInWithGoogle(token));
+    return true;
+  }
+
+  /// Connexion avec un compte Apple (iPhone). Rend faux si la personne
+  /// annule. Apple ne donne le nom qu'à la première connexion : il est
+  /// alors gardé comme nom affiché si le compte n'en a pas.
+  Future<bool> signInWithApple() async {
+    final credential = await ref.read(appleAuthProvider).credential();
+    if (credential == null) return false;
+    var session = await _api.signInWithApple(
+      credential.idToken,
+      credential.nonce,
+    );
+    final name = credential.name;
+    if (name != null && (session.name ?? '').trim().isEmpty) {
+      try {
+        session = await _api.updateAccount(session, name: name);
+      } on Object {
+        // Le nom pourra être choisi dans « Modifier mon profil ».
+      }
+    }
+    await _open(session);
     return true;
   }
 

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelink/core/platform/platform_features.dart';
@@ -55,6 +57,39 @@ void main() {
       await flow.analyze(tester, 'Vérifier');
       await flow.scrollTo(tester, find.text('Le vrai site'));
       expect(find.text('Le vrai site'), findsOneWidget);
+    },
+  );
+
+  test(
+    'Info.plist et droits : textes d’autorisation, Apple, notifications',
+    () {
+      final plist = File('ios/Runner/Info.plist').readAsStringSync();
+      // Exigés par les modules (sans eux, Apple refuse le build : 14/12/2026).
+      for (final key in [
+        'NSCameraUsageDescription',
+        'NSMicrophoneUsageDescription',
+        'NSPhotoLibraryUsageDescription',
+        'NSFaceIDUsageDescription',
+      ]) {
+        expect(plist, contains('<key>$key</key>'));
+      }
+      // Chiffrement du système d'Apple seulement (CryptoKit, lot i2).
+      expect(
+        plist,
+        contains('<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>'),
+      );
+      expect(plist, contains('<string>remote-notification</string>'));
+      final rights = File('ios/Runner/Runner.entitlements').readAsStringSync();
+      expect(rights, contains('com.apple.developer.applesignin'));
+      expect(rights, contains('aps-environment'));
+      final project = File('ios/Runner.xcodeproj/project.pbxproj')
+          .readAsStringSync();
+      expect(
+        'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;'
+            .allMatches(project)
+            .length,
+        3,
+      );
     },
   );
 }

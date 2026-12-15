@@ -50,11 +50,12 @@ class _ReauthSheetState extends ConsumerState<_ReauthSheet> {
     });
     final account = ref.read(accountProvider.notifier);
     try {
-      final ok = session.provider == 'google'
-          ? await account.signInWithGoogle()
-          : await account
-                .signIn(session.email, _password.text)
-                .then((_) => true);
+      final ok = switch (session.provider) {
+        'google' => await account.signInWithGoogle(),
+        'apple' => await account.signInWithApple(),
+        _ =>
+          await account.signIn(session.email, _password.text).then((_) => true),
+      };
       if (ok) {
         navigator.pop(true);
         return;
@@ -75,7 +76,7 @@ class _ReauthSheetState extends ConsumerState<_ReauthSheet> {
     final t = LumiereTokens.of(context);
     final session = ref.watch(accountProvider).value;
     if (session == null) return const SizedBox.shrink();
-    final google = session.provider == 'google';
+    final social = session.provider != 'email';
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
@@ -111,7 +112,7 @@ class _ReauthSheetState extends ConsumerState<_ReauthSheet> {
               const SizedBox(height: 12),
               Text(l10n.reauthBody, style: LumiereType.body(context)),
               const SizedBox(height: 16),
-              if (!google)
+              if (!social)
                 TextField(
                   controller: _password,
                   obscureText: _hidden,
@@ -139,7 +140,11 @@ class _ReauthSheetState extends ConsumerState<_ReauthSheet> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _busy ? null : () => _confirm(session),
-                child: Text(google ? l10n.reauthGoogle : l10n.reauthConfirm),
+                child: Text(switch (session.provider) {
+                  'google' => l10n.reauthGoogle,
+                  'apple' => l10n.accountApple,
+                  _ => l10n.reauthConfirm,
+                }),
               ),
               const SizedBox(height: 8),
               OutlinedButton(

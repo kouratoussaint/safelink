@@ -1269,6 +1269,32 @@ final class CommunityApi {
   Future<AccountSession> signInWithGoogle(String idToken) =>
       _token({'provider': 'google', 'id_token': idToken}, 'id_token');
 
+  /// Connexion avec le jeton d'identité d'un compte Apple ; [nonce] est la
+  /// valeur d'origine dont l'empreinte SHA-256 a été donnée à Apple.
+  Future<AccountSession> signInWithApple(String idToken, String nonce) =>
+      _token({
+        'provider': 'apple',
+        'id_token': idToken,
+        'nonce': nonce,
+      }, 'id_token');
+
+  /// Fournisseurs de connexion activés sur le serveur (`auth/v1/settings`) :
+  /// par exemple `{'email', 'google'}`. Ensemble vide si la réponse manque.
+  Future<Set<String>> authProviders() async {
+    final (status, reply) = await transport.send(
+      'GET',
+      _uri('/auth/v1/settings'),
+      headers: _headers(),
+    );
+    if (status != 200 || reply is! Map<String, Object?>) return const {};
+    final external = reply['external'];
+    if (external is! Map<String, Object?>) return const {};
+    return {
+      for (final MapEntry(:key, :value) in external.entries)
+        if (value == true) key,
+    };
+  }
+
   /// Informations à jour du compte (nom, rôle).
   Future<AccountSession> currentUser(AccountSession session) async {
     final (status, reply) = await transport.send(

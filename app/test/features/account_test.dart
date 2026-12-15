@@ -190,6 +190,95 @@ void main() {
     expect(find.text('Compte Google'), findsOneWidget);
   });
 
+  testWidgets('iPhone : Apple, nonce envoyé, nom gardé, puis Google', (
+    tester,
+  ) async {
+    final server = FakeCommunityTransport({
+      'POST /auth/v1/token': (
+        200,
+        sessionJson(
+          admin: false,
+          email: 'x@privaterelay.appleid.com',
+          provider: 'apple',
+        ),
+      ),
+      'PUT /auth/v1/user': (
+        200,
+        userJson(
+          admin: false,
+          email: 'x@privaterelay.appleid.com',
+          name: 'Awa Ouédraogo',
+          provider: 'apple',
+        ),
+      ),
+      'GET /rest/v1/reports': (200, <Object?>[]),
+    });
+    await pumpSafeLinkApp(
+      tester,
+      communityTransport: server,
+      googleAuth: FakeGoogleAuth(),
+      appleAuth: FakeAppleAuth(name: 'Awa Ouédraogo'),
+      serverAuthProviders: const {'email', 'google', 'apple'},
+    );
+    await openAccount(tester);
+    expect(find.text('Continuer avec Google'), findsOneWidget);
+    final apple = find.byKey(const ValueKey('apple-sign-in'));
+    await tester.ensureVisible(apple);
+    await tester.pumpAndSettle();
+    await tester.tap(apple);
+    await tester.pumpAndSettle();
+    final (_, uri, _, body) = server.requests.firstWhere(
+      (r) => r.$2.path == '/auth/v1/token',
+    );
+    expect(uri.queryParameters['grant_type'], 'id_token');
+    expect(body, {
+      'provider': 'apple',
+      'id_token': 'jeton-apple',
+      'nonce': 'nonce-1',
+    });
+    expect(server.bodies('/auth/v1/user').single, {
+      'data': {'name': 'Awa Ouédraogo'},
+    });
+    expect(find.text('Awa Ouédraogo'), findsOneWidget);
+    expect(find.text('Compte Apple'), findsOneWidget);
+  });
+
+  testWidgets('iPhone sans Apple sur le serveur : pas de Google (règle 4.8)', (
+    tester,
+  ) async {
+    await pumpSafeLinkApp(
+      tester,
+      communityTransport: FakeCommunityTransport(),
+      googleAuth: FakeGoogleAuth(),
+      appleAuth: FakeAppleAuth(),
+    );
+    await openAccount(tester);
+    expect(find.byKey(const ValueKey('apple-sign-in')), findsNothing);
+    expect(find.text('Continuer avec Google'), findsNothing);
+    expect(find.text('ou'), findsNothing);
+  });
+
+  testWidgets('iPhone : Apple annulé, rien n’est envoyé', (tester) async {
+    final server = FakeCommunityTransport();
+    await pumpSafeLinkApp(
+      tester,
+      communityTransport: server,
+      appleAuth: FakeAppleAuth(cancel: true),
+      serverAuthProviders: const {'email', 'apple'},
+    );
+    await openAccount(tester);
+    final apple = find.byKey(const ValueKey('apple-sign-in'));
+    await tester.ensureVisible(apple);
+    await tester.pumpAndSettle();
+    await tester.tap(apple);
+    await tester.pumpAndSettle();
+    expect(
+      server.requests.where((r) => r.$2.path == '/auth/v1/token'),
+      isEmpty,
+    );
+    expect(find.text('La connexion avec Apple n’a pas abouti.'), findsNothing);
+  });
+
   testWidgets('Google non configuré : pas de bouton', (tester) async {
     await pumpSafeLinkApp(tester, communityTransport: FakeCommunityTransport());
     await openAccount(tester);

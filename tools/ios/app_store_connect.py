@@ -4,7 +4,8 @@
 Compte individuel : seul le titulaire voit « Certificates, Identifiers &
 Profiles » sur developer.apple.com. La clé de l'API App Store Connect (rôle
 Admin), créée par un Admin dans App Store Connect, suffit pourtant :
-- enregistre l'identifiant `com.fasosoft.safelink` s'il n'existe pas ;
+- enregistre l'identifiant `com.fasosoft.safelink` s'il n'existe pas, et
+  active ses capacités (notifications, « Se connecter avec Apple ») ;
 - donne l'identifiant de l'équipe (préfixe de l'identifiant d'appli),
   écrit dans `$GITHUB_OUTPUT` (`team_id`) ;
 - dit si l'appli existe déjà dans App Store Connect (`app_exists`).
@@ -90,6 +91,35 @@ def appel(methode: str, chemin: str, corps: dict | None = None) -> dict:
         raise SystemExit(f"::error::App Store Connect : HTTP {erreur.code}. {detail}") from None
 
 
+# Capacités de l'identifiant, à l'image de ios/Runner/Runner.entitlements
+# (lot i2) : notifications et « Se connecter avec Apple ».
+CAPACITES = {
+    "PUSH_NOTIFICATIONS": None,
+    "APPLE_ID_AUTH": [
+        {"key": "APPLE_ID_AUTH_APP_CONSENT", "options": [{"key": "PRIMARY_APP_CONSENT"}]}
+    ],
+}
+
+
+def capacites(bundle: str) -> None:
+    """Active les capacités manquantes de l'identifiant de l'appli."""
+    actuelles = {
+        c["attributes"].get("capabilityType")
+        for c in appel("GET", f"/bundleIds/{bundle}/bundleIdCapabilities").get("data", [])
+    }
+    for nom, reglages in CAPACITES.items():
+        if nom in actuelles:
+            continue
+        attributs = {"capabilityType": nom}
+        if reglages:
+            attributs["settings"] = reglages
+        appel("POST", "/bundleIdCapabilities", {"data": {
+            "type": "bundleIdCapabilities", "attributes": attributs,
+            "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle}}}}})
+        print(f"Capacité {nom} : activée.")
+    print("Capacités de l'identifiant : à jour.")
+
+
 def sortie(nom: str, valeur: str) -> None:
     chemin = os.environ.get("GITHUB_OUTPUT")
     if chemin:
@@ -122,6 +152,7 @@ def main() -> int:
             },
         )["data"]
         print(f"Identifiant {BUNDLE_ID} : enregistré.")
+    capacites(bundle["id"])
     equipe = os.environ.get("APPLE_TEAM_ID") or bundle["attributes"].get("seedId", "")
     if len(equipe) != 10 or not equipe.isalnum():
         raise SystemExit("::error::Identifiant de l'équipe introuvable : créer le secret APPLE_TEAM_ID.")

@@ -8,17 +8,19 @@ import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
-import 'package:safelink/features/account/google_auth.dart';
+import 'package:safelink/features/account/apple_auth.dart';
 import 'package:safelink/features/account/profile_edit_screen.dart';
 import 'package:safelink/features/account/rewards_views.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 // Comptes SafeLink (ADR 0032, choix du porteur du 08/12/2026) : facultatifs,
-// par e-mail et mot de passe ou avec Google. Le compte sert à suivre ses
-// signalements ; un compte administrateur ouvre la console.
+// par e-mail et mot de passe, avec Google, ou avec Apple sur iPhone. Le
+// compte sert à suivre ses signalements ; un compte administrateur ouvre la
+// console.
 
 /// Signalements envoyés avec le compte connecté.
 final FutureProvider<List<MyReport>> myReportsProvider =
@@ -155,7 +157,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
       }
     } on Object {
       _error = _step == _Step.signIn || _step == _Step.signUp
-          ? l10n.accountErrorGoogle
+          ? (_viaApple ? l10n.accountErrorApple : l10n.accountErrorGoogle)
           : l10n.accountErrorOther;
     }
     if (mounted) setState(() => _busy = false);
@@ -213,8 +215,17 @@ class _SignInViewState extends ConsumerState<_SignInView> {
     }),
   };
 
+  // Service de la dernière connexion tentée (message d'erreur).
+  bool _viaApple = false;
+
   Future<void> _google() => _run(() async {
+    _viaApple = false;
     if (await _account.signInWithGoogle()) _welcome();
+  });
+
+  Future<void> _apple() => _run(() async {
+    _viaApple = true;
+    if (await _account.signInWithApple()) _welcome();
   });
 
   Future<void> _resend() => _run(() async {
@@ -232,7 +243,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = SafeLinkColors.of(context);
-    final google = ref.watch(googleAuthProvider).available;
+    final social = ref.watch(socialSignInProvider);
     final entry = _step == _Step.signIn || _step == _Step.signUp;
     final title = switch (_step) {
       _Step.confirm => l10n.accountCodeTitle,
@@ -410,7 +421,7 @@ class _SignInViewState extends ConsumerState<_SignInView> {
                     onPressed: _busy ? null : () => _go(_Step.signIn),
                     child: Text(l10n.accountBack),
                   ),
-                if (entry && google) ...[
+                if (entry && social.any) ...[
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -422,15 +433,36 @@ class _SignInViewState extends ConsumerState<_SignInView> {
                       const Expanded(child: Divider()),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
+                  if (social.apple) ...[
+                    const SizedBox(height: 8),
+                    // Bouton d'Apple (logo et style imposés par Apple).
+                    AbsorbPointer(
+                      absorbing: _busy,
+                      child: SignInWithAppleButton(
+                        key: const ValueKey('apple-sign-in'),
+                        text: l10n.accountApple,
+                        height: 52,
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(12),
+                        ),
+                        style: theme.brightness == Brightness.dark
+                            ? SignInWithAppleButtonStyle.white
+                            : SignInWithAppleButtonStyle.black,
+                        onPressed: _apple,
+                      ),
                     ),
-                    icon: const Icon(SafeIcons.account),
-                    label: Text(l10n.accountGoogle),
-                    onPressed: _busy ? null : _google,
-                  ),
+                  ],
+                  if (social.google) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      icon: const Icon(SafeIcons.account),
+                      label: Text(l10n.accountGoogle),
+                      onPressed: _busy ? null : _google,
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -515,12 +547,11 @@ class _ProfileView extends ConsumerWidget {
                             spacing: 6,
                             runSpacing: 6,
                             children: [
-                              _Chip(
-                                session.provider == 'google'
-                                    ? l10n.accountGoogleAccount
-                                    : l10n.accountEmailAccount,
-                                color: colors.textSecondary,
-                              ),
+                              _Chip(switch (session.provider) {
+                                'google' => l10n.accountGoogleAccount,
+                                'apple' => l10n.accountAppleAccount,
+                                _ => l10n.accountEmailAccount,
+                              }, color: colors.textSecondary),
                               if (session.isAdmin)
                                 _Chip(
                                   l10n.accountAdminBadge,
