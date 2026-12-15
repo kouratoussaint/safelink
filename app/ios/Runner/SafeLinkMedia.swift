@@ -182,3 +182,51 @@ final class SafeLinkCrashes: NSObject, MXMetricManagerSubscriber {
     return lines
   }
 }
+
+/// Partages reçus sur iPhone (lot i3), canal `com.fasosoft.safelink/share`
+/// comme sur Android : l'extension « Vérifier avec SafeLink » ouvre
+/// `safelink://partage?texte=…`, le widget `safelink://coller`. Le partage
+/// est gardé jusqu'à ce que Flutter le prenne (`take`) ; Flutter est prévenu
+/// (`available`) quand un nouveau arrive.
+final class SafeLinkShares {
+  static let shared = SafeLinkShares()
+  private var channel: FlutterMethodChannel?
+  private var pending: [String: Any]?
+
+  func attach(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "com.fasosoft.safelink/share", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "take" else { return result(FlutterMethodNotImplemented) }
+      result(self?.pending)
+      self?.pending = nil
+    }
+    self.channel = channel
+  }
+
+  /// Vrai si [url] était pour SafeLink.
+  @discardableResult
+  func open(_ url: URL) -> Bool {
+    guard url.scheme == "safelink" else { return false }
+    let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    switch url.host {
+    case "partage":
+      let text = query.first { $0.name == "texte" }?.value ?? ""
+      pending = [
+        "source": "share",
+        "text": text,
+        "truncated": query.contains { $0.name == "coupe" },
+      ]
+    case "coller":
+      // Touché par l'utilisateur : iOS peut demander « Autoriser le
+      // collage ».
+      let text = UIPasteboard.general.string ?? ""
+      pending = text.isEmpty
+        ? ["source": "clipboard", "unreadable": true]
+        : ["source": "clipboard", "text": text]
+    default:
+      return true
+    }
+    channel?.invokeMethod("available", arguments: nil)
+    return true
+  }
+}

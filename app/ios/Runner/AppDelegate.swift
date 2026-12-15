@@ -22,6 +22,7 @@ import Vision
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SafeLinkChannels") {
       channels = SafeLinkChannels(messenger: registrar.messenger())
       voice = SafeLinkVoice(messenger: registrar.messenger())
+      SafeLinkShares.shared.attach(messenger: registrar.messenger())
     }
   }
 }
@@ -38,7 +39,9 @@ import Vision
 /// - `com.fasosoft.safelink/shortcuts` : `openAppSettings` (réglages de
 ///   SafeLink, pour permettre l'appareil photo), `clipHint` (lien copié,
 ///   sans en lire le texte) et `takeCrash` (rapport du dernier arrêt) ;
-/// - `com.fasosoft.safelink/voix` : `SafeLinkVoice` (SafeLinkMedia.swift).
+/// - `com.fasosoft.safelink/voix` : `SafeLinkVoice` (SafeLinkMedia.swift) ;
+/// - `com.fasosoft.safelink/share` : `SafeLinkShares` (extension de partage
+///   et widget, SafeLinkMedia.swift).
 /// Les autres canaux d'Android n'existent pas ici : l'appli les cache
 /// (`PlatformFeatures`). Rien n'est envoyé, rien n'est écrit dans les
 /// journaux.

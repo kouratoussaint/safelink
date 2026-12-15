@@ -49,7 +49,26 @@ iOS 15 minimum, iPhone seulement (portrait).
    inchangés), d'où `ITSAppUsesNonExemptEncryption` à faux (plus de question
    sur le chiffrement à chaque build). Voir « Réglages du lot i2 ».
 3. **i3 — Voix, sons, vibrations, MetricKit, extension de partage, widget,
-   bandeau « lien copié »**.
+   bandeau « lien copié »** (15/12/2026) :
+   - **i3a** (PR n° 229) : phrases enregistrées et sons des résultats lus
+     depuis les copies `.m4a` d'`app/web` (`tools/web/sons_web.py`),
+     rangées dans l'appli par des références de dossier Xcode (`voix`,
+     `sons`) et jouées par `SafeLinkVoice` (`SafeLinkMedia.swift` ; sons
+     coupés par le bouton silencieux) ; bandeau « lien copié » (`clipHint`
+     par `UIPasteboard`, sans demande de collage) ; rapport d'arrêt par
+     MetricKit (`takeCrash`, format d'Android) ; vibrations déjà par
+     `HapticFeedback`.
+   - **i3b** (PR n° 230) : extension **« Vérifier avec SafeLink »**
+     (`ios/Partage`, `com.fasosoft.safelink.partage` : lien ou texte partagé
+     → `safelink://partage?texte=…`, ouvert par la chaîne des répondeurs ;
+     à défaut, texte copié et message) et widget **« Coller et vérifier »**
+     (`ios/Widget`, `com.fasosoft.safelink.widget` → `safelink://coller`) ;
+     `SceneDelegate` remet les liens au canal `share` (`SafeLinkShares`) ;
+     `FlutterDeepLinkingEnabled` faux. Cibles ajoutées par
+     `tools/ios/extensions.rb` (gemme `xcodeproj`, à relancer depuis
+     `app/ios` si le projet est refait) ; identifiants des extensions
+     enregistrés par la clé (`app_store_connect.py`). Images partagées :
+     plus tard (groupe d'applis nécessaire).
 4. **i4 — Dossier App Store** : fiche, captures, étiquettes de
    confidentialité, déclaration de chiffrement, envoi en examen.
 

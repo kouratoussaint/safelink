@@ -94,6 +94,30 @@ void main() {
       expect(project, contains('path = ../web/voix;'));
       expect(project, contains('path = ../web/sons;'));
       expect(project, contains('SafeLinkMedia.swift in Sources'));
+      // Extensions du lot i3 : partage et widget, embarquées dans l'appli,
+      // à la même version que l'appli.
+      for (final name in ['Partage', 'Widget']) {
+        expect(project, contains('$name.appex in Embed Foundation Extensions'));
+        final info = File('ios/$name/Info.plist').readAsStringSync();
+        expect(info, contains(r'<string>$(FLUTTER_BUILD_NAME)</string>'));
+        expect(info, contains(r'<string>$(FLUTTER_BUILD_NUMBER)</string>'));
+      }
+      expect(project, contains('com.fasosoft.safelink.partage;'));
+      expect(project, contains('com.fasosoft.safelink.widget;'));
+      expect(
+        project,
+        contains(
+          'XCLocalSwiftPackageReference '
+          '"Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage"',
+        ),
+      );
+      // Liens safelink:// (partage, widget) gérés par SceneDelegate, pas par
+      // le routeur de Flutter.
+      expect(plist, contains('<string>safelink</string>'));
+      expect(
+        plist,
+        contains('<key>FlutterDeepLinkingEnabled</key>\n\t<false/>'),
+      );
     },
   );
 }
