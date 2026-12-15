@@ -19,10 +19,15 @@ de test en français, contact pour l'examen d'Apple (téléphone lu dans les
 entrées du lancement, `contact_tel`, jamais affiché), groupe « Proches »
 avec lien public, envoi à l'examen bêta d'Apple.
 
+Avec `--appareil`, enregistre chez Apple l'iPhone dont l'identifiant (UDID)
+est donné dans les entrées du lancement (`appareil`) : la version de test
+(« release-testing », ad hoc) n'installe l'appli que sur les iPhone
+enregistrés.
+
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contenu du .p8).
 Aucun secret n'est affiché.
 
-    python3 tools/ios/app_store_connect.py [--etat] [--externe]
+    python3 tools/ios/app_store_connect.py [--etat] [--externe] [--appareil]
 """
 
 import json
@@ -162,6 +167,8 @@ def main() -> int:
         raise SystemExit("::error::Identifiant de l'équipe introuvable : créer le secret APPLE_TEAM_ID.")
     sortie("team_id", equipe)
     print(f"Équipe : {equipe}")
+    if "--appareil" in sys.argv:
+        appareil()
 
     filtre = urllib.parse.urlencode({"filter[bundleId]": BUNDLE_ID})
     applis = appel("GET", f"/apps?{filtre}").get("data", [])
@@ -251,6 +258,41 @@ NOTES_EXAMEN = (
     "code secret au 70000000 »."
 )
 CONFIDENTIALITE = "https://fasosoft.com/projets/safelink/confidentialite.html"
+
+
+def entree(nom: str) -> str:
+    """Entrée du lancement du workflow (fichier de l'évènement)."""
+    chemin = os.environ.get("GITHUB_EVENT_PATH")
+    if chemin and os.path.exists(chemin):
+        with open(chemin, encoding="utf-8") as fichier:
+            return str((json.load(fichier).get("inputs") or {}).get(nom, "") or "").strip()
+    return ""
+
+
+def appareil() -> None:
+    """Enregistre l'iPhone de test (UDID) chez Apple, ou le réactive."""
+    udid = entree("appareil") or os.environ.get("ASC_APPAREIL", "").strip()
+    if not re.fullmatch(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}", udid):
+        raise SystemExit(
+            "::error::Identifiant de l'iPhone (UDID) absent ou invalide : "
+            "Finder › iPhone › cliquer sur la ligne sous le nom jusqu'à « UDID »."
+        )
+    filtre = urllib.parse.urlencode({"filter[udid]": udid, "limit": "10"})
+    trouves = appel("GET", f"/devices?{filtre}").get("data", [])
+    if trouves:
+        trouve = trouves[0]
+        if trouve["attributes"].get("status") != "ENABLED":
+            appel("PATCH", f"/devices/{trouve['id']}", {"data": {
+                "type": "devices", "id": trouve["id"],
+                "attributes": {"status": "ENABLED"}}})
+            print("iPhone de test : réactivé.")
+        else:
+            print(f"iPhone de test : déjà enregistré (« {trouve['attributes'].get('name')} »).")
+        return
+    appel("POST", "/devices", {"data": {
+        "type": "devices",
+        "attributes": {"name": f"iPhone de test {udid[-4:]}", "platform": "IOS", "udid": udid}}})
+    print("iPhone de test : enregistré.")
 
 
 def telephone_du_contact() -> str:

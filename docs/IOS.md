@@ -158,6 +158,16 @@ d'Apple sur des comptes récents depuis fin octobre 2026 (forum Apple, fil
 développeur (Contact › Distribution › TestFlight), en 6 à 13 jours ; retirer
 puis rajouter un testeur a parfois suffi. Relancer ensuite l'option externe.
 
+**Version de test sans TestFlight (lot i5, 15/12/2026)** : entrée **appareil**
+du workflow = UDID de l'iPhone (Finder › iPhone › cliquer sur la ligne sous
+le nom jusqu'à « UDID », clic droit › Copier). La clé enregistre l'iPhone
+chez Apple (`--appareil`), le workflow signe une version « release-testing »
+(ad hoc, valable un an) et la garde en artefact « SafeLink-iPhone-essai ».
+Installation : télécharger le `.ipa` sur un Mac, brancher l'iPhone, l'ouvrir
+dans le Finder (onglet Général) et y faire glisser le `.ipa`. Utile pour la
+vidéo demandée par Apple (2.1) tant que TestFlight est bloqué. iPhone du
+porteur enregistré le 15/12/2026.
+
 ## Réglages du lot i2 (porteur et titulaire)
 
 1. **« Se connecter avec Apple »** (porteur, Supabase) : Authentication ›
@@ -206,7 +216,10 @@ puis rajouter un testeur a parfois suffi. Relancer ensuite l'option externe.
 Avec Xcode et Flutter 3.50.1 sur le Mac : `git clone`, `cd safelink/app`,
 `flutter pub get`, `open ios/Runner.xcworkspace`, choisir l'équipe dans
 **Runner › Signing & Capabilities**, brancher l'iPhone (Mode développeur
-activé), `flutter run --release`. TestFlight reste le moyen simple.
+activé), `flutter run --release`. Un Admin d'App Store Connect sans accès à
+developer.apple.com n'a dans Xcode qu'une équipe personnelle (ni « Se
+connecter avec Apple » ni notifications, 7 jours) : utiliser plutôt la
+version de test (entrée **appareil** du workflow) ou TestFlight.
 
 ## Licence
 
