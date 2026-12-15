@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/core/widgets/top_toast.dart';
@@ -12,6 +13,10 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 /// Fiche de SafeLink sur Google Play, envoyée aux proches.
 const safeLinkStoreUrl =
     'https://play.google.com/store/apps/details?id=com.fasosoft.safelink';
+
+/// Fiche de SafeLink dans le magasin de ce téléphone : App Store sur
+/// iPhone, Google Play ailleurs.
+String get safeLinkStoreLink => iphoneApp ? appStoreUrl : safeLinkStoreUrl;
 
 /// Ouvre la feuille « Partager SafeLink » : image à choisir
 /// (discussion ou Statut), envoyée avec un court message et le lien du Play
@@ -56,7 +61,7 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
           await platform.shareImage(
             png,
             l10n.inviteTitle,
-            text: l10n.inviteMessage(safeLinkStoreUrl),
+            text: l10n.inviteMessage(safeLinkStoreLink),
           );
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -142,7 +147,7 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Text(
-                        l10n.inviteMessage(safeLinkStoreUrl),
+                        l10n.inviteMessage(safeLinkStoreLink),
                         style: theme.textTheme.bodyMedium,
                       ),
                     ),

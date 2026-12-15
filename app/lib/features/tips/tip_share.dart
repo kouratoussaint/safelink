@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/core/theme/app_theme.dart';
 import 'package:safelink/core/theme/brand_palette.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -198,7 +199,9 @@ class TipShareVisual extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          l10n.tipVisualFooter,
+                          iphoneApp
+                              ? l10n.tipVisualFooterIphone
+                              : l10n.tipVisualFooter,
                           style: body(13.5, weight: FontWeight.w800),
                         ),
                       ),
@@ -241,7 +244,7 @@ class _TipShareSheetState extends ConsumerState<TipShareSheet> {
           await platform.shareImage(
             png,
             l10n.tipShareTitle,
-            text: l10n.tipShareMessage(widget.sheet.title, safeLinkStoreUrl),
+            text: l10n.tipShareMessage(widget.sheet.title, safeLinkStoreLink),
           );
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -312,7 +315,7 @@ class _TipShareSheetState extends ConsumerState<TipShareSheet> {
                         child: Text(
                           l10n.tipShareMessage(
                             widget.sheet.title,
-                            safeLinkStoreUrl,
+                            safeLinkStoreLink,
                           ),
                           style: theme.textTheme.bodyMedium,
                         ),

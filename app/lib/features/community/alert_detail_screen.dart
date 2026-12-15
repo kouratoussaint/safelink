@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -13,6 +16,7 @@ import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/content_image_view.dart';
 import 'package:safelink/features/community/report_sheet.dart';
+import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/features/results/checklist.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
 import 'package:safelink/features/results/result_widgets.dart';
@@ -46,6 +50,122 @@ class ConfirmedAlerts extends Notifier<Set<String>> {
           kept.length > 300 ? kept.sublist(kept.length - 300) : kept,
         );
   }
+}
+
+/// Alertes masquées sur ce téléphone (« Masquer cette alerte », règle 1.2
+/// de l'App Store) : elles ne sont plus montrées dans la liste.
+final NotifierProvider<HiddenAlerts, Set<String>> hiddenAlertsProvider =
+    NotifierProvider(HiddenAlerts.new);
+
+/// Voir [hiddenAlertsProvider].
+class HiddenAlerts extends Notifier<Set<String>> {
+  static const _key = 'community_hidden_alerts';
+
+  @override
+  Set<String> build() =>
+      (ref.watch(sharedPreferencesProvider).getStringList(_key) ?? const [])
+          .toSet();
+
+  /// Masque [id].
+  Future<void> hide(String id) => _save({...state, id});
+
+  /// Réaffiche [id].
+  Future<void> show(String id) => _save({...state}..remove(id));
+
+  /// Réaffiche toutes les alertes.
+  Future<void> showAll() => _save(const {});
+
+  Future<void> _save(Set<String> ids) async {
+    state = ids;
+    final kept = ids.toList();
+    await ref
+        .read(sharedPreferencesProvider)
+        .setStringList(
+          _key,
+          kept.length > 300 ? kept.sublist(kept.length - 300) : kept,
+        );
+  }
+}
+
+/// « Masquer cette alerte » : l'alerte quitte la liste, avec « Annuler ».
+Future<void> hideAlert(
+  BuildContext context,
+  WidgetRef ref,
+  CommunityAlert alert,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = Toaster.of(context);
+  final hidden = ref.read(hiddenAlertsProvider.notifier);
+  await hidden.hide(alert.id);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(l10n.alertHidden),
+        action: SnackBarAction(
+          label: l10n.alertHiddenUndo,
+          onPressed: () => unawaited(hidden.show(alert.id)),
+        ),
+      ),
+    );
+}
+
+/// « Signaler un problème avec cette alerte » : la personne choisit le
+/// problème, voit l'e-mail préparé pour l'équipe, puis l'envoie elle-même
+/// (règle 1.2 de l'App Store). Rend vrai si l'e-mail a été préparé.
+Future<bool> reportAlertProblem(
+  BuildContext context,
+  WidgetRef ref,
+  CommunityAlert alert,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final to = ref.read(contactAddressProvider);
+  if (to == null) return false;
+  final reasons = [
+    l10n.alertReportOffensive,
+    l10n.alertReportWrong,
+    l10n.alertReportPrivate,
+    l10n.alertReportOther,
+  ];
+  final reason = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    useSafeArea: true,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              l10n.alertReportTitle,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
+          for (final r in reasons)
+            ListTile(
+              leading: const Icon(SafeIcons.flag),
+              title: Text(r),
+              onTap: () => Navigator.of(context).pop(r),
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+  if (reason == null || !context.mounted) return false;
+  await writeFeedbackMail(
+    context,
+    ref,
+    to: to,
+    title: l10n.alertReport,
+    intro: l10n.alertReportIntro,
+    subject: l10n.alertReportSubject(alert.title),
+    body: l10n.alertReportBody(alert.title, alert.id, reason),
+  );
+  return true;
 }
 
 /// Analyse locale de l'élément d'une alerte, pour expliquer « pourquoi » avec
@@ -167,7 +287,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
       ],
       ReportKind.app => [
         l10n.alertAppTip1,
-        l10n.alertAppTip2,
+        if (iphoneApp) l10n.alertAppTip2Iphone else l10n.alertAppTip2,
         l10n.alertAppTip3,
       ],
       _ => const <String>[],
@@ -388,6 +508,24 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
               label: Text(l10n.alertWarnRelative),
               onPressed: () => _warn(alert),
             ),
+            const SizedBox(height: 18),
+            // Règle 1.2 de l'App Store : signaler un contenu, et ne plus le
+            // voir.
+            if (ref.watch(contactAddressProvider) != null)
+              TextButton.icon(
+                icon: const Icon(SafeIcons.flag),
+                label: Text(l10n.alertReport),
+                onPressed: () =>
+                    unawaited(reportAlertProblem(context, ref, alert)),
+              ),
+            TextButton.icon(
+              icon: const Icon(SafeIcons.visibilityOff),
+              label: Text(l10n.alertHide),
+              onPressed: () async {
+                await hideAlert(context, ref, alert);
+                if (context.mounted) Navigator.of(context).maybePop();
+              },
+            ),
           ],
         ),
       ),
@@ -448,7 +586,7 @@ Future<void> warnRelative(
           alert.title,
           alertShareElement(alert),
           alert.body,
-          safeLinkStoreUrl,
+          safeLinkStoreLink,
         ),
         l10n.alertWarnRelative,
       );

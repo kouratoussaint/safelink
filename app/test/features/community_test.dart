@@ -16,6 +16,7 @@ import 'package:safelink/l10n/generated/app_localizations.dart';
 
 import '../helpers/fake_capture.dart';
 import '../helpers/fake_community.dart';
+import '../helpers/fake_outgoing.dart';
 import '../helpers/pump_app.dart';
 import 'analysis_flow_test.dart' as flow;
 import 'capture_flow_test.dart' as capture;
@@ -485,6 +486,66 @@ void main() {
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(find.byType(CommunityAlertsScreen), findsOneWidget);
+  });
+
+  testWidgets('alerte : signaler un problème par e-mail, puis la masquer', (
+    tester,
+  ) async {
+    final server = FakeCommunityTransport({
+      'GET /rest/v1/alerts': (
+        200,
+        [
+          alertJson(
+            kind: 'message',
+            title: 'Faux gain Orange',
+            element: 'gain',
+            excerpt: scam,
+          ),
+        ],
+      ),
+    });
+    final outgoing = FakeOutgoingShare();
+    await pumpSafeLinkApp(
+      tester,
+      communityTransport: server,
+      outgoingShare: outgoing,
+      contactAddress: 'contact@fasosoft.com',
+    );
+    await tapDestination(tester, 'Alertes');
+    await tester.tap(find.text('Faux gain Orange'));
+    await tester.pumpAndSettle();
+    // Signaler : choix du problème, e-mail montré puis préparé.
+    final report = find.text('Signaler un problème avec cette alerte');
+    await flow.scrollTo(tester, report);
+    await tester.tap(report);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Contenu choquant ou insultant'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Identifiant : 1111'), findsOneWidget);
+    await tester.tap(find.text('Écrire l’e-mail'));
+    await tester.pumpAndSettle();
+    final mail = outgoing.mails.single;
+    expect(mail.path, 'contact@fasosoft.com');
+    expect(
+      mail.queryParameters['subject'],
+      'Alerte signalée : Faux gain Orange',
+    );
+    expect(mail.queryParameters['body'], contains('Contenu choquant'));
+    // Masquer : la fiche se ferme, l'alerte quitte la liste.
+    final hide = find.text('Masquer cette alerte');
+    await flow.scrollTo(tester, hide);
+    await tester.tap(hide);
+    await tester.pumpAndSettle();
+    expect(find.byType(CommunityAlertsScreen), findsOneWidget);
+    expect(find.text('Faux gain Orange'), findsNothing);
+    expect(
+      find.text('Alerte masquée : vous ne la verrez plus.'),
+      findsOneWidget,
+    );
+    // « Annuler » la réaffiche.
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Faux gain Orange'), findsOneWidget);
   });
 
   testWidgets('compte sans rôle administrateur : pas de console', (

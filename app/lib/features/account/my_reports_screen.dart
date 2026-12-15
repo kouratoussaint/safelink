@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/core/theme/lumiere_tokens.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
 import 'package:safelink/core/widgets/skeleton.dart';
@@ -35,7 +36,7 @@ IconData _kindIcon(ReportKind kind) => switch (kind) {
   ReportKind.phone => SafeIcons.phone,
   ReportKind.message => SafeIcons.sms,
   ReportKind.document => SafeIcons.description,
-  ReportKind.app => SafeIcons.android,
+  ReportKind.app => iphoneApp ? SafeIcons.apps : SafeIcons.android,
   ReportKind.photo => SafeIcons.photoLibrary,
 };
 

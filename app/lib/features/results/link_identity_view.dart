@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/surfaces.dart';
 import 'package:safelink/features/results/reason_tiles.dart';
@@ -62,8 +63,12 @@ final class IdentityText {
       LinkKind.appFile => IdentityText(
         title: l10n.identityAppFileTitle,
         sentence: identity.service == null
-            ? l10n.identityAppFile(detail ?? 'apk')
-            : l10n.identityAppFileOn(detail ?? 'apk', service),
+            ? (iphoneApp
+                  ? l10n.identityAppFileIphone(detail ?? 'apk')
+                  : l10n.identityAppFile(detail ?? 'apk'))
+            : (iphoneApp
+                  ? l10n.identityAppFileOnIphone(detail ?? 'apk', service)
+                  : l10n.identityAppFileOn(detail ?? 'apk', service)),
         note: l10n.identityAppFileNote,
       ),
       LinkKind.file => _fileText(l10n, identity),

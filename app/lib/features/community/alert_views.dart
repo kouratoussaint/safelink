@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/feedback/taps.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
 import 'package:safelink/core/widgets/action_sheet.dart';
 import 'package:safelink/core/widgets/lumiere.dart';
@@ -12,6 +13,7 @@ import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/photo_views.dart';
 import 'package:safelink/features/community/report_sheet.dart';
+import 'package:safelink/features/feedback/feedback_mail.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
 // Alertes de la communauté présentées telles qu'elles ont été analysées
@@ -31,7 +33,7 @@ IconData alertKindIcon(ReportKind kind) => switch (kind) {
   ReportKind.phone => SafeIcons.phone,
   ReportKind.message => SafeIcons.sms,
   ReportKind.document => SafeIcons.description,
-  ReportKind.app => SafeIcons.android,
+  ReportKind.app => iphoneApp ? SafeIcons.apps : SafeIcons.android,
   ReportKind.photo => SafeIcons.photoLibrary,
 };
 
@@ -431,6 +433,18 @@ class AlertListRow extends ConsumerWidget {
               Toaster.of(context)
                   .showSnackBar(SnackBar(content: Text(l10n.longPressCopied)));
             },
+          ),
+          if (ref.read(contactAddressProvider) != null)
+            SheetAction(
+              icon: SafeIcons.flag,
+              label: l10n.alertReport,
+              onSelected: () =>
+                  unawaited(reportAlertProblem(context, ref, alert)),
+            ),
+          SheetAction(
+            icon: SafeIcons.visibilityOff,
+            label: l10n.alertHide,
+            onSelected: () => unawaited(hideAlert(context, ref, alert)),
           ),
         ],
       ),

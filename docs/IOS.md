@@ -76,10 +76,18 @@ iOS 15 minimum, iPhone seulement (portrait).
    liste de contrôle). Captures : `app/tool/captures/app_store_test.dart`
    (écrans rendus en 1320 × 2868 avec les vraies polices, `--update-goldens`)
    puis `tools/ios/captures_app_store.py` (phrase, iPhone, 1320 × 2868 et
-   1206 × 2622). **À corriger avant l'envoi** : mentions de Google Play sur
-   iPhone (règle 2.3.10 : `tipVisualFooter`, `tipApplis*`, `tipPretAction3`,
-   `alertAppTip2`, `checkDownloadIssue`), bouton « Signaler un problème avec
-   cette alerte » (règle 1.2), Apple à activer dans Supabase (règle 4.8).
+   1206 × 2622).
+   - **i4b** (PR n° 233, après la demande d'Apple « 2.1 Information Needed »
+     du 15/12/2026) : « Signaler un problème avec cette alerte » (choix du
+     problème, e-mail à l'équipe montré puis ouvert) et « Masquer cette
+     alerte » (avec « Annuler » ; `hiddenAlertsProvider`, sur le téléphone)
+     dans la fiche et l'appui long d'une alerte (règle 1.2) ; sur iPhone
+     (`core/platform/iphone_store.dart`, `iphoneApp`), ni Google Play ni
+     Android ni leurs icônes (règle 2.3.10) : fiche « Applications hors Play
+     Store » cachée, textes `…Iphone` (pied des conseils partagés, prêt,
+     alerte d'appli, téléchargement, fichier d'application, image
+     « Partager SafeLink »), lien App Store (`appStoreUrl`, id 6847007902)
+     dans les partages. Reste au porteur : Apple dans Supabase (règle 4.8).
 
 ## TestFlight : ce que le porteur fait une fois (lot i1)
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/illustrations/illustration.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -205,26 +206,29 @@ List<TipSheet> tipSheets(AppLocalizations l10n) => [
       _l(SafeIcons.password, l10n.tipAgentsAction3, forbid: true),
     ],
   ),
-  TipSheet(
-    id: 'applis',
-    icon: SafeIcons.installMobile,
-    level: RiskLevel.danger,
-    title: l10n.tipApplisTitle,
-    trap: l10n.tipApplisTrap,
-    situation: l10n.tipApplisSituation,
-    steps: [l10n.tipApplisStep1, l10n.tipApplisStep2, l10n.tipApplisStep3],
-    example: l10n.tipApplisExample,
-    signs: [
-      _l(SafeIcons.installMobile, l10n.tipApplisSign1),
-      _l(SafeIcons.adminPanel, l10n.tipApplisSign2),
-      _l(SafeIcons.gift, l10n.tipApplisSign3),
-    ],
-    actions: [
-      _l(SafeIcons.playStore, l10n.tipApplisAction1),
-      _l(SafeIcons.delete, l10n.tipApplisAction2),
-      _l(SafeIcons.groups, l10n.tipApplisAction3),
-    ],
-  ),
+  // Applis installées hors du magasin officiel : un piège d'Android, sans
+  // objet sur iPhone (et Apple refuse qu'on y parle de Google Play).
+  if (!iphoneApp)
+    TipSheet(
+      id: 'applis',
+      icon: SafeIcons.installMobile,
+      level: RiskLevel.danger,
+      title: l10n.tipApplisTitle,
+      trap: l10n.tipApplisTrap,
+      situation: l10n.tipApplisSituation,
+      steps: [l10n.tipApplisStep1, l10n.tipApplisStep2, l10n.tipApplisStep3],
+      example: l10n.tipApplisExample,
+      signs: [
+        _l(SafeIcons.installMobile, l10n.tipApplisSign1),
+        _l(SafeIcons.adminPanel, l10n.tipApplisSign2),
+        _l(SafeIcons.gift, l10n.tipApplisSign3),
+      ],
+      actions: [
+        _l(SafeIcons.playStore, l10n.tipApplisAction1),
+        _l(SafeIcons.delete, l10n.tipApplisAction2),
+        _l(SafeIcons.groups, l10n.tipApplisAction3),
+      ],
+    ),
   TipSheet(
     id: 'gains',
     icon: SafeIcons.gift,
@@ -386,7 +390,10 @@ List<TipSheet> tipSheets(AppLocalizations l10n) => [
     actions: [
       _l(SafeIcons.moneyOff, l10n.tipPretAction1, forbid: true),
       _l(SafeIcons.buildings, l10n.tipPretAction2),
-      _l(SafeIcons.playStore, l10n.tipPretAction3),
+      if (iphoneApp)
+        _l(SafeIcons.apps, l10n.tipPretAction3Iphone)
+      else
+        _l(SafeIcons.playStore, l10n.tipPretAction3),
     ],
   ),
   TipSheet(

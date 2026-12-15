@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safelink/app/routes.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
+import 'package:safelink/core/platform/iphone_store.dart';
 import 'package:safelink/core/settings/expert_mode_controller.dart';
 import 'package:safelink/core/theme/brand_palette.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
@@ -436,7 +437,7 @@ IconData documentKindIcon(DocumentKind kind) => switch (kind) {
   DocumentKind.powerPoint => SafeIcons.layers,
   DocumentKind.html => SafeIcons.web,
   DocumentKind.archive => SafeIcons.folderOpen,
-  DocumentKind.androidApp => SafeIcons.android,
+  DocumentKind.androidApp => iphoneApp ? SafeIcons.apps : SafeIcons.android,
   DocumentKind.windowsProgram || DocumentKind.script => SafeIcons.code,
   DocumentKind.image => SafeIcons.photoLibrary,
   DocumentKind.unknown => SafeIcons.file,
