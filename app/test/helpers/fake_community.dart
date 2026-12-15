@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:safelink/features/account/apple_auth.dart';
 import 'package:safelink/features/account/google_auth.dart';
 import 'package:safelink/features/community/community_api.dart';
 
@@ -145,6 +146,25 @@ class FakeGoogleAuth implements GoogleAuth {
 
   @override
   Future<void> signOut() async {}
+}
+
+/// « Se connecter avec Apple » simulé (iPhone).
+class FakeAppleAuth implements AppleAuth {
+  new({this.cancel = false, this.name});
+
+  /// Vrai : la personne annule.
+  final bool cancel;
+
+  /// Nom donné par Apple (première connexion seulement).
+  final String? name;
+
+  @override
+  bool get supported => true;
+
+  @override
+  Future<AppleCredential?> credential() async => cancel
+      ? null
+      : AppleCredential(idToken: 'jeton-apple', nonce: 'nonce-1', name: name);
 }
 
 /// Statistiques de la console, en JSON (réponse de `admin_stats`).

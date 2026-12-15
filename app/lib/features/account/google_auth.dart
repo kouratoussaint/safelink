@@ -14,6 +14,13 @@ const googleServerClientId = String.fromEnvironment(
 const _defaultClientId =
     '259529535055-32fcauk9vu1uov7l0cisooqa0n7qfgd5.apps.googleusercontent.com';
 
+// Client « iOS » du même projet Google (identifiant public). Vide : pas de
+// Google sur iPhone. À renseigner avec le schéma d'URL inversé dans
+// ios/Runner/Info.plist (CFBundleURLTypes), sans quoi Google refuse.
+const googleIosClientId = String.fromEnvironment(
+  'SAFELINK_GOOGLE_IOS_CLIENT_ID',
+);
+
 /// Connexion Google ; remplacée dans les tests.
 abstract interface class GoogleAuth {
   /// Vrai si le bouton « Continuer avec Google » peut être proposé.
@@ -40,7 +47,7 @@ final class NoGoogleAuth implements GoogleAuth {
   Future<void> signOut() async {}
 }
 
-/// Google Sign-In d'Android.
+/// Google Sign-In d'Android et de l'iPhone.
 final class PluginGoogleAuth implements GoogleAuth {
   new();
 
@@ -52,6 +59,9 @@ final class PluginGoogleAuth implements GoogleAuth {
   Future<void> _init() async {
     if (_ready) return;
     await GoogleSignIn.instance.initialize(
+      clientId: defaultTargetPlatform == TargetPlatform.iOS
+          ? googleIosClientId
+          : null,
       serverClientId: googleServerClientId,
     );
     _ready = true;
@@ -87,8 +97,10 @@ final class PluginGoogleAuth implements GoogleAuth {
 final Provider<GoogleAuth> googleAuthProvider = Provider(
   (ref) =>
       !kIsWeb &&
-          defaultTargetPlatform == TargetPlatform.android &&
-          googleServerClientId.isNotEmpty
+          googleServerClientId.isNotEmpty &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              (defaultTargetPlatform == TargetPlatform.iOS &&
+                  googleIosClientId.isNotEmpty))
       ? PluginGoogleAuth()
       : const NoGoogleAuth(),
 );

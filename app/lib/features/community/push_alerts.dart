@@ -17,9 +17,9 @@ import 'package:safelink/features/community/community_api.dart';
 // envoi instantané par Firebase Cloud Messaging). Le téléphone s'abonne au
 // sujet « alertes » : le serveur n'envoie qu'un message par sujet, il ne
 // connaît ni la liste des téléphones ni leurs identifiants. Activées par
-// défaut, avec un réglage pour les couper (désabonnement). Android
-// seulement : sur Mac, les notifications d'Apple demanderaient une
-// adhésion payante.
+// défaut, avec un réglage pour les couper (désabonnement). Android, et
+// iPhone une fois son appli Firebase et la clé APNs en place (lot i2) ; pas
+// sur Mac.
 
 // Valeurs publiques du projet Firebase « safelink-50267 » (elles figurent
 // dans chaque APK ; la clé est à restreindre à l'appli Android).
@@ -39,6 +39,18 @@ const _projectId = String.fromEnvironment(
   'SAFELINK_FIREBASE_PROJECT_ID',
   defaultValue: _defaultProjectId,
 );
+
+// Appli iPhone du même projet Firebase (lot i2) : identifiant et clé de
+// GoogleService-Info.plist (publics). Vides : pas de notifications sur
+// iPhone. Il faut aussi la clé APNs d'Apple déposée dans Firebase.
+const _iosAppId = String.fromEnvironment('SAFELINK_FIREBASE_IOS_APP_ID');
+const _iosApiKey = String.fromEnvironment('SAFELINK_FIREBASE_IOS_API_KEY');
+
+bool get _iphone => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Vrai si cette version connaît l'appli iPhone du projet Firebase.
+bool get iosPushConfigured =>
+    _iosAppId.isNotEmpty && _iosApiKey.isNotEmpty && _senderId.isNotEmpty;
 
 // Identifiants publics du projet Firebase « SafeLink » (ils figurent dans
 // chaque appli installée), renseignés une fois le projet créé.
@@ -146,12 +158,20 @@ final class FirebasePushPlatform implements PushPlatform {
       // compilation), on garde celui d'Android.
       try {
         await Firebase.initializeApp(
-          options: const FirebaseOptions(
-            apiKey: _apiKey,
-            appId: _appId,
-            messagingSenderId: _senderId,
-            projectId: _projectId,
-          ),
+          options: _iphone
+              ? const FirebaseOptions(
+                  apiKey: _iosApiKey,
+                  appId: _iosAppId,
+                  messagingSenderId: _senderId,
+                  projectId: _projectId,
+                  iosBundleId: 'com.fasosoft.safelink',
+                )
+              : const FirebaseOptions(
+                  apiKey: _apiKey,
+                  appId: _appId,
+                  messagingSenderId: _senderId,
+                  projectId: _projectId,
+                ),
         );
       } on FirebaseException catch (e) {
         if (e.code != 'duplicate-app') rethrow;
@@ -168,6 +188,16 @@ final class FirebasePushPlatform implements PushPlatform {
       _ready = false;
     }
     return _ready;
+  }
+
+  /// iPhone : Firebase n'abonne à un sujet qu'une fois le jeton d'Apple
+  /// (APNs) reçu, quelques instants après l'autorisation.
+  static Future<void> _apnsReady(FirebaseMessaging messaging) async {
+    if (!_iphone) return;
+    for (var i = 0; i < 10; i++) {
+      if (await messaging.getAPNSToken() != null) return;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
   }
 
   static PushEvent _event(RemoteMessage m, {required bool opened}) => PushEvent(
@@ -187,6 +217,7 @@ final class FirebasePushPlatform implements PushPlatform {
       }
       if (userId != null) {
         await messaging.requestPermission();
+        await _apnsReady(messaging);
         await messaging.subscribeToTopic(accountTopic(userId));
       }
     } on Object {
@@ -206,8 +237,9 @@ final class FirebasePushPlatform implements PushPlatform {
     final messaging = FirebaseMessaging.instance;
     try {
       if (enabled) {
-        // Android 13 et plus : autorisation demandée une fois.
+        // Android 13 et plus, iPhone : autorisation demandée une fois.
         await messaging.requestPermission();
+        await _apnsReady(messaging);
         await messaging.subscribeToTopic(alertsTopic);
       } else {
         await messaging.unsubscribeFromTopic(alertsTopic);
@@ -238,9 +270,9 @@ final class FirebasePushPlatform implements PushPlatform {
 /// recevoir : ni abonnement, ni demande d'autorisation).
 bool get pushSupported =>
     !kIsWeb &&
-    defaultTargetPlatform == TargetPlatform.android &&
-    pushConfigured &&
-    communityConfigured;
+    communityConfigured &&
+    ((defaultTargetPlatform == TargetPlatform.android && pushConfigured) ||
+        (defaultTargetPlatform == TargetPlatform.iOS && iosPushConfigured));
 
 /// Accès aux notifications.
 final Provider<PushPlatform> pushPlatformProvider = Provider(

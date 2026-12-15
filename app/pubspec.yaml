@@ -14,6 +14,7 @@ environment:
 dependencies:
   crypto: ^3.0.8
   cryptography: ^2.9.0
+  cryptography_flutter: ^2.3.4
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
   flutter:
@@ -36,6 +37,7 @@ dependencies:
   safelink_engine:
     path: ../packages/safelink_engine
   shared_preferences: ^2.5.6
+  sign_in_with_apple: ^8.2.0
   sqflite: ^2.4.6
   web: ^1.1.1
 

@@ -165,7 +165,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => ChangePasswordScreen(
-                        google: session.provider == 'google',
+                        google: session.provider != 'email',
                       ),
                     ),
                   ),

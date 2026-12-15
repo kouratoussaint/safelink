@@ -2922,6 +2922,7 @@ class _UserRow extends StatelessWidget {
     final now = DateTime.now();
     final tags = [
       if (user.provider == 'google') l10n.consoleUserGoogle,
+      if (user.provider == 'apple') l10n.consoleUserApple,
       if (!user.confirmed) l10n.consoleUserUnconfirmed,
       if (user.blockedAt(now)) l10n.consoleUserBlocked,
     ];
@@ -3155,10 +3156,11 @@ class AccountDetailScreen extends ConsumerWidget {
                     null => l10n.consoleUserNeverSeen,
                   },
                 ),
-                _InfoLine(
-                  l10n.consoleAccountProvider,
-                  user.provider == 'google' ? l10n.consoleUserGoogle : 'E-mail',
-                ),
+                _InfoLine(l10n.consoleAccountProvider, switch (user.provider) {
+                  'google' => l10n.consoleUserGoogle,
+                  'apple' => l10n.consoleUserApple,
+                  _ => 'E-mail',
+                }),
                 if (!user.confirmed)
                   _InfoLine(l10n.consoleUserUnconfirmed, '—'),
                 if (blocked) _InfoLine(l10n.consoleUserBlocked, '—'),

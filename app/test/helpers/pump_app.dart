@@ -11,6 +11,7 @@ import 'package:safelink/core/settings/preferences.dart';
 import 'package:safelink/core/speech/speaker.dart';
 import 'package:safelink/core/speech/verdict_sound.dart';
 import 'package:safelink/core/speech/voice.dart';
+import 'package:safelink/features/account/apple_auth.dart';
 import 'package:safelink/features/account/avatar.dart';
 import 'package:safelink/features/account/google_auth.dart';
 import 'package:safelink/features/admin/content_image.dart';
@@ -130,6 +131,8 @@ Future<SharedPreferences> pumpSafeLinkApp(
   Future<Uint8List> Function(Uint8List)? contentImageProcessor,
   SessionVault? sessionVault,
   GoogleAuth? googleAuth,
+  AppleAuth? appleAuth,
+  Set<String> serverAuthProviders = const {'email', 'google'},
   AppsPlatform? appsPlatform,
   AiTransport? aiTransport,
   String aiRelayUrl = '',
@@ -247,6 +250,10 @@ Future<SharedPreferences> pumpSafeLinkApp(
         pushPlatformProvider.overrideWithValue(const NoPushPlatform()),
         googleAuthProvider.overrideWithValue(
           googleAuth ?? const NoGoogleAuth(),
+        ),
+        appleAuthProvider.overrideWithValue(appleAuth ?? const NoAppleAuth()),
+        serverAuthProvidersProvider.overrideWithValue(
+          AsyncData(serverAuthProviders),
         ),
         appsPlatformProvider.overrideWithValue(
           appsPlatform ?? FakeAppsPlatform(),
