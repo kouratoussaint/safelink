@@ -35,8 +35,19 @@ iOS 15 minimum, iPhone seulement (portrait).
    (`PlatformFeatures.iphone`), icône. Workflows **« Appli iOS »** (simulateur
    à chaque PR, capture d'écran en artefact) et **« iOS TestFlight »** (à la
    demande : signe et envoie à TestFlight).
-2. **i2 — Notifications et comptes** : clé APNs dans Firebase, appli iOS
-   dans Firebase, connexion Google et « Se connecter avec Apple ».
+2. **i2 — Notifications et comptes** (code livré le 15/12/2026, PR n° 228) :
+   « Se connecter avec Apple » (`apple_auth.dart`, nonce SHA-256, nom gardé
+   à la première connexion), bouton affiché seulement si le fournisseur
+   `apple` est activé dans Supabase (lu dans `auth/v1/settings`) ; Google sur
+   iPhone seulement avec Apple à côté (règle 4.8) et un client iOS
+   (`SAFELINK_GOOGLE_IOS_CLIENT_ID`) ; notifications par Firebase dès que
+   l'appli iOS de Firebase est connue (`SAFELINK_FIREBASE_IOS_APP_ID`,
+   `SAFELINK_FIREBASE_IOS_API_KEY`) ; droits `Runner.entitlements`
+   (notifications, Apple) et capacités de l'identifiant activées par la clé
+   (`preparer` et chaque envoi) ; chiffrement de l'historique par CryptoKit
+   sur iPhone (`system_crypto.dart`, même format AES-256-GCM, Android et Mac
+   inchangés), d'où `ITSAppUsesNonExemptEncryption` à faux (plus de question
+   sur le chiffrement à chaque build). Voir « Réglages du lot i2 ».
 3. **i3 — Voix, sons, vibrations, MetricKit, extension de partage, widget,
    bandeau « lien copié »**.
 4. **i4 — Dossier App Store** : fiche, captures, étiquettes de
@@ -110,6 +121,35 @@ d'Apple sur des comptes récents depuis fin octobre 2026 (forum Apple, fil
 857429) : réglée seulement par un ticket du **titulaire** au support
 développeur (Contact › Distribution › TestFlight), en 6 à 13 jours ; retirer
 puis rajouter un testeur a parfois suffi. Relancer ensuite l'option externe.
+
+## Réglages du lot i2 (porteur et titulaire)
+
+1. **« Se connecter avec Apple »** (porteur, Supabase) : Authentication ›
+   Sign In / Providers › **Apple** › activer ; **Client IDs** :
+   `com.fasosoft.safelink` ; pas de clé secrète (connexion native).
+   Le bouton apparaît alors tout seul sur iPhone.
+2. **Google sur iPhone** (porteur) : Google Cloud (projet de Firebase
+   `safelink-50267`) › API et services › Identifiants › Créer un ID client
+   OAuth › **iOS**, ID du bundle `com.fasosoft.safelink`, ID d'équipe
+   `NQZHK2MFKU` ; me donner l'**ID client** (public). Puis Supabase ›
+   Providers › **Google** : ajouter cet ID dans « Client IDs » (séparés par
+   des virgules) et activer **« Skip nonce checks »** (exigé par Google sur
+   iPhone). Je l'ajoute ensuite à l'appli (`google_auth.dart`, schéma d'URL
+   inversé dans `Info.plist`).
+3. **Notifications** :
+   - porteur, Firebase › Paramètres du projet › **Ajouter une appli › iOS**,
+     ID du bundle `com.fasosoft.safelink` ; me donner l'**ID d'appli**
+     (`1:259529535055:ios:…`) et la valeur **API_KEY** de
+     `GoogleService-Info.plist` (publiques) ;
+   - **titulaire du compte**, developer.apple.com › Certificates, Identifiers
+     & Profiles › **Keys › +** › « Apple Push Notifications service (APNs) »
+     › télécharger le `.p8` (une seule fois) et noter le **Key ID** ;
+   - Firebase › Paramètres du projet › **Cloud Messaging** › appli iOS ›
+     **Clé d'authentification APNs** : déposer le `.p8`, le Key ID et
+     l'ID d'équipe `NQZHK2MFKU`. Le `.p8` ne passe jamais par la
+     conversation.
+   - Ensuite : `apns` (son) ajouté aux messages du serveur, à déployer avec
+     l'accord du porteur.
 
 ## Facultatif pour i1, demandé pour i2
 
