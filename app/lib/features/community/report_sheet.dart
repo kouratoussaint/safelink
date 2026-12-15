@@ -5,12 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safelink/core/build_info.dart';
 import 'package:safelink/core/icons/safe_icons.dart';
 import 'package:safelink/core/theme/safelink_colors.dart';
+import 'package:safelink/features/ai/ai_advice.dart';
 import 'package:safelink/features/analysis/analysis_service.dart';
 import 'package:safelink/features/capture/capture_layout.dart';
 import 'package:safelink/features/community/account_session.dart';
 import 'package:safelink/features/community/community_api.dart';
 import 'package:safelink/features/community/photo_redaction.dart';
 import 'package:safelink/features/community/remote_content.dart';
+import 'package:safelink/features/community/report_analysis.dart';
+import 'package:safelink/features/community/report_analysis_view.dart';
 import 'package:safelink/features/results/sentence_readings.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 import 'package:safelink_engine/safelink_engine.dart';
@@ -191,9 +194,12 @@ String groupDigits(String digits) {
 /// Bouton « Signaler aux autres utilisateurs », sous un résultat qui
 /// présente un risque ; caché sinon.
 class ReportButton extends ConsumerWidget {
-  const new({required this.outcome, this.capture, super.key});
+  const new({required this.outcome, this.capture, this.request, super.key});
 
   final AnalysisOutcome outcome;
+
+  /// Vérification d'origine : sert à joindre l'avis de l'IA déjà reçu.
+  final AnalysisRequest? request;
 
   /// Capture d'écran vérifiée, qu'on peut joindre floutée.
   final CaptureAttachment? capture;
@@ -215,14 +221,36 @@ class ReportButton extends ConsumerWidget {
       child: OutlinedButton.icon(
         icon: const Icon(SafeIcons.campaign),
         label: Text(l10n.reportButton),
-        onPressed: () => showModalBottomSheet<void>(
-          context: context,
-          showDragHandle: true,
-          isScrollControlled: true,
-          useSafeArea: true,
-          builder: (context) =>
-              ReportSheet(candidates: candidates, capture: capture),
-        ),
+        onPressed: () {
+          // L'analyse montrée à la personne part avec le signalement
+          // (maquettes « Signalement complet — 15/12 »), avec l'avis de
+          // l'IA s'il a été reçu.
+          final request = this.request;
+          final ai =
+              request != null && ref.read(aiAdviceProvider(request).exists)
+              ? switch (ref.read(aiAdviceProvider(request)).value) {
+                  final AiAdviceReady ready => ready,
+                  _ => null,
+                }
+              : null;
+          final analysis = ReportAnalysis.fromOutcome(
+            outcome,
+            l10n,
+            ai: ai,
+            version: gitRevision.isEmpty ? null : gitRevision,
+          );
+          showModalBottomSheet<void>(
+            context: context,
+            showDragHandle: true,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (context) => ReportSheet(
+              candidates: candidates,
+              capture: capture,
+              analysis: analysis,
+            ),
+          );
+        },
       ),
     );
   }
@@ -230,9 +258,12 @@ class ReportButton extends ConsumerWidget {
 
 /// Feuille « Signaler » : élément, motif, commentaire, puis envoi.
 class ReportSheet extends ConsumerStatefulWidget {
-  const new({required this.candidates, this.capture, super.key});
+  const new({required this.candidates, this.capture, this.analysis, super.key});
 
   final List<ReportDraft> candidates;
+
+  /// Analyse montrée à la personne, jointe au signalement.
+  final ReportAnalysis? analysis;
 
   /// Capture d'écran d'un signalement « photo ».
   final CaptureAttachment? capture;
@@ -290,7 +321,9 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
     setState(() => _sending = true);
     // Avec un compte : le signalement apparaît dans « Mon compte ».
     final session = await ref.read(accountProvider.notifier).fresh();
-    var draft = _draft.copyWith(motive: _motive, comment: _comment.text);
+    var draft = _draft
+        .copyWith(motive: _motive, comment: _comment.text)
+        .withAnalysis(widget.analysis);
     if (draft.kind == ReportKind.photo) {
       draft = draft.withText(_text.text);
       final image = await _photo;
@@ -431,6 +464,11 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                 helperText: l10n.reportCommentHelp,
               ),
             ),
+            if (widget.analysis case final analysis? when !analysis.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: ReportAnalysisCard(analysis: analysis),
+              ),
             const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -6,7 +6,8 @@ import 'package:safelink/features/community/reject_reason.dart';
 
 import '../helpers/fake_community.dart';
 import '../helpers/pump_app.dart';
-import 'admin_console_test.dart' show adminServer, openConsole, openTab;
+import 'admin_console_test.dart'
+    show adminServer, openConsole, openTab, scrollIn;
 
 // Console, lot A « Mieux décider » (maquettes « Console — 10/12 »).
 
@@ -115,7 +116,10 @@ void main() {
     expect(find.text('1 sur 2'), findsOneWidget);
     expect(find.text('Demande de l’argent'), findsOneWidget);
     expect(find.textContaining('MSG_'), findsNothing);
-    expect(find.text('Jamais examiné avant'), findsOneWidget);
+    await scrollIn<ReportReviewScreen>(
+      tester,
+      find.text('Jamais examiné avant'),
+    );
     expect(find.text('Personnes qui signalent : fiables'), findsOneWidget);
     expect(server.bodies('/rest/v1/rpc/admin_report_context').single, {
       'p_kind': 'phone',

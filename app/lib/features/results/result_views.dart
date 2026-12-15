@@ -651,7 +651,11 @@ class ResultActions extends StatelessWidget {
             label: Text(l10n.newAnalysis),
             onPressed: () => context.go(AppRoutes.home),
           ),
-          ReportButton(outcome: outcome, capture: request?.capture),
+          ReportButton(
+            outcome: outcome,
+            capture: request?.capture,
+            request: request,
+          ),
           FalseResultButton(report: FalseResultReport.ofOutcome(outcome)),
         ],
       ),

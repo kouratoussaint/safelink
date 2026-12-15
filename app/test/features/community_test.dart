@@ -9,7 +9,10 @@ import 'package:safelink/features/capture/capture_reader.dart';
 import 'package:safelink/features/community/alert_detail_screen.dart';
 import 'package:safelink/features/community/alerts_screen.dart';
 import 'package:safelink/features/community/community_api.dart';
+import 'package:safelink/features/community/report_analysis.dart';
+import 'package:safelink/features/community/report_analysis_view.dart';
 import 'package:safelink/features/community/report_sheet.dart';
+import 'package:safelink/l10n/generated/app_localizations.dart';
 
 import '../helpers/fake_capture.dart';
 import '../helpers/fake_community.dart';
@@ -53,6 +56,31 @@ void main() {
       expect(candidates[2].element, isNot(contains('12 34')));
       expect(candidates.last.level, 'danger');
       expect(candidates.first.motive, ReportMotive.gain);
+    });
+
+    test('analyse jointe : relue comme envoyée, sans entrées vides', () {
+      final outcome = DeviceAnalysisService.analyzeNow(
+        AnalysisKind.message,
+        scam,
+      );
+      final analysis = ReportAnalysis.fromOutcome(
+        outcome,
+        lookupAppLocalizations(const Locale('fr')),
+        version: 'abc1234',
+      );
+      expect(analysis.level, 'danger');
+      expect(analysis.version, 'abc1234');
+      expect(analysis.reasons, isNotEmpty);
+      expect(analysis.phrases.length, lessThanOrEqualTo(6));
+      final json = analysis.toJson();
+      final back = ReportAnalysis.fromJson(jsonDecode(jsonEncode(json)))!;
+      expect(back.toJson(), json);
+      expect(ReportAnalysis.fromJson(null), isNull);
+      expect(ReportAnalysis.fromJson(const <String, Object?>{}), isNull);
+      // Le brouillon l'emporte dans « analyse ».
+      final draft = reportCandidates(outcome).first.withAnalysis(analysis);
+      final body = draft.toJson(installation: 'a' * 32, appVersion: 'abc');
+      expect(body['analyse'], json);
     });
 
     test('rien à signaler sans risque', () {
@@ -132,6 +160,17 @@ void main() {
     // Choix du numéro, puis envoi.
     await tester.tap(find.text('Le numéro 70 12 34 56'));
     await tester.enterText(find.byType(TextField), 'Reçu ce matin');
+    // L'analyse vue part avec le signalement (« Signalement complet »).
+    expect(find.text('Joint au signalement'), findsOneWidget);
+    expect(find.text('Le résultat\u00a0: Danger'), findsOneWidget);
+    await tester.ensureVisible(find.text('Voir'));
+    await tester.tap(find.text('Voir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ce qui sera envoyé'), findsOneWidget);
+    expect(find.byType(ReportAnalysisView), findsOneWidget);
+    Navigator.of(tester.element(find.byType(ReportAnalysisView))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportSheet), findsOneWidget);
     await tester.ensureVisible(find.text('Envoyer le signalement'));
     await tester.tap(find.text('Envoyer le signalement'));
     await tester.pumpAndSettle();
@@ -152,8 +191,18 @@ void main() {
       'comment',
       'installation',
       'app_version',
+      'analyse',
     });
     expect(body['excerpt'], isNot(contains('12 34')));
+    final analyse = body['analyse']! as Map<String, Object?>;
+    expect(analyse['v'], 1);
+    expect(analyse['level'], 'danger');
+    expect(analyse['reasons'], isNotEmpty);
+    expect(analyse['phrases'], isNotEmpty);
+    expect(analyse['links'], isNotEmpty);
+    // Ni le numéro en clair, ni autre chose que l'analyse.
+    expect(jsonEncode(analyse), isNot(contains('12 34 56')));
+    expect(jsonEncode(analyse), isNot(contains('70123456')));
   });
 
   testWidgets('capture vérifiée : jointe floutée, revue avant l’envoi', (

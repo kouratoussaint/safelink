@@ -15,6 +15,14 @@ Cahier des charges de référence : v2.0 du 26/11/2026 (MVP Liens + Messages).
 - **Public peu alphabétisé : les signes visuels dominent** (27/11/2026). Application dynamique et animée, mots simples ; termes techniques seulement pour l'utilisateur averti qui demande plus d'explications ou de détails. **Un aperçu des liens est impératif.**
 
 
+## Signalement complet et fiche de « Mes signalements » (15/12/2026)
+- Maquettes « Signalement complet — 15/12 » validées par le porteur. Avec chaque signalement (tous les types) part l'analyse montrée à la personne : verdict et phrase, raisons (≤ 12, avec le détail), phrases suspectes (≤ 6), liens et où ils mènent (≤ 5), avis de l'IA SafeLink s'il a été reçu (résumé, ce qui inquiète, conseils), date et version. Numéros, codes et e-mails masqués sur le téléphone (`maskForAi`) puis à nouveau par le serveur.
+- Appli : `report_analysis.dart` (`ReportAnalysis.fromOutcome`, `toJson` / `fromJson`), `report_analysis_view.dart` (`ReportAnalysisView`, carte « Joint au signalement » avec « Voir » → feuille « Ce qui sera envoyé ») ; `ReportButton(request:)` joint l'avis de l'IA déjà reçu ; `ReportDraft.withAnalysis`, champ `analyse` du corps envoyé ; texte de confidentialité mis à jour.
+- Console : bloc « Ce que la personne a vu » au-dessus de l'« Enquête » ; pour un ancien signalement : « Envoyé par une ancienne version de SafeLink : pas d'analyse jointe… ».
+- Mes signalements : toucher une carte ouvre sa fiche (`MyReportScreen` : état, date, ce qui a été envoyé, motif, commentaire, capture, réponse de l'équipe, « Ce que SafeLink vous a montré ») avec « Modifier et renvoyer » en bas tant qu'il est en examen ou refusé ; l'appui long garde le menu (modifier, archiver, supprimer).
+- Serveur (accord du porteur) : migration `analyse_signalements` appliquée (`reports.analysis jsonb`, `admin_reports` renvoie `analysis`) ; `parseAnalysis` dans `_shared/signalements.js` (taille ≤ 16 000 caractères, champs inconnus ignorés, textes masqués) ; **`signaler` v7 déployée le 15/12/2026**. Les anciennes versions de l'appli continuent d'envoyer sans analyse.
+- La 0.3.0 envoyée à Google Play (build 59) n'a pas ce changement : il faudra un nouvel AAB pour la mise à jour suivante.
+
 ## Texte des signalements « photo » modifiable (14/12/2026)
 - Demande du porteur : le texte lu sur l'image est souvent plein de fautes ; la personne qui signale et l'équipe doivent pouvoir tout corriger avant la publication. Maquettes « Signalement photo — 14/12 » validées (« vas-y intègre »).
 - **Appli** : champ « Texte de l'alerte » dans la feuille de signalement quand « La capture » est choisie (fond jaune pâle tant qu'il n'est pas corrigé, « Lu sur l'image » / « Corrigé par vous », « Remettre le texte lu sur l'image ») ; le texte envoyé devient l'élément et l'extrait (`ReportDraft.withText`). Même champ dans Mes signalements › Modifier (`texte`, `editMyReport`).
