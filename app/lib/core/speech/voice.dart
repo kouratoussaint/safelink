@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:safelink/core/settings/preferences.dart';
+import 'package:safelink/core/speech/audio_copies.dart';
 import 'package:safelink/core/web/web_media.dart';
 import 'package:safelink/l10n/generated/app_localizations.dart';
 
@@ -314,18 +315,32 @@ abstract interface class VoicePlayer {
   Future<void> stop();
 }
 
-/// Lecture par Android (`VoicePlayer.kt`), depuis la mémoire.
+/// Lecture par Android (`VoicePlayer.kt`), depuis la mémoire, ou par
+/// l'iPhone (`SafeLinkVoice`), depuis les copies `.m4a` rangées dans l'appli.
 final class PlatformVoicePlayer implements VoicePlayer {
-  /// Crée le lecteur ; [bundle] fournit les fichiers.
-  new({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
+  /// Crée le lecteur ; [bundle] fournit les fichiers ; [iphone] : lecture
+  /// des copies `.m4a` (par défaut : sur iPhone).
+  new({AssetBundle? bundle, MethodChannel? channel, bool? iphone})
+    : _bundle = bundle ?? rootBundle,
+      _channel = channel ?? const MethodChannel(name),
+      _iphone = iphone ?? readsM4aCopies;
+
+  /// Nom du canal.
+  static const name = 'com.fasosoft.safelink/voix';
 
   final AssetBundle _bundle;
-
-  static const _channel = MethodChannel('com.fasosoft.safelink/voix');
+  final MethodChannel _channel;
+  final bool _iphone;
 
   @override
   Future<bool> play(List<String> assets) async {
     try {
+      if (_iphone) {
+        return await _channel.invokeMethod<bool>('playFiles', {
+              'files': [for (final asset in assets) m4aCopy(asset)],
+            }) ??
+            false;
+      }
       final clips = [
         for (final asset in assets)
           (await _bundle.load(asset)).buffer.asUint8List(),

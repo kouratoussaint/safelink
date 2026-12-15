@@ -8,7 +8,7 @@ import 'package:safelink/features/share/shortcuts.dart';
 /// Ce qui vient d'être copié, d'après la seule description du
 /// presse-papiers : son texte n'est pas lu.
 enum CopiedKind {
-  /// Android 12 et plus : le système a reconnu un lien.
+  /// Android 12 et plus, iPhone : le système a reconnu un lien.
   link,
 
   /// Android 11 et moins : du texte, sans savoir lequel.
@@ -64,8 +64,8 @@ abstract interface class CopiedClipSource {
   Future<CopiedClip?> peek();
 }
 
-/// Source servie par `MainActivity` (méthode `clipHint` du canal des
-/// raccourcis) ; `null` hors d'Android.
+/// Source servie par `MainActivity` ou, sur iPhone, `SafeLinkClipboard`
+/// (méthode `clipHint` du canal des raccourcis) ; `null` ailleurs.
 final class PlatformCopiedClipSource implements CopiedClipSource {
   new({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel(PlatformShortcuts.name);

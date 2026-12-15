@@ -7,11 +7,13 @@ import Vision
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var channels: SafeLinkChannels?
+  private var voice: SafeLinkVoice?
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    SafeLinkCrashes.shared.start()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -19,6 +21,7 @@ import Vision
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SafeLinkChannels") {
       channels = SafeLinkChannels(messenger: registrar.messenger())
+      voice = SafeLinkVoice(messenger: registrar.messenger())
     }
   }
 }
@@ -32,8 +35,10 @@ import Vision
 ///   sur l'iPhone (Vision, français et anglais), effacer la copie ;
 /// - `com.fasosoft.safelink/document` : choisir un document et le remettre
 ///   à Flutter, qui l'examine sans l'ouvrir ;
-/// - `com.fasosoft.safelink/shortcuts` : seulement `openAppSettings`
-///   (réglages de SafeLink, pour permettre l'appareil photo).
+/// - `com.fasosoft.safelink/shortcuts` : `openAppSettings` (réglages de
+///   SafeLink, pour permettre l'appareil photo), `clipHint` (lien copié,
+///   sans en lire le texte) et `takeCrash` (rapport du dernier arrêt) ;
+/// - `com.fasosoft.safelink/voix` : `SafeLinkVoice` (SafeLinkMedia.swift).
 /// Les autres canaux d'Android n'existent pas ici : l'appli les cache
 /// (`PlatformFeatures`). Rien n'est envoyé, rien n'est écrit dans les
 /// journaux.
@@ -83,10 +88,19 @@ final class SafeLinkChannels: NSObject, PHPickerViewControllerDelegate,
       self.handleDocument(call, result)
     }
     shortcuts.setMethodCallHandler { call, result in
-      guard call.method == "openAppSettings",
-        let url = URL(string: UIApplication.openSettingsURLString)
-      else { return result(FlutterMethodNotImplemented) }
-      UIApplication.shared.open(url) { opened in result(opened) }
+      switch call.method {
+      case "openAppSettings":
+        guard let url = URL(string: UIApplication.openSettingsURLString) else {
+          return result(false)
+        }
+        UIApplication.shared.open(url) { opened in result(opened) }
+      case "clipHint":
+        SafeLinkClipboard.hint(result)
+      case "takeCrash":
+        result(SafeLinkCrashes.take())
+      default:
+        result(FlutterMethodNotImplemented)
+      }
     }
   }
 

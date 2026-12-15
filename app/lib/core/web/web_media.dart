@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:safelink/core/speech/audio_copies.dart';
 import 'package:safelink/core/speech/verdict_sound.dart';
 import 'package:safelink/core/speech/voice.dart';
 import 'package:safelink/core/web/browser.dart';
@@ -8,14 +9,8 @@ import 'package:safelink/features/results/share_card.dart';
 import 'package:safelink/features/tips/official_numbers.dart';
 
 /// Adresse, dans le site, de la copie `.m4a` d'un enregistrement ou d'un
-/// son de l'appli : `assets/voix/fr/x.webm` → `voix/fr/x.m4a`. Safari ne lit
-/// ni le WebM ni l'Ogg ; les copies sont faites par `tools/web/sons_web.py`
-/// et servies avec le site (`app/web/`), sans alourdir l'APK.
-String webAudioUrl(String asset) {
-  final path = asset.startsWith('assets/') ? asset.substring(7) : asset;
-  final dot = path.lastIndexOf('.');
-  return '${dot < 0 ? path : path.substring(0, dot)}.m4a';
-}
+/// son de l'appli (voir [m4aCopy]).
+String webAudioUrl(String asset) => m4aCopy(asset);
 
 /// Voix enregistrées dans un navigateur (SafeLink Web).
 final class WebVoicePlayer implements VoicePlayer {

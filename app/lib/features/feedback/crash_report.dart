@@ -62,7 +62,8 @@ final class CrashRecord {
       final cause = json['cause'];
       return CrashRecord(
         at: DateTime.fromMillisecondsSinceEpoch(at),
-        origin: json['origin'] == 'android'
+        // Arrêt du système (Android, ou iPhone par MetricKit).
+        origin: json['origin'] == 'android' || json['origin'] == 'ios'
             ? CrashOrigin.android
             : CrashOrigin.dart,
         type: cause is String && cause.isNotEmpty ? '$type ($cause)' : type,
