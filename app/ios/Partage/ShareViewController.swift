@@ -82,13 +82,16 @@ final class ShareViewController: UIViewController {
     return unique.joined(separator: "\n")
   }
 
-  /// Ouvre SafeLink par la chaîne des répondeurs (seul moyen pour une
-  /// extension de partage).
+  /// Ouvre SafeLink par la chaîne des répondeurs : une extension de partage
+  /// n'a pas droit à `UIApplication.open`, appelé ici par son sélecteur.
   private func openApp(_ url: URL) -> Bool {
+    typealias Open = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
+    let selector = NSSelectorFromString("openURL:options:completionHandler:")
     var responder: UIResponder? = self
     while let current = responder {
-      if let application = current as? UIApplication {
-        application.open(url, options: [:], completionHandler: nil)
+      if current is UIApplication, current.responds(to: selector) {
+        let open = unsafeBitCast(current.method(for: selector), to: Open.self)
+        open(current, selector, url as NSURL, NSDictionary(), nil)
         return true
       }
       responder = current.next

@@ -6,12 +6,13 @@ require 'xcodeproj'
 
 project = Xcodeproj::Project.open('Runner.xcodeproj')
 app = project.targets.find { |t| t.name == 'Runner' }
-extension_config = project.main_group.find_subpath('Flutter', false).files.find { |f| f.path == 'Extension.xcconfig' } ||
-  project.main_group.find_subpath('Flutter', false).new_reference('Extension.xcconfig')
+flutter = project.main_group.find_subpath('Flutter', false)
+extension_config = flutter.files.find { |f| f.path == 'Flutter/Extension.xcconfig' } ||
+  flutter.new_reference('Flutter/Extension.xcconfig').tap { |f| f.name = 'Extension.xcconfig' }
 
 EXTENSIONS = [
   { name: 'Partage', bundle: 'com.fasosoft.safelink.partage', sources: ['ShareViewController.swift'],
-    extra: { 'APPLICATION_EXTENSION_API_ONLY' => 'NO' } },
+    extra: {} },
   { name: 'Widget', bundle: 'com.fasosoft.safelink.widget', sources: ['SafeLinkWidget.swift'],
     extra: { 'ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME' => '' } },
 ].freeze
