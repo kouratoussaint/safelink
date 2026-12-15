@@ -69,8 +69,17 @@ iOS 15 minimum, iPhone seulement (portrait).
      `app/ios` si le projet est refait) ; identifiants des extensions
      enregistrés par la clé (`app_store_connect.py`). Images partagées :
      plus tard (groupe d'applis nécessaire).
-4. **i4 — Dossier App Store** : fiche, captures, étiquettes de
-   confidentialité, déclaration de chiffrement, envoi en examen.
+4. **i4 — Dossier App Store** (15/12/2026) : dossier remis au porteur (doc
+   Claude https://claude.ai/artifact/4feZd5sWkrWDecprStpkTJ : fiche,
+   mots-clés, catégories Utilitaires et Éducation, âge 4+, confidentialité
+   de l'app, notes pour Apple, page de confidentialité « Sur iPhone »,
+   liste de contrôle). Captures : `app/tool/captures/app_store_test.dart`
+   (écrans rendus en 1320 × 2868 avec les vraies polices, `--update-goldens`)
+   puis `tools/ios/captures_app_store.py` (phrase, iPhone, 1320 × 2868 et
+   1206 × 2622). **À corriger avant l'envoi** : mentions de Google Play sur
+   iPhone (règle 2.3.10 : `tipVisualFooter`, `tipApplis*`, `tipPretAction3`,
+   `alertAppTip2`, `checkDownloadIssue`), bouton « Signaler un problème avec
+   cette alerte » (règle 1.2), Apple à activer dans Supabase (règle 4.8).
 
 ## TestFlight : ce que le porteur fait une fois (lot i1)
 
