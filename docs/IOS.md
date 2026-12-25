@@ -27,6 +27,8 @@ quel. Décisions et raisons : ADR 0041 (`docs/adr/0041-version-iphone.md`).
 
 iOS 15 minimum, iPhone seulement (portrait).
 
+> **25/12/2026 : Apple a validé l'appli** (examen passé après la réponse 2.1 du 15/12). Suite : publication, mises à jour, lot i2 à finir.
+
 ## Les lots (ordre du 12/12/2026 : TestFlight au plus vite)
 
 1. **i1 — Socle et TestFlight** : dossier `app/ios`, canaux Swift
